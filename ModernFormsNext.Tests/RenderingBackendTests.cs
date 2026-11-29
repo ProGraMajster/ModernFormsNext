@@ -253,6 +253,40 @@ public sealed class RenderingBackendTests
         }
     }
 
+    [Theory]
+    [InlineData(RenderingFallbackPolicy.Disabled)]
+    [InlineData(RenderingFallbackPolicy.Software)]
+    public void GpuInitializationFailureIsTerminalAndFallbackRequiresFreshPaint(RenderingFallbackPolicy fallback)
+    {
+        using var pixels = new Pixels(80, 60);
+        using var target = new GpuTarget { FailInitialization = true };
+        var provider = new TargetProvider(target);
+        var window = new Target { GpuProvider = provider, Surfaces = [pixels] };
+        var backend = new GpuRenderingBackend(RenderingBackend.OpenGL, fallback);
+        using var surface = Assert.IsType<GpuRenderingBackend.WindowSurface>(backend.CreateSurface(window));
+
+        Assert.Null(surface.AcquireFrame(default));
+        Assert.True(target.Disposed);
+        Assert.Equal(0, pixels.Locks);
+        Assert.Equal(RenderingAvailability.Failed, surface.Availability);
+        Assert.Equal(RenderingFailureReason.InitializationFailed, surface.Diagnostics.FailureReason);
+        Assert.Null(surface.Diagnostics.ActiveBackend);
+
+        using var next = surface.AcquireFrame(new Rect(window.ClientSize));
+        Assert.Equal(1, provider.Creations);
+        if (fallback == RenderingFallbackPolicy.Software) {
+            Assert.Equal(new Rect(window.ClientSize), Assert.Single(window.Invalidations));
+            Assert.NotNull(next);
+            Assert.Equal(RenderingBackend.Software, surface.Diagnostics.ActiveBackend);
+            Assert.Equal(RenderingFailureReason.InitializationFailed, next.RenderInfo.FallbackCode);
+            next.Complete();
+        } else {
+            Assert.Empty(window.Invalidations);
+            Assert.Null(next);
+            Assert.Equal(0, pixels.Locks);
+        }
+    }
+
     [Fact]
     public void GpuFramesUseFullDamageAndOnlyCompletedFramesPresent()
     {
@@ -361,10 +395,11 @@ public sealed class RenderingBackendTests
         private readonly SKImageInfo info = new(80, 60);
         private readonly SKSurface surface = SKSurface.Create(new SKImageInfo(80, 60))!;
         internal int Presentations;
-        internal bool Disposed, LoseAcquisition, LosePresentation;
+        internal bool Disposed, FailInitialization, LoseAcquisition, LosePresentation;
 
         public GpuTargetFrame? BeginFrame()
         {
+            if (FailInitialization) throw new GpuTargetException(GpuTargetFailure.InitializationFailed, "Injected initialization failure.");
             if (LoseAcquisition) throw new GpuTargetException(GpuTargetFailure.ContextLost, "Injected acquisition loss.");
             return new(surface.Canvas, info, 1, "Test renderer", "Test vendor", "Test driver");
         }

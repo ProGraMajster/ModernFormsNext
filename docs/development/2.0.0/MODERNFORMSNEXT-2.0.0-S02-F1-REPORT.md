@@ -40,7 +40,7 @@ The first detected context or drawable loss retires the old target and schedules
 
 | Evidence | Scope and result |
 | --- | --- |
-| Selective Release Core | 35 passed. Covers rendering policy, damage, profiler, frame ownership, opt-in fallback, loss and recovery, and mixed window state. |
+| Selective Release Core | 37 passed. Covers rendering policy, damage, profiler, frame ownership, initialization failure, opt-in fallback, loss and recovery, and mixed window state. |
 | Selective Release Testing | 32 passed. Covers TestHost policy snapshots and existing rendering and native-view parity. |
 | Selective Release Windows | 144 passed. Includes WGL lifecycle and the selected native DPI, profiler, framebuffer damage, and NativeViewHost suites. |
 | Physical Windows desktop | RTX 5090. Actual WGL with 225% synthetic `WM_DPICHANGED`, resize, hide/show, minimize/restore, independent windows and popup, destroyed-drawable recovery, fallback on the second loss, and matching sampled composed pixels before and after fallback. |
@@ -72,6 +72,6 @@ These observations describe one Windows configuration and the paired workloads. 
 
 ## Evidence and next decision
 
-Raw trials, harness commands, hardware logs, selective test records, and build provenance are in the owner evidence store at `2.0.0/S02-f1/140df4d1861b570e5ae7903cf98f6abf890301d8`. Its `SHA256SUMS` covers 69 files and has SHA-256 `82f9e0fd519e74fdc528bd776767cd4a3f7ce44005435dbadcfff414785b74ff`. The measured working-tree build embeds the integration base in its assembly version. Provenance records the corresponding source blobs and hashes of the assemblies used in the trials.
+Raw trials, harness commands, hardware logs, selective test records, and build provenance are in the owner evidence store at `2.0.0/S02-f1/140df4d1861b570e5ae7903cf98f6abf890301d8`. Its `SHA256SUMS` covers 71 files and has SHA-256 `374c716b60869dedba4271ab72f95a72c3008ffd35d728eecdff023bbc19e7ff`. The measured working-tree build embeds the integration base in its assembly version. Provenance records the corresponding source blobs and hashes of the assemblies used in the trials.
 
 Review #565 after the required check for its current head. Keep [#46](https://github.com/ProGraMajster/ModernFormsNext/issues/46) open through hardware and fallback qualification. Require separate owner approval to integrate #565, advance to S02-f2 Android EGL/GLES, or start S02-f3 Windows ANGLE/D3D11 evaluation. [#338](https://github.com/ProGraMajster/ModernFormsNext/issues/338) continues to track compositor correlation, VSync, and render-thread evidence. [Risk register](RISK-REGISTER.md)

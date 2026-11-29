@@ -1608,8 +1608,8 @@
       "store": "Project owner evidence store, 2.0.0",
       "relativePath": "S02-f1/140df4d1861b570e5ae7903cf98f6abf890301d8",
       "manifest": "SHA256SUMS",
-      "manifestSha256": "82f9e0fd519e74fdc528bd776767cd4a3f7ce44005435dbadcfff414785b74ff",
-      "fileCount": 69
+      "manifestSha256": "374c716b60869dedba4271ab72f95a72c3008ffd35d728eecdff023bbc19e7ff",
+      "fileCount": 71
     },
     "environment": {
       "operatingSystem": "Windows build 26300 x64",
