@@ -125,3 +125,15 @@ Its recorded checksum and the measurement boundaries are in the
 [S02-e report](../../docs/development/2.0.0/MODERNFORMSNEXT-2.0.0-S02-E-REPORT.md).
 The Android ARM64 fixture and reproduction commands are under
 [`scripts/tests/fixtures/GpuQualification`](../../scripts/tests/fixtures/GpuQualification).
+
+## Production hardware comparisons
+
+Select `--backend opengl` in the Windows lab to exercise the real WGL Form
+renderer. Select `--backend software` for the source-matched raster baseline.
+The lab keeps the selected renderer strict and records requested and active
+mode and technology. Legacy JSON fields remain available for older readers.
+
+The [Android production fixture](../../scripts/tests/fixtures/GpuQualification/AndroidProduction)
+runs paired Android Form workloads independently of the older GPU prototype.
+See the [S02-f2 report](../../docs/development/2.0.0/MODERNFORMSNEXT-2.0.0-S02-F2-REPORT.md)
+for device, workload, and measurement boundaries.

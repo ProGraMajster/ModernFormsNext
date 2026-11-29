@@ -187,7 +187,7 @@ internal sealed class BenchmarkRun(
         firstFrame = profiler.Capture().Frames.FirstOrDefault(frame =>
             frame.Completed && IsWindowFrame(frame)
             && frame.RenderInfo.Redraw == PerformanceRedraw.FullSurface
-            && frame.RenderInfo is { PixelWidth: > 0, PixelHeight: > 0, ActiveBackend: not null }
+            && frame.RenderInfo is { PixelWidth: > 0, PixelHeight: > 0, ActiveMode: not null }
             && frame.Work.ControlsRepainted > 0 && frame.Work.RenderTime > TimeSpan.Zero);
         if (firstFrame.Completed)
         {

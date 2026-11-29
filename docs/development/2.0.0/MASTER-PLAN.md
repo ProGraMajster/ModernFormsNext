@@ -29,22 +29,19 @@ still missing.
 merged in [#564](https://github.com/ProGraMajster/ModernFormsNext/pull/564) as `dccddd7`.
 The prototype evidence and its original checksums are preserved.
 
-**S02-f1 is in draft review** in [#565](https://github.com/ProGraMajster/ModernFormsNext/pull/565).
-Implementation `140df4d1861b570e5ae7903cf98f6abf890301d8` adds the approved opt-in
-Windows WGL/Ganesh renderer and explicit software fallback through the existing
-frame contract. Software remains the default. S01 through S02-e provide the
-required foundation. The software-4x exception in #561 and partial pacing
-evidence in #338 remain recorded. GPU release qualification in #46 still needs a
-broader driver matrix, device-loss evidence, and presentation evidence.
-The owner approved Windows WGL first, Android EGL/GLES as the first Android
-Experimental candidate, and ANGLE/D3D11 as the second Windows candidate.
-D3D12 and Vulkan remain investigative.
+**S02-f1 integrated** as `9d9d98ed9ea8f1dde5b8c373d10d88c7c54fb06a` in
+[#565](https://github.com/ProGraMajster/ModernFormsNext/pull/565). The owner
+approved opt-in Windows WGL and retained software as the default, including
+Auto. S02-f1 evidence remains available in the benchmark registry. Investigate
+the observed first-paint, CPU, native memory, and resize paint costs in
+[#566](https://github.com/ProGraMajster/ModernFormsNext/issues/566) before S02-g.
 
-The next task is owner review of #565 and its current required build, including
-the first-paint, CPU, memory, and resize callback costs documented in the report.
-Android implementation and the second Windows backend await separate approval.
-Downloadable historical evidence and the S02-f1 owner-store receipt are indexed
-by the [benchmark registry](performance-benchmarks.json).
+**S02-f2** adds the owner-approved rendering API split and Experimental Android
+EGL/OpenGL ES. The shared mode/technology policy selects WGL or EGL only for
+explicit Hardware mode. The hardware qualification requirement in #46 and the
+presentation evidence in #338 remain open. The owner reviews S02-f2 before
+integration. S02-f3 and other technologies still require separate approval.
+[S02-f2 implementation and evidence](MODERNFORMSNEXT-2.0.0-S02-F2-REPORT.md) ·
 [S02-f1 report](MODERNFORMSNEXT-2.0.0-S02-F1-REPORT.md) ·
 [S02-e report](MODERNFORMSNEXT-2.0.0-S02-E-REPORT.md) ·
 [Report S02-d](MODERNFORMSNEXT-2.0.0-S02-D-REPORT.md) · [Measurement program](PERFORMANCE-BENCHMARKS.md) · [Report S02-a](MODERNFORMSNEXT-2.0.0-S02-A-REPORT.md) · [Report S02-b](MODERNFORMSNEXT-2.0.0-S02-B-REPORT.md) · [Report S02-c](MODERNFORMSNEXT-2.0.0-S02-C-REPORT.md)
@@ -63,7 +60,7 @@ Stage identifiers order integration and qualification. In independent streams, e
 | Stage | Topic | Issue | Status |
 | --- | --- | ---: | --- |
 | [S01](#s01) | .NET compatibility and selective validation | 2 | completed |
-| [S02](#s02) | Baseline measurements, software migration, and GPU acceleration | 9 | S02-a through S02-e integrated, S02-f1 in draft review |
+| [S02](#s02) | Baseline measurements, software migration, and GPU acceleration | 9 | S02-a through S02-f1 integrated, S02-f2 in review |
 | [S03](#s03) | Contracts for values, data, layout, and platforms | 20 | proposal |
 | [S04](#s04) | Input, scrolling, integrations, and large data | 20 | proposal |
 | [S05](#s05) | Progress model and progress controls | 29 | proposal |
@@ -87,7 +84,7 @@ Stage identifiers order integration and qualification. In independent streams, e
 
 | Extracted work | Issues |
 | --- | --- |
-| S01-a · Selektywny VSTest | [#436](ISSUES-AUDIT.md#issue-436) |
+| S01-a · Selective VSTest | [#436](ISSUES-AUDIT.md#issue-436) |
 | S01-b · Konsumenci i Designer .NET 11 | [#435](ISSUES-AUDIT.md#issue-435) |
 
 ### S02
@@ -131,7 +128,7 @@ Stage identifiers order integration and qualification. In independent streams, e
 | S03-d · DataTemplate factory, then generator of small repetitions | [#179](ISSUES-AUDIT.md#issue-179), [#191](ISSUES-AUDIT.md#issue-191) |
 | S03-e · Classes, selectors, pseudo-states and later CSS parser as separate PRs | [#177](ISSUES-AUDIT.md#issue-177), [#178](ISSUES-AUDIT.md#issue-178), [#404](ISSUES-AUDIT.md#issue-404) |
 | S03-f · Separate optional Behavior and declarative prototype | [#173](ISSUES-AUDIT.md#issue-173), [#172](ISSUES-AUDIT.md#issue-172) |
-| S03-g · Katalog lokalizacji nad DynamicResource | [#14](ISSUES-AUDIT.md#issue-14) |
+| S03-g · Localization catalog over DynamicResource | [#14](ISSUES-AUDIT.md#issue-14) |
 | S03-h · Device facts, ADR accessibility, C# 15 spike | [#183](ISSUES-AUDIT.md#issue-183), [#309](ISSUES-AUDIT.md#issue-309), [#437](ISSUES-AUDIT.md#issue-437) |
 | S03-i · Breakpoints and FlexLayout in separate PRs | [#340](ISSUES-AUDIT.md#issue-340), [#189](ISSUES-AUDIT.md#issue-189) |
 | S03-j · Optional Application Builder and services handling | [#182](ISSUES-AUDIT.md#issue-182) |
@@ -175,7 +172,7 @@ Stage identifiers order integration and qualification. In independent streams, e
 | --- | --- |
 | S05-a · First domain model and optional tracker, separate PRs | [#212](ISSUES-AUDIT.md#issue-212), [#213](ISSUES-AUDIT.md#issue-213) |
 | S05-b · Segment contract, renderer, and outcome in subsequent PRs | [#206](ISSUES-AUDIT.md#issue-206), [#207](ISSUES-AUDIT.md#issue-207), [#208](ISSUES-AUDIT.md#issue-208) |
-| S05-c · Etykiety, Designer, demonstracja podstaw | [#209](ISSUES-AUDIT.md#issue-209), [#210](ISSUES-AUDIT.md#issue-210), [#211](ISSUES-AUDIT.md#issue-211) |
+| S05-c · Labels, Designer, and a basic demonstration | [#209](ISSUES-AUDIT.md#issue-209), [#210](ISSUES-AUDIT.md#issue-210), [#211](ISSUES-AUDIT.md#issue-211) |
 | S05-d · Animation brief, opt-in value, and separate presets/fill/extensibility | [#223](ISSUES-AUDIT.md#issue-223), [#215](ISSUES-AUDIT.md#issue-215), [#224](ISSUES-AUDIT.md#issue-224), [#225](ISSUES-AUDIT.md#issue-225), [#226](ISSUES-AUDIT.md#issue-226) |
 | S05-e · Indeterminate, buffer, and logical direction, one PR each | [#214](ISSUES-AUDIT.md#issue-214), [#216](ISSUES-AUDIT.md#issue-216), [#217](ISSUES-AUDIT.md#issue-217) |
 | S05-f · ETA, history, timeline, and forecast successively | [#219](ISSUES-AUDIT.md#issue-219), [#228](ISSUES-AUDIT.md#issue-228), [#229](ISSUES-AUDIT.md#issue-229), [#231](ISSUES-AUDIT.md#issue-231) |
@@ -280,7 +277,7 @@ The following decisions and environments require approval:
 - [Issue audit and GitHub](ISSUES-AUDIT.md)
 - [Dependency graph](DEPENDENCY-GRAPH.md)
 - [Proposed architectural decisions](ARCHITECTURE-DECISIONS.md)
-- [Strategia testowania](TESTING-STRATEGY.md)
+- [Testing strategy](TESTING-STRATEGY.md)
 - [Risks and stop conditions](RISK-REGISTER.md)
 - [Stage statuses and next work](STAGE-TRACKER.md)
 - [Canonical plan data](implementation-plan.json)
@@ -303,10 +300,10 @@ After each completed PR and stage, fetch the develop state and issue, board, and
 | S02-c | Migration of #419 and confirmation of software 4.x |
 | S02-d | Prototype integrated. #338 remains open for VSync, Windows presentation, physical scanout, and input-to-display qualification. |
 | S02-e | Integrated WGL, ANGLE/D3D11, and Android EGL/GLES prototype evidence in #563. |
-| S02-f1 | Shared GPU frame integration, diagnostics, fallback, and opt-in Windows WGL/Ganesh. Draft #565. |
-| S02-f2 | First Android Experimental backend, EGL/GLES/Ganesh with raster fallback. Await owner approval. |
+| S02-f1 | Integrated shared GPU contract and opt-in Windows WGL/Ganesh via #565. |
+| S02-f2 | Review Android Experimental EGL/GLES/Ganesh, raster fallback, and separate mode/technology configuration. |
 | S02-f3 | Assess ANGLE/D3D11 as the second Windows candidate. D3D12 and Vulkan remain exploratory. Await owner approval. |
-| S02-g | Qualification of actual backends and maintaining software fallback |
+| S02-g | Qualify approved backends and software fallback after the [Windows WGL investigation #566](https://github.com/ProGraMajster/ModernFormsNext/issues/566). |
 
 ## Stages of #16
 
@@ -324,7 +321,7 @@ Experimental applies at this stage. The owner may change the status when the ful
 | --- | --- | --- |
 | Rendering i GPU | Software and selected GPU, fallback, Skia/RID, resize, DPI, resume, and surface change | [#46](ISSUES-AUDIT.md#issue-46), [#419](ISSUES-AUDIT.md#issue-419), [#338](ISSUES-AUDIT.md#issue-338), [#538](ISSUES-AUDIT.md#issue-538) |
 | Performance, memory, refresh rate | At least two different physical configurations model/GPU/OS. 60 and active 90/120 Hz on appropriate hardware, p50/p95/p99, CPU, PSS, resources, and soak with thermals. Compositor and scanout separately. | [#58](ISSUES-AUDIT.md#issue-58), [#114](ISSUES-AUDIT.md#issue-114), [#454](ISSUES-AUDIT.md#issue-454), [#538](ISSUES-AUDIT.md#issue-538) |
-| Dotyk, gesty, scroll | Physical multi-touch sequences, independent release and cancel. Nested ownership, fling, and virtualization. Separate emulator and injected events. | [#181](ISSUES-AUDIT.md#issue-181), [#449](ISSUES-AUDIT.md#issue-449), [#450](ISSUES-AUDIT.md#issue-450), [#453](ISSUES-AUDIT.md#issue-453), [#454](ISSUES-AUDIT.md#issue-454), [#538](ISSUES-AUDIT.md#issue-538) |
+| Touch, gestures, and scrolling | Physical multi-touch sequences, independent release and cancel. Nested ownership, fling, and virtualization. Separate emulator and injected events. | [#181](ISSUES-AUDIT.md#issue-181), [#449](ISSUES-AUDIT.md#issue-449), [#450](ISSUES-AUDIT.md#issue-450), [#453](ISSUES-AUDIT.md#issue-453), [#454](ISSUES-AUDIT.md#issue-454), [#538](ISSUES-AUDIT.md#issue-538) |
 | IME and both keyboards | Actual Latin and CJK, candidates, focus, composition, and cancel. Occlusion and show/hide, physical keyboard with modifiers, and legacy API with unknown visibility. | [#62](https://github.com/ProGraMajster/ModernFormsNext/issues/62), [#109](ISSUES-AUDIT.md#issue-109), [#131](https://github.com/ProGraMajster/ModernFormsNext/issues/131), [#402](ISSUES-AUDIT.md#issue-402), [#537](ISSUES-AUDIT.md#issue-537) |
 | Lifecycle and NativeViewHost | Activity recreate, background/foreground, Back, and settlement of released surfaces, view, focus, and callbacks. NativeViewHost verified on actual view. | [#60](https://github.com/ProGraMajster/ModernFormsNext/issues/60), [#63](https://github.com/ProGraMajster/ModernFormsNext/issues/63), [#69](https://github.com/ProGraMajster/ModernFormsNext/issues/69), [#72](https://github.com/ProGraMajster/ModernFormsNext/issues/72), [#538](ISSUES-AUDIT.md#issue-538) |
 | Accessibility and status | Physical TalkBack, focus/state/action, text, scroll, and keyboard. Save APK hash, commit, Workload, OS/model/driver, Android API, result, and constraints. Stability only after matrix and agreement. | [#59](ISSUES-AUDIT.md#issue-59), [#69](https://github.com/ProGraMajster/ModernFormsNext/issues/69), [#454](ISSUES-AUDIT.md#issue-454), [#538](ISSUES-AUDIT.md#issue-538) |

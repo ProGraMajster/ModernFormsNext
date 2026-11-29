@@ -37,7 +37,23 @@ software default remain in service. Availability inspection is side-effect-free,
 and the profiler records CPU submission timing. Compositor evidence is still
 required for presentation and VSync claims.
 [S02-f1 contract and qualification](MODERNFORMSNEXT-2.0.0-S02-F1-REPORT.md) ·
-[Draft PR #565](https://github.com/ProGraMajster/ModernFormsNext/pull/565)
+[Integrated PR #565](https://github.com/ProGraMajster/ModernFormsNext/pull/565)
+
+### S02-f2 mode, technology, and Android presentation
+
+The owner split the public policy into RenderingMode and
+HardwareRenderingBackend. Auto mode currently selects software. Hardware/Auto
+selects the platform candidate. Application and window diagnostics report the
+mode and technology separately. The published 1.12.1 members delegate to the
+same configuration. Explicit technology selection never tries another GPU.
+
+Android uses an EGL ES 3 Ganesh target under the existing Activity input host.
+Its TextureView composes in the same hierarchy as the native view band and
+popups. Window and surface ownership remain on the UI thread. An ordinary
+surface replacement preserves the context when usable. Epoch and backing
+generation changes revoke stale frame presentation. Required fallback remains
+explicit. [Rendering guide](../../architecture/rendering-backends.md) ·
+[S02-f2 report](MODERNFORMSNEXT-2.0.0-S02-F2-REPORT.md)
 
 ## D04. Value rules and selector resolution
 
