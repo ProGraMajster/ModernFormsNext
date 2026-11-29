@@ -122,7 +122,7 @@ flowchart LR
   G_android_qualification["Android aggregate qualification"]
   G_baseline_perf["Baseline software measurement 3.x"]
   G_designer_support_matrix["IDE, OS, SDK, and host types matrix"]
-  G_gpu_prototypes["Wczesne prototypy GPU"]
+  G_gpu_prototypes["Early GPU prototypes"]
   G_gpu_qualified["Qualification of the accepted GPU scope"]
   G_gpu_selection["Selection of backends and presentation contract"]
   G_grid_view_contract["Common geometry contract and row identity"]

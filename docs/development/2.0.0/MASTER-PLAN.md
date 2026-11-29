@@ -282,7 +282,7 @@ After each completed PR and stage, fetch the develop state and issue, board, and
 
 ## GPU delivery in S02
 
-| Podetap | Scope |
+| Wave | Scope |
 | --- | --- |
 | S02-a | Base measurements #114 on SkiaSharp 3.x, profiler #58 |
 | S02-c | Migration of #419 and confirmation of software 4.x |
@@ -293,13 +293,13 @@ After each completed PR and stage, fetch the develop state and issue, board, and
 
 ## Stages of #16
 
-| Podetap | Scope |
+| Wave | Scope |
 | --- | --- |
 | S08-a | Shared geometry, DrawingView, and boundary of optional package |
 | S08-b | Data, series, axes, Line/Area, Bar/Column, Pie/Donut in separate PRs with legend, tooltip, selection, themes, animation, accessibility, large datasets, and tests |
 | S08-c | Diagrams, connectors, advanced visualization, and export. Version split requires owner approval. |
 
-## Brama zmiany statusu Androida
+## Gate for changing Android support status
 
 Experimental applies at this stage. The owner may change the status when the full matrix passes on approved physical configurations and the same APK candidate. After any failure, an explicit gap remains and the status is Experimental. Releasing 2.0 with this status requires an agreed scope.
 

@@ -1188,7 +1188,7 @@
     },
     {
       "gateId": "gpu-prototypes",
-      "title": "Wczesne prototypy GPU",
+      "title": "Early GPU prototypes",
       "hardDependencies": [
         "software-4x"
       ],
@@ -1574,7 +1574,7 @@
         "SERV"
       ],
       "affectedComponents": [
-        "NativeViewHost, sites Windows i Android i airspace",
+        "NativeViewHost, Windows and Android sites, and airspace",
         "oddzielne repo WebView",
         "registry, lifecycle, WindowKit, and permissions"
       ],
@@ -2173,7 +2173,7 @@
       "affectedComponents": [
         "software backend, scoped frame and presentation",
         "profiling and performance scenarios",
-        "NativeViewHost, sites Windows i Android i airspace",
+        "NativeViewHost, Windows and Android sites, and airspace",
         "SDK, TFM, NuGet i CI"
       ],
       "affectedPlatforms": [
@@ -6057,7 +6057,7 @@
         "Android Experimental"
       ],
       "requiresHardwareOrDedicatedEnvironment": false,
-      "testingScope": "Kontrolowany czas, pause/stall/unknown/retry, odrzucenie nieaktualnego estimatu.",
+      "testingScope": "Controlled time, pause/stall/unknown/retry, and rejection of stale estimates.",
       "risks": {
         "regression": "medium",
         "publicApi": "addytywne opt-in",
@@ -9798,7 +9798,7 @@
         "software backend, scoped frame and presentation",
         "profiling and performance scenarios",
         "shared scheduler, render effects, and motion reduction",
-        "NativeViewHost, sites Windows i Android i airspace"
+        "NativeViewHost, Windows and Android sites, and airspace"
       ],
       "affectedPlatforms": [
         "Windows",
@@ -11632,7 +11632,7 @@
       "affectedComponents": [
         "Application, form, and window lifecycle",
         "software backend, scoped frame and presentation",
-        "NativeViewHost, sites Windows i Android i airspace",
+        "NativeViewHost, Windows and Android sites, and airspace",
         "themes, ControlStyle, and platform preferences"
       ],
       "affectedPlatforms": [
@@ -12962,7 +12962,7 @@
       ]
     },
     "NATIVE": {
-      "name": "NativeViewHost, sites Windows i Android i airspace",
+      "name": "NativeViewHost, Windows and Android sites, and airspace",
       "evidence": [
         "ModernFormsNext/NativeViewHost.cs",
         "ModernFormsNext.WindowKit/NativeViewHosting.cs",
