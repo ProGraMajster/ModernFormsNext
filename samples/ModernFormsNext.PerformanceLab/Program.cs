@@ -21,6 +21,8 @@ internal static class Program
 
         try
         {
+            if (args is ["--gpu-probe", var mode, "--output", var folder])
+                return GpuQualification.Run(mode, folder);
             var options = ParseOptions(args);
             using var process = Process.GetCurrentProcess();
             var initial = ProcessSample.Capture(process);
