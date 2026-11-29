@@ -16,7 +16,23 @@ Framework sources use SDK 10. Android remains Experimental.
 
 **S02-a integrated.** Minimum PerformanceLab #114 uses the #58 profiler. **S02-b integrated** via PR #558, with TestHost coverage for simulated touch, diagnostics, and virtualization in navigation. **S02-c1 integrated** as b9026d6 via PR #559. Release comparisons use the exact v1.12.1, while the S02-a archive preserves historical branch results 2.0. Software migration and 3.x/4.x comparison were integrated in PR #560 as `e366302`. The interleaved session with the game closed did not reproduce the p99 increase. Diagnostics narrowed the longer first paint in Windows to the first glyph usage. The earlier increase in scroll CPU time did not recur at that magnitude. On November 28, 2026, the owner accepted software-4x for integration with `develop/2.0.0` in GO WITH KNOWN PERFORMANCE REGRESSIONS mode. The exception includes the cost of the first text draw in Windows. Issue [#561](https://github.com/ProGraMajster/ModernFormsNext/issues/561) tracks re-evaluation before publication. Android remains Experimental. Software functional qualification covers the described environments. Physical Android pages 16 KiB and final release acceptance remain open. Owner accepted replacing `ToSKFilterQuality()` with `ToSKSamplingOptions()`.
 
-S02-d compared UI scheduling in #338. The limiter reduced Win32 calls, and during warm-up scrolling increased the number of native paints. We keep the current default path and UI ownership contract. The next comparison requires correlation of Windows with presentation. On Android, SurfaceFlinger tokens were measured. [Report S02-d](MODERNFORMSNEXT-2.0.0-S02-D-REPORT.md) · [Measurement program](PERFORMANCE-BENCHMARKS.md) · [Report S02-a](MODERNFORMSNEXT-2.0.0-S02-A-REPORT.md) · [Report S02-b](MODERNFORMSNEXT-2.0.0-S02-B-REPORT.md) · [Report S02-c](MODERNFORMSNEXT-2.0.0-S02-C-REPORT.md)
+**S02-d was integrated** as `e2f3040` through PR #562. In #338, the
+UI-thread scheduling experiment reduced Win32 invalidation calls and
+increased native paints during warmed-up scrolling. The existing default
+schedule and UI-thread ownership remain in place. Windows still requires
+compositor correlation. The Android baseline includes SurfaceFlinger
+tokens. Evidence for a different default schedule or a render thread is
+still missing.
+
+**S02-e is in review.** The hardware prototypes used WGL and ANGLE/D3D11
+on Windows and EGL/GLES on Android. The proposed order is opt-in WGL first
+on Windows, ANGLE as a second candidate, and EGL/GLES first on Android
+Experimental. Software rendering remains the reference and fallback.
+The owner approved backend selection and S02-f1 after the policy and
+prototype pull requests are integrated. The application default remains
+software rendering.
+[S02-e report](MODERNFORMSNEXT-2.0.0-S02-E-REPORT.md) ·
+[Report S02-d](MODERNFORMSNEXT-2.0.0-S02-D-REPORT.md) · [Measurement program](PERFORMANCE-BENCHMARKS.md) · [Report S02-a](MODERNFORMSNEXT-2.0.0-S02-A-REPORT.md) · [Report S02-b](MODERNFORMSNEXT-2.0.0-S02-B-REPORT.md) · [Report S02-c](MODERNFORMSNEXT-2.0.0-S02-C-REPORT.md)
 
 ## Architecture status and ordering reasons
 
@@ -32,7 +48,7 @@ Stage identifiers order integration and qualification. In independent streams, e
 | Stage | Topic | Issue | Status |
 | --- | --- | ---: | --- |
 | [S01](#s01) | .NET compatibility and selective validation | 2 | completed |
-| [S02](#s02) | Baseline measurements, software migration, and GPU acceleration | 9 | S02-a and S02-b integrated, S02-c in progress |
+| [S02](#s02) | Baseline measurements, software migration, and GPU acceleration | 9 | S02-a–d integrated, S02-e qualified for integration |
 | [S03](#s03) | Contracts for values, data, layout, and platforms | 20 | proposal |
 | [S04](#s04) | Input, scrolling, integrations, and large data | 20 | proposal |
 | [S05](#s05) | Progress model and progress controls | 29 | proposal |
@@ -266,24 +282,24 @@ After each completed PR and stage, fetch the develop state and issue, board, and
 
 ## GPU delivery in S02
 
-| Podetap | Scope |
+| Wave | Scope |
 | --- | --- |
 | S02-a | Base measurements #114 on SkiaSharp 3.x, profiler #58 |
 | S02-c | Migration of #419 and confirmation of software 4.x |
-| S02-e | Limited GPU prototypes for Windows/Android, in parallel with S02-d |
-| S02-d | #338 measures presentation, VSync, and pacing. Render thread only upon evidence. |
-| S02-f | After selecting the owner, narrow PRs of accepted backends implementation |
+| S02-d | Prototype integrated. #338 remains open for VSync, Windows presentation, physical scanout, and input-to-display qualification. |
+| S02-e | Hardware prototypes for WGL, ANGLE/D3D11, and Android EGL/GLES. The owner approved the initial backend direction. |
+| S02-f | Implement the selected backends in separate PRs, starting with the Windows WGL contract in S02-f1 |
 | S02-g | Qualification of actual backends and maintaining software fallback |
 
 ## Stages of #16
 
-| Podetap | Scope |
+| Wave | Scope |
 | --- | --- |
 | S08-a | Shared geometry, DrawingView, and boundary of optional package |
 | S08-b | Data, series, axes, Line/Area, Bar/Column, Pie/Donut in separate PRs with legend, tooltip, selection, themes, animation, accessibility, large datasets, and tests |
 | S08-c | Diagrams, connectors, advanced visualization, and export. Version split requires owner approval. |
 
-## Brama zmiany statusu Androida
+## Gate for changing Android support status
 
 Experimental applies at this stage. The owner may change the status when the full matrix passes on approved physical configurations and the same APK candidate. After any failure, an explicit gap remains and the status is Experimental. Releasing 2.0 with this status requires an agreed scope.
 

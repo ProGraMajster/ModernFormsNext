@@ -102,3 +102,26 @@ correlates it with the application handler and completed native paint.
 The recorded presentation and scanout availability fields describe the
 limits of this Windows path. Counts of merged damage and retired backing
 regions describe requests at the application boundary.
+
+## Hardware qualification fixture (S02-e)
+
+Use a fresh output directory for each invocation. The three explicit modes use
+the same animated Skia canvas commands on a visible HWND. They run outside
+framework startup and exercise neither the default renderer policy nor the
+experimental frame request limiter.
+
+```powershell
+dotnet build samples/ModernFormsNext.PerformanceLab -c Release -m:1 -p:UseSharedCompilation=false
+$lab = './samples/ModernFormsNext.PerformanceLab/bin/Release/net10.0-windows/ModernFormsNext.PerformanceLab.exe'
+& $lab --gpu-probe software --output artifacts/gpu/win-raster-01
+& $lab --gpu-probe wgl --output artifacts/gpu/win-wgl-01
+$env:MFN_GPU_PROBE_ANGLE_DIRECTORY = 'C:/path/to/verified/desktop-angle/win-x64'
+& $lab --gpu-probe angle --output artifacts/gpu/win-angle-01
+```
+
+The ANGLE mode expects the architecture-matched desktop `av_libglesv2.dll` from
+[Avalonia.Angle.Windows.Natives 2.1.27548.20260419](https://www.nuget.org/packages/Avalonia.Angle.Windows.Natives/2.1.27548.20260419).
+Its recorded checksum and the measurement boundaries are in the
+[S02-e report](../../docs/development/2.0.0/MODERNFORMSNEXT-2.0.0-S02-E-REPORT.md).
+The Android ARM64 fixture and reproduction commands are under
+[`scripts/tests/fixtures/GpuQualification`](../../scripts/tests/fixtures/GpuQualification).

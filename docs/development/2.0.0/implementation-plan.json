@@ -193,13 +193,13 @@
   },
   "nextAction": {
     "stageId": "S02",
-    "waveId": "S02-c",
+    "waveId": "S02-e",
     "issueNumbers": [
-      337,
-      419
+      46,
+      338
     ],
-    "action": "PR review for #560, performance differences, and qualification constraints before the integration decision.",
-    "status": "in-progress"
+    "action": "Integrate the qualified S02-e prototypes, then implement the approved S02-f1 rendering contract and opt-in Windows WGL backend.",
+    "status": "owner-review-pending"
   },
   "lastCompletedStage": "S01",
   "activeImplementationStage": "S02",
@@ -274,7 +274,8 @@
             337,
             419
           ],
-          "status": "in-progress",
+          "status": "integrated-conditionally-accepted-for-development",
+          "followUpIssue": 561,
           "substeps": [
             {
               "id": "S02-c1",
@@ -283,7 +284,7 @@
             },
             {
               "id": "S02-c2",
-              "status": "in-review",
+              "status": "integrated",
               "scope": "Stable migration of SkiaSharp 4.x to software rendering"
             },
             {
@@ -299,7 +300,8 @@
           "issues": [
             338
           ],
-          "status": "prototype-evaluated-review-pending",
+          "status": "prototype-evaluated-integrated",
+          "mergeCommit": "e2f3040d7c626e6afb6988624fd255c6a80b467e",
           "report": "MODERNFORMSNEXT-2.0.0-S02-D-REPORT.md"
         },
         {
@@ -307,7 +309,9 @@
           "title": "Early comparison and limited GPU prototypes after 4.x software rendering",
           "issues": [
             46
-          ]
+          ],
+          "status": "prototype-measured-owner-selection-pending",
+          "report": "MODERNFORMSNEXT-2.0.0-S02-E-REPORT.md"
         },
         {
           "waveId": "S02-f",
@@ -1081,7 +1085,7 @@
       "acceptance": "Accepted method for separating tick, paint, and present, and the decision on UI-thread vs. experiment. A separate render thread requires evidence of benefit.",
       "status": "partial-evidence",
       "latestEvidence": "performance-benchmarks.json#s02dFramePacing",
-      "decision": "Keep UI-thread rendering and the current default scheduling. The measured cap reduced invalidation calls but increased native paints while scrolling. Correlated Android compositor data is available. Windows GDI compositor attribution and physical scanout remain open."
+      "decision": "Keep UI-thread rendering and the current default scheduling. FrameRequestPacer remains research opt-in. The measured cap reduced invalidation calls but increased native paints while scrolling. Correlated Android raster compositor data is available. The GPU swap calls in S02-e add no compositor correlation. Windows VSync and per-window compositor attribution, physical scanout and input-to-display remain open."
     },
     {
       "gateId": "style-precedence",
@@ -1184,7 +1188,7 @@
     },
     {
       "gateId": "gpu-prototypes",
-      "title": "Wczesne prototypy GPU",
+      "title": "Early GPU prototypes",
       "hardDependencies": [
         "software-4x"
       ],
@@ -1192,7 +1196,8 @@
         46
       ],
       "acceptance": "Comparison of Windows Direct3D/ANGLE/OpenGL/Vulkan and Android GLES/Vulkan. Criteria: availability, native/RID resources, driver, lifecycle, and footprint. Metal and other platforms as future extensions.",
-      "status": "proposed"
+      "status": "prototypes-measured-owner-review-pending",
+      "latestEvidence": "performance-benchmarks.json#s02eGpuPrototypes"
     },
     {
       "gateId": "gpu-selection",
@@ -1206,7 +1211,8 @@
         338
       ],
       "acceptance": "Owner accepts the set of backends or provides a justified exception. The current UI-thread is the base. A separate render thread is conditional.",
-      "status": "proposed"
+      "status": "owner-approved",
+      "proposal": "Opt-in WGL/Ganesh on Windows, desktop ANGLE/D3D11 as a second candidate, and EGL/GLES/Ganesh on Android. Software rendering remains a supported path and fallback. The owner approved the backend order and authorized S02-f1. Hardware qualification remains open."
     },
     {
       "gateId": "gpu-qualified",
@@ -1568,7 +1574,7 @@
         "SERV"
       ],
       "affectedComponents": [
-        "NativeViewHost, sites Windows i Android i airspace",
+        "NativeViewHost, Windows and Android sites, and airspace",
         "oddzielne repo WebView",
         "registry, lifecycle, WindowKit, and permissions"
       ],
@@ -2125,7 +2131,7 @@
       "proposedDisposition": "split",
       "estimatedComplexity": "XL",
       "implementationEvidence": "#170/#171 provided private IRenderingBackend/IWindowRenderSurface/IRenderFrame and software fallback as the current Auto path. No GPU selection, context or platform capability guarantees.",
-      "remainingWorkAndCompatibility": "S02-e: after #419 limited prototypes Direct3D, ANGLE, OpenGL and Vulkan on Windows and GLES/Vulkan on Android. Concurrently #338 investigates presentation, pacing and VSync. S02-f: accepted backends in separate PRs. S02-g: hardware qualification and CPU fallback. Total no-go only by owner decision with evidence.",
+      "remainingWorkAndCompatibility": "S02-e: hardware prototypes for WGL and ANGLE/D3D11 on Windows and EGL/GLES on Android. The audit covers direct D3D12, Vulkan, Metal, and Graphite. Issue #338 remains open for presentation and VSync. S02-f after owner selection: approved backends in separate PRs. S02-g: hardware qualification and software fallback.",
       "hardDependencies": [
         419
       ],
@@ -2136,7 +2142,7 @@
         "gpu-selection"
       ],
       "phaseGateScope": {
-        "gpu-selection": "includes the target implementation of S02-f. S02-e prototypes use software-4x and run concurrently with #338."
+        "gpu-selection": "Owner selection precedes S02-f implementation. S02-e uses software-4x and partial evidence from #338."
       },
       "dependants": [],
       "conflicts": [
@@ -2167,7 +2173,7 @@
       "affectedComponents": [
         "software backend, scoped frame and presentation",
         "profiling and performance scenarios",
-        "NativeViewHost, sites Windows i Android i airspace",
+        "NativeViewHost, Windows and Android sites, and airspace",
         "SDK, TFM, NuGet i CI"
       ],
       "affectedPlatforms": [
@@ -6051,7 +6057,7 @@
         "Android Experimental"
       ],
       "requiresHardwareOrDedicatedEnvironment": false,
-      "testingScope": "Kontrolowany czas, pause/stall/unknown/retry, odrzucenie nieaktualnego estimatu.",
+      "testingScope": "Controlled time, pause/stall/unknown/retry, and rejection of stale estimates.",
       "risks": {
         "regression": "medium",
         "publicApi": "addytywne opt-in",
@@ -9792,7 +9798,7 @@
         "software backend, scoped frame and presentation",
         "profiling and performance scenarios",
         "shared scheduler, render effects, and motion reduction",
-        "NativeViewHost, sites Windows i Android i airspace"
+        "NativeViewHost, Windows and Android sites, and airspace"
       ],
       "affectedPlatforms": [
         "Windows",
@@ -11626,7 +11632,7 @@
       "affectedComponents": [
         "Application, form, and window lifecycle",
         "software backend, scoped frame and presentation",
-        "NativeViewHost, sites Windows i Android i airspace",
+        "NativeViewHost, Windows and Android sites, and airspace",
         "themes, ControlStyle, and platform preferences"
       ],
       "affectedPlatforms": [
@@ -12956,7 +12962,7 @@
       ]
     },
     "NATIVE": {
-      "name": "NativeViewHost, sites Windows i Android i airspace",
+      "name": "NativeViewHost, Windows and Android sites, and airspace",
       "evidence": [
         "ModernFormsNext/NativeViewHost.cs",
         "ModernFormsNext.WindowKit/NativeViewHosting.cs",
@@ -13806,10 +13812,10 @@
   ],
   "approval": {
     "plan": "merged",
-    "nextScope": "Review S02-d prototype and #338 measurement gaps. Owner approval is required before integration.",
-    "implementationMerge": "S02-c integrated in #560 as e366302dd27ba160f44d208c64e858cdd15fe516. Conditional development acceptance does not qualify final release. S02-d remains in a separate draft PR.",
-    "scopeSource": "Owner acceptance of S02-b and SkiaSharp migration request",
-    "nextWaveApproval": "S02-d approved for investigation and bounded prototype under #338. S02-e awaits separate approval."
+    "nextScope": "Review S02-e prototypes, select initial Windows and Android paths and approve the selection and fallback contract.",
+    "implementationMerge": "S02-c integrated in #560 as e366302dd27ba160f44d208c64e858cdd15fe516, with conditional development acceptance and #561 open. S02-d integrated in #562 as e2f3040d7c626e6afb6988624fd255c6a80b467e after exact-head build. UI-thread policy and existing scheduling retained.",
+    "scopeSource": "Owner acceptance of S02-d and authorization for S02-e GPU audit and bounded prototypes",
+    "nextWaveApproval": "The owner approved S02-f1 after #564 and #563 are integrated. Android EGL/GLES and a second Windows backend require separate approval."
   },
   "workstreams": {
     "gpu": [
@@ -13823,7 +13829,7 @@
       },
       {
         "waveId": "S02-e",
-        "goal": "Limited GPU prototypes for Windows/Android, in parallel with S02-d"
+        "goal": "Windows and Android GPU hardware prototypes and owner review of the recommendation"
       },
       {
         "waveId": "S02-d",
@@ -13921,9 +13927,9 @@
   },
   "currentCheckpoint": {
     "stageId": "S02",
-    "waveId": "S02-d",
-    "status": "prototype-evaluated-review-pending",
-    "report": "MODERNFORMSNEXT-2.0.0-S02-D-REPORT.md"
+    "waveId": "S02-e",
+    "status": "prototype-measured-owner-selection-pending",
+    "report": "MODERNFORMSNEXT-2.0.0-S02-E-REPORT.md"
   },
   "performanceBenchmarkProgram": {
     "policy": "PERFORMANCE-BENCHMARKS.md",

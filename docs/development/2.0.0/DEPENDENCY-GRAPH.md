@@ -85,6 +85,13 @@ Other important branches revalidate properties, progress, and execution in the D
 - [#44](ISSUES-AUDIT.md#issue-44) → `designer-support-matrix` → [#486](ISSUES-AUDIT.md#issue-486) → [#40](ISSUES-AUDIT.md#issue-40).
 - `software-4x` → `gpu-prototypes` → `gpu-selection` → [#46](ISSUES-AUDIT.md#issue-46) → `gpu-qualified` → `release-qualification`.
 - `software-4x` → `pacing-contract` → `gpu-selection` → [#46](ISSUES-AUDIT.md#issue-46) → `gpu-qualified` → `android-qualification` → `release-qualification`.
+
+`software-4x` is conditionally accepted for development. The
+`pacing-contract` evidence remains partial after the S02-d merge.
+S02-e adds hardware measurements, and `gpu-selection` awaits the owner.
+Swap timing alone cannot establish Windows VSync, compositor presentation,
+physical scanout, or input-to-display latency.
+[S02-e report](MODERNFORMSNEXT-2.0.0-S02-E-REPORT.md)
 - [#194](ISSUES-AUDIT.md#issue-194) → [#177](ISSUES-AUDIT.md#issue-177) → [#178](ISSUES-AUDIT.md#issue-178) → [#404](ISSUES-AUDIT.md#issue-404).
 - [#538](ISSUES-AUDIT.md#issue-538) → `android-qualification` → `release-qualification`.
 - [#537](ISSUES-AUDIT.md#issue-537) → `android-qualification` → `release-qualification`.
@@ -115,7 +122,7 @@ flowchart LR
   G_android_qualification["Android aggregate qualification"]
   G_baseline_perf["Baseline software measurement 3.x"]
   G_designer_support_matrix["IDE, OS, SDK, and host types matrix"]
-  G_gpu_prototypes["Wczesne prototypy GPU"]
+  G_gpu_prototypes["Early GPU prototypes"]
   G_gpu_qualified["Qualification of the accepted GPU scope"]
   G_gpu_selection["Selection of backends and presentation contract"]
   G_grid_view_contract["Common geometry contract and row identity"]

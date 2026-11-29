@@ -40,6 +40,18 @@ Comparison uses integrated software 4.x. Modes PerformanceLab `reference` and `r
 
 Run only workloads related to the given change. Conclusions for README, changelog, GitHub Release and promotional materials will be created before publication, after comparing real data and disclosing regressions and limitations. Every percentage must indicate a unit, control series, tested revision, hardware and conditions. [Strategia testowania](TESTING-STRATEGY.md) · [Master Plan](MASTER-PLAN.md)
 
+## S02-e — Isolated GPU prototypes on SkiaSharp 4.158.0
+
+The RTX 5090 (raster, WGL, and ANGLE/D3D11) and NX769J (raster and EGL/GLES)
+each ran three trials per mode with a shared versioned workload. Each
+platform has its own comparison. The data distinguishes initialization,
+draw, Skia submission, native present calls, WGL GPU queries, and Android
+callback cadence. Display intervals, energy, and VRAM remain unmeasured.
+After approval of the contract, compare real windows, CollectionView, DPI,
+and lifecycle in qualified environments and correlate compositor events.
+[S02-e report](MODERNFORMSNEXT-2.0.0-S02-E-REPORT.md) ·
+[Raw data and SHA-256](https://github.com/ProGraMajster/ModernFormsNext/blob/97afee1a7fbc99da59c5ad523e3834db4e539c95/docs/development/2.0.0/evidence/performance-s02-e-gpu-prototypes.zip)
+
 ## Retaining benchmark evidence
 
 Store working captures in the ignored artifacts directory and keep a verified durable copy of any results needed for release comparisons. Historical archive links in the registry point to the immutable revisions that originally retained those bytes. The archive fields remain string locators, and their SHA-256 fields continue to identify the original bytes. [Evidence catalog and checksums](evidence/README.md)

@@ -51,7 +51,15 @@ Establish the baseline and scenarios before migration #419. Compare precise `v1.
 
 [Program and measurement registry](PERFORMANCE-BENCHMARKS.md)
 
-Measure cold and warm separately. Distinguish: startup, first window, and first presented frame, layout, raster, time to presentation, p50/p95/p99, dropped/stale frames, idle/active CPU, memory, and allocations. 1k/10k/50k tests for controls have different ranges and are not a single number. The report includes OS, CPU/GPU, driver, monitor, Hz/DPI, power profile, configuration, backend, and package identity. Ordinary CPU time does not replace input-to-visible measurement. Agree on tolerance with the owner after repetitions. Retain the existing requirement 0 B for the hot-path profiler. [Interpretacja metryk](../../performance-diagnostics.md) · [#168](https://github.com/ProGraMajster/ModernFormsNext/issues/168)
+S02-e records separate GPU prototype data from the RTX 5090 and physical
+NX769J. Before extending support, verify software fallback, context and
+device loss, resize, DPI, NativeViewHost, and stability on the selected
+drivers. On Android, test a second GPU family, lifecycle, and a 16 KiB
+runtime. Presentation trials must retain the surface generation and
+correlate submission with the compositor token.
+[S02-e report](MODERNFORMSNEXT-2.0.0-S02-E-REPORT.md)
+
+Measure cold and warm separately. Distinguish: startup, first window, and first presented frame, layout, raster, time to presentation, p50/p95/p99, dropped/stale frames, idle/active CPU, memory, and allocations. 1k/10k/50k tests for controls have different ranges and are not a single number. The report includes OS, CPU/GPU, driver, monitor, Hz/DPI, power profile, configuration, backend, and package identity. Ordinary CPU time does not replace input-to-visible measurement. Agree on tolerance with the owner after repetitions. Retain the existing requirement 0 B for the hot-path profiler. [Interpreting performance metrics](../../performance-diagnostics.md) · [#168](https://github.com/ProGraMajster/ModernFormsNext/issues/168)
 
 ## Performed as part of the audit
 
