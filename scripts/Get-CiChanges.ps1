@@ -17,6 +17,7 @@ Import-Module (Join-Path $PSScriptRoot 'Ci.Common.psm1') -Force
 $root = Split-Path -Parent $PSScriptRoot
 $actualHead = (Invoke-CiGit $root @('rev-parse', 'HEAD')).Trim()
 if ($actualHead -cne $HeadCommit) { throw 'The checked-out commit does not match the PR merge revision.' }
+Assert-CiDocumentationArtifactPolicy -RepositoryRoot $root -BaseCommit $BaseCommit -HeadCommit $HeadCommit
 $result = Get-CiChangeClassification -RepositoryRoot $root -BaseCommit $BaseCommit -HeadCommit $HeadCommit
 $outputFile = Join-Path $root $OutputPath
 [IO.Directory]::CreateDirectory((Split-Path -Parent $outputFile)) | Out-Null

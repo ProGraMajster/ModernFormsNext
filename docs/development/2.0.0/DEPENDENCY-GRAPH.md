@@ -1,24 +1,20 @@
-# Zależności ModernFormsNext 2.0.0
+# Dependencies ModernFormsNext 2.0.0
 
-Strzałka prowadzi od warunku do pracy, która z niego korzysta. Pokazano
-wszystkie twarde krawędzie issue i wymagane bramy. Miękkie krawędzie
-są w audycie i JSON, aby wykresy pozostały czytelne.
-Twardy graf ma 109 krawędzi między issue
-oraz 15 bram. Sprawdzenie topologiczne nie wykryło cyklu.
+Arrow leads from condition to work that uses it. All hard edges of issues and required gates are shown. Soft edges are in audit and JSON so that graphs remain readable. The hard graph has 109 edges between issues and 15 gates. Topological check detected no cycle.
 
-## Etapy i równoległe ścieżki
+## Stages and parallel paths
 
 ```mermaid
 flowchart LR
-  S01["S01 · .NET i VSTest ✓"]
-  S02["S02 · Pomiary, software i GPU"]
-  S03["S03 · Wartości, dane i layout"]
-  S04["S04 · Input, viewport i grid"]
-  S05["S05 · Progress i widoki"]
-  S06["S06 · Kontrolki i aplikacje"]
-  S07["S07 · Designer i narzędzia"]
-  S08["S08 · Wizualizacja i diagramy"]
-  S09["S09 · Kwalifikacja"]
+  S01["S01 · .NET and VSTest ✓"]
+  S02["S02 · Measurements, software, and GPU"]
+  S03["S03 · Values, data, and layout"]
+  S04["S04 · Input, viewport, and grid"]
+  S05["S05 · Progress and views"]
+  S06["S06 · Controls and applications"]
+  S07["S07 · Designer and tools"]
+  S08["S08 · Visualization and diagrams"]
+  S09["S09 · Qualification"]
   S01 --> S02
   S01 --> S03
   S02 --> S04
@@ -41,18 +37,15 @@ flowchart LR
   S08 --> S09
 ```
 
-Wykres dotyczy kwalifikacji całych etapów. Niezależne PR mogą rozpocząć
-się po spełnieniu warunków własnego issue i bramy.
+The chart pertains to the qualification of entire stages. Independent PRs may begin after satisfying their own issue conditions and gate.
 
-## Ścieżki krytyczne techniczne
+## Technical critical paths
 
-Ścieżki software i scroll łączą się w #454. GPU oraz Android są
-odrębnymi warunkami wydania. Stan Experimental zmienia się po pełnej
-macierzy i po akceptacji właściciela.
+Software and scroll paths converge in #454. GPU and Android are separate release conditions. The Experimental status changes after the full matrix and owner acceptance.
 
 ```mermaid
 flowchart LR
-  G_baseline_perf["Bazowy pomiar software 3.x"]
+  G_baseline_perf["Baseline software measurement 3.x"]
   I181["#181"]
   I401["#401"]
   I408["#408"]
@@ -62,11 +55,11 @@ flowchart LR
   I452["#452"]
   I453["#453"]
   I454["#454"]
-  G_pacing_contract["Pomiar prezentacji i backpressure"]
-  G_release_qualification["Kandydat 2.0.0 do decyzji właściciela"]
-  G_scroll_qualified["Kwalifikacja wspólnej ścieżki przewijania"]
-  G_software_4x["Kwalifikacja migracji software"]
-  G_stage1_integrated["Zgodność .NET i VSTest"]
+  G_pacing_contract["Presentation and backpressure measurement"]
+  G_release_qualification["2.0.0 candidate for owner decision"]
+  G_scroll_qualified["Common scroll path qualification"]
+  G_software_4x["Software migration qualification"]
+  G_stage1_integrated[".NET and VSTest compatibility"]
   G_baseline_perf ==> I419
   I181 ==> I408
   I401 ==> I454
@@ -85,9 +78,7 @@ flowchart LR
   G_stage1_integrated ==> G_baseline_perf
 ```
 
-Pozostałe ważne odnogi rewalidują właściwości, progres i wykonywanie
-w Designerze. Wybór pierwszych backendów GPU nastąpi po prototypach,
-a pełne no-go wymaga dowodów technicznych i decyzji właściciela.
+Other important branches revalidate properties, progress, and execution in the Designer. Selection of initial GPU backends will occur after prototypes, and a full no-go requires technical evidence and owner decision.
 
 - [#194](ISSUES-AUDIT.md#issue-194) → `style-precedence` → [#177](ISSUES-AUDIT.md#issue-177) → [#178](ISSUES-AUDIT.md#issue-178).
 - [#212](ISSUES-AUDIT.md#issue-212) → [#206](ISSUES-AUDIT.md#issue-206) → [#207](ISSUES-AUDIT.md#issue-207) → [#215](ISSUES-AUDIT.md#issue-215) → [#224](ISSUES-AUDIT.md#issue-224) → [#227](ISSUES-AUDIT.md#issue-227) → [#222](ISSUES-AUDIT.md#issue-222).
@@ -98,47 +89,36 @@ a pełne no-go wymaga dowodów technicznych i decyzji właściciela.
 - [#538](ISSUES-AUDIT.md#issue-538) → `android-qualification` → `release-qualification`.
 - [#537](ISSUES-AUDIT.md#issue-537) → `android-qualification` → `release-qualification`.
 
-## Jak rozstrzygamy pozorne cykle
+## How we resolve apparent cycles
 
-- Opisy #212 i #206 wzajemnie się odsyłają. Wspólny model #212 jest
-  kontraktem dla adaptera #206 i trackera #213. Model nie zależy od UI.
-- #223 analizuje #215, ale ma poprzedzać jego docelowe API. #224 używa
-  pojedynczej implementacji bazowego przejścia. #226 koordynuje
-  parametry i własność bez wstrzymywania pierwszych prywatnych prób.
-- #401, #408, #450–#453 i #449 opisują powiązane fazy. Najpierw ustalić
-  fizykę i owner, później integracje i settle. #449 rozlicza dowody
-  #454 i nie stawia warunku przed realizacją pozostałych prac.
-- #61 i #364 mogą wymieniać deskryptory przez read-only seam, a publiczna
-  edycja pozostaje osobnym rozstrzygnięciem. #403 korzysta z DevTools
-  i używa istniejącego AccessibleObject.
-- CSS #404 pozostaje bez milestone, ale plan obejmuje go po #194,
-  #177 i #178. ControlTemplate jest osobny. #419 czeka na bazowy pomiar,
-  podczas gdy pełny #114 może rozwijać się dalej.
+- Descriptions of #212 and #206 cross-reference each other. The common #212 model is the contract for the #206 adapter and #213 tracker. The model does not depend on UI.
+- #223 analyzes #215 but must precede its target API. #224 uses a single implementation of the base transition. #226 coordinates parameters and ownership without delaying initial private trials.
+- #401, #408, #450–#453, and #449 describe related phases. First establish physics and owner, then integrations and settle. #449 accounts for #454 evidence and does not impose a condition before completing remaining work.
+- #61 and #364 can exchange descriptors through a read-only seam, while public editing remains a separate resolution. #403 utilizes DevTools and uses existing AccessibleObject.
+- CSS #404 remains without a milestone, but the plan includes it after #194, #177, and #178. ControlTemplate is separate. #419 waits for baseline measurement, while full #114 may continue developing.
 
-## Usunięte cykle planowania
+## Removed planning cycles
 
-W roboczej kolejności było sześć cykli z udziałem miękkich zależności.
-Wynikały z utożsamienia ponownego sprawdzenia lub reużycia z kolejnością
-wdrożenia. Poniżej ich rozstrzygnięcie.
+In the working queue, there were six cycles involving soft dependencies. These arose from equating re-checking or reuse with deployment order. Their resolution is below.
 
-- [#174](ISSUES-AUDIT.md#issue-174), [#335](ISSUES-AUDIT.md#issue-335), [#336](ISSUES-AUDIT.md#issue-336). Baseline trim/AOT może powstać niezależnie. Ponowna kwalifikacja po zmianie metadanych nie blokuje rozpoczęcia #336.
-- [#207](ISSUES-AUDIT.md#issue-207), [#217](ISSUES-AUDIT.md#issue-217). #207 ustanawia geometrię. #217 rozszerza ją o orientacje i markery.
-- [#208](ISSUES-AUDIT.md#issue-208), [#233](ISSUES-AUDIT.md#issue-233). #208 definiuje outcome rendering. #233 mapuje nowe źródła i tokeny na ten kontrakt.
-- [#229](ISSUES-AUDIT.md#issue-229), [#297](ISSUES-AUDIT.md#issue-297). Read-only historia może wyodrębnić geometrię czasu. Scrubber może ją później współdzielić.
-- [#337](ISSUES-AUDIT.md#issue-337), [#419](ISSUES-AUDIT.md#issue-419). Korpus i pomiar 3.x mogą poprzedzać migrację. Porównanie 4.x staje się kryterium migracji.
-- [#452](ISSUES-AUDIT.md#issue-452), [#453](ISSUES-AUDIT.md#issue-453). Kontrakt owner/cancel bazuje na scroll-to-visibility #163. Animowane API #452 korzysta z ustalonego owner.
+- [#174](ISSUES-AUDIT.md#issue-174), [#335](ISSUES-AUDIT.md#issue-335), [#336](ISSUES-AUDIT.md#issue-336). Baseline trim/AOT may emerge independently. Re-qualification after metadata changes does not block the start of #336.
+- [#207](ISSUES-AUDIT.md#issue-207), [#217](ISSUES-AUDIT.md#issue-217). #207 establishes geometry. #217 extends it with orientations and markers.
+- [#208](ISSUES-AUDIT.md#issue-208), [#233](ISSUES-AUDIT.md#issue-233). #208 defines rendering outcome. #233 maps new sources and tokens to this contract.
+- [#229](ISSUES-AUDIT.md#issue-229), [#297](ISSUES-AUDIT.md#issue-297). Read-only history may extract time geometry. The Scrubber may share it later.
+- [#337](ISSUES-AUDIT.md#issue-337), [#419](ISSUES-AUDIT.md#issue-419). Corpus and measurement of 3.x may precede migration. Comparison of 4.x becomes the migration criterion.
+- [#452](ISSUES-AUDIT.md#issue-452), [#453](ISSUES-AUDIT.md#issue-453). Owner/cancel contract is based on scroll-to-visibility #163. Animated API #452 uses the established owner.
 
-## Bramy i przypadki częściowe
+## Gates and partial cases
 
 ```mermaid
 flowchart LR
-  G_android_qualification["Zbiorcza kwalifikacja Androida"]
-  G_baseline_perf["Bazowy pomiar software 3.x"]
-  G_designer_support_matrix["Macierz IDE, OS, SDK i typów hosta"]
+  G_android_qualification["Android aggregate qualification"]
+  G_baseline_perf["Baseline software measurement 3.x"]
+  G_designer_support_matrix["IDE, OS, SDK, and host types matrix"]
   G_gpu_prototypes["Wczesne prototypy GPU"]
-  G_gpu_qualified["Kwalifikacja zaakceptowanego zakresu GPU"]
-  G_gpu_selection["Wybór backendów i kontraktu prezentacji"]
-  G_grid_view_contract["Wspólny kontrakt geometryczny i tożsamość wiersza"]
+  G_gpu_qualified["Qualification of the accepted GPU scope"]
+  G_gpu_selection["Selection of backends and presentation contract"]
+  G_grid_view_contract["Common geometry contract and row identity"]
   I109["#109"]
   I194["#194"]
   I223["#223"]
@@ -149,14 +129,14 @@ flowchart LR
   I46["#46"]
   I537["#537"]
   I538["#538"]
-  G_pacing_contract["Pomiar prezentacji i backpressure"]
-  G_progress_effects["Prymitywy fazy i clip efektów"]
-  G_release_qualification["Kandydat 2.0.0 do decyzji właściciela"]
-  G_scroll_anchor_policy["Zasady kotwicy i położenia viewportu"]
-  G_scroll_qualified["Kwalifikacja wspólnej ścieżki przewijania"]
-  G_software_4x["Kwalifikacja migracji software"]
-  G_stage1_integrated["Zgodność .NET i VSTest"]
-  G_style_precedence["Macierz wartości i invalidacji"]
+  G_pacing_contract["Presentation and backpressure measurement"]
+  G_progress_effects["Phase primitives and clip effects"]
+  G_release_qualification["2.0.0 candidate for owner decision"]
+  G_scroll_anchor_policy["Anchor and viewport position rules"]
+  G_scroll_qualified["Common scroll path qualification"]
+  G_software_4x["Software migration qualification"]
+  G_stage1_integrated[".NET and VSTest compatibility"]
+  G_style_precedence["Value and invalidation matrix"]
   G_android_qualification --> G_release_qualification
   G_baseline_perf --> G_software_4x
   G_designer_support_matrix --> G_release_qualification
@@ -188,33 +168,31 @@ flowchart LR
   G_style_precedence --> G_release_qualification
 ```
 
-| Brama | Warunek | Dowód |
+| Gate | Requirement | Evidence |
 | --- | --- | --- |
-| `stage1-integrated` | baza | Merged, wymagane CI i konsumenci .NET 10/11, Designer w rzeczywistym projekcie. |
-| `baseline-perf` | `stage1-integrated` | Spełniona dla Windows software 3.x po integracji PR #557. Metadane i wersjonowane dane są w [raporcie S02-a](MODERNFORMSNEXT-2.0.0-S02-A-REPORT.md). Pełny PerformanceLab rozwija się dalej. |
-| `software-4x` | `baseline-perf`, [#419](ISSUES-AUDIT.md#issue-419) | Porównanie 3.x/4.x, NuGet/RID, toolchain, runtime i Designer przy niezmienionym rodzaju renderera. |
-| `pacing-contract` | `software-4x` | Przyjęta metoda rozdzielenia tick, paint i present oraz decyzja UI-thread vs eksperyment. Własny render thread wymaga dowodu korzyści. |
-| `style-precedence` | [#194](ISSUES-AUDIT.md#issue-194) | Udokumentowane rozstrzygnięcie efektywnej wartości i zakres repaint/layout przed rozbudową selektorów. |
-| `scroll-anchor-policy` | `stage1-integrated` | Rozgraniczyć działający anchor ItemsControl od #346 i ustalić transakcję offset/extent/anchor przed dynamiczną macierzą scroll. |
-| `grid-view-contract` | `stage1-integrated` | Jeden schemat indeksu i clip/frozen, mapowanie source/view i zdarzeń. Dopuszcza oddzielne implementacje filtrowania, layoutu i wyboru. |
-| `progress-effects` | [#223](ISSUES-AUDIT.md#issue-223) | Potwierdzić prymityw niezależny od konkretnego renderera przed wspólnym shimmer/arc. Statyczny skeleton ma własne wejście. |
-| `designer-support-matrix` | `stage1-integrated`, [#44](ISSUES-AUDIT.md#issue-44) | Jawna granica zwykłego data VSIX i kwalifikacji wykonywalnego podglądu, osobne dowody TFM i instalacji. |
-| `scroll-qualified` | `pacing-contract`, [#454](ISSUES-AUDIT.md#issue-454) | Raport Windows i Android pod wersjonowanymi warunkami, deklaracja tylko zmierzonych kombinacji. |
-| `release-qualification` | `software-4x`, `scroll-qualified`, `style-precedence`, `designer-support-matrix`, `gpu-qualified`, `android-qualification` | Każda przyjęta funkcja i odstępstwo ma jawną dyspozycję. Ścisłe CI i osobna zgoda na integrację finalną i publikację. Jeżeli Android pozostaje Experimental, wymagany jest raport z brakami i zaakceptowany zakres wydania. Stabilny Android wymaga pełnej macierzy. |
-| `gpu-prototypes` | `software-4x` | Porównanie Windows Direct3D/ANGLE/OpenGL/Vulkan i Android GLES/Vulkan. Kryteria: dostępność, zasoby native/RID, sterownik, lifecycle, i ślad. Metal i inne platformy jako przyszłe rozszerzenie. |
-| `gpu-selection` | `gpu-prototypes`, `pacing-contract` | Właściciel akceptuje zestaw backendów albo uzasadniony wyjątek. Aktualny UI-thread jest bazą. Osobny render thread jest warunkowy. |
-| `gpu-qualified` | `gpu-selection`, [#46](ISSUES-AUDIT.md#issue-46) | Sprzętowe wyniki i bezpieczny software fallback, dokładna deklaracja wspieranych kombinacji. Całkowite no-go z dowodami i zgodą właściciela stanowi udokumentowany wyjątek, a nie automatyczne spełnienie. |
-| `android-qualification` | `scroll-qualified`, `gpu-qualified`, [#537](ISSUES-AUDIT.md#issue-537), [#538](ISSUES-AUDIT.md#issue-538), [#109](ISSUES-AUDIT.md#issue-109), [#402](ISSUES-AUDIT.md#issue-402) | Dowody Android z urządzeń i zgodnego APK, obejmujące każdą pozycję macierzy. Zmiana Experimental wyłącznie po zatwierdzeniu zakresu i dowodów przez właściciela. Przy brakach nadal Experimental. |
+| `stage1-integrated` | base | Merged, required CI and .NET consumers 10/11, Designer in a real project. |
+| `baseline-perf` | `stage1-integrated` | Satisfied for Windows software 3.x after PR integration #557. Metadata and versioned data are in [the S02 report](MODERNFORMSNEXT-2.0.0-S02-A-REPORT.md). Full PerformanceLab continues to develop. |
+| `software-4x` | `baseline-perf`, [#419](ISSUES-AUDIT.md#issue-419) | Comparison of 3.x/4.x, NuGet/RID, toolchain, runtime, and Designer with unchanged renderer type. |
+| `pacing-contract` | `software-4x` | Accepted method for separating tick, paint, and present, and the decision on UI-thread vs. experiment. A separate render thread requires evidence of benefit. |
+| `style-precedence` | [#194](ISSUES-AUDIT.md#issue-194) | Documented resolution of effective value and repaint/layout scope before expanding selectors. |
+| `scroll-anchor-policy` | `stage1-integrated` | Distinguish the active anchor ItemsControl from #346 and establish offset/extent/anchor transaction before dynamic scroll matrix. |
+| `grid-view-contract` | `stage1-integrated` | One index scheme and clip/frozen, source/view and event mapping. Allows separate implementations for filtering, layout, and selection. |
+| `progress-effects` | [#223](ISSUES-AUDIT.md#issue-223) | Confirm renderer-independent primitive before common shimmer/arc. Static skeleton has its own input. |
+| `designer-support-matrix` | `stage1-integrated`, [#44](ISSUES-AUDIT.md#issue-44) | Explicit boundary between standard data VSIX and executable preview qualification, separate TFM and installation evidence. |
+| `scroll-qualified` | `pacing-contract`, [#454](ISSUES-AUDIT.md#issue-454) | Windows and Android report under versioned conditions, declaration of only measured combinations. |
+| `release-qualification` | `software-4x`, `scroll-qualified`, `style-precedence`, `designer-support-matrix`, `gpu-qualified`, `android-qualification` | Each accepted feature and deviation has an explicit disposition. Strict CI and separate approval for final integration and publication. If Android remains Experimental, a gap report and accepted release scope are required. Stable Android requires the full matrix. |
+| `gpu-prototypes` | `software-4x` | Comparison of Windows Direct3D/ANGLE/OpenGL/Vulkan and Android GLES/Vulkan. Criteria: availability, native/RID resources, driver, lifecycle, and footprint. Metal and other platforms as future extensions. |
+| `gpu-selection` | `gpu-prototypes`, `pacing-contract` | Owner accepts the set of backends or provides a justified exception. The current UI-thread is the base. A separate render thread is conditional. |
+| `gpu-qualified` | `gpu-selection`, [#46](ISSUES-AUDIT.md#issue-46) | Hardware results and safe software fallback, precise declaration of supported combinations. Total no-go with evidence and owner approval constitutes a documented exception, not automatic satisfaction. |
+| `android-qualification` | `scroll-qualified`, `gpu-qualified`, [#537](ISSUES-AUDIT.md#issue-537), [#538](ISSUES-AUDIT.md#issue-538), [#109](ISSUES-AUDIT.md#issue-109), [#402](ISSUES-AUDIT.md#issue-402) | Android evidence from devices and compatible APKs, covering every matrix entry. Change to Experimental only after scope and evidence approval by the owner. With gaps, it remains Experimental. |
 
-Brama `progress-effects` obejmuje animowaną część #234.
-Statyczny placeholder ma własny, niezależny zakres.
+`progress-effects` gate includes the animated part of #234. Static placeholder has its own independent scope.
 
-## Grafy obszarów
+## Area graphs
 
-Węzły bez krawędzi mają uzasadnienie i miękkie zależności w audycie.
-Numery odsyłają do [audytu](ISSUES-AUDIT.md).
+Nodes without edges have justification and soft dependencies in the audit. Numbers refer to [audytu](ISSUES-AUDIT.md).
 
-### S01 · Zgodność .NET i selektywna walidacja
+### S01 · .NET compatibility and selective validation
 
 ```mermaid
 flowchart TB
@@ -226,9 +204,9 @@ flowchart TB
   end
 ```
 
-Zależności historyczne są zamknięte.
+Historical dependencies are closed.
 
-### S02 · Bazowe pomiary, migracja software i akceleracja GPU
+### S02 · Base measurements, software migration, and GPU acceleration
 
 ```mermaid
 flowchart TB
@@ -253,11 +231,11 @@ flowchart TB
     I438["#438 (Rendering) Add scoped bulk UI mutation with layout and…"]
     I439["#439 (Windowing) Add optional deferred first reveal after initial…"]
   end
-  G_baseline_perf["Bazowy pomiar software 3.x"]
-  G_gpu_selection["Wybór backendów i kontraktu prezentacji"]
+  G_baseline_perf["Baseline software measurement 3.x"]
+  G_gpu_selection["Selection of backends and presentation contract"]
   I435["#435"]
   I436["#436"]
-  G_software_4x["Kwalifikacja migracji software"]
+  G_software_4x["Software migration qualification"]
   G_baseline_perf --> I419
   G_baseline_perf --> I438
   G_baseline_perf --> I439
@@ -274,9 +252,9 @@ flowchart TB
   G_software_4x --> I338
 ```
 
-Na bazie 4.x można niezależnie badać backendy i pacing na wspólnym scenariuszu. Kontrakt UI thread, powierzchni i fallbacku integruj sekwencyjnie.
+Based on 4.x, backends and pacing can be investigated independently on a common scenario. Integrate UI thread, surface, and fallback contracts sequentially.
 
-### S03 · Kontrakty wartości, danych, layoutu i platform
+### S03 · Value, data, layout, and platform contracts
 
 ```mermaid
 flowchart TB
@@ -322,7 +300,7 @@ flowchart TB
   end
   I435["#435"]
   I436["#436"]
-  G_style_precedence["Macierz wartości i invalidacji"]
+  G_style_precedence["Value and invalidation matrix"]
   I175 --> I176
   I177 --> I178
   I177 --> I404
@@ -346,9 +324,9 @@ flowchart TB
   G_style_precedence --> I340
 ```
 
-Binding, wartości, layout i device facts mają osobne strumienie. Zmieniaj kanoniczny resolver w jednym PR na raz.
+Binding, values, layout, and device facts have separate streams. Change the canonical resolver in one PR at a time.
 
-### S04 · Input, przewijanie, integracje i duże dane
+### S04 · Input, scrolling, integrations, and large data
 
 ```mermaid
 flowchart TB
@@ -392,11 +370,11 @@ flowchart TB
   subgraph W_S04_j[S04-j]
     I353["#353 (TreeView) Add viewport virtualization and recycling for…"]
   end
-  G_grid_view_contract["Wspólny kontrakt geometryczny i tożsamość wiersza"]
+  G_grid_view_contract["Common geometry contract and row identity"]
   I309["#309"]
-  G_pacing_contract["Pomiar prezentacji i backpressure"]
-  G_scroll_anchor_policy["Zasady kotwicy i położenia viewportu"]
-  G_scroll_qualified["Kwalifikacja wspólnej ścieżki przewijania"]
+  G_pacing_contract["Presentation and backpressure measurement"]
+  G_scroll_anchor_policy["Anchor and viewport position rules"]
+  G_scroll_qualified["Common scroll path qualification"]
   G_grid_view_contract --> I250
   G_grid_view_contract --> I251
   G_grid_view_contract --> I351
@@ -425,9 +403,9 @@ flowchart TB
   G_scroll_qualified --> I449
 ```
 
-Po ustaleniu granic backendy, model gridu i popup mogą powstawać równolegle. Właściciela viewportu zmieniaj sekwencyjnie.
+Once backend boundaries are established, the grid model and popup can be developed in parallel. Change the viewport owner sequentially.
 
-### S05 · Model postępu i kontrolki progresu
+### S05 · Progress model and progress controls
 
 ```mermaid
 flowchart TB
@@ -480,7 +458,7 @@ flowchart TB
   subgraph W_S05_j[S05-j]
     I234["#234 Add reusable Skeleton Loading controls and loading-state…"]
   end
-  G_progress_effects["Prymitywy fazy i clip efektów"]
+  G_progress_effects["Phase primitives and clip effects"]
   I206 --> I207
   I206 --> I210
   I206 --> I223
@@ -533,9 +511,9 @@ flowchart TB
   G_progress_effects --> I234
 ```
 
-Model i renderer mają kolejność. Tracker, historia i read-only wizualizacje mogą iść obok Designera na uzgodnionych snapshotach.
+The model and renderer have a defined order. Tracker, history, and read-only visualizations can run alongside Designer on agreed-upon snapshots.
 
-### S06 · Kompozycja aplikacji, dokumenty i kontrolki
+### S06 · Application composition, documents, and controls
 
 ```mermaid
 flowchart TB
@@ -588,9 +566,9 @@ flowchart TB
   I378 --> I279
 ```
 
-Różne rodziny, dokumenty i WebView mogą iść niezależnie. Wspólny overflow i popup powstają odpowiednio wcześniej.
+Various families, documents, and WebView can proceed independently. Common overflow and popup are created earlier respectively.
 
-### S07 · Narzędzia, dostępność i kwalifikacja kompatybilności
+### S07 · Tools, accessibility, and compatibility qualification
 
 ```mermaid
 flowchart TB
@@ -621,7 +599,7 @@ flowchart TB
   subgraph W_S07_g[S07-g]
     I555["#555 (Designer) Qualify C# 15 syntax in the standard data Designer"]
   end
-  G_designer_support_matrix["Macierz IDE, OS, SDK i typów hosta"]
+  G_designer_support_matrix["IDE, OS, SDK, and host types matrix"]
   I435["#435"]
   G_designer_support_matrix --> I40
   G_designer_support_matrix --> I486
@@ -634,9 +612,9 @@ flowchart TB
   I61 --> I403
 ```
 
-Standardowy Designer, dostępność i kompatybilność mają niezależne ścieżki. Dowody bezpieczeństwa poprzedzają włączanie wykonania.
+Standard Designer, accessibility, and compatibility have independent paths. Security evidence precedes enabling execution.
 
-### S08 · Wizualizacja danych i diagramy
+### S08 · Data visualization and diagrams
 
 ```mermaid
 flowchart TB
@@ -654,9 +632,9 @@ flowchart TB
   I188 --> I16
 ```
 
-Po kontrakcie danych powstają oddzielne renderery rodzin wykresów. CPU i hardware GPU kwalifikujemy niezależnie.
+After the data contract is established, separate chart family renderers are created. CPU and GPU hardware qualification are performed independently.
 
-### S09 · Zbiorcza kwalifikacja Androida i decyzja wydawnicza
+### S09 · Aggregate Android qualification and release decision
 
 ```mermaid
 flowchart TB
@@ -666,4 +644,4 @@ flowchart TB
   end
 ```
 
-Sprzętowe stanowiska mogą pracować równolegle na jednym identyfikatorze kandydata.
+Hardware stations can work in parallel on a single candidate identifier.

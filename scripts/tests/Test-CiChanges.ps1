@@ -136,6 +136,20 @@ try {
     $null = Assert-Classification ('0' * 40) $head $true 'Missing base history must fail closed.'
     $null = Assert-Classification 'master' $head $true 'Mutable branch names must fail closed.'
 
+    $beforeArtifacts = $head
+    Write-Fixture 'docs/development/2.0.0/evidence/capture.zip'
+    Write-Fixture 'docs/trace.ETL'
+    Write-Fixture 'docs/images/diagram.png'
+    Write-Fixture 'scripts/tests/fixtures/package.zip'
+    Write-Fixture 'docs/development/2.0.0/evidence/README.md'
+    $withArtifacts = Save-Fixture
+    Assert-Throws { Assert-CiDocumentationArtifactPolicy $root $beforeArtifacts $withArtifacts } 'evidence/capture\.zip'
+    Assert-Throws { Assert-CiDocumentationArtifactPolicy $root $beforeArtifacts $withArtifacts } 'docs/trace\.ETL'
+    Invoke-CiGit $root @('rm', 'docs/development/2.0.0/evidence/capture.zip', 'docs/trace.ETL') | Out-Null
+    $withoutArtifacts = Save-Fixture
+    Assert-CiDocumentationArtifactPolicy $root $beforeArtifacts $withoutArtifacts
+    Assert-CiDocumentationArtifactPolicy $root $withArtifacts $withoutArtifacts
+
     Write-Fixture 'docs/invalid.md' ''
     Assert-Throws { Test-CiDocumentation $root @('docs/invalid.md') } 'empty'
     Write-Fixture 'docs/invalid.md' "<<<<<<< branch`nConflict`n=======`nContent`n>>>>>>> base"

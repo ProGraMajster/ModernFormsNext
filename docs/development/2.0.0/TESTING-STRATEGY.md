@@ -1,99 +1,58 @@
 # Strategia testowania ModernFormsNext 2.0.0
 
-Zakres dowodów i warunki wydania opisują [MASTER-PLAN.md](MASTER-PLAN.md)
-oraz dane per issue w [ISSUES-AUDIT.md](ISSUES-AUDIT.md) i
-[implementation-plan.json](implementation-plan.json).
+Evidence scope and release conditions describe [MASTER-PLAN.md](MASTER-PLAN.md) and per-issue data in [ISSUES-AUDIT.md](ISSUES-AUDIT.md) and [implementation-plan.json](implementation-plan.json).
 
-## Praktyka wdrażania
+## Deployment practice
 
-Uruchom projekt lub nazwany zestaw dla zmienionego komponentu oraz jego
-rzeczywistych zależności i konsumentów. Nowe źródła wymagają `-Build`,
-zmieniony graf wymaga restore, a zaufane pasujące binaria można ponownie
-wykorzystać. Zapisuj commit, configuration/TFM/RID, zakres, wyniki oraz
-dowód rzeczywistego CLR. W razie wątpliwości o zależnościach poszerz zakres
-na podstawie grafu. VSTest pozostaje domyślny. TRX i logi zachowujemy
-również dla nieudanych i przerwanych przebiegów. Opcjonalny dump z hang
-może się nie zapisać w narzuconym czasie. [Runbook](../selective-testing.md)
+Run the project or named set for the changed component and its actual dependents and consumers. New sources require `-Build`, modified graph requires restore, and trusted matching binaries can be reused. Record commit, configuration/TFM/RID, scope, results, and evidence of actual CLR. If in doubt about dependencies, expand scope based on the graph. VSTest remains default. TRX and logs are also preserved for failed and interrupted runs. Optional dump from hang may not save within imposed time. [Runbook](../selective-testing.md)
 
 ```powershell
 ./scripts/Invoke-SelectiveTests.ps1 -Component Core -Configuration Release -Filter 'FullyQualifiedName~PreferowanaKlasa' -Build
 ./scripts/Invoke-SelectiveTests.ps1 -Component Designer -Configuration Release -Filter 'FullyQualifiedName~DesignerPersistenceCoordinatorTests'
 ```
 
-Pierwszy filtr jest przykładem do zastąpienia konkretną klasą. Wymagany
-`build` działa dla PR do `develop/2.0.0`. Kwalifikacja wydania ma pełny
-build i regression, walidację konsumentów, archiwów i wersji. Nie zmieniać
-wymaganych kontroli, progów ani precyzji raportów, aby zamienić fail w pass.
-Rozróżniać zaobserwowaną regresję od wyjaśnionego problemu środowiska.
-[CI](../../ci.md) · [Proces wydawniczy](../../../RELEASING.md)
+The first filter is an example to be replaced with a specific class. Required `build` works for PR to `develop/2.0.0`. Release qualification has full build and regression, consumer validation, archives, and version. Do not change required checks, thresholds, or report precision to turn fail into pass. Distinguish observed regression from explained environment issue. [CI](../../ci.md) · [Proces wydawniczy](../../../RELEASING.md)
 
-## Niezależne rodzaje dowodów
+## Independent types of evidence
 
-| Dowód | Zakres decyzji |
+| Evidence | Decision scope |
 | --- | --- |
-| TestHost, fake clock i raster snapshot | Powtarzalne stany, lifecycle, layout i focus w kontrolowanym scope, logiczne interakcje, osie/DPI i deterministyczne animacje. |
-| Windows native i out-of-process UIA | Prawdziwy HWND, granice i zdarzenia, backend, DPI i windows activation, COM OLE DnD, touchpad/IME na urządzeniu. |
-| Android emulator | Odtwarzalny lifecycle, routing i UI assertions, konkretne API i konfiguracja. |
-| Android fizyczny | Dotyk i urządzenie, rzeczywista klawiatura, system IME/TalkBack, skala, refresh, focus/recreate. Wypisać konkretny model i wersję. |
-| Visual Studio z zainstalowanym VSIX | Isolated profile, wersja, hash pakietu, dokładny editor oraz Integrated/Separate, rzeczywisty projekt i zapis/recovery. |
-| PerformanceLab | Surowy pomiar w jednostkach i danych środowiska, baseline i candidate tego samego scenariusza oraz wersji artefaktów. |
-| CI i kwalifikacja pakietowa | Dokładny head oraz base, pełny zakres wymagań, zawartość lib/ i runtimes/, provenance, świeże projekty i ich uruchomienie. |
+| TestHost, fake clock i raster snapshot | Repeatable states, lifecycle, layout, and focus in controlled scope, logical interactions, axes/DPI, and deterministic animations. |
+| Windows native i out-of-process UIA | Real HWND, boundaries, events, backend, DPI, and windows activation, COM OLE DnD, touchpad/IME on device. |
+| Android emulator | Replayable lifecycle, routing, and UI assertions, specific API, and configuration. |
+| Android fizyczny | Touch and device, real keyboard, system IME/TalkBack, scale, refresh, focus/recreate. List specific model and version. |
+| Visual Studio with installed VSIX | Isolated profile, version, package hash, exact editor, and Integrated/Separate, real project, and save/recovery. |
+| PerformanceLab | Raw measurement in units and environment data, baseline and candidate of the same scenario and artifact versions. |
+| CI and package qualification | Exact head and base, full scope of requirements, lib/ and runtimes/ contents, provenance, fresh projects and their execution. |
 
-Nieznane lub niedostępne kombinacje zapisuj jako osobny wynik z
-uzasadnieniem. Korzystaj z dowodu wcześniejszego, kiedy kontrakt, wejścia
-i istotna część środowiska są rzeczywiście niezmienione.
+Record unknown or unavailable combinations as a separate result with justification. Use prior evidence when the contract, inputs, and essential part of the environment are truly unchanged.
 
-## Macierz etapów
+## Stages matrix
 
-| Etap | Ukierunkowane automatyczne testy | Manualna i systemowa walidacja przed wyjściem |
+| Stage | Targeted automated tests | Manual and system validation before release |
 | --- | --- | --- |
-| S01 | Zachować #554 6 216/6 216 i #553 6 218/6 218 oraz 14/14 CLR 11. | Zachować dokładne dowody rzeczywistego projektu .NET 11 w dwóch trybach IDE i konsumentów Windows 10/11. |
-| S02 | Porównawcze obrazy i fonty, dokładne zasoby native/managed, invalidacja i 0 B w obowiązującym teście, deterministyczny clock, resize/generacja frame, osobne opt-in reveal. | Windows raster/DPI i standardowy VSIX, Android ARM64 z pomiarami, start/paint/present rozdzielone. Równoważne środowisko 3.x/4.x i audyt HarfBuzz/Views. Potem sprzętowe prototypy, wybrany backend GPU dla zaakceptowanych kombinacji, próby fallback/context loss/driver i `NativeViewHost`. |
-| S03 | Macierz precedence, serializacja, reparent, pomiar rematch, typed/async race, focus i recycle, stale completions oraz source-generated consumer. | Rzeczywista zmiana kultury/kontrastu/orientacji, resize wokół progu, roundtrip Designera, Windows .NET 10/11. |
-| S04 | Capture/owner, nested offset, snap/cancel, logical viewport, scrollbars, mapowanie grid, stable IDs i UIA. Odrębny test RT draw i headless licznik. | Precision touchpad, mysz i kilka DPI. Urządzenia touch, sprzętowa klawiatura i TalkBack. 60/90/120/144 Hz tylko tam, gdzie zmierzono, Explorer DnD oraz natywne keyboard occlusion. |
-| S05 | Weighted/unknown/retry, stałe czasowe, reduced motion, per-cell crop, roundtrip .mfdesign i C#, checkpoint i schema. | ControlGallery na kilku DPI, wysokim kontraście i pod normalnym zegarem. Rzeczywisty IDE i aplikacja z szablonu dla nowych serializowanych opcji. |
-| S06 | Keyboard/focus, ownership, overflow, schema workspace, selection i RTF/Markdown, pakietowe granice rozszerzeń. | Dwa monitory dla dock/floating, fizyczny input, touch doc i UIA. Windows WebView2/Android WebView w zewnętrznym repo na kwalifikowanych pinach. |
-| S07 | Granice tylko-do-odczytu i mutacji, idempotentna transakcja, redakcja, default-off i lifetime. Isolated AOT artifacts oraz macierz TFM/IDE. | Zwykły VSIX, opcjonalny qualification VSIX osobno. Fizyczny TalkBack i Narrator, dedykowany C++/Windows SDK. Ocena bezpieczeństwa i dowodu dla deklarowanych funkcji. |
-| S08 | Serie, skale i prymitywy, Line/Area, Bar/Column, Pie/Donut, decymacja, dostępność, pakiet i pamięć. Diagramy, łączniki i eksport osobno. | Windows i fizyczny Android. Obsługa klawiatury i dotyku, tematy, tooltip i animacja. Pomiar dużych serii na software oraz GPU w deklarowanej konfiguracji. |
-| S09 | Jeden kandydat i pełna kwalifikacja NuGet/VSIX/template, build/security/migration. Android APK hash i zgodny software/GPU. | Fizyczny Android #537 i #538, dotyk/scroll #454, keyboard #109/#402, lifecycle, NativeViewHost, TalkBack. Do zmiany statusu potrzebna pełna matryca i zgoda. |
+| S01 | Preserve #554 6 216/6 216 and #553 6 218/6 218 as well as 14/14 CLR 11. | Preserve exact evidence of the actual .NET project 11 in two modes: IDE and Windows consumers 10/11. |
+| S02 | Comparative images and fonts, exact native/managed resources, invalidation and 0 B in the current test, deterministic clock, resize/frame generation, separate opt-in reveal. | Windows raster/DPI and standard VSIX, Android ARM64 with measurements, start/paint/present separated. Equivalent environment 3.x/4.x and audit HarfBuzz/Views. Then hardware prototypes, selected GPU backend for accepted combinations, fallback/context loss/driver attempts and `NativeViewHost`. |
+| S03 | Precedence matrix, serialization, reparent, measurement rematch, typed/async race, focus and recycle, stale completions, and source-generated consumer. | Actual culture/contrast/orientation change, resize around threshold, Designer roundtrip, Windows .NET 10/11. |
+| S04 | Capture/owner, nested offset, snap/cancel, logical viewport, scrollbars, grid mapping, stable IDs, and UIA. Separate RT draw test and headless counter. | Precision touchpad, mouse, and multiple DPIs. Touch devices, hardware keyboard, and TalkBack. 60/90/120/144 Hz only where measured, Explorer DnD, and native keyboard occlusion. |
+| S05 | Weighted/unknown/retry, fixed time intervals, reduced motion, per-cell crop, .mfdesign and C# roundtrip, checkpoint, and schema. | ControlGallery on multiple DPIs, high contrast, and under normal clock. Actual IDE and application from template for new serialized options. |
+| S06 | Keyboard/focus, ownership, overflow, schema workspace, selection, and RTF/Markdown, extension package boundaries. | Two monitors for dock/floating, physical input, touch doc, and UIA. Windows WebView2/Android WebView in an external repo on qualified pins. |
+| S07 | Read-only and mutation boundaries, idempotent transaction, editing, default-off, and lifetime. Isolated AOT artifacts and TFM/IDE matrix. | Standard VSIX, optional qualification VSIX separately. Physical TalkBack and Narrator, dedicated C++/Windows SDK. Security assessment and evidence for declared features. |
+| S08 | Series, scales, and primitives, Line/Area, Bar/Column, Pie/Donut, decimation, accessibility, package, and memory. Diagrams, connectors, and export separately. | Windows and physical Android. Keyboard and touch support, themes, tooltip, and animation. Measurement of large series on software and GPU in the declared configuration. |
+| S09 | One candidate and full qualification NuGet/VSIX/template, build/security/migration. Android APK hash and compliant software/GPU. | Physical Android #537 and #538, touch/scroll #454, keyboard #109/#402, lifecycle, NativeViewHost, TalkBack. Full matrix and agreement required for status change. |
 
 ## Regresje S02-b
 
-Konsument `ModernFormsNext.Testing` odtwarza wspólne zachowanie kontrolki na
-rzeczywistym CLR .NET 10 i 11. Pakiety pochodzą z lokalnego feedu tego samego
-kandydata. Zmiana zasobu i motywu jest porównywana z pełnym repaintem w tym
-samym środowisku bez nowych tolerancji pikseli. Symulacja touch korzysta z
-produkcyjnego adaptera, a test komunikatów Win32 używa rzeczywistego HWND.
-Fizyczne urządzenia, IME oraz natywne DnD zachowują odrębne kryteria.
-[Dowody S02-b](MODERNFORMSNEXT-2.0.0-S02-B-REPORT.md) · [Instrukcja konsumenta](../../testing/testhost.md#candidate-package-smoke)
+Consumer `ModernFormsNext.Testing` reproduces common control behavior on actual CLR .NET 10 and 11. Packages come from the local feed of the same candidate. Resource and theme changes are compared with full repaint in the same environment without new pixel tolerances. Touch simulation uses a production adapter, and Win32 message testing uses an actual HWND. Physical devices, IME, and native DnD maintain separate criteria. [S02-b evidence](MODERNFORMSNEXT-2.0.0-S02-B-REPORT.md) · [Instrukcja konsumenta](../../testing/testhost.md#candidate-package-smoke)
 
-## Porównania wydajności
+## Performance comparisons
 
-Ustal bazę i scenariusze przed migracją #419. Porównuj dokładne
-`v1.12.1` z finalnym 2.0.0. Osobne serie dokumentują SkiaSharp 3.x/4.x,
-software/GPU oraz .NET 10/11 na równoważnym środowisku. Rejestr zachowuje
-surowe dane, sumy, wszystkie niezależne próby i dokładne rewizje.
-Zarezerwuj przedział bez konkurencyjnego obciążenia hosta. Jeśli w
-trakcie działała gra lub kompilacja, zachowaj surowe próby z opisem
-warunków i powtórz parę w kontrolowanym oknie.
+Establish the baseline and scenarios before migration #419. Compare precise `v1.12.1` with final 2.0.0. Separate series document SkiaSharp 3.x/4.x, software/GPU, and .NET 10/11 on an equivalent environment. The registry retains raw data, sums, all independent trials, and precise revisions. Reserve a window without competing host load. If a game or build was running during the test, retain raw trials with condition descriptions and repeat a few in a controlled window.
 
-[Program i rejestr pomiarów](PERFORMANCE-BENCHMARKS.md)
+[Program and measurement registry](PERFORMANCE-BENCHMARKS.md)
 
-Mierz cold i warm oddzielnie. Rozróżniaj:
-startup, first window i first presented frame, layout, raster, czas do
-prezentacji, p50/p95/p99, dropped/stale frames, idle/active CPU, pamięć
-i alokacje. Testy 1k/10k/50k kontrolek mają różne zakresy i nie są jedną
-liczbą. Raport zawiera OS, CPU/GPU, driver, monitor, Hz/DPI, profil
-zasilania, konfigurację, backend i tożsamość pakietu. Zwykły czas CPU
-nie zastępuje pomiaru input-to-visible. Uzgodnij tolerancję z właścicielem
-po powtórzeniach. Zachowaj istniejący wymóg 0 B dla hot-path profilera.
-[Interpretacja metryk](../../performance-diagnostics.md) ·
-[#168](https://github.com/ProGraMajster/ModernFormsNext/issues/168)
+Measure cold and warm separately. Distinguish: startup, first window, and first presented frame, layout, raster, time to presentation, p50/p95/p99, dropped/stale frames, idle/active CPU, memory, and allocations. 1k/10k/50k tests for controls have different ranges and are not a single number. The report includes OS, CPU/GPU, driver, monitor, Hz/DPI, power profile, configuration, backend, and package identity. Ordinary CPU time does not replace input-to-visible measurement. Agree on tolerance with the owner after repetitions. Retain the existing requirement 0 B for the hot-path profiler. [Interpretacja metryk](../../performance-diagnostics.md) · [#168](https://github.com/ProGraMajster/ModernFormsNext/issues/168)
 
-## Wykonane w ramach audytu
+## Performed as part of the audit
 
-Odczyt źródeł/testów/dokumentacji, historia i kontrola kompletności
-danych GitHub. Weryfikację tego PR ograniczono do dokumentów
-i relacji planu. Wymagany GitHub Actions sam stosuje istniejącą politykę.
-Wyniki aplikacji, rendererów i urządzeń w planie pochodzą z wcześniejszych
-udokumentowanych przebiegów przypisanych do ich źródeł.
+Read sources/tests/documentation, history, and control of data completeness GitHub. Verification of this PR was limited to documents and plan relationships. Required GitHub Actions applies the existing policy itself. Application, renderer, and device results in the plan come from earlier documented runs assigned to their sources.
