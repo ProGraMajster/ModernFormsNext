@@ -10,6 +10,8 @@ namespace ModernFormsNext.Rendering;
 /// </remarks>
 internal interface IWindowRenderSurface : IDisposable
 {
-    /// <summary>Acquires current backing for logical window damage. The caller must dispose the frame.</summary>
-    IRenderFrame AcquireFrame(Rect damage);
+    RenderingDiagnostics Diagnostics { get; }
+
+    /// <summary>Acquires current backing, or returns null when the window cannot draw this paint.</summary>
+    IRenderFrame? AcquireFrame(Rect damage);
 }

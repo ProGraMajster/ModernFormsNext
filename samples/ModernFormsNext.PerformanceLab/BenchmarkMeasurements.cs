@@ -19,6 +19,7 @@ internal sealed record BenchmarkResult(
     PerformanceSnapshot Recorder)
 {
     public PacingObservation? Pacing { get; init; }
+    public RenderingDiagnostics Rendering { get; init; }
 
     public IReadOnlyDictionary<string, string> UnavailableMeasurements
     {
@@ -26,7 +27,7 @@ internal sealed record BenchmarkResult(
         {
             var observations = new Dictionary<string, string>
             {
-                ["isolatedRasterTime"] = "The framework render category includes software drawing and composition.",
+                ["isolatedRasterTime"] = "The framework render category measures shared drawing on the CPU timeline.",
                 ["physicalScanout"] = "Native paint and display-mode refresh do not observe physical scanout.",
                 ["droppedDisplayedFrames"] = "Neither merged damage nor a native callback counts dropped display frames.",
                 ["physicalInputLatency"] = "The lab can time a synthetic application message, not a physical input device."

@@ -31,6 +31,7 @@ public static partial class Application
         private readonly ApplicationLifecycle previousLifecycle = applicationLifecycle;
         private readonly object previousIdentity = lifecycleRuntimeIdentity;
         private readonly RenderingBackend previousRequestedRendering = requestedRenderingBackend;
+        private readonly RenderingFallbackPolicy previousRenderingFallbackPolicy = renderingFallbackPolicy;
         private readonly Rendering.IRenderingBackend? previousRendering = renderingBackend;
         private readonly SynchronizationContext? previousSynchronizationContext = SynchronizationContext.Current;
         private readonly object identity = new();
@@ -56,6 +57,7 @@ public static partial class Application
             applicationLifecycle = new ApplicationLifecycle();
             lifecycleRuntimeIdentity = identity;
             requestedRenderingBackend = RenderingBackend.Auto;
+            renderingFallbackPolicy = RenderingFallbackPolicy.Disabled;
             renderingBackend = null;
         }
 
@@ -99,6 +101,7 @@ public static partial class Application
                 applicationLifecycle = previousLifecycle;
                 lifecycleRuntimeIdentity = previousIdentity;
                 requestedRenderingBackend = previousRequestedRendering;
+                renderingFallbackPolicy = previousRenderingFallbackPolicy;
                 renderingBackend = previousRendering;
                 SynchronizationContext.SetSynchronizationContext(previousSynchronizationContext);
             }

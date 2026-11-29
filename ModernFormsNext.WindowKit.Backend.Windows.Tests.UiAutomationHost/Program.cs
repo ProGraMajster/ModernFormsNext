@@ -35,6 +35,8 @@ if (args.Contains("--virtualization-certification", StringComparer.Ordinal)) { E
 if (args.Contains("--virtualization", StringComparer.Ordinal)) { Environment.ExitCode = VirtualizationScenario.Run(); return; }
 
 if (args.Contains("--native-view", StringComparer.Ordinal)) { Environment.ExitCode = NativeViewScenario.Run(); return; }
+if (args.Contains("--wgl-native-view", StringComparer.Ordinal)) { Environment.ExitCode = NativeViewScenario.Run(hardware: true); return; }
+if (args.Contains("--wgl-rendering", StringComparer.Ordinal)) { Environment.ExitCode = WglScenario.Run(args.Contains("--require-hardware", StringComparer.Ordinal)); return; }
 
 if (args.Contains("--message-dialog", StringComparer.Ordinal))
 {

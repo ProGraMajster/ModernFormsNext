@@ -1,0 +1,40 @@
+using SkiaSharp;
+
+namespace ModernFormsNext.WindowKit.Platform;
+
+// A window feature that hands native target ownership to the existing shared frame adapter.
+// The platform owns context affinity, backing, and presentation. WindowBase still owns painting.
+// Other technologies can be added without exposing a handle or changing the control paint path.
+internal interface IGpuRenderTargetProvider
+{
+    bool Supports(GpuTechnology technology);
+    IGpuRenderTarget CreateTarget(GpuTechnology technology);
+}
+
+internal enum GpuTechnology { OpenGL }
+
+internal interface IGpuRenderTarget : IDisposable
+{
+    // Null means the window is temporarily not drawable. An acquired canvas may only be
+    // accessed by its UI thread between BeginFrame and EndFrame.
+    GpuTargetFrame? BeginFrame();
+    bool EndFrame(bool present);
+}
+
+internal readonly record struct GpuTargetFrame(SKCanvas Canvas, SKImageInfo ImageInfo, long Generation,
+    string? DeviceName, string? Vendor, string? DriverVersion);
+
+internal enum GpuTargetFailure
+{
+    UnsupportedConfiguration,
+    HardwareUnavailable,
+    InitializationFailed,
+    ContextLost,
+    PresentationFailed
+}
+
+internal sealed class GpuTargetException(GpuTargetFailure failure, string message, Exception? inner = null)
+    : InvalidOperationException(message, inner)
+{
+    internal GpuTargetFailure Failure { get; } = failure;
+}

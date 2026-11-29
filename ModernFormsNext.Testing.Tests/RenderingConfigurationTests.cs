@@ -43,6 +43,29 @@ public sealed class RenderingConfigurationTests
     }
 
     [Fact]
+    public void ExplicitGpuFallbackPolicyIsCopiedAndExposedPerWindow()
+    {
+        using var host = ModernFormsTestHost.Create();
+        var options = new RenderingOptions {
+            Backend = RenderingBackend.OpenGL, FallbackPolicy = RenderingFallbackPolicy.Software
+        };
+        Application.ConfigureRendering(options);
+        options.FallbackPolicy = RenderingFallbackPolicy.Disabled;
+        using var form = new Form();
+        var window = host.Show(form);
+        Assert.Equal(RenderingAvailability.Unsupported, form.GetRenderingBackendAvailability(RenderingBackend.OpenGL));
+        Assert.Equal(RenderingAvailability.Available, form.GetRenderingBackendAvailability(RenderingBackend.Software));
+        Assert.Null(form.RenderingDiagnostics.ActiveBackend);
+        using var snapshot = window.CaptureRenderedSnapshot();
+        Assert.Equal(RenderingBackend.OpenGL, form.RenderingDiagnostics.RequestedBackend);
+        Assert.Equal(RenderingBackend.Software, form.RenderingDiagnostics.ActiveBackend);
+        Assert.Equal(RenderingFailureReason.UnsupportedConfiguration, form.RenderingDiagnostics.FailureReason);
+        Assert.Equal(RenderingBackend.Software, Application.ActiveRenderingBackend);
+        Assert.Null(form.RenderingDiagnostics.DeviceName);
+        Assert.Throws<ArgumentOutOfRangeException>(() => new RenderingOptions { FallbackPolicy = (RenderingFallbackPolicy)42 });
+    }
+
+    [Fact]
     public void TestRuntimeRestoresBorrowedSelectionAndNextHostStartsWithAuto()
     {
         var previousRequested = Application.RequestedRenderingBackend;

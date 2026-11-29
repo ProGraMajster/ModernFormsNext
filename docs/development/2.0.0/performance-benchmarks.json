@@ -1597,5 +1597,464 @@
     },
     "presentation": "Native call, GL query scope and Choreographer cadence only; compositor, scanout, input-to-display and VRAM unobserved.",
     "report": "MODERNFORMSNEXT-2.0.0-S02-E-REPORT.md"
+  },
+  "s02f1WindowsWgl": {
+    "status": "measured-one-physical-windows-configuration",
+    "report": "MODERNFORMSNEXT-2.0.0-S02-F1-REPORT.md",
+    "implementationCommit": "140df4d1861b570e5ae7903cf98f6abf890301d8",
+    "integrationBase": "1a618ed16d372ef7d6775e4304558a4b333a0e4f",
+    "pullRequest": "https://github.com/ProGraMajster/ModernFormsNext/pull/565",
+    "evidence": {
+      "store": "Project owner evidence store, 2.0.0",
+      "relativePath": "S02-f1/140df4d1861b570e5ae7903cf98f6abf890301d8",
+      "manifest": "SHA256SUMS",
+      "manifestSha256": "374c716b60869dedba4271ab72f95a72c3008ffd35d728eecdff023bbc19e7ff",
+      "fileCount": 71
+    },
+    "environment": {
+      "operatingSystem": "Windows build 26300 x64",
+      "runtime": ".NET 10.0.15",
+      "processor": "Intel Core i9-14900K",
+      "displayAdapter": "NVIDIA GeForce RTX 5090",
+      "openGL": "4.6.0 NVIDIA 621.40",
+      "directDisplayModeObservedAfterTrials": "1920x1080 at 144 Hz",
+      "virtualDisplayModeObservedAfterTrials": "5120x2880 at 144 Hz",
+      "windowDpi": 96,
+      "reportedRefreshHz": 144,
+      "powerScheme": "Balanced",
+      "managedSkiaSharp": "4.158.0",
+      "nativeSkia": "158.0"
+    },
+    "method": {
+      "pairedFreshProcesses": 14,
+      "totalTrials": 28,
+      "maxPreTrialCpuPercent": 12,
+      "scrollWarmupMs": 1000,
+      "order": "Alternating within each workload",
+      "statistic": "Median across trials per mode, with frame percentiles calculated per trial",
+      "coldOsCacheControlled": false,
+      "submissionBoundary": "CPU wall time in the backend submission call. WGL uses SwapBuffers."
+    },
+    "unavailableMeasurements": [
+      "GPU execution time",
+      "GPU utilization",
+      "VRAM",
+      "compositor presentation",
+      "scanout",
+      "input-to-display latency",
+      "cold OS cache startup"
+    ],
+    "workloads": {
+      "startup": {
+        "workloadVersion": "flow-96-controls-v1",
+        "trialsPerMode": 3,
+        "software": {
+          "nativePaintWallMs": {
+            "p50": 87.486,
+            "p95": 87.486,
+            "p99": 87.486
+          },
+          "layoutWallMs": {
+            "p50": 18.636,
+            "p95": 18.636,
+            "p99": 18.636
+          },
+          "frameworkRenderWallMs": {
+            "p50": 78.076,
+            "p95": 78.076,
+            "p99": 78.076
+          },
+          "submissionWallMs": {
+            "p50": 0.664,
+            "p95": 0.664,
+            "p99": 0.664
+          },
+          "managedUiAllocationBytes": {
+            "p50": 1291776.0,
+            "p95": 1291776.0,
+            "p99": 1291776.0
+          },
+          "frameCount": 1.0,
+          "firstCompletePaintMs": 279.432,
+          "processCpuMs": 281.25,
+          "workingSetMiB": 65.941,
+          "privateMiB": 28.863,
+          "managedAllocatedMiB": 3.768
+        },
+        "opengl": {
+          "nativePaintWallMs": {
+            "p50": 211.519,
+            "p95": 211.519,
+            "p99": 211.519
+          },
+          "layoutWallMs": {
+            "p50": 18.438,
+            "p95": 18.438,
+            "p99": 18.438
+          },
+          "frameworkRenderWallMs": {
+            "p50": 80.789,
+            "p95": 80.789,
+            "p99": 80.789
+          },
+          "submissionWallMs": {
+            "p50": 0.042,
+            "p95": 0.042,
+            "p99": 0.042
+          },
+          "managedUiAllocationBytes": {
+            "p50": 1363032.0,
+            "p95": 1363032.0,
+            "p99": 1363032.0
+          },
+          "frameCount": 1.0,
+          "firstCompletePaintMs": 404.209,
+          "processCpuMs": 390.625,
+          "workingSetMiB": 118.094,
+          "privateMiB": 109.664,
+          "managedAllocatedMiB": 3.844
+        }
+      },
+      "virtualized-scroll": {
+        "workloadVersion": "collection-100k-fixed-56px-v1",
+        "trialsPerMode": 3,
+        "opengl": {
+          "nativePaintWallMs": {
+            "p50": 3.538,
+            "p95": 4.054,
+            "p99": 5.34
+          },
+          "layoutWallMs": {
+            "p50": 0.098,
+            "p95": 0.163,
+            "p99": 0.282
+          },
+          "frameworkRenderWallMs": {
+            "p50": 2.913,
+            "p95": 3.257,
+            "p99": 3.441
+          },
+          "callbackIntervalMs": {
+            "p50": 30.042,
+            "p95": 32.126,
+            "p99": 33.922
+          },
+          "submissionWallMs": {
+            "p50": 0.025,
+            "p95": 0.035,
+            "p99": 0.065
+          },
+          "managedUiAllocationBytes": {
+            "p50": 189080.0,
+            "p95": 189080.0,
+            "p99": 189080.0
+          },
+          "frameCount": 120.0,
+          "firstCompletePaintMs": 410.062,
+          "processCpuMs": 656.25,
+          "workingSetMiB": 162.352,
+          "privateMiB": 149.668,
+          "managedAllocatedMiB": 24.046
+        },
+        "software": {
+          "nativePaintWallMs": {
+            "p50": 2.982,
+            "p95": 3.352,
+            "p99": 3.612
+          },
+          "layoutWallMs": {
+            "p50": 0.097,
+            "p95": 0.154,
+            "p99": 0.288
+          },
+          "frameworkRenderWallMs": {
+            "p50": 2.783,
+            "p95": 3.123,
+            "p99": 3.369
+          },
+          "callbackIntervalMs": {
+            "p50": 30.22,
+            "p95": 31.972,
+            "p99": 33.182
+          },
+          "submissionWallMs": {
+            "p50": 0.157,
+            "p95": 0.189,
+            "p99": 0.297
+          },
+          "managedUiAllocationBytes": {
+            "p50": 191712.0,
+            "p95": 191712.0,
+            "p99": 191712.0
+          },
+          "frameCount": 120.0,
+          "firstCompletePaintMs": 291.78,
+          "processCpuMs": 390.625,
+          "workingSetMiB": 100.035,
+          "privateMiB": 57.965,
+          "managedAllocatedMiB": 24.347
+        }
+      },
+      "pacing-animation": {
+        "workloadVersion": "s02d-ui-thread-pacing-animation-v1",
+        "trialsPerMode": 2,
+        "software": {
+          "nativePaintWallMs": {
+            "p50": 2.04,
+            "p95": 2.333,
+            "p99": 2.548
+          },
+          "layoutWallMs": {
+            "p50": 0.0,
+            "p95": 0.0,
+            "p99": 0.0
+          },
+          "frameworkRenderWallMs": {
+            "p50": 1.822,
+            "p95": 2.071,
+            "p99": 2.306
+          },
+          "callbackIntervalMs": {
+            "p50": 15.494,
+            "p95": 16.876,
+            "p99": 30.983
+          },
+          "submissionWallMs": {
+            "p50": 0.151,
+            "p95": 0.176,
+            "p99": 0.235
+          },
+          "managedUiAllocationBytes": {
+            "p50": 4872.0,
+            "p95": 4872.0,
+            "p99": 4968.0
+          },
+          "frameCount": 94.5,
+          "firstCompletePaintMs": 255.05,
+          "processCpuMs": 421.875,
+          "workingSetMiB": 68.367,
+          "privateMiB": 28.479,
+          "managedAllocatedMiB": 0.487
+        },
+        "opengl": {
+          "nativePaintWallMs": {
+            "p50": 2.702,
+            "p95": 3.406,
+            "p99": 3.934
+          },
+          "layoutWallMs": {
+            "p50": 0.0,
+            "p95": 0.0,
+            "p99": 0.0
+          },
+          "frameworkRenderWallMs": {
+            "p50": 2.122,
+            "p95": 2.488,
+            "p99": 2.825
+          },
+          "callbackIntervalMs": {
+            "p50": 15.525,
+            "p95": 17.092,
+            "p99": 31.577
+          },
+          "submissionWallMs": {
+            "p50": 0.024,
+            "p95": 0.04,
+            "p99": 0.054
+          },
+          "managedUiAllocationBytes": {
+            "p50": 2208.0,
+            "p95": 2208.0,
+            "p99": 2376.0
+          },
+          "frameCount": 93.0,
+          "firstCompletePaintMs": 367.1,
+          "processCpuMs": 609.375,
+          "workingSetMiB": 130.631,
+          "privateMiB": 120.846,
+          "managedAllocatedMiB": 0.244
+        }
+      },
+      "pacing-tree": {
+        "workloadVersion": "s02d-ui-thread-pacing-tree-v1",
+        "trialsPerMode": 2,
+        "opengl": {
+          "nativePaintWallMs": {
+            "p50": 5.618,
+            "p95": 11.603,
+            "p99": 19.761
+          },
+          "layoutWallMs": {
+            "p50": 0.0,
+            "p95": 0.0,
+            "p99": 0.0
+          },
+          "frameworkRenderWallMs": {
+            "p50": 5.082,
+            "p95": 10.665,
+            "p99": 18.827
+          },
+          "callbackIntervalMs": {
+            "p50": 15.859,
+            "p95": 31.089,
+            "p99": 31.812
+          },
+          "submissionWallMs": {
+            "p50": 0.026,
+            "p95": 0.044,
+            "p99": 0.075
+          },
+          "managedUiAllocationBytes": {
+            "p50": 443104.0,
+            "p95": 467632.0,
+            "p99": 557752.0
+          },
+          "frameCount": 96.0,
+          "firstCompletePaintMs": 459.936,
+          "processCpuMs": 1289.062,
+          "workingSetMiB": 158.25,
+          "privateMiB": 147.262,
+          "managedAllocatedMiB": 40.943
+        },
+        "software": {
+          "nativePaintWallMs": {
+            "p50": 4.191,
+            "p95": 8.446,
+            "p99": 15.736
+          },
+          "layoutWallMs": {
+            "p50": 0.0,
+            "p95": 0.0,
+            "p99": 0.0
+          },
+          "frameworkRenderWallMs": {
+            "p50": 4.041,
+            "p95": 8.299,
+            "p99": 15.601
+          },
+          "callbackIntervalMs": {
+            "p50": 15.662,
+            "p95": 30.265,
+            "p99": 38.971
+          },
+          "submissionWallMs": {
+            "p50": 0.083,
+            "p95": 0.102,
+            "p99": 0.152
+          },
+          "managedUiAllocationBytes": {
+            "p50": 416896.0,
+            "p95": 441336.0,
+            "p99": 536328.0
+          },
+          "frameCount": 96.0,
+          "firstCompletePaintMs": 333.788,
+          "processCpuMs": 1070.312,
+          "workingSetMiB": 96.131,
+          "privateMiB": 55.812,
+          "managedAllocatedMiB": 38.406
+        }
+      },
+      "pacing-resize": {
+        "workloadVersion": "s02d-ui-thread-pacing-resize-v1",
+        "trialsPerMode": 2,
+        "software": {
+          "nativePaintWallMs": {
+            "p50": 3.426,
+            "p95": 3.966,
+            "p99": 5.382
+          },
+          "layoutWallMs": {
+            "p50": 0.18,
+            "p95": 0.484,
+            "p99": 0.858
+          },
+          "frameworkRenderWallMs": {
+            "p50": 2.899,
+            "p95": 3.393,
+            "p99": 4.135
+          },
+          "callbackIntervalMs": {
+            "p50": 16.48,
+            "p95": 31.831,
+            "p99": 37.082
+          },
+          "submissionWallMs": {
+            "p50": 0.164,
+            "p95": 0.212,
+            "p99": 0.355
+          },
+          "managedUiAllocationBytes": {
+            "p50": 14680.0,
+            "p95": 15304.0,
+            "p99": 15440.0
+          },
+          "frameCount": 96.0,
+          "firstCompletePaintMs": 249.084,
+          "processCpuMs": 1218.75,
+          "workingSetMiB": 71.932,
+          "privateMiB": 29.422,
+          "managedAllocatedMiB": 2.426
+        },
+        "opengl": {
+          "nativePaintWallMs": {
+            "p50": 4.568,
+            "p95": 6.661,
+            "p99": 7.447
+          },
+          "layoutWallMs": {
+            "p50": 0.0,
+            "p95": 0.424,
+            "p99": 0.614
+          },
+          "frameworkRenderWallMs": {
+            "p50": 1.707,
+            "p95": 3.114,
+            "p99": 3.851
+          },
+          "callbackIntervalMs": {
+            "p50": 6.773,
+            "p95": 23.458,
+            "p99": 27.211
+          },
+          "submissionWallMs": {
+            "p50": 0.021,
+            "p95": 0.039,
+            "p99": 0.079
+          },
+          "managedUiAllocationBytes": {
+            "p50": 1504.0,
+            "p95": 14576.0,
+            "p99": 17120.0
+          },
+          "frameCount": 192.0,
+          "firstCompletePaintMs": 381.396,
+          "processCpuMs": 1648.438,
+          "workingSetMiB": 136.447,
+          "privateMiB": 198.07,
+          "managedAllocatedMiB": 2.509
+        }
+      },
+      "pacing-idle": {
+        "workloadVersion": "s02d-ui-thread-pacing-idle-v1",
+        "trialsPerMode": 2,
+        "opengl": {
+          "frameCount": 0.0,
+          "firstCompletePaintMs": 356.933,
+          "processCpuMs": 70.312,
+          "workingSetMiB": 114.955,
+          "privateMiB": 106.154,
+          "managedAllocatedMiB": 0.097
+        },
+        "software": {
+          "frameCount": 0.0,
+          "firstCompletePaintMs": 240.122,
+          "processCpuMs": 23.438,
+          "workingSetMiB": 63.734,
+          "privateMiB": 26.719,
+          "managedAllocatedMiB": 0.135
+        }
+      }
+    }
   }
 }

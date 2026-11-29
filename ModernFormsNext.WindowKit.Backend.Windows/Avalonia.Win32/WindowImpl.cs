@@ -21,7 +21,7 @@ namespace ModernFormsNext.WindowKit.Backend.Windows.Win32
     /// <summary>
     /// Window implementation for Win32 platform.
     /// </summary>
-    internal partial class WindowImpl : IWindowImpl //, EglGlPlatformSurface.IEglWindowGlPlatformSurfaceInfo
+    internal partial class WindowImpl : IWindowImpl, IGpuRenderTargetProvider
     {
         private static readonly List<WindowImpl> s_instances = new();
 
@@ -61,7 +61,7 @@ namespace ModernFormsNext.WindowKit.Backend.Windows.Win32
         private readonly WindowsMouseDevice _mouseDevice;
         //private readonly PenDevice _penDevice;
         private readonly FramebufferManager _framebuffer;
-        private readonly object? _gl = null;
+        private WglRenderTarget? _wglTarget;
         private readonly bool _wmPointerEnabled;
 
         //private readonly Win32NativeControlHost _nativeControlHost;
@@ -337,6 +337,9 @@ namespace ModernFormsNext.WindowKit.Backend.Windows.Win32
 
         public virtual object? TryGetFeature(Type featureType)
         {
+            if (featureType == typeof(IGpuRenderTargetProvider))
+                return _hwnd == IntPtr.Zero ? null : this;
+
             if (featureType == typeof(ITextInputMethod))
                 return _hwnd == IntPtr.Zero ? null : _textInputMethod ??= new Imm32TextInputMethod(_hwnd, () => RenderScaling);
 
@@ -657,6 +660,7 @@ namespace ModernFormsNext.WindowKit.Backend.Windows.Win32
         public void Hide()
         {
             _windowStateOperationVersion++;
+            _wglTarget?.Suspend();
             UnmanagedMethods.ShowWindow(_hwnd, ShowWindowCommand.Hide);
         }
 

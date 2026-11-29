@@ -1,11 +1,11 @@
 # Stage status ModernFormsNext 2.0.0
 
-The last closed stage is S01. **S02-a is integrated** and meets the gate `baseline-perf` for Windows software 3.x. **S02-b is integrated** as ad10f5a. **S02-c is integrated** as `e366302` via PR #560. **S02-d was integrated** in #562 as `e2f3040`. The UI-thread schedule remains the default and the experimental cap stays opt-in. The evidence for `pacing-contract` remains partial. **S02-e** completed Windows and Android hardware prototypes. The owner approved WGL and EGL/GLES as the first candidates, with software fallback. [S02-d report](MODERNFORMSNEXT-2.0.0-S02-D-REPORT.md) · [S02-e report](MODERNFORMSNEXT-2.0.0-S02-E-REPORT.md). The software-4x gate owner conditionally accepted for `develop/2.0.0`. Glyph first-use cost in Windows is subject to re-evaluation before publication in [#561](https://github.com/ProGraMajster/ModernFormsNext/issues/561). Android remains Experimental. Physical ARM64 result concerns 4 KiB pages. Earlier CPU increase during scrolling and p99 did not repeat at this scale. Issues #114, #58, #64, #337, and #419 remain open. [Report S02-c](MODERNFORMSNEXT-2.0.0-S02-C-REPORT.md) · [PR #560](https://github.com/ProGraMajster/ModernFormsNext/pull/560) [Measurement program](PERFORMANCE-BENCHMARKS.md) [Report S02-a](MODERNFORMSNEXT-2.0.0-S02-A-REPORT.md) · [PR S02-a](https://github.com/ProGraMajster/ModernFormsNext/pull/557) · [Report S02-b](MODERNFORMSNEXT-2.0.0-S02-B-REPORT.md) [Main plan](MASTER-PLAN.md) · [Plan data](implementation-plan.json)
+The last closed stage is S01. **S02-a is integrated** and meets the gate `baseline-perf` for Windows software 3.x. **S02-b is integrated** as ad10f5a. **S02-c is integrated** as `e366302` via PR #560. **S02-d was integrated** in #562 as `e2f3040`. The UI-thread schedule remains the default and the experimental cap stays opt-in. The evidence for `pacing-contract` remains partial. **S02-e integrated** in [#563](https://github.com/ProGraMajster/ModernFormsNext/pull/563) as `1a618ed` after policy PR #564. The owner approved WGL and EGL/GLES as the first candidates, with software fallback. **S02-f1 is in draft review** in [#565](https://github.com/ProGraMajster/ModernFormsNext/pull/565) at implementation `140df4d`. Review the [S02-f1 report](MODERNFORMSNEXT-2.0.0-S02-F1-REPORT.md) and the required build. S02-f2 and S02-f3 await separate approval. #46 and #338 remain open. [S02-d report](MODERNFORMSNEXT-2.0.0-S02-D-REPORT.md) · [S02-e report](MODERNFORMSNEXT-2.0.0-S02-E-REPORT.md). The software-4x gate owner conditionally accepted for `develop/2.0.0`. Glyph first-use cost in Windows is subject to re-evaluation before publication in [#561](https://github.com/ProGraMajster/ModernFormsNext/issues/561). Android remains Experimental. Physical ARM64 result concerns 4 KiB pages. Earlier CPU increase during scrolling and p99 did not repeat at this scale. Issues #114, #58, #64, #337, and #419 remain open. [Report S02-c](MODERNFORMSNEXT-2.0.0-S02-C-REPORT.md) · [PR #560](https://github.com/ProGraMajster/ModernFormsNext/pull/560) [Measurement program](PERFORMANCE-BENCHMARKS.md) [Report S02-a](MODERNFORMSNEXT-2.0.0-S02-A-REPORT.md) · [PR S02-a](https://github.com/ProGraMajster/ModernFormsNext/pull/557) · [Report S02-b](MODERNFORMSNEXT-2.0.0-S02-B-REPORT.md) [Main plan](MASTER-PLAN.md) · [Plan data](implementation-plan.json)
 
 | Stage | Status | Issue completed / all |
 | --- | --- | ---: |
 | [S01](#s01) | completed | 2 / 2 |
-| [S02](#s02) | in progress, S02-e qualified for integration | 0 / 9 |
+| [S02](#s02) | in progress, S02-f1 in draft review | 0 / 9 |
 | [S03](#s03) | proposed | 0 / 20 |
 | [S04](#s04) | proposed | 0 / 20 |
 | [S05](#s05) | proposed | 0 / 29 |
@@ -18,7 +18,7 @@ The last closed stage is S01. **S02-a is integrated** and meets the gate `baseli
 
 .NET compatibility and selective validation.
 
-| Zadanie | Issue | Priorytet | Audit status | GitHub Project | Target version |
+| Task | Issue | Priority | Audit status | GitHub Project | Target version |
 | --- | --- | --- | --- | --- | --- |
 | S01-a | [#436](ISSUES-AUDIT.md#issue-436) | P0 | completed | Done | — |
 | S01-b | [#435](ISSUES-AUDIT.md#issue-435) | P0 | completed | Done | 2.0.0 |
@@ -27,7 +27,7 @@ The last closed stage is S01. **S02-a is integrated** and meets the gate `baseli
 
 Baseline measurements, software migration and GPU acceleration.
 
-| Zadanie | Issue | Priorytet | Audit status | GitHub Project | Target version |
+| Task | Issue | Priority | Audit status | GitHub Project | Target version |
 | --- | --- | --- | --- | --- | --- |
 | S02-a | [#114](ISSUES-AUDIT.md#issue-114) | P0 | plan · partial | Backlog | 2.0.0 |
 | S02-a | [#58](ISSUES-AUDIT.md#issue-58) | P0 | plan · partial | Backlog | 2.0.0 |
@@ -35,7 +35,7 @@ Baseline measurements, software migration and GPU acceleration.
 | S02-c | [#337](ISSUES-AUDIT.md#issue-337) | P1 | plan · partial | Backlog | 2.0.0 |
 | S02-c | [#419](ISSUES-AUDIT.md#issue-419) | P0 | plan · foundation | Backlog | 2.0.0 |
 | S02-d | [#338](ISSUES-AUDIT.md#issue-338) | P0 | plan · foundation | Backlog | 2.0.0 |
-| S02-e | [#46](ISSUES-AUDIT.md#issue-46) | P0 | plan · partial | Backlog | 2.0.0 |
+| S02-e–g | [#46](ISSUES-AUDIT.md#issue-46) | P0 | partial · S02-e integrated, S02-f1 draft | Backlog | 2.0.0 |
 | S02-h | [#438](ISSUES-AUDIT.md#issue-438) | P1 | plan · partial | Backlog | — |
 | S02-h | [#439](ISSUES-AUDIT.md#issue-439) | P1 | plan · foundation | Backlog | — |
 
@@ -43,7 +43,7 @@ Baseline measurements, software migration and GPU acceleration.
 
 Value, data, layout and platform contracts.
 
-| Zadanie | Issue | Priorytet | Audit status | GitHub Project | Target version |
+| Task | Issue | Priority | Audit status | GitHub Project | Target version |
 | --- | --- | --- | --- | --- | --- |
 | S03-a | [#194](ISSUES-AUDIT.md#issue-194) | P0 | plan · partial | Backlog | 2.0.0 |
 | S03-a | [#174](ISSUES-AUDIT.md#issue-174) | P0 | plan · foundation | Backlog | 2.0.0 |
@@ -70,7 +70,7 @@ Value, data, layout and platform contracts.
 
 Input, scrolling, integrations and large data.
 
-| Zadanie | Issue | Priorytet | Audit status | GitHub Project | Target version |
+| Task | Issue | Priority | Audit status | GitHub Project | Target version |
 | --- | --- | --- | --- | --- | --- |
 | S04-a | [#181](ISSUES-AUDIT.md#issue-181) | P0 | plan · partial | Backlog | 2.0.0 |
 | S04-b | [#408](ISSUES-AUDIT.md#issue-408) | P0 | plan · foundation | Backlog | — |
@@ -97,7 +97,7 @@ Input, scrolling, integrations and large data.
 
 Progress model and progress controls.
 
-| Zadanie | Issue | Priorytet | Audit status | GitHub Project | Target version |
+| Task | Issue | Priority | Audit status | GitHub Project | Target version |
 | --- | --- | --- | --- | --- | --- |
 | S05-a | [#212](ISSUES-AUDIT.md#issue-212) | P0 | plan · foundation | Backlog | — |
 | S05-a | [#213](ISSUES-AUDIT.md#issue-213) | P1 | plan · foundation | Backlog | — |
@@ -133,7 +133,7 @@ Progress model and progress controls.
 
 App composition, documents, and controls.
 
-| Zadanie | Issue | Priorytet | Audit status | GitHub Project | Target version |
+| Task | Issue | Priority | Audit status | GitHub Project | Target version |
 | --- | --- | --- | --- | --- | --- |
 | S06-a | [#116](ISSUES-AUDIT.md#issue-116) | P1 | plan · foundation | Backlog | 2.0.0 |
 | S06-a | [#21](ISSUES-AUDIT.md#issue-21) | P2 | plan · foundation | Backlog | 2.0.0 |
@@ -161,7 +161,7 @@ App composition, documents, and controls.
 
 Tools, accessibility and compatibility qualification.
 
-| Zadanie | Issue | Priorytet | Audit status | GitHub Project | Target version |
+| Task | Issue | Priority | Audit status | GitHub Project | Target version |
 | --- | --- | --- | --- | --- | --- |
 | S07-a | [#44](ISSUES-AUDIT.md#issue-44) | P0 | plan · partial | Backlog | 2.0.0 |
 | S07-a | [#336](ISSUES-AUDIT.md#issue-336) | P1 | plan · partial | Backlog | 2.0.0 |
@@ -181,7 +181,7 @@ Tools, accessibility and compatibility qualification.
 
 Data visualization and diagrams.
 
-| Zadanie | Issue | Priorytet | Audit status | GitHub Project | Target version |
+| Task | Issue | Priority | Audit status | GitHub Project | Target version |
 | --- | --- | --- | --- | --- | --- |
 | S08-a | [#188](ISSUES-AUDIT.md#issue-188) | P1 | plan · foundation | Backlog | 2.0.0 |
 | S08-b | [#16](ISSUES-AUDIT.md#issue-16) | P2 | plan · foundation | Backlog | 2.0.0 |
@@ -193,7 +193,7 @@ Data visualization and diagrams.
 
 Aggregate Android qualification and release decision.
 
-| Zadanie | Issue | Priorytet | Audit status | GitHub Project | Target version |
+| Task | Issue | Priority | Audit status | GitHub Project | Target version |
 | --- | --- | --- | --- | --- | --- |
 | S09-a | [#537](ISSUES-AUDIT.md#issue-537) | P1 | plan · partial | Backlog | — |
 | S09-a | [#538](ISSUES-AUDIT.md#issue-538) | P1 | plan · partial | Backlog | — |

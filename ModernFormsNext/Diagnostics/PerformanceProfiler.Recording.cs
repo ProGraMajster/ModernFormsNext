@@ -307,6 +307,7 @@ public sealed partial class PerformanceProfiler
             RequestedBackend = fresh.RequestedBackend ?? prior.RequestedBackend,
             ActiveBackend = fresh.ActiveBackend ?? prior.ActiveBackend,
             FallbackReason = fresh.ActiveBackend.HasValue ? fresh.FallbackReason : prior.FallbackReason,
+            FallbackCode = fresh.ActiveBackend.HasValue ? fresh.FallbackCode : prior.FallbackCode,
             Boundary = preserveNativeBoundary && prior.Boundary != PerformanceFrameBoundary.SharedRender ? prior.Boundary : fresh.Boundary,
             Acceleration = fresh.Acceleration != PerformanceAcceleration.Unknown ? fresh.Acceleration : prior.Acceleration,
             Scale = fresh.Scale > 0 ? fresh.Scale : prior.Scale,
