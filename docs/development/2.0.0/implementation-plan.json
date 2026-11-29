@@ -193,12 +193,12 @@
   },
   "nextAction": {
     "stageId": "S02",
-    "waveId": "S02-e",
+    "waveId": "S02-f1",
     "issueNumbers": [
       46,
       338
     ],
-    "action": "Integrate the qualified S02-e prototypes, then implement the approved S02-f1 rendering contract and opt-in Windows WGL backend.",
+    "action": "Owner reviews draft PR #565, its exact-head required build, and the measured WGL first-paint, CPU, memory, and resize costs. Integration and the next backend require separate approval.",
     "status": "owner-review-pending"
   },
   "lastCompletedStage": "S01",
@@ -310,13 +310,38 @@
           "issues": [
             46
           ],
-          "status": "prototype-measured-owner-selection-pending",
-          "report": "MODERNFORMSNEXT-2.0.0-S02-E-REPORT.md"
+          "status": "prototype-measured-integrated",
+          "report": "MODERNFORMSNEXT-2.0.0-S02-E-REPORT.md",
+          "mergeCommit": "1a618ed16d372ef7d6775e4304558a4b333a0e4f",
+          "pullRequest": 563
         },
         {
           "waveId": "S02-f",
-          "title": "Selection and implementation of GPU backends, separate PRs for Windows and Android",
-          "issues": []
+          "title": "Production GPU backend integration",
+          "issues": [
+            46
+          ],
+          "status": "in-progress",
+          "substeps": [
+            {
+              "waveId": "S02-f1",
+              "title": "Shared GPU contract and opt-in Windows WGL/Ganesh",
+              "status": "draft-review",
+              "pullRequest": 565,
+              "implementationCommit": "140df4d1861b570e5ae7903cf98f6abf890301d8",
+              "report": "MODERNFORMSNEXT-2.0.0-S02-F1-REPORT.md"
+            },
+            {
+              "waveId": "S02-f2",
+              "title": "Android Experimental EGL/GLES with software fallback",
+              "status": "owner-approval-required"
+            },
+            {
+              "waveId": "S02-f3",
+              "title": "Evaluate ANGLE/D3D11 as the second Windows backend",
+              "status": "owner-approval-required"
+            }
+          ]
         },
         {
           "waveId": "S02-g",
@@ -1196,7 +1221,7 @@
         46
       ],
       "acceptance": "Comparison of Windows Direct3D/ANGLE/OpenGL/Vulkan and Android GLES/Vulkan. Criteria: availability, native/RID resources, driver, lifecycle, and footprint. Metal and other platforms as future extensions.",
-      "status": "prototypes-measured-owner-review-pending",
+      "status": "prototypes-measured-integrated",
       "latestEvidence": "performance-benchmarks.json#s02eGpuPrototypes"
     },
     {
@@ -2130,8 +2155,8 @@
       "assessment": "A portion of the scope is present in code or qualification evidence; remaining acceptance criteria are open",
       "proposedDisposition": "split",
       "estimatedComplexity": "XL",
-      "implementationEvidence": "#170/#171 provided private IRenderingBackend/IWindowRenderSurface/IRenderFrame and software fallback as the current Auto path. No GPU selection, context or platform capability guarantees.",
-      "remainingWorkAndCompatibility": "S02-e: hardware prototypes for WGL and ANGLE/D3D11 on Windows and EGL/GLES on Android. The audit covers direct D3D12, Vulkan, Metal, and Graphite. Issue #338 remains open for presentation and VSync. S02-f after owner selection: approved backends in separate PRs. S02-g: hardware qualification and software fallback.",
+      "implementationEvidence": "#170/#171 provided the render-frame contract and raster path. #563 integrated GPU prototypes. Draft #565 adds opt-in WGL, per-window capabilities and diagnostics, and software fallback.",
+      "remainingWorkAndCompatibility": "Review #565 for S02-f1. S02-f2 Android EGL/GLES and S02-f3 Windows ANGLE/D3D11 await approval. Direct3D 12, Vulkan, Metal, and Graphite stay in the audit scope. S02-g requires hardware and fallback qualification. #338 remains open for presentation and VSync.",
       "hardDependencies": [
         419
       ],
@@ -2142,7 +2167,7 @@
         "gpu-selection"
       ],
       "phaseGateScope": {
-        "gpu-selection": "Owner selection precedes S02-f implementation. S02-e uses software-4x and partial evidence from #338."
+        "gpu-selection": "The owner approved the candidate order and S02-f1 after S02-e and the repository policies integrated. The pacing evidence from #338 remains partial."
       },
       "dependants": [],
       "conflicts": [
@@ -13812,10 +13837,10 @@
   ],
   "approval": {
     "plan": "merged",
-    "nextScope": "Review S02-e prototypes, select initial Windows and Android paths and approve the selection and fallback contract.",
-    "implementationMerge": "S02-c integrated in #560 as e366302dd27ba160f44d208c64e858cdd15fe516, with conditional development acceptance and #561 open. S02-d integrated in #562 as e2f3040d7c626e6afb6988624fd255c6a80b467e after exact-head build. UI-thread policy and existing scheduling retained.",
-    "scopeSource": "Owner acceptance of S02-d and authorization for S02-e GPU audit and bounded prototypes",
-    "nextWaveApproval": "The owner approved S02-f1 after #564 and #563 are integrated. Android EGL/GLES and a second Windows backend require separate approval."
+    "nextScope": "Review S02-f1 in draft PR #565 before further backend work.",
+    "implementationMerge": "S02-c integrated in #560 as e366302dd27ba160f44d208c64e858cdd15fe516, with conditional development acceptance and #561 open. S02-d integrated in #562 as e2f3040d7c626e6afb6988624fd255c6a80b467e after exact-head build. UI-thread policy and existing scheduling retained. Repository policy #564 and S02-e #563 integrated after required builds on their exact heads.",
+    "scopeSource": "Owner acceptance of the backend order, policy and prototype integration, and implementation of S02-f1",
+    "nextWaveApproval": "S02-f1 is authorized. Its integration, Android EGL/GLES, and a second Windows backend require separate approval."
   },
   "workstreams": {
     "gpu": [
@@ -13829,7 +13854,7 @@
       },
       {
         "waveId": "S02-e",
-        "goal": "Windows and Android GPU hardware prototypes and owner review of the recommendation"
+        "goal": "Integrated Windows and Android GPU hardware prototypes with owner-approved backend order"
       },
       {
         "waveId": "S02-d",
@@ -13837,7 +13862,7 @@
       },
       {
         "waveId": "S02-f",
-        "goal": "After selecting the owner, narrow PRs of accepted backends implementation"
+        "goal": "Review the opt-in Windows WGL backend in #565. Stage Android EGL/GLES and a second Windows candidate separately after approval."
       },
       {
         "waveId": "S02-g",
@@ -13927,9 +13952,55 @@
   },
   "currentCheckpoint": {
     "stageId": "S02",
-    "waveId": "S02-e",
-    "status": "prototype-measured-owner-selection-pending",
-    "report": "MODERNFORMSNEXT-2.0.0-S02-E-REPORT.md"
+    "waveId": "S02-f1",
+    "status": "draft-review",
+    "lastIntegrated": {
+      "waveId": "S02-e",
+      "pullRequest": 563,
+      "mergeCommit": "1a618ed16d372ef7d6775e4304558a4b333a0e4f"
+    },
+    "foundationPolicy": {
+      "pullRequest": 564,
+      "mergeCommit": "dccddd7ccfbac2572a0c9565a11986590b45550b"
+    },
+    "implementationCommit": "140df4d1861b570e5ae7903cf98f6abf890301d8",
+    "developmentBranch": "work/2.0-stage-s02-f1-windows-wgl",
+    "integrationBase": "1a618ed16d372ef7d6775e4304558a4b333a0e4f",
+    "report": "MODERNFORMSNEXT-2.0.0-S02-F1-REPORT.md",
+    "openPullRequests": [
+      "https://github.com/ProGraMajster/ModernFormsNext/pull/565"
+    ],
+    "openIssues": [
+      46,
+      338,
+      419,
+      561,
+      114,
+      58
+    ],
+    "satisfiedDependencies": [
+      "S01 integrated",
+      "S02-a through S02-e integrated",
+      "SkiaSharp 4.158.0 development acceptance with #561 open",
+      "Owner approved the backend order and S02-f1"
+    ],
+    "remainingBlockers": [
+      "Owner review and approval of PR #565",
+      "Required build for the exact PR head",
+      "Additional Windows drivers, real driver-reset tests, long-duration resource checks, and compositor evidence before GPU release qualification",
+      "Separate approval for S02-f2 and S02-f3"
+    ],
+    "ownerDecisions": [
+      "Software remains the default and supported fallback.",
+      "WGL/Ganesh first and ANGLE/D3D11 second on Windows. Direct3D 12 and Vulkan remain exploratory.",
+      "EGL/GLES/Ganesh first on Android Experimental, with Vulkan deferred."
+    ],
+    "nextTask": "Review PR #565 and its required build, then record the owner decision on the opt-in backend and remaining qualification.",
+    "durableEvidence": {
+      "registry": "performance-benchmarks.json",
+      "entry": "s02f1WindowsWgl",
+      "ownerStorePath": "2.0.0/S02-f1/140df4d1861b570e5ae7903cf98f6abf890301d8"
+    }
   },
   "performanceBenchmarkProgram": {
     "policy": "PERFORMANCE-BENCHMARKS.md",

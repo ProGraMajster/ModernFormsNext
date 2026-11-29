@@ -1,6 +1,6 @@
 # Performance measurement program ModernFormsNext 2.0.0
 
-Release comparisons 2.0.0 will use an exact reference point [`v1.12.1`](https://github.com/ProGraMajster/ModernFormsNext/tree/v1.12.1). The release code has commit `7c8e25c4955b3a1cfedae5c7355e076735f7bd9d`. The lab does not appear in this tag. An isolated consumer compiles the same harness sources against published packages from NuGet.org. The registry checks the commit from each correct nuspec, SHA-256 of the packages, and the versions of the loaded framework and Skia. We preserve a separate historical result S02 from branch 2.0. [JSON Registry](performance-benchmarks.json) · [Historical report S02-a](MODERNFORMSNEXT-2.0.0-S02-A-REPORT.md)
+Release comparisons for 2.0.0 use the exact reference [`v1.12.1`](https://github.com/ProGraMajster/ModernFormsNext/tree/v1.12.1), commit `7c8e25c4955b3a1cfedae5c7355e076735f7bd9d`. The isolated consumer compiles the original S02-c1 harness at `34d7030b7f08d557266ad91867ff24845965ede8` against published packages from NuGet.org. This fixed harness avoids dependencies on development-only APIs. The registry checks the source commit in each package's nuspec, package SHA-256 hashes, and the versions of the loaded framework and Skia. The S02-a measurements remain a separate historical development baseline. [JSON registry](performance-benchmarks.json) · [S02-a report](MODERNFORMSNEXT-2.0.0-S02-A-REPORT.md)
 
 ## Collecting comparable series
 
@@ -25,20 +25,20 @@ Repeated measurements indicated a higher cost for the first use of glyphs in the
 
 Comparison uses integrated software 4.x. Modes PerformanceLab `reference` and `refresh` have the same request counters and identical workloads. Three swapped pairs were collected for each variant, including a separate scroll after JIT stabilization. Coalescing reduced the number of native invalidations. With scroll, it increased the number of native paints for the same number of updates. Each stage preserves its own provenance. Windows presentation for GDI is unavailable. Physical Android has a separate measurement of SurfaceFlinger tokens. [Report S02-d](MODERNFORMSNEXT-2.0.0-S02-D-REPORT.md) · [Data and sums](https://github.com/ProGraMajster/ModernFormsNext/blob/e2f3040d7c626e6afb6988624fd255c6a80b467e/docs/development/2.0.0/evidence/performance-s02-d-frame-pacing.zip).
 
-## Punkty kontrolne
+## Measurement checkpoints
 
 | Comparison | Loads and metrics |
 | --- | --- |
 | Precise 1.12.1 | Startup, first full paint, layout, render, memory, CPU, allocations, GC, 100 000 positions and recycling. Reference point for final 2.0.0. |
-| S02-c, SkiaSharp 3.x i 4.x | The same software renderer and CLR. Windows PerformanceLab, headless text/images and DPI, separate Android data for the same device and ABI. |
+| S02-c, SkiaSharp 3.x and 4.x | The same software renderer and CLR. Windows PerformanceLab, headless text/images and DPI, separate Android data for the same device and ABI. |
 | Frame pacing/VSync | Interval distribution, number of updates, callbacks, reliable presentation trace and latency. |
 | Software/GPU | The same framework revision and runtime. Separately CPU and GPU time, RAM/VRAM, fallback, context loss and presentation with confirmed source. |
-| Layout i rendering | Versioned control trees, redraw, clipping, images, typography, animations, High DPI and resource persistence. |
-| Smooth Scrolling i wirtualizacja | Input, viewport traversal, frames, allocations, GC, memory, number of executions and reuses, large sets and long traversal. |
-| .NET 10 i 11 | The same framework, workload, OS and backend. Persist the actually loaded runtime and ABI. |
+| Layout and rendering | Versioned control trees, redraw, clipping, images, typography, animations, High DPI and resource persistence. |
+| Smooth scrolling and virtualization | Input, viewport traversal, frames, allocations, GC, memory, number of executions and reuses, large sets and long traversal. |
+| .NET 10 and 11 | The same framework, workload, OS and backend. Persist the actually loaded runtime and ABI. |
 | 2.0.0 qualification | Pair of precise artifacts 1.12.1/2.0.0. Separate CPU and GPU slices, Windows and Android. Android energy only with qualified measurement. |
 
-Run only workloads related to the given change. Conclusions for README, changelog, GitHub Release and promotional materials will be created before publication, after comparing real data and disclosing regressions and limitations. Every percentage must indicate a unit, control series, tested revision, hardware and conditions. [Strategia testowania](TESTING-STRATEGY.md) · [Master Plan](MASTER-PLAN.md)
+Run only workloads related to the given change. Conclusions for README, changelog, GitHub Release and promotional materials will be created before publication, after comparing real data and disclosing regressions and limitations. Every percentage must indicate a unit, control series, tested revision, hardware and conditions. [Testing strategy](TESTING-STRATEGY.md) · [Master Plan](MASTER-PLAN.md)
 
 ## S02-e — Isolated GPU prototypes on SkiaSharp 4.158.0
 
@@ -51,6 +51,18 @@ After approval of the contract, compare real windows, CollectionView, DPI,
 and lifecycle in qualified environments and correlate compositor events.
 [S02-e report](MODERNFORMSNEXT-2.0.0-S02-E-REPORT.md) ·
 [Raw data and SHA-256](https://github.com/ProGraMajster/ModernFormsNext/blob/97afee1a7fbc99da59c5ad523e3834db4e539c95/docs/development/2.0.0/evidence/performance-s02-e-gpu-prototypes.zip)
+
+## S02-f1 — Production Windows WGL and software
+
+The same SkiaSharp 4.158.0 Windows build ran 14 matched pairs on a physical RTX 5090.
+Software and WGL used the same versioned workloads and alternated fresh process
+order. WGL increased the estimated first paint, process CPU time, and working
+set across the measured workloads. Native paint p99 increased in all four
+active workloads. Resize had a faster median framework draw with twice the
+native paints. The comparison covers Windows CPU-side timings and process
+memory. GPU time, VRAM, and observed presentation remain unmeasured.
+[S02-f1 report and evidence receipt](MODERNFORMSNEXT-2.0.0-S02-F1-REPORT.md#evidence-and-next-decision) ·
+[Benchmark registry](performance-benchmarks.json)
 
 ## Retaining benchmark evidence
 

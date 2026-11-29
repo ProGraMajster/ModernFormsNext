@@ -3,7 +3,7 @@
 Runs the versioned Windows software workloads in new processes and preserves metadata.
 .DESCRIPTION
 Use the assembly parameter for a built development candidate. Use the published baseline
-switch to build the same harness against verified, package-only v1.12.1 dependencies.
+switch to build the original S02-c1 harness against verified, package-only v1.12.1 dependencies.
 Each trial starts a new application process. File and driver caches are left to Windows.
 #>
 [CmdletBinding(DefaultParameterSetName='Candidate')]
@@ -24,6 +24,7 @@ if (Test-Path -LiteralPath $root) { throw 'Choose a fresh output directory.' }
 $harness = Join-Path $repo 'samples/ModernFormsNext.PerformanceLab'
 $packageFacts = $null
 $publishedCommit = $null
+$harnessCommit = $null
 
 function Invoke-Dotnet([string]$Phase, [string[]]$Arguments) {
     $log = Join-Path $root "$Phase.log"
@@ -42,6 +43,15 @@ if ($PublishedBaseline) {
     $projectDir = Join-Path $root 'consumer'
     [IO.Directory]::CreateDirectory($projectDir) | Out-Null
     Copy-Item -LiteralPath (Join-Path $repo 'global.json') -Destination $projectDir
+    # The development lab can use APIs and fixtures introduced after the stable release.
+    # Keep the published-package consumer on the version used for its original evidence.
+    $harnessCommit = '34d7030b7f08d557266ad91867ff24845965ede8'
+    $harnessPath = 'samples/ModernFormsNext.PerformanceLab'
+    $snapshot = Join-Path $root 'published-harness.zip'
+    & git -C $repo archive --format=zip "--output=$snapshot" $harnessCommit -- $harnessPath
+    if ($LASTEXITCODE -ne 0) { throw "Could not extract PerformanceLab sources at $harnessCommit." }
+    Expand-Archive -LiteralPath $snapshot -DestinationPath $root
+    $harness = Join-Path $root $harnessPath
     Copy-Item -LiteralPath @(Get-ChildItem -LiteralPath $harness -Filter '*.cs' -File | Select-Object -ExpandProperty FullName) -Destination $projectDir
     '<Project />' | Set-Content -LiteralPath (Join-Path $projectDir 'Directory.Build.props')
     '<Project />' | Set-Content -LiteralPath (Join-Path $projectDir 'Directory.Build.targets')
@@ -133,6 +143,7 @@ $results = @(Get-ChildItem -LiteralPath $root -Directory | Where-Object Name -ma
 [ordered]@{
     SourceTag = if ($PublishedBaseline) { 'v1.12.1' } else { $null }
     PublishedSourceCommit = $publishedCommit
+    HarnessSourceCommit = $harnessCommit
     PackageFacts = $packageFacts
     HarnessSourceFiles = $sourceFiles
     HarnessAssemblySha256 = (Get-FileHash -LiteralPath $assembly).Hash

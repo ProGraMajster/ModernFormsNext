@@ -19,6 +19,26 @@ The plan direction is approved for integration after passing CI. Decisions on sp
 - **Variants.** On Windows, compare ANGLE with D3D11, desktop OpenGL, and Vulkan after verifying official packages and drivers. On Android, compare GLES and Vulkan regarding lifecycle and real device. Metal makes sense with the Apple backend. Linux, macOS, iOS, and WebGL are not supported runtimes of the current framework.
 - **Recommendation.** GPU is the primary goal of 2.0.0. After the software base 4.x #46 will execute limited prototypes for Windows Direct3D, ANGLE, OpenGL, and Vulkan and Android GLES/Vulkan, in parallel with measuring #338. Backend selection after measuring draw/present, resize/context loss, GPU memory, driver, packages, and NativeViewHost. One accepted backend at a time with supported software fallback. Total no-go requires evidence and agreement. [ANGLE](https://chromium.googlesource.com/angle/angle/+/HEAD/README.md) · [DXGI](https://learn.microsoft.com/en-us/windows/win32/direct3ddxgi/dxgi-1-3-improvements) · [Android frame pacing](https://developer.android.com/games/sdk/frame-pacing) · [Existing software backend](../../architecture/rendering-backends.md) · [#46](https://github.com/ProGraMajster/ModernFormsNext/issues/46)
 
+### S02-f1 decision and implementation
+
+The owner accepted opt-in WGL/OpenGL with Ganesh as the first Windows backend.
+ANGLE/D3D11 is the second Windows candidate. Direct3D 12 and Vulkan remain
+investigative. EGL/GLES with Ganesh is the first Android Experimental candidate,
+with Vulkan deferred. Preserve the full scope of #46 and obtain separate
+approval before Android implementation or a second Windows backend.
+
+WGL borrows the same synchronous `IRenderFrame` and `SKCanvas` as the raster
+path. Windows owns a dedicated opaque child drawable, with independent resources
+per window. Its immutable Win32 pixel format leaves the parent HWND available
+for GDI. A terminal hardware failure removes the child and schedules a fresh
+software paint only when fallback was authorized. A detected drawable loss
+gets one recreation attempt. The existing scheduler, UI-thread lifetime and
+software default remain in service. Availability inspection is side-effect-free,
+and the profiler records CPU submission timing. Compositor evidence is still
+required for presentation and VSync claims.
+[S02-f1 contract and qualification](MODERNFORMSNEXT-2.0.0-S02-F1-REPORT.md) ·
+[Draft PR #565](https://github.com/ProGraMajster/ModernFormsNext/pull/565)
+
 ## D04. Value rules and selector resolution
 
 - **Status.** `ControlStyle` works with CLR setters, scoped `DynamicResource`, base styles, style states, and presentation transition. ADR ThemeManager specifies priority of explicit scope over default manager resources. It does not imply the full order for every property.
@@ -28,13 +48,13 @@ The plan direction is approved for integration after passing CI. Decisions on sp
 ## D05. Binding and data factories
 
 - **Variants.** Stick with descriptors, use typed accessors with cache or add a generator for the limited fast path cross-section. Select scope after measurement and trim/AOT. Maintain dispatch compatibility, source changes, conversions, and `OnValidation`.
-- **Recommendation.** #335 measures and indicates the seam before #175. #176 ensures consistent null/unset/error. #341 and #354 share cancellation rules, change generation, and ignore stale results without adding a second engine. #179 extends `IItemContainerFactory` with typed selector with ownership, prepare/clear/discard. Do not read the old index after source change. #191 is limited to lightweight child generation. #172 must work in parallel with imperative construction and the current Designer. [Binding](../../data-binding.md) · [Rzeczywista fabryka CollectionView](../../collection-view.md)
+- **Recommendation.** #335 measures and indicates the seam before #175. #176 ensures consistent null/unset/error. #341 and #354 share cancellation rules, change generation, and ignore stale results without adding a second engine. #179 extends `IItemContainerFactory` with typed selector with ownership, prepare/clear/discard. Do not read the old index after source change. #191 is limited to lightweight child generation. #172 must work in parallel with imperative construction and the current Designer. [Binding](../../data-binding.md) · [CollectionView item factory](../../collection-view.md)
 
 ## D06. One motion transaction, anchor, and virtualization
 
 - **Status.** Router in `SkiaControlSurface` knows gesture, capture, and owner. `ScrollableControl` and scrollbar store position. `ItemsControl` replays the anchor index+offset when measured sizes change. Windows up to `WindowBase` passes fractional deltas of both axes. At this point, the public event path reduces them to integers.
 - **Variants.** Built-in normalization and motion along the canonical path, additional shared layer on scroll host or separate platform engine. Prefer the first two at the same offset.
-- **Recommendation.** Determine pointer/axis owner, edge handoff, and exceptions `RefreshView` before fling. One committed offset and possible presentation overscroll, without changing scrollbar range. Maintain focus, scroll to unrealized item, and anchor during relayout/recycle. #346 and #453 jointly indicate the correction moment, and #401 and #452 settle/cancel accounting. #451 does not infer device type from a single message. Queue progression does not depend on the number of ticks. [Virtualization](../../virtualization.md) · [Zdarzenia scroll](../scroll-events.md) · [WM_MOUSEWHEEL](https://learn.microsoft.com/en-us/windows/win32/inputdev/wm-mousewheel)
+- **Recommendation.** Determine pointer/axis owner, edge handoff, and exceptions `RefreshView` before fling. One committed offset and possible presentation overscroll, without changing scrollbar range. Maintain focus, scroll to unrealized item, and anchor during relayout/recycle. #346 and #453 jointly indicate the correction moment, and #401 and #452 settle/cancel accounting. #451 does not infer device type from a single message. Queue progression does not depend on the number of ticks. [Virtualization](../../virtualization.md) · [Scroll events](../scroll-events.md) · [WM_MOUSEWHEEL](https://learn.microsoft.com/en-us/windows/win32/inputdev/wm-mousewheel)
 
 ## D07. Progress as data, controls as view
 
@@ -56,7 +76,7 @@ The plan direction is approved for integration after passing CI. Decisions on sp
 ## D10. Executable preview qualification
 
 - **Variants.** Standard data preview as the default variant. Private qualification mode for resolving #486. Decision on public opt-in only after evidence for the approved matrix.
-- **Recommendation.** #44 sets the IDE/OS set. #486 includes only controlled qualification of existing isolation, and #40 audits end-of-session usage, errors, consent and restoration. Historical #485/#499/#510/#533 are evidence of individual steps. Constraints not executed on the OS/VS set remain explicit. Confirm with the owner any potential deferral of public activation. [Standardowy host VS](../../visual-studio-designer-host.md) · [Qualification requirements](../designer-executable-preview-qualification.md)
+- **Recommendation.** #44 sets the IDE/OS set. #486 includes only controlled qualification of existing isolation, and #40 audits end-of-session usage, errors, consent and restoration. Historical #485/#499/#510/#533 are evidence of individual steps. Constraints not executed on the OS/VS set remain explicit. Confirm with the owner any potential deferral of public activation. [Standard Visual Studio host](../../visual-studio-designer-host.md) · [Qualification requirements](../designer-executable-preview-qualification.md)
 
 ## D11. Common UX controls and public API
 
@@ -64,4 +84,4 @@ The plan direction is approved for integration after passing CI. Decisions on sp
 
 ## D12. Release conditions and plan changes
 
-- **Recommendation.** Critical and public declarations of decisions before implementation, and conclude each experiment with a result record and a decisive decision. #46 requires qualification of accepted backends. Total no-go is an exception requiring evidence and consent. #40 may remain at private qualification, and #44 at the current matrix without unsupported targets. Android remains Experimental until the full physical matrix and owner decision. The full scope of each issue remains visible. [Risks and stop conditions](RISK-REGISTER.md) · [Kontrakt aktualizacji](MASTER-PLAN.md#plan-maintenance)
+- **Recommendation.** Critical and public declarations of decisions before implementation, and conclude each experiment with a result record and a decisive decision. #46 requires qualification of accepted backends. Total no-go is an exception requiring evidence and consent. #40 may remain at private qualification, and #44 at the current matrix without unsupported targets. Android remains Experimental until the full physical matrix and owner decision. The full scope of each issue remains visible. [Risks and stop conditions](RISK-REGISTER.md) · [Plan maintenance](MASTER-PLAN.md#plan-maintenance)

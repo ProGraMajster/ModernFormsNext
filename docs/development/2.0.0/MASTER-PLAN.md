@@ -24,13 +24,28 @@ compositor correlation. The Android baseline includes SurfaceFlinger
 tokens. Evidence for a different default schedule or a render thread is
 still missing.
 
-**S02-e is in review.** The hardware prototypes used WGL and ANGLE/D3D11
-on Windows and EGL/GLES on Android. The proposed order is opt-in WGL first
-on Windows, ANGLE as a second candidate, and EGL/GLES first on Android
-Experimental. Software rendering remains the reference and fallback.
-The owner approved backend selection and S02-f1 after the policy and
-prototype pull requests are integrated. The application default remains
-software rendering.
+**S02-e integrated** in [#563](https://github.com/ProGraMajster/ModernFormsNext/pull/563) as
+`1a618ed16d372ef7d6775e4304558a4b333a0e4f` after the language and artifact policy
+merged in [#564](https://github.com/ProGraMajster/ModernFormsNext/pull/564) as `dccddd7`.
+The prototype evidence and its original checksums are preserved.
+
+**S02-f1 is in draft review** in [#565](https://github.com/ProGraMajster/ModernFormsNext/pull/565).
+Implementation `140df4d1861b570e5ae7903cf98f6abf890301d8` adds the approved opt-in
+Windows WGL/Ganesh renderer and explicit software fallback through the existing
+frame contract. Software remains the default. S01 through S02-e provide the
+required foundation. The software-4x exception in #561 and partial pacing
+evidence in #338 remain recorded. GPU release qualification in #46 still needs a
+broader driver matrix, device-loss evidence, and presentation evidence.
+The owner approved Windows WGL first, Android EGL/GLES as the first Android
+Experimental candidate, and ANGLE/D3D11 as the second Windows candidate.
+D3D12 and Vulkan remain investigative.
+
+The next task is owner review of #565 and its current required build, including
+the first-paint, CPU, memory, and resize callback costs documented in the report.
+Android implementation and the second Windows backend await separate approval.
+Downloadable historical evidence and the S02-f1 owner-store receipt are indexed
+by the [benchmark registry](performance-benchmarks.json).
+[S02-f1 report](MODERNFORMSNEXT-2.0.0-S02-F1-REPORT.md) ·
 [S02-e report](MODERNFORMSNEXT-2.0.0-S02-E-REPORT.md) ·
 [Report S02-d](MODERNFORMSNEXT-2.0.0-S02-D-REPORT.md) · [Measurement program](PERFORMANCE-BENCHMARKS.md) · [Report S02-a](MODERNFORMSNEXT-2.0.0-S02-A-REPORT.md) · [Report S02-b](MODERNFORMSNEXT-2.0.0-S02-B-REPORT.md) · [Report S02-c](MODERNFORMSNEXT-2.0.0-S02-C-REPORT.md)
 
@@ -48,7 +63,7 @@ Stage identifiers order integration and qualification. In independent streams, e
 | Stage | Topic | Issue | Status |
 | --- | --- | ---: | --- |
 | [S01](#s01) | .NET compatibility and selective validation | 2 | completed |
-| [S02](#s02) | Baseline measurements, software migration, and GPU acceleration | 9 | S02-a–d integrated, S02-e qualified for integration |
+| [S02](#s02) | Baseline measurements, software migration, and GPU acceleration | 9 | S02-a through S02-e integrated, S02-f1 in draft review |
 | [S03](#s03) | Contracts for values, data, layout, and platforms | 20 | proposal |
 | [S04](#s04) | Input, scrolling, integrations, and large data | 20 | proposal |
 | [S05](#s05) | Progress model and progress controls | 29 | proposal |
@@ -93,7 +108,7 @@ Stage identifiers order integration and qualification. In independent streams, e
 | S02-c · Text corpus and separate migration of SkiaSharp software | [#337](ISSUES-AUDIT.md#issue-337), [#419](ISSUES-AUDIT.md#issue-419) |
 | S02-d · Presentation measurement, frame pacing/VSync and verification of render thread need | [#338](ISSUES-AUDIT.md#issue-338) |
 | S02-e · Early comparison and limited GPU prototypes after software 4.x | [#46](ISSUES-AUDIT.md#issue-46) |
-| S02-f · Selection and implementation of GPU backends, separate PRs for Windows and Android | — |
+| S02-f · Production GPU backends in separate Windows and Android PRs | [#46](ISSUES-AUDIT.md#issue-46) |
 | S02-g · GPU qualification, compatibility and software fallback | — |
 | S02-h · Separate PRs for coalescing and first reveal | [#438](ISSUES-AUDIT.md#issue-438), [#439](ISSUES-AUDIT.md#issue-439) |
 
@@ -287,8 +302,10 @@ After each completed PR and stage, fetch the develop state and issue, board, and
 | S02-a | Base measurements #114 on SkiaSharp 3.x, profiler #58 |
 | S02-c | Migration of #419 and confirmation of software 4.x |
 | S02-d | Prototype integrated. #338 remains open for VSync, Windows presentation, physical scanout, and input-to-display qualification. |
-| S02-e | Hardware prototypes for WGL, ANGLE/D3D11, and Android EGL/GLES. The owner approved the initial backend direction. |
-| S02-f | Implement the selected backends in separate PRs, starting with the Windows WGL contract in S02-f1 |
+| S02-e | Integrated WGL, ANGLE/D3D11, and Android EGL/GLES prototype evidence in #563. |
+| S02-f1 | Shared GPU frame integration, diagnostics, fallback, and opt-in Windows WGL/Ganesh. Draft #565. |
+| S02-f2 | First Android Experimental backend, EGL/GLES/Ganesh with raster fallback. Await owner approval. |
+| S02-f3 | Assess ANGLE/D3D11 as the second Windows candidate. D3D12 and Vulkan remain exploratory. Await owner approval. |
 | S02-g | Qualification of actual backends and maintaining software fallback |
 
 ## Stages of #16
