@@ -1582,7 +1582,7 @@
     "nativeSkia": "158.0",
     "skiaSharp": "4.158.0",
     "workload": "shared-canvas-cards-v1",
-    "archive": "evidence/performance-s02-e-gpu-prototypes.zip",
+    "archive": "https://github.com/ProGraMajster/ModernFormsNext/blob/97afee1a7fbc99da59c5ad523e3834db4e539c95/docs/development/2.0.0/evidence/performance-s02-e-gpu-prototypes.zip",
     "archiveSha256": "aae128de889bfcec5f8a9dc757a0d9669bfd6fd4c395693d1fce503a29f457b8",
     "windows": {
       "trialsPerMode": 3,

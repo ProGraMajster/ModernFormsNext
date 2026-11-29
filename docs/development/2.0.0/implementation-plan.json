@@ -198,7 +198,7 @@
       46,
       338
     ],
-    "action": "Przegląd prototypów GPU i zatwierdzenie wyboru backendów oraz kontraktu przed S02-f.",
+    "action": "Review the GPU prototypes and approve backend selection and the contract before S02-f.",
     "status": "owner-review-pending"
   },
   "lastCompletedStage": "S01",
@@ -1212,7 +1212,7 @@
       ],
       "acceptance": "Właściciel akceptuje zestaw backendów albo uzasadniony wyjątek. Aktualny UI-thread jest bazą. Osobny render thread jest warunkowy.",
       "status": "owner-selection-pending",
-      "proposal": "WGL/Ganesh opt-in na Windows, desktop ANGLE/D3D11 jako drugi kandydat, EGL/GLES/Ganesh na Androidzie. Software jako pełna ścieżka i fallback. Kontrakt i kwalifikacja platform wymagają decyzji właściciela."
+      "proposal": "Opt-in WGL/Ganesh on Windows, desktop ANGLE/D3D11 as a second candidate, and EGL/GLES/Ganesh on Android. Software rendering remains a supported path and fallback. The owner must approve the contract and qualification scope."
     },
     {
       "gateId": "gpu-qualified",
@@ -2131,7 +2131,7 @@
       "proposedDisposition": "split",
       "estimatedComplexity": "XL",
       "implementationEvidence": "#170/#171 dostarczyły prywatne IRenderingBackend/IWindowRenderSurface/IRenderFrame i software fallback jako aktualną ścieżkę Auto. Brak GPU selection, context oraz platform capability guarantees.",
-      "remainingWorkAndCompatibility": "S02-e: sprzętowe prototypy WGL i ANGLE/D3D11 na Windows oraz EGL/GLES na Androidzie. Bezpośredni D3D12, Vulkan, Metal i Graphite objęte audytem. #338 pozostaje otwarte dla prezentacji i VSync. S02-f po wyborze właściciela: zaakceptowane backendy w osobnych PR. S02-g: sprzętowa kwalifikacja i software fallback.",
+      "remainingWorkAndCompatibility": "S02-e: hardware prototypes for WGL and ANGLE/D3D11 on Windows and EGL/GLES on Android. The audit covers direct D3D12, Vulkan, Metal, and Graphite. Issue #338 remains open for presentation and VSync. S02-f after owner selection: approved backends in separate PRs. S02-g: hardware qualification and software fallback.",
       "hardDependencies": [
         419
       ],
@@ -2142,7 +2142,7 @@
         "gpu-selection"
       ],
       "phaseGateScope": {
-        "gpu-selection": "wybór właściciela poprzedza implementację S02-f. S02-e korzysta z software-4x i częściowych dowodów #338."
+        "gpu-selection": "Owner selection precedes S02-f implementation. S02-e uses software-4x and partial evidence from #338."
       },
       "dependants": [],
       "conflicts": [
@@ -13829,7 +13829,7 @@
       },
       {
         "waveId": "S02-e",
-        "goal": "Sprzętowe prototypy GPU Windows i Android oraz przegląd rekomendacji właściciela"
+        "goal": "Windows and Android GPU hardware prototypes and owner review of the recommendation"
       },
       {
         "waveId": "S02-d",

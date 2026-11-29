@@ -79,13 +79,13 @@ warunków i powtórz parę w kontrolowanym oknie.
 
 [Program i rejestr pomiarów](PERFORMANCE-BENCHMARKS.md)
 
-Prototypy GPU w S02-e mają oddzielne dane z RTX 5090 i fizycznego NX769J.
-Przed rozszerzeniem wsparcia zweryfikować na wybranych sterownikach
-przejście do software, utratę kontekstu/urządzenia, resize, DPI,
-NativeViewHost oraz stabilność. Na Androidzie sprawdzić drugi typ GPU,
-cykl życia i strony 16 KiB w runtime. W próbach prezentacji zachowywać
-generację powierzchni i powiązanie submit z tokenem kompozytora.
-[Raport S02-e](MODERNFORMSNEXT-2.0.0-S02-E-REPORT.md)
+S02-e records separate GPU prototype data from the RTX 5090 and physical
+NX769J. Before extending support, verify software fallback, context and
+device loss, resize, DPI, NativeViewHost, and stability on the selected
+drivers. On Android, test a second GPU family, lifecycle, and a 16 KiB
+runtime. Presentation trials must retain the surface generation and
+correlate submission with the compositor token.
+[S02-e report](MODERNFORMSNEXT-2.0.0-S02-E-REPORT.md)
 
 Mierz cold i warm oddzielnie. Rozróżniaj:
 startup, first window i first presented frame, layout, raster, czas do

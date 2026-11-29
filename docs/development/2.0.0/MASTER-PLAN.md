@@ -33,20 +33,21 @@ strony Android 16 KiB i końcowa akceptacja wydania pozostają otwarte.
 Właściciel zaakceptował zastąpienie `ToSKFilterQuality()` przez
 `ToSKSamplingOptions()`.
 
-**S02-d zintegrowany** jako `e2f3040` przez PR #562. Porównał
-planowanie na UI w #338. Ogranicznik zredukował
-wywołania Win32, a podczas rozgrzanego przewijania zwiększył
-liczbę native paint. Pozostawiamy obecną ścieżkę domyślną i
-kontrakt własności UI. Następne porównanie wymaga korelacji
-Windows z prezentacją. Na Androidzie zmierzono tokeny SurfaceFlingera.
-Brakuje dowodu na zmianę domyślnego pacingu lub osobny Render Thread.
+**S02-d was integrated** as `e2f3040` through PR #562. In #338, the
+UI-thread scheduling experiment reduced Win32 invalidation calls and
+increased native paints during warmed-up scrolling. The existing default
+schedule and UI-thread ownership remain in place. Windows still requires
+compositor correlation. The Android baseline includes SurfaceFlinger
+tokens. Evidence for a different default schedule or a render thread is
+still missing.
 
-**S02-e w przeglądzie.** Sprzętowo wykonano WGL i ANGLE/D3D11 na Windows
-oraz EGL/GLES na Androidzie. Propozycja to WGL opt-in jako pierwsza
-ścieżka Windows, potem kandydat ANGLE, i EGL/GLES jako pierwsza ścieżka
-Android Experimental. Software pozostaje ścieżką odniesienia i fallbackiem.
-Wybór, publiczny kontrakt i rozpoczęcie S02-f wymagają zgody właściciela.
-[Raport S02-e](MODERNFORMSNEXT-2.0.0-S02-E-REPORT.md) ·
+**S02-e is in review.** The hardware prototypes used WGL and ANGLE/D3D11
+on Windows and EGL/GLES on Android. The proposed order is opt-in WGL first
+on Windows, ANGLE as a second candidate, and EGL/GLES first on Android
+Experimental. Software rendering remains the reference and fallback.
+Backend selection, the public contract, and the start of S02-f require
+owner approval.
+[S02-e report](MODERNFORMSNEXT-2.0.0-S02-E-REPORT.md) ·
 [Raport S02-d](MODERNFORMSNEXT-2.0.0-S02-D-REPORT.md) ·
 [Program pomiarów](PERFORMANCE-BENCHMARKS.md) ·
 [Raport S02-a](MODERNFORMSNEXT-2.0.0-S02-A-REPORT.md) ·
@@ -92,7 +93,7 @@ zależności issue lub bramy. Etap S09 rozlicza zakres zatwierdzony przez właś
 | Etap | Temat | Issue | Stan |
 | --- | --- | ---: | --- |
 | [S01](#s01) | Zgodność .NET i selektywna walidacja | 2 | ukończony |
-| [S02](#s02) | Bazowe pomiary, migracja software i akceleracja GPU | 9 | S02-a–d zintegrowane, S02-e w przeglądzie |
+| [S02](#s02) | Baseline measurements, software migration, and GPU acceleration | 9 | S02-a–d integrated, S02-e in review |
 | [S03](#s03) | Kontrakty wartości, danych, layoutu i platform | 20 | propozycja |
 | [S04](#s04) | Input, przewijanie, integracje i duże dane | 20 | propozycja |
 | [S05](#s05) | Model postępu i kontrolki progresu | 29 | propozycja |
@@ -355,8 +356,8 @@ w tym samym PR jego projekcje w Markdown.
 | --- | --- |
 | S02-a | Bazowe pomiary #114 na SkiaSharp 3.x, profiler #58 |
 | S02-c | Migracja #419 i potwierdzenie software 4.x |
-| S02-d | Prototyp zintegrowany. #338 zachowuje otwartą kwalifikację VSync, prezentacji Windows, fizycznego scanoutu i input-to-display. |
-| S02-e | Sprzętowe prototypy WGL, ANGLE/D3D11 i Android EGL/GLES. Wybór właściciela pozostaje otwarty. |
+| S02-d | Prototype integrated. #338 remains open for VSync, Windows presentation, physical scanout, and input-to-display qualification. |
+| S02-e | Hardware prototypes for WGL, ANGLE/D3D11, and Android EGL/GLES. Owner selection is pending. |
 | S02-f | Po wyborze właściciela wąskie PR implementacji zaakceptowanych backendów |
 | S02-g | Kwalifikacja rzeczywistych backendów i zachowanie fallbacku software |
 
