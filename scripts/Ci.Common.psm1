@@ -86,6 +86,36 @@ function Get-CiChangeClassification {
     }
 }
 
+function Assert-CiDocumentationArtifactPolicy {
+    <# .SYNOPSIS
+    Rejects generated archives and diagnostic captures added to documentation.
+    .DESCRIPTION
+    Examines additions, modifications, and type changes in the exact PR tree.
+    A rename is checked as a deletion and an addition, so relocation out of
+    documentation is allowed and relocation into it is checked.
+    #>
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory)][string]$RepositoryRoot,
+        [Parameter(Mandatory)][string]$BaseCommit,
+        [Parameter(Mandatory)][string]$HeadCommit
+    )
+
+    if ($BaseCommit -cnotmatch '^[0-9a-f]{40}$' -or $HeadCommit -cnotmatch '^[0-9a-f]{40}$') {
+        throw 'The documentation artifact check requires full commit IDs.'
+    }
+    $changed = Invoke-CiGit $RepositoryRoot @('diff', '--name-only', '-z', '--no-renames',
+        '--diff-filter=AMT', $BaseCommit, $HeadCommit, '--', 'docs/')
+    $blocked = @($changed.Split([char]0) | Where-Object {
+        $_ -match '^docs/.+\.(?:etl|nettrace|perfetto-trace|trx|dmp|binlog)$' -or
+        $_ -match '^docs/(?:.+/)?evidence/.+\.(?:zip|7z|tar|tar\.gz|log)$'
+    })
+    if ($blocked.Count -gt 0) {
+        $paths = $blocked | ForEach-Object { ConvertTo-Json $_ -Compress }
+        throw "Generated documentation artifacts must go in ignored artifact storage: $($paths -join ', ')"
+    }
+}
+
 function Test-CiDocumentation {
     <# .SYNOPSIS
     Checks source documentation without restoring or compiling the framework.
@@ -125,4 +155,4 @@ function Test-CiDocumentation {
     Write-Host "Validated $($Paths.Count) changed Markdown file(s) and release documentation entry points."
 }
 
-Export-ModuleMember -Function Invoke-CiGit, Get-CiChangeClassification, Test-CiDocumentation
+Export-ModuleMember -Function Invoke-CiGit, Get-CiChangeClassification, Assert-CiDocumentationArtifactPolicy, Test-CiDocumentation

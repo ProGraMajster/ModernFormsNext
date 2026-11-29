@@ -372,3 +372,15 @@ FodyWeavers.xsd
 /docs/toc.yml
 /docs/_site
 /wiki-md
+
+# Generated archives and diagnostic captures under documentation
+/docs/**/evidence/**/*.zip
+/docs/**/evidence/**/*.7z
+/docs/**/evidence/**/*.tar
+/docs/**/evidence/**/*.tar.gz
+/docs/**/*.etl
+/docs/**/*.nettrace
+/docs/**/*.perfetto-trace
+/docs/**/*.trx
+/docs/**/*.dmp
+/docs/**/evidence/**/*.log
