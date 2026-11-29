@@ -33,11 +33,20 @@ strony Android 16 KiB i końcowa akceptacja wydania pozostają otwarte.
 Właściciel zaakceptował zastąpienie `ToSKFilterQuality()` przez
 `ToSKSamplingOptions()`.
 
-S02-d porównał planowanie na UI w #338. Ogranicznik zredukował
+**S02-d zintegrowany** jako `e2f3040` przez PR #562. Porównał
+planowanie na UI w #338. Ogranicznik zredukował
 wywołania Win32, a podczas rozgrzanego przewijania zwiększył
 liczbę native paint. Pozostawiamy obecną ścieżkę domyślną i
 kontrakt własności UI. Następne porównanie wymaga korelacji
 Windows z prezentacją. Na Androidzie zmierzono tokeny SurfaceFlingera.
+Brakuje dowodu na zmianę domyślnego pacingu lub osobny Render Thread.
+
+**S02-e w przeglądzie.** Sprzętowo wykonano WGL i ANGLE/D3D11 na Windows
+oraz EGL/GLES na Androidzie. Propozycja to WGL opt-in jako pierwsza
+ścieżka Windows, potem kandydat ANGLE, i EGL/GLES jako pierwsza ścieżka
+Android Experimental. Software pozostaje ścieżką odniesienia i fallbackiem.
+Wybór, publiczny kontrakt i rozpoczęcie S02-f wymagają zgody właściciela.
+[Raport S02-e](MODERNFORMSNEXT-2.0.0-S02-E-REPORT.md) ·
 [Raport S02-d](MODERNFORMSNEXT-2.0.0-S02-D-REPORT.md) ·
 [Program pomiarów](PERFORMANCE-BENCHMARKS.md) ·
 [Raport S02-a](MODERNFORMSNEXT-2.0.0-S02-A-REPORT.md) ·
@@ -83,7 +92,7 @@ zależności issue lub bramy. Etap S09 rozlicza zakres zatwierdzony przez właś
 | Etap | Temat | Issue | Stan |
 | --- | --- | ---: | --- |
 | [S01](#s01) | Zgodność .NET i selektywna walidacja | 2 | ukończony |
-| [S02](#s02) | Bazowe pomiary, migracja software i akceleracja GPU | 9 | S02-a i S02-b zintegrowane, S02-c w toku |
+| [S02](#s02) | Bazowe pomiary, migracja software i akceleracja GPU | 9 | S02-a–d zintegrowane, S02-e w przeglądzie |
 | [S03](#s03) | Kontrakty wartości, danych, layoutu i platform | 20 | propozycja |
 | [S04](#s04) | Input, przewijanie, integracje i duże dane | 20 | propozycja |
 | [S05](#s05) | Model postępu i kontrolki progresu | 29 | propozycja |
@@ -346,8 +355,8 @@ w tym samym PR jego projekcje w Markdown.
 | --- | --- |
 | S02-a | Bazowe pomiary #114 na SkiaSharp 3.x, profiler #58 |
 | S02-c | Migracja #419 i potwierdzenie software 4.x |
-| S02-e | Ograniczone prototypy GPU Windows/Android, równolegle z S02-d |
-| S02-d | #338 mierzy prezentację, VSync i pacing. Render thread tylko po dowodach. |
+| S02-d | Prototyp zintegrowany. #338 zachowuje otwartą kwalifikację VSync, prezentacji Windows, fizycznego scanoutu i input-to-display. |
+| S02-e | Sprzętowe prototypy WGL, ANGLE/D3D11 i Android EGL/GLES. Wybór właściciela pozostaje otwarty. |
 | S02-f | Po wyborze właściciela wąskie PR implementacji zaakceptowanych backendów |
 | S02-g | Kwalifikacja rzeczywistych backendów i zachowanie fallbacku software |
 

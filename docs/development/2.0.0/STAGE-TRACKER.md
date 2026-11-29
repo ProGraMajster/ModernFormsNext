@@ -3,10 +3,12 @@
 Ostatni zamknięty etap to S01. **S02-a jest zintegrowany** i spełnia
 bramę `baseline-perf` dla Windows software 3.x. **S02-b jest zintegrowany**
 jako ad10f5a. **S02-c jest zintegrowany** jako `e366302` przez
-PR #560. **S02-d** wysłano do przeglądu w osobnym szkicu. Domyślnie
-obowiązuje renderowanie na UI i istniejące planowanie. Limiter
-izoluje hipotezę i nie kwalifikuje domyślnego pacing.
-[Raport S02-d](MODERNFORMSNEXT-2.0.0-S02-D-REPORT.md).
+PR #560. **S02-d jest zintegrowany** jako `e2f3040` przez PR #562.
+Obowiązuje renderowanie na UI i dotychczasowe planowanie. Limiter pozostaje
+eksperymentalny, a dowody `pacing-contract` są częściowe.
+**S02-e** przedkłada sprzętowe prototypy i rekomendację do decyzji właściciela.
+[Raport S02-d](MODERNFORMSNEXT-2.0.0-S02-D-REPORT.md) ·
+[Raport S02-e](MODERNFORMSNEXT-2.0.0-S02-E-REPORT.md)
 Bramę software-4x właściciel zaakceptował warunkowo dla
 `develop/2.0.0`. Koszt pierwszego użycia glifów w Windows podlega
 ponownej ocenie przed publikacją w [#561](https://github.com/ProGraMajster/ModernFormsNext/issues/561).
@@ -23,7 +25,7 @@ się w tej skali. Zgłoszenia #114, #58, #64,
 | Etap | Stan | Issue ukończone / wszystkie |
 | --- | --- | ---: |
 | [S01](#s01) | ukończony | 2 / 2 |
-| [S02](#s02) | w toku, S02-c | 0 / 9 |
+| [S02](#s02) | w toku, przegląd S02-e | 0 / 9 |
 | [S03](#s03) | proponowany | 0 / 20 |
 | [S04](#s04) | proponowany | 0 / 20 |
 | [S05](#s05) | proponowany | 0 / 29 |

@@ -193,13 +193,13 @@
   },
   "nextAction": {
     "stageId": "S02",
-    "waveId": "S02-c",
+    "waveId": "S02-e",
     "issueNumbers": [
-      337,
-      419
+      46,
+      338
     ],
-    "action": "Przegląd PR #560, różnic wydajności i ograniczeń kwalifikacji przed decyzją o integracji.",
-    "status": "in-progress"
+    "action": "Przegląd prototypów GPU i zatwierdzenie wyboru backendów oraz kontraktu przed S02-f.",
+    "status": "owner-review-pending"
   },
   "lastCompletedStage": "S01",
   "activeImplementationStage": "S02",
@@ -274,7 +274,8 @@
             337,
             419
           ],
-          "status": "in-progress",
+          "status": "integrated-conditionally-accepted-for-development",
+          "followUpIssue": 561,
           "substeps": [
             {
               "id": "S02-c1",
@@ -283,7 +284,7 @@
             },
             {
               "id": "S02-c2",
-              "status": "in-review",
+              "status": "integrated",
               "scope": "Stabilna migracja SkiaSharp 4.x na software"
             },
             {
@@ -299,7 +300,8 @@
           "issues": [
             338
           ],
-          "status": "prototype-evaluated-review-pending",
+          "status": "prototype-evaluated-integrated",
+          "mergeCommit": "e2f3040d7c626e6afb6988624fd255c6a80b467e",
           "report": "MODERNFORMSNEXT-2.0.0-S02-D-REPORT.md"
         },
         {
@@ -307,7 +309,9 @@
           "title": "Wczesne porównanie i ograniczone prototypy GPU po software 4.x",
           "issues": [
             46
-          ]
+          ],
+          "status": "prototype-measured-owner-selection-pending",
+          "report": "MODERNFORMSNEXT-2.0.0-S02-E-REPORT.md"
         },
         {
           "waveId": "S02-f",
@@ -1081,7 +1085,7 @@
       "acceptance": "Przyjęta metoda rozdzielenia tick, paint i present oraz decyzja UI-thread vs eksperyment. Własny render thread wymaga dowodu korzyści.",
       "status": "partial-evidence",
       "latestEvidence": "performance-benchmarks.json#s02dFramePacing",
-      "decision": "Keep UI-thread rendering and the current default scheduling. The measured cap reduced invalidation calls but increased native paints while scrolling. Correlated Android compositor data is available. Windows GDI compositor attribution and physical scanout remain open."
+      "decision": "Keep UI-thread rendering and the current default scheduling. FrameRequestPacer remains research opt-in. The measured cap reduced invalidation calls but increased native paints while scrolling. Correlated Android raster compositor data is available. The GPU swap calls in S02-e add no compositor correlation. Windows VSync and per-window compositor attribution, physical scanout and input-to-display remain open."
     },
     {
       "gateId": "style-precedence",
@@ -1192,7 +1196,8 @@
         46
       ],
       "acceptance": "Porównanie Windows Direct3D/ANGLE/OpenGL/Vulkan i Android GLES/Vulkan. Kryteria: dostępność, zasoby native/RID, sterownik, lifecycle, i ślad. Metal i inne platformy jako przyszłe rozszerzenie.",
-      "status": "proposed"
+      "status": "prototypes-measured-owner-review-pending",
+      "latestEvidence": "performance-benchmarks.json#s02eGpuPrototypes"
     },
     {
       "gateId": "gpu-selection",
@@ -1206,7 +1211,8 @@
         338
       ],
       "acceptance": "Właściciel akceptuje zestaw backendów albo uzasadniony wyjątek. Aktualny UI-thread jest bazą. Osobny render thread jest warunkowy.",
-      "status": "proposed"
+      "status": "owner-selection-pending",
+      "proposal": "WGL/Ganesh opt-in na Windows, desktop ANGLE/D3D11 jako drugi kandydat, EGL/GLES/Ganesh na Androidzie. Software jako pełna ścieżka i fallback. Kontrakt i kwalifikacja platform wymagają decyzji właściciela."
     },
     {
       "gateId": "gpu-qualified",
@@ -2125,7 +2131,7 @@
       "proposedDisposition": "split",
       "estimatedComplexity": "XL",
       "implementationEvidence": "#170/#171 dostarczyły prywatne IRenderingBackend/IWindowRenderSurface/IRenderFrame i software fallback jako aktualną ścieżkę Auto. Brak GPU selection, context oraz platform capability guarantees.",
-      "remainingWorkAndCompatibility": "S02-e: po #419 ograniczone prototypy Direct3D, ANGLE, OpenGL i Vulkan na Windows oraz GLES/Vulkan na Androidzie. Równolegle #338 bada prezentację, pacing i VSync. S02-f: zaakceptowane backendy w osobnych PR. S02-g: sprzętowa kwalifikacja i CPU fallback. Całkowite no-go tylko za decyzją właściciela z dowodami.",
+      "remainingWorkAndCompatibility": "S02-e: sprzętowe prototypy WGL i ANGLE/D3D11 na Windows oraz EGL/GLES na Androidzie. Bezpośredni D3D12, Vulkan, Metal i Graphite objęte audytem. #338 pozostaje otwarte dla prezentacji i VSync. S02-f po wyborze właściciela: zaakceptowane backendy w osobnych PR. S02-g: sprzętowa kwalifikacja i software fallback.",
       "hardDependencies": [
         419
       ],
@@ -2136,7 +2142,7 @@
         "gpu-selection"
       ],
       "phaseGateScope": {
-        "gpu-selection": "obejmuje docelową implementację S02-f. Prototypy S02-e korzystają z software-4x i biegną równolegle z #338."
+        "gpu-selection": "wybór właściciela poprzedza implementację S02-f. S02-e korzysta z software-4x i częściowych dowodów #338."
       },
       "dependants": [],
       "conflicts": [
@@ -13806,10 +13812,10 @@
   ],
   "approval": {
     "plan": "merged",
-    "nextScope": "Review S02-d prototype and #338 measurement gaps. Owner approval is required before integration.",
-    "implementationMerge": "S02-c integrated in #560 as e366302dd27ba160f44d208c64e858cdd15fe516. Conditional development acceptance does not qualify final release. S02-d remains in a separate draft PR.",
-    "scopeSource": "Owner acceptance of S02-b and SkiaSharp migration request",
-    "nextWaveApproval": "S02-d approved for investigation and bounded prototype under #338. S02-e awaits separate approval."
+    "nextScope": "Review S02-e prototypes, select initial Windows and Android paths and approve the selection and fallback contract.",
+    "implementationMerge": "S02-c integrated in #560 as e366302dd27ba160f44d208c64e858cdd15fe516, with conditional development acceptance and #561 open. S02-d integrated in #562 as e2f3040d7c626e6afb6988624fd255c6a80b467e after exact-head build. UI-thread policy and existing scheduling retained.",
+    "scopeSource": "Owner acceptance of S02-d and authorization for S02-e GPU audit and bounded prototypes",
+    "nextWaveApproval": "S02-e authorized. S02-f and the public selection contract await the owner."
   },
   "workstreams": {
     "gpu": [
@@ -13823,7 +13829,7 @@
       },
       {
         "waveId": "S02-e",
-        "goal": "Ograniczone prototypy GPU Windows/Android, równolegle z S02-d"
+        "goal": "Sprzętowe prototypy GPU Windows i Android oraz przegląd rekomendacji właściciela"
       },
       {
         "waveId": "S02-d",
@@ -13921,9 +13927,9 @@
   },
   "currentCheckpoint": {
     "stageId": "S02",
-    "waveId": "S02-d",
-    "status": "prototype-evaluated-review-pending",
-    "report": "MODERNFORMSNEXT-2.0.0-S02-D-REPORT.md"
+    "waveId": "S02-e",
+    "status": "prototype-measured-owner-selection-pending",
+    "report": "MODERNFORMSNEXT-2.0.0-S02-E-REPORT.md"
   },
   "performanceBenchmarkProgram": {
     "policy": "PERFORMANCE-BENCHMARKS.md",

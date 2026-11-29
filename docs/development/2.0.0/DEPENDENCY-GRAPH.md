@@ -94,6 +94,12 @@ a pełne no-go wymaga dowodów technicznych i decyzji właściciela.
 - [#44](ISSUES-AUDIT.md#issue-44) → `designer-support-matrix` → [#486](ISSUES-AUDIT.md#issue-486) → [#40](ISSUES-AUDIT.md#issue-40).
 - `software-4x` → `gpu-prototypes` → `gpu-selection` → [#46](ISSUES-AUDIT.md#issue-46) → `gpu-qualified` → `release-qualification`.
 - `software-4x` → `pacing-contract` → `gpu-selection` → [#46](ISSUES-AUDIT.md#issue-46) → `gpu-qualified` → `android-qualification` → `release-qualification`.
+
+`software-4x` jest warunkowo przyjęte na potrzeby rozwoju. Po scaleniu
+S02-d `pacing-contract` nadal ma częściowe dowody. S02-e dodaje pomiary
+sprzętowe, a `gpu-selection` czeka na właściciela. Sam swap nie potwierdza
+Windows VSync, kompozycji, fizycznego scanoutu ani input-to-display.
+[Raport S02-e](MODERNFORMSNEXT-2.0.0-S02-E-REPORT.md)
 - [#194](ISSUES-AUDIT.md#issue-194) → [#177](ISSUES-AUDIT.md#issue-177) → [#178](ISSUES-AUDIT.md#issue-178) → [#404](ISSUES-AUDIT.md#issue-404).
 - [#538](ISSUES-AUDIT.md#issue-538) → `android-qualification` → `release-qualification`.
 - [#537](ISSUES-AUDIT.md#issue-537) → `android-qualification` → `release-qualification`.

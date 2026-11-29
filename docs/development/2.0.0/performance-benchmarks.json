@@ -1574,5 +1574,28 @@
         "Late Present": 121
       }
     }
+  },
+  "s02eGpuPrototypes": {
+    "status": "prototype-measured-owner-selection-pending",
+    "frameworkBase": "e2f3040d7c626e6afb6988624fd255c6a80b467e",
+    "fixtureCommit": "8458bc60fb5d31b8f374e4f4d20c019a9c2ec7a6",
+    "nativeSkia": "158.0",
+    "skiaSharp": "4.158.0",
+    "workload": "shared-canvas-cards-v1",
+    "archive": "evidence/performance-s02-e-gpu-prototypes.zip",
+    "archiveSha256": "aae128de889bfcec5f8a9dc757a0d9669bfd6fd4c395693d1fce503a29f457b8",
+    "windows": {
+      "trialsPerMode": 3,
+      "timedDrawsPerTrial": 120,
+      "metrics": "summary.json#windows"
+    },
+    "android": {
+      "trialsPerMode": 3,
+      "timedDrawsPerTrial": 100,
+      "metrics": "summary.json#android",
+      "physicalPageBytes": 4096
+    },
+    "presentation": "Native call, GL query scope and Choreographer cadence only; compositor, scanout, input-to-display and VRAM unobserved.",
+    "report": "MODERNFORMSNEXT-2.0.0-S02-E-REPORT.md"
   }
 }

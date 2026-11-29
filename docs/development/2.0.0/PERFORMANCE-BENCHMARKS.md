@@ -62,6 +62,18 @@ bo obejmują dane całego systemu.
 [Raport S02-c](MODERNFORMSNEXT-2.0.0-S02-C-REPORT.md#ukierunkowana-diagnostyka-windows) ·
 [Archiwum diagnostyczne](evidence/performance-s02-c-targeted.zip).
 
+## S02-e — izolowane prototypy GPU na SkiaSharp 4.158.0
+
+Trzy próby na tryb na RTX 5090 (raster, WGL, ANGLE/D3D11) i trzy na NX769J
+(raster, EGL/GLES), z wersjonowanym wspólnym workloadem. Każda platforma ma
+własne porównanie. Dane rozdzielają inicjalizację, draw, Skia submit, natywny
+present call, GPU query WGL oraz cadence callbacków Androida. Raportowane
+koszty nie określają odstępów wyświetlania, energii ani VRAM. Po akceptacji
+kontraktu porównać rzeczywiste okna, CollectionView, DPI i lifecycle w
+zakwalifikowanych środowiskach, z dopasowanymi zdarzeniami kompozytora.
+[Raport S02-e](MODERNFORMSNEXT-2.0.0-S02-E-REPORT.md) ·
+[Dane i SHA-256](evidence/performance-s02-e-gpu-prototypes.zip)
+
 ## S02-d — planowanie na UI i prezentacja
 
 Porównanie używa zintegrowanego software 4.x. Tryby PerformanceLab
