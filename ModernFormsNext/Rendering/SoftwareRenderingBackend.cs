@@ -8,10 +8,12 @@ using SkiaSharp;
 namespace ModernFormsNext.Rendering;
 
 /// <summary>CPU raster adapter for existing platform framebuffer presentation.</summary>
-internal sealed class SoftwareRenderingBackend(RenderingBackend requested) : IRenderingBackend
+internal sealed class SoftwareRenderingBackend(RenderingBackend requested,
+    RenderingFailureReason fallbackReason = RenderingFailureReason.None) : IRenderingBackend
 {
     public RenderingBackend RequestedBackend { get; } = requested;
-    public RenderingBackend ActiveBackend => RenderingBackend.Software;
+    public RenderingBackend? ActiveBackend => RenderingBackend.Software;
+    private RenderingFailureReason FallbackReason => fallbackReason;
     public string Renderer => "Skia Raster";
     public IWindowRenderSurface CreateSurface(ITopLevelImpl window) => new SoftwareWindowSurface(this, window);
 
@@ -20,6 +22,11 @@ internal sealed class SoftwareRenderingBackend(RenderingBackend requested) : IRe
         private ITopLevelImpl? target = window;
         private FrameResources? available;
         private readonly int ownerThread = Environment.CurrentManagedThreadId;
+
+        public RenderingDiagnostics Diagnostics => new() {
+            RequestedBackend = backend.RequestedBackend, ActiveBackend = RenderingBackend.Software,
+            Capabilities = RenderingCapabilities.PartialRedraw, FailureReason = backend.FallbackReason
+        };
 
         internal void VerifyAccess()
         {
@@ -146,6 +153,8 @@ internal sealed class SoftwareRenderingBackend(RenderingBackend requested) : IRe
                 var backing = framebuffer ?? throw new ObjectDisposedException(nameof(IRenderFrame));
                 return new PerformanceRenderInfo {
                     RequestedBackend = backend.RequestedBackend, ActiveBackend = backend.ActiveBackend,
+                    FallbackReason = backend.FallbackReason == RenderingFailureReason.None ? null : backend.FallbackReason.ToString(),
+                    FallbackCode = backend.FallbackReason == RenderingFailureReason.None ? null : backend.FallbackReason,
                     Renderer = backend.Renderer, Acceleration = PerformanceAcceleration.Software,
                     Boundary = PerformanceFrameBoundary.SharedRender,
                     Scale = Scale, LogicalWidth = (int)LogicalSize.Width, LogicalHeight = (int)LogicalSize.Height,

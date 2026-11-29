@@ -17,6 +17,8 @@ public readonly record struct PerformanceRenderInfo
     /// <summary>Gets a reported fallback reason, or null when no fallback occurred or was reported.</summary>
     /// <remarks>Auto currently selects Software directly; no GPU backend is attempted.</remarks>
     public string? FallbackReason { get; init; }
+    /// <summary>Gets the structured cause when a window has fallen back to software.</summary>
+    public RenderingFailureReason? FallbackCode { get; init; }
     /// <summary>Gets the framework acceleration capability.</summary>
     public PerformanceAcceleration Acceleration { get; init; }
     /// <summary>Gets the measured callback boundary.</summary>
@@ -49,10 +51,10 @@ public readonly record struct PerformanceRenderInfo
     public TimeSpan? GpuDuration { get; init; }
     /// <summary>Gets a real presentation timestamp when supplied. Current backends report null.</summary>
     public TimeSpan? PresentationTimestamp { get; init; }
-    /// <summary>Gets CPU wall time spent submitting framebuffer pixels to the native device, when measured.</summary>
+    /// <summary>Gets CPU wall time spent in the native presentation call, when measured.</summary>
     /// <remarks>
-    /// The Windows software backend measures its synchronous GDI transfer while profiling is enabled.
-    /// This is part of the native frame duration, not GPU time or completion of desktop composition.
+    /// Windows measures its synchronous GDI transfer or WGL buffer swap while profiling is enabled.
+    /// The value describes the duration of the call and cannot identify GPU execution or desktop composition.
     /// Other backends report null. The copied value can be read from detached snapshots on any thread.
     /// </remarks>
     public TimeSpan? PresentationCpuTime { get; init; }

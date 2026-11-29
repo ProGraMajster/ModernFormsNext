@@ -24,6 +24,13 @@ internal partial class WindowImpl
     {
         var logical = ClientSize;
         double scale = RenderScaling;
+        if (_wglTarget?.LastPresentation is { } presented)
+            return new PlatformRenderInfo(PlatformRenderBoundary.WindowPaint,
+                PlatformRenderBackend.Windows, PlatformRenderMode.Hardware,
+                logical.Width, logical.Height, presented.Size.Width, presented.Size.Height,
+                Format: "RGBA8888", Scale: scale, HostGeneration: 1, FullRedraw: true,
+                PresentationCpuTime: presented.SwapCpuTime);
+
         var backing = _framebuffer.AllocatedSize;
         int? rowBytes = _framebuffer.AllocatedRowBytes;
         return new PlatformRenderInfo(PlatformRenderBoundary.WindowPaint,

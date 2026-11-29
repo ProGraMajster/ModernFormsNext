@@ -8,15 +8,18 @@ using ModernFormsNext.WindowKit.Threading;
 internal static class NativeViewScenario
 {
     private static int assertions;
-    internal static int Run()
+    internal static int Run(bool hardware = false)
     {
         try
         {
+            if (hardware)
+                Application.ConfigureRendering(new RenderingOptions { Backend = RenderingBackend.OpenGL });
+
             using var main = new Form();
             Exception? failure = null;
             main.Shown += (_, _) => Dispatcher.UIThread.Post(() =>
             {
-                try { Check(); } catch (Exception error) { failure = error; }
+                try { Check(hardware); } catch (Exception error) { failure = error; }
                 finally { main.Close(); }
             });
             Application.Run(main);
@@ -26,7 +29,7 @@ internal static class NativeViewScenario
         }
         catch (Exception error) { Console.Error.WriteLine(error); return 1; }
     }
-    private static void Check()
+    private static void Check(bool hardware)
     {
         foreach (bool systemChrome in new[] { false, true })
         {
@@ -41,6 +44,11 @@ internal static class NativeViewScenario
             var b = panel.Controls.Add(new NativeViewHost { Bounds = new(50, 40, 120, 50), TabIndex = 2, PeerFactory = secondFactory });
             panel.Controls.Add(new Control { Bounds = new(400, 400, 5, 5) });
             form.Show(); second.Show();
+            if (hardware) {
+                Pump();
+                Require(form.RenderingDiagnostics.ActiveBackend == RenderingBackend.OpenGL &&
+                    second.RenderingDiagnostics.ActiveBackend == RenderingBackend.OpenGL, "both native view forms use WGL");
+            }
             form.Activate();
             var site = firstFactory.Sites.Last();
             var peer = firstFactory.Peers.Last();

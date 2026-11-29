@@ -7,7 +7,7 @@ namespace ModernFormsNext.PerformanceLab;
 
 internal static class Program
 {
-    private const string Usage = "Usage: ModernFormsNext.PerformanceLab --scenario startup|virtualized-scroll|pacing-idle|pacing-tree|pacing-animation|pacing-resize|pacing-input --output <new directory> [--backend software|auto] [--pacing reference|refresh] [--warmup-ms 0..8000]";
+    private const string Usage = "Usage: ModernFormsNext.PerformanceLab --scenario startup|virtualized-scroll|pacing-idle|pacing-tree|pacing-animation|pacing-resize|pacing-input --output <new directory> [--backend software|auto|opengl] [--pacing reference|refresh] [--warmup-ms 0..8000]";
 
     [STAThread]
     private static int Main(string[] args)
@@ -86,7 +86,8 @@ internal static class Program
         {
             "software" => RenderingBackend.Software,
             "auto" => RenderingBackend.Auto,
-            _ => throw new ArgumentException("Choose software or auto.")
+            "opengl" => RenderingBackend.OpenGL,
+            _ => throw new ArgumentException("Choose software, auto, or opengl.")
         };
         if (!arguments.TryGetValue("--output", out string? requestedPath))
             throw new ArgumentException("Specify a new results directory.");

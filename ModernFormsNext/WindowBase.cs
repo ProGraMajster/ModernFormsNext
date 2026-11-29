@@ -580,6 +580,7 @@ namespace ModernFormsNext
                 return;
 
             using var frame = renderSurface.AcquireFrame(r);
+            if (frame is null) return;
             var canvas = frame.Canvas;
             var scaled_display_rect = ScaledDisplayRectangle;
 

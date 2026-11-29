@@ -126,6 +126,7 @@ internal static class GpuQualification
 /// <summary>Exercises the existing window surface and scoped frame contract without registering a renderer.</summary>
 internal sealed class QualificationSurface : IWindowRenderSurface
 {
+    public RenderingDiagnostics Diagnostics => default;
     private readonly QualificationWindow window;
     private readonly IQualificationGlContext? native;
     private readonly GlTarget? gpu;

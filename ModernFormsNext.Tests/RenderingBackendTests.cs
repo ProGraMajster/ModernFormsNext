@@ -24,7 +24,7 @@ public sealed class RenderingBackendTests
         using var pixels = new Pixels(60, 40);
         var window = new Target { Surfaces = new object[] { pixels }, ClientSize = new Size(40, 26.5), RenderScaling = 1.5 };
         using var surface = backend.CreateSurface(window);
-        using var frame = surface.AcquireFrame(new Rect(2.25, 3.75, 10.5, 9.25));
+        using var frame = surface.AcquireFrame(new Rect(2.25, 3.75, 10.5, 9.25))!;
         Assert.Equal(requested, backend.RequestedBackend);
         Assert.Equal(RenderingBackend.Software, backend.ActiveBackend);
         Assert.Equal(new SKImageInfo(60, 40, SKColorType.Bgra8888, SKAlphaType.Premul), frame.ImageInfo);
@@ -50,13 +50,13 @@ public sealed class RenderingBackendTests
         using var second = new Pixels(125, 75);
         var window = new Target { Surfaces = new object[] { first }, ClientSize = new Size(40, 30) };
         using var surface = new SoftwareRenderingBackend(RenderingBackend.Auto).CreateSurface(window);
-        using (var frame = surface.AcquireFrame(new Rect(window.ClientSize))) frame.Complete();
+        using (var frame = surface.AcquireFrame(new Rect(window.ClientSize))!) frame.Complete();
         window.Surfaces = Array.Empty<object>();
         Assert.Throws<InvalidOperationException>(() => surface.AcquireFrame(default));
         window.Surfaces = new object[] { second };
         window.ClientSize = new Size(100, 60);
         window.RenderScaling = 1.25;
-        using (var frame = surface.AcquireFrame(new Rect(window.ClientSize))) {
+        using (var frame = surface.AcquireFrame(new Rect(window.ClientSize))!) {
             Assert.Equal(125, frame.ImageInfo.Width);
             Assert.Equal(75, frame.ImageInfo.Height);
             Assert.Equal(1.25, frame.Scale);
@@ -77,7 +77,7 @@ public sealed class RenderingBackendTests
         using var pixels = new Pixels(20, 12, kind == 0 ? SKColorType.Bgra8888 : kind == 1 ? SKColorType.Rgba8888 : SKColorType.Rgb565);
         using var surface = new SoftwareRenderingBackend(RenderingBackend.Software).CreateSurface(
             new Target { Surfaces = new object[] { pixels } });
-        using var frame = surface.AcquireFrame(default);
+        using var frame = surface.AcquireFrame(default)!;
         Assert.Equal(pixels.Bitmap.ColorType, frame.ImageInfo.ColorType);
         Assert.Equal(kind == 2 ? SKAlphaType.Opaque : SKAlphaType.Premul, frame.ImageInfo.AlphaType);
         Assert.Equal(pixels.Bitmap.RowBytes, frame.RenderInfo.RowBytes);
@@ -96,13 +96,13 @@ public sealed class RenderingBackendTests
             new Target { Surfaces = new object[] { pixels } });
         pixels.Failure = failure;
         Assert.Throws<InvalidOperationException>(() => {
-            using var frame = surface.AcquireFrame(default);
+            using var frame = surface.AcquireFrame(default)!;
             if (failure == "paint") throw new InvalidOperationException("paint");
             frame.Complete();
         });
         Assert.Equal(0, pixels.ActiveLocks);
         pixels.Failure = null;
-        using (var frame = surface.AcquireFrame(default)) frame.Complete();
+        using (var frame = surface.AcquireFrame(default)!) frame.Complete();
         Assert.Equal(0, pixels.ActiveLocks);
     }
 
@@ -112,8 +112,8 @@ public sealed class RenderingBackendTests
         using var pixels = new Pixels(20, 12);
         var surface = new SoftwareRenderingBackend(RenderingBackend.Auto).CreateSurface(
             new Target { Surfaces = new object[] { pixels } });
-        var outer = surface.AcquireFrame(default);
-        var inner = surface.AcquireFrame(default);
+        var outer = surface.AcquireFrame(default)!;
+        var inner = surface.AcquireFrame(default)!;
         Assert.NotSame(outer, inner);
         Assert.NotSame(outer.Canvas, inner.Canvas);
         Assert.Equal(2, pixels.ActiveLocks);
@@ -136,9 +136,9 @@ public sealed class RenderingBackendTests
         using var pixels = new Pixels(20, 12);
         using var surface = new SoftwareRenderingBackend(RenderingBackend.Auto).CreateSurface(
             new Target { Surfaces = new object[] { pixels } });
-        var retired = surface.AcquireFrame(default);
+        var retired = surface.AcquireFrame(default)!;
         retired.Dispose();
-        using var current = surface.AcquireFrame(default);
+        using var current = surface.AcquireFrame(default)!;
         Assert.Throws<ObjectDisposedException>(() => _ = retired.Canvas);
         Assert.Throws<ObjectDisposedException>(() => _ = retired.ImageInfo);
         Assert.Throws<ObjectDisposedException>(() => _ = retired.RenderInfo);
@@ -157,7 +157,7 @@ public sealed class RenderingBackendTests
         using var pixels = new Pixels(20, 12);
         using var surface = new SoftwareRenderingBackend(RenderingBackend.Auto).CreateSurface(
             new Target { Surfaces = new object[] { pixels } });
-        using var frame = surface.AcquireFrame(default);
+        using var frame = surface.AcquireFrame(default)!;
         Exception? failure = null;
         var thread = new Thread(() => {
             try {
@@ -197,7 +197,7 @@ public sealed class RenderingBackendTests
         using var pixels = new Pixels(80, 60);
         var target = new Target { Surfaces = new object[] { pixels } };
         using var surface = new SoftwareRenderingBackend(RenderingBackend.Auto).CreateSurface(target);
-        void Current() { using var frame = surface.AcquireFrame(default); _ = frame.Canvas; frame.Complete(); }
+        void Current() { using var frame = surface.AcquireFrame(default)!; _ = frame.Canvas; frame.Complete(); }
         void Baseline() {
             var platform = target.Surfaces.OfType<IFramebufferPlatformSurface>().First();
             using var backing = platform.Lock();
@@ -223,6 +223,165 @@ public sealed class RenderingBackendTests
                 System.Text.Json.JsonSerializer.Serialize(new {
                     baselineBytes = baseline.Bytes, currentBytes = current.Bytes,
                     baselineMicroseconds = baseline.Microseconds, currentMicroseconds = current.Microseconds }));
+        }
+    }
+
+    [Theory]
+    [InlineData(RenderingFallbackPolicy.Disabled, null)]
+    [InlineData(RenderingFallbackPolicy.Software, RenderingBackend.Software)]
+    public void ExplicitGpuRequiresAProviderOrAnAuthorizedSoftwareFallback(RenderingFallbackPolicy fallback,
+        RenderingBackend? expected)
+    {
+        using var pixels = new Pixels(80, 60);
+        var window = new Target { Surfaces = [pixels] };
+        var backend = new GpuRenderingBackend(RenderingBackend.Gpu, fallback);
+        using var surface = Assert.IsType<GpuRenderingBackend.WindowSurface>(backend.CreateSurface(window));
+        Assert.Equal(RenderingAvailability.Unsupported, surface.Availability);
+        Assert.Null(backend.ActiveBackend);
+
+        using var frame = surface.AcquireFrame(new Rect(window.ClientSize));
+        Assert.Equal(RenderingFailureReason.UnsupportedConfiguration, surface.Diagnostics.FailureReason);
+        Assert.Equal(expected, surface.Diagnostics.ActiveBackend);
+        Assert.Equal(expected, backend.ActiveBackend);
+        if (expected is null) {
+            Assert.Null(frame);
+            Assert.Equal(0, pixels.Locks);
+        } else {
+            Assert.NotNull(frame);
+            Assert.Equal(RenderingFailureReason.UnsupportedConfiguration, frame.RenderInfo.FallbackCode);
+            frame.Complete();
+        }
+    }
+
+    [Fact]
+    public void GpuFramesUseFullDamageAndOnlyCompletedFramesPresent()
+    {
+        using var target = new GpuTarget();
+        var window = new Target { GpuProvider = new TargetProvider(target), RenderScaling = 2, ClientSize = new(40, 30) };
+        var backend = new GpuRenderingBackend(RenderingBackend.OpenGL, RenderingFallbackPolicy.Disabled);
+        using var surface = Assert.IsType<GpuRenderingBackend.WindowSurface>(backend.CreateSurface(window));
+        Assert.Equal(RenderingAvailability.NotProbed, surface.Availability);
+        Assert.Null(surface.Diagnostics.ActiveBackend);
+
+        using (var abandoned = surface.AcquireFrame(default)) {
+            Assert.NotNull(abandoned);
+            Assert.Equal(new Rect(0, 0, 40, 30), abandoned.Damage);
+            Assert.Equal(2, abandoned.Scale);
+            Assert.Equal(80, abandoned.ImageInfo.Width);
+            Assert.Null(surface.AcquireFrame(default));
+        }
+        Assert.Equal(0, target.Presentations);
+        Assert.Null(backend.ActiveBackend);
+
+        var committed = Assert.IsAssignableFrom<IRenderFrame>(surface.AcquireFrame(default));
+        committed.Complete();
+        Assert.Throws<ObjectDisposedException>(() => committed.Canvas);
+        committed.Dispose();
+        committed.Dispose();
+        Assert.Equal(1, target.Presentations);
+        Assert.Equal(RenderingAvailability.Available, surface.Availability);
+        Assert.Equal(RenderingBackend.OpenGL, backend.ActiveBackend);
+        Assert.Equal(RenderingCapabilities.HardwareAcceleration, surface.Diagnostics.Capabilities);
+        Assert.Equal("Test renderer", surface.Diagnostics.DeviceName);
+    }
+
+    [Fact]
+    public void ContextLossRetriesOnceThenWaitsForAFullSoftwarePaint()
+    {
+        using var pixels = new Pixels(80, 60);
+        using var first = new GpuTarget();
+        using var replacement = new GpuTarget();
+        var provider = new TargetProvider(first, replacement);
+        var window = new Target { GpuProvider = provider, Surfaces = [pixels] };
+        var backend = new GpuRenderingBackend(RenderingBackend.OpenGL, RenderingFallbackPolicy.Software);
+        using var surface = backend.CreateSurface(window);
+
+        using (var frame = Assert.IsAssignableFrom<IRenderFrame>(surface.AcquireFrame(default))) {
+            Assert.Equal(1, frame.RenderInfo.BackingGeneration);
+            first.LosePresentation = true;
+            frame.Complete();
+        }
+        Assert.True(first.Disposed);
+        Assert.Equal(new Rect(window.ClientSize), Assert.Single(window.Invalidations));
+
+        using (var frame = Assert.IsAssignableFrom<IRenderFrame>(surface.AcquireFrame(default))) {
+            Assert.Equal(2, frame.RenderInfo.BackingGeneration);
+            frame.Complete();
+        }
+        Assert.Equal(RenderingBackend.OpenGL, backend.ActiveBackend);
+
+        replacement.LoseAcquisition = true;
+        Assert.Null(surface.AcquireFrame(default));
+        Assert.True(replacement.Disposed);
+        Assert.Equal(0, pixels.Locks);
+        Assert.Equal(2, window.Invalidations.Count);
+
+        using var software = Assert.IsAssignableFrom<IRenderFrame>(surface.AcquireFrame(new Rect(window.ClientSize)));
+        Assert.Equal(RenderingBackend.Software, surface.Diagnostics.ActiveBackend);
+        Assert.Equal(RenderingFailureReason.ContextLost, surface.Diagnostics.FailureReason);
+        Assert.Equal(RenderingFailureReason.ContextLost, software.RenderInfo.FallbackCode);
+        software.Complete();
+        Assert.Equal(2, provider.Creations);
+    }
+
+    [Fact]
+    public void FailureIsLocalAndClosingAPaintedWindowRetiresItsApplicationStatus()
+    {
+        using var pixels = new Pixels(80, 60);
+        using var hardware = new GpuTarget();
+        var backend = new GpuRenderingBackend(RenderingBackend.Gpu, RenderingFallbackPolicy.Software);
+        using var first = backend.CreateSurface(new Target { GpuProvider = new TargetProvider(hardware) });
+        using var second = backend.CreateSurface(new Target { Surfaces = [pixels] });
+        using (var frame = Assert.IsAssignableFrom<IRenderFrame>(first.AcquireFrame(default))) frame.Complete();
+        using (var frame = Assert.IsAssignableFrom<IRenderFrame>(second.AcquireFrame(default))) frame.Complete();
+
+        Assert.Equal(RenderingBackend.OpenGL, first.Diagnostics.ActiveBackend);
+        Assert.Equal(RenderingBackend.Software, second.Diagnostics.ActiveBackend);
+        Assert.Null(backend.ActiveBackend);
+
+        var ongoing = Assert.IsAssignableFrom<IRenderFrame>(first.AcquireFrame(default));
+        first.Dispose();
+        Assert.False(hardware.Disposed);
+        ongoing.Complete();
+        ongoing.Dispose();
+        Assert.True(hardware.Disposed);
+        Assert.Equal(1, hardware.Presentations);
+        Assert.Equal(RenderingBackend.Software, backend.ActiveBackend);
+    }
+
+    private sealed class TargetProvider(params GpuTarget[] targets) : IGpuRenderTargetProvider
+    {
+        internal int Creations;
+        public bool Supports(GpuTechnology technology) => technology == GpuTechnology.OpenGL;
+        public IGpuRenderTarget CreateTarget(GpuTechnology technology) => targets[Creations++];
+    }
+
+    private sealed class GpuTarget : IGpuRenderTarget
+    {
+        private readonly SKImageInfo info = new(80, 60);
+        private readonly SKSurface surface = SKSurface.Create(new SKImageInfo(80, 60))!;
+        internal int Presentations;
+        internal bool Disposed, LoseAcquisition, LosePresentation;
+
+        public GpuTargetFrame? BeginFrame()
+        {
+            if (LoseAcquisition) throw new GpuTargetException(GpuTargetFailure.ContextLost, "Injected acquisition loss.");
+            return new(surface.Canvas, info, 1, "Test renderer", "Test vendor", "Test driver");
+        }
+
+        public bool EndFrame(bool present)
+        {
+            if (!present) return false;
+            if (LosePresentation) throw new GpuTargetException(GpuTargetFailure.ContextLost, "Injected presentation loss.");
+            Presentations++;
+            return true;
+        }
+
+        public void Dispose()
+        {
+            if (Disposed) return;
+            Disposed = true;
+            surface.Dispose();
         }
     }
 
@@ -258,6 +417,8 @@ public sealed class RenderingBackendTests
     }
     private sealed class Target : ITopLevelImpl
     {
+        internal IGpuRenderTargetProvider? GpuProvider { get; set; }
+        internal List<Rect> Invalidations { get; } = [];
         public Size ClientSize { get; set; } = new(80, 60);
         public Size? FrameSize => ClientSize;
         public double RenderScaling { get; set; } = 1;
@@ -272,14 +433,14 @@ public sealed class RenderingBackendTests
         public WindowTransparencyLevel TransparencyLevel => default;
         public AcrylicPlatformCompensationLevels AcrylicCompensationLevels => default;
         public void SetInputRoot(IInputRoot inputRoot) { }
-        public void Invalidate(Rect rect) { }
+        public void Invalidate(Rect rect) => Invalidations.Add(rect);
         public Point PointToClient(PixelPoint point) => default;
         public PixelPoint PointToScreen(Point point) => default;
         public void SetCursor(ICursorImpl? cursor) { }
         public IPopupImpl? CreatePopup() => null;
         public void SetTransparencyLevelHint(IReadOnlyList<WindowTransparencyLevel> levels) { }
         public void SetFrameThemeVariant(PlatformThemeVariant variant) { }
-        public object? TryGetFeature(Type type) => null;
+        public object? TryGetFeature(Type type) => type == typeof(IGpuRenderTargetProvider) ? GpuProvider : null;
         public void Dispose() { }
     }
 }

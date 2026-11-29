@@ -6,7 +6,7 @@ namespace ModernFormsNext.Rendering;
 internal interface IRenderingBackend
 {
     RenderingBackend RequestedBackend { get; }
-    RenderingBackend ActiveBackend { get; }
+    RenderingBackend? ActiveBackend { get; }
     string Renderer { get; }
 
     /// <summary>Creates a window-owned adapter without acquiring native resources or owning the window.</summary>

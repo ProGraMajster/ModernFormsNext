@@ -9,6 +9,7 @@ namespace ModernFormsNext;
 public sealed class RenderingOptions
 {
     private RenderingBackend backend;
+    private RenderingFallbackPolicy fallbackPolicy;
 
     /// <summary>Initializes options with automatic renderer selection.</summary>
     public RenderingOptions() { }
@@ -19,9 +20,23 @@ public sealed class RenderingOptions
     {
         get => backend;
         set {
-            if (value is not RenderingBackend.Auto and not RenderingBackend.Software)
+            if (value is not RenderingBackend.Auto and not RenderingBackend.Software and
+                not RenderingBackend.Gpu and not RenderingBackend.OpenGL)
                 throw new ArgumentOutOfRangeException(nameof(value), value, "Unsupported rendering backend.");
             backend = value;
+        }
+    }
+
+    /// <summary>Gets or sets how failed explicit GPU requests are handled. The default is Disabled.</summary>
+    /// <remarks>Auto and Software select raster rendering directly and do not use this policy.</remarks>
+    /// <exception cref="ArgumentOutOfRangeException">The value is not a defined fallback policy.</exception>
+    public RenderingFallbackPolicy FallbackPolicy
+    {
+        get => fallbackPolicy;
+        set {
+            if (value is not RenderingFallbackPolicy.Disabled and not RenderingFallbackPolicy.Software)
+                throw new ArgumentOutOfRangeException(nameof(value), value, "Unsupported rendering fallback policy.");
+            fallbackPolicy = value;
         }
     }
 }
