@@ -1,53 +1,33 @@
-# Status etapów ModernFormsNext 2.0.0
+# Stage status ModernFormsNext 2.0.0
 
-Ostatni zamknięty etap to S01. **S02-a jest zintegrowany** i spełnia
-bramę `baseline-perf` dla Windows software 3.x. **S02-b jest zintegrowany**
-jako ad10f5a. **S02-c jest zintegrowany** jako `e366302` przez
-PR #560. **S02-d was integrated** as `e2f3040` through PR #562.
-Rendering remains on the UI thread with the existing schedule. The cap
-remains experimental, and the evidence for `pacing-contract` is partial.
-**S02-e** presents hardware prototypes and a recommendation for the owner.
-[S02-d report](MODERNFORMSNEXT-2.0.0-S02-D-REPORT.md) ·
-[S02-e report](MODERNFORMSNEXT-2.0.0-S02-E-REPORT.md)
-Bramę software-4x właściciel zaakceptował warunkowo dla
-`develop/2.0.0`. Koszt pierwszego użycia glifów w Windows podlega
-ponownej ocenie przed publikacją w [#561](https://github.com/ProGraMajster/ModernFormsNext/issues/561).
-Android pozostaje Experimental. Wynik fizycznego ARM64 dotyczy stron
-4 KiB. Wcześniejszy wzrost CPU podczas przewijania i p99 nie powtórzył
-się w tej skali. Zgłoszenia #114, #58, #64,
-#337 i #419 pozostają otwarte.
-[Raport S02-c](MODERNFORMSNEXT-2.0.0-S02-C-REPORT.md) ·
-[PR #560](https://github.com/ProGraMajster/ModernFormsNext/pull/560)
-[Program pomiarów](PERFORMANCE-BENCHMARKS.md)
-[Raport S02-a](MODERNFORMSNEXT-2.0.0-S02-A-REPORT.md) · [PR S02-a](https://github.com/ProGraMajster/ModernFormsNext/pull/557) · [Raport S02-b](MODERNFORMSNEXT-2.0.0-S02-B-REPORT.md)
-[Plan główny](MASTER-PLAN.md) · [Dane planu](implementation-plan.json)
+The last closed stage is S01. **S02-a is integrated** and meets the gate `baseline-perf` for Windows software 3.x. **S02-b is integrated** as ad10f5a. **S02-c is integrated** as `e366302` via PR #560. **S02-d was integrated** in #562 as `e2f3040`. The UI-thread schedule remains the default and the experimental cap stays opt-in. The evidence for `pacing-contract` remains partial. **S02-e** completed Windows and Android hardware prototypes. The owner approved WGL and EGL/GLES as the first candidates, with software fallback. [S02-d report](MODERNFORMSNEXT-2.0.0-S02-D-REPORT.md) · [S02-e report](MODERNFORMSNEXT-2.0.0-S02-E-REPORT.md). The software-4x gate owner conditionally accepted for `develop/2.0.0`. Glyph first-use cost in Windows is subject to re-evaluation before publication in [#561](https://github.com/ProGraMajster/ModernFormsNext/issues/561). Android remains Experimental. Physical ARM64 result concerns 4 KiB pages. Earlier CPU increase during scrolling and p99 did not repeat at this scale. Issues #114, #58, #64, #337, and #419 remain open. [Report S02-c](MODERNFORMSNEXT-2.0.0-S02-C-REPORT.md) · [PR #560](https://github.com/ProGraMajster/ModernFormsNext/pull/560) [Measurement program](PERFORMANCE-BENCHMARKS.md) [Report S02-a](MODERNFORMSNEXT-2.0.0-S02-A-REPORT.md) · [PR S02-a](https://github.com/ProGraMajster/ModernFormsNext/pull/557) · [Report S02-b](MODERNFORMSNEXT-2.0.0-S02-B-REPORT.md) [Main plan](MASTER-PLAN.md) · [Plan data](implementation-plan.json)
 
-| Etap | Stan | Issue ukończone / wszystkie |
+| Stage | Status | Issue completed / all |
 | --- | --- | ---: |
-| [S01](#s01) | ukończony | 2 / 2 |
-| [S02](#s02) | in progress, S02-e in review | 0 / 9 |
-| [S03](#s03) | proponowany | 0 / 20 |
-| [S04](#s04) | proponowany | 0 / 20 |
-| [S05](#s05) | proponowany | 0 / 29 |
-| [S06](#s06) | proponowany | 0 / 21 |
-| [S07](#s07) | proponowany | 0 / 13 |
-| [S08](#s08) | proponowany | 0 / 5 |
-| [S09](#s09) | proponowany | 0 / 2 |
+| [S01](#s01) | completed | 2 / 2 |
+| [S02](#s02) | in progress, S02-e qualified for integration | 0 / 9 |
+| [S03](#s03) | proposed | 0 / 20 |
+| [S04](#s04) | proposed | 0 / 20 |
+| [S05](#s05) | proposed | 0 / 29 |
+| [S06](#s06) | proposed | 0 / 21 |
+| [S07](#s07) | proposed | 0 / 13 |
+| [S08](#s08) | proposed | 0 / 5 |
+| [S09](#s09) | proposed | 0 / 2 |
 
 ## S01
 
-Zgodność .NET i selektywna walidacja.
+.NET compatibility and selective validation.
 
-| Zadanie | Issue | Priorytet | Stan audytu | GitHub Project | Target version |
+| Zadanie | Issue | Priorytet | Audit status | GitHub Project | Target version |
 | --- | --- | --- | --- | --- | --- |
-| S01-a | [#436](ISSUES-AUDIT.md#issue-436) | P0 | ukończone | Done | — |
-| S01-b | [#435](ISSUES-AUDIT.md#issue-435) | P0 | ukończone | Done | 2.0.0 |
+| S01-a | [#436](ISSUES-AUDIT.md#issue-436) | P0 | completed | Done | — |
+| S01-b | [#435](ISSUES-AUDIT.md#issue-435) | P0 | completed | Done | 2.0.0 |
 
 ## S02
 
-Bazowe pomiary, migracja software i akceleracja GPU.
+Baseline measurements, software migration and GPU acceleration.
 
-| Zadanie | Issue | Priorytet | Stan audytu | GitHub Project | Target version |
+| Zadanie | Issue | Priorytet | Audit status | GitHub Project | Target version |
 | --- | --- | --- | --- | --- | --- |
 | S02-a | [#114](ISSUES-AUDIT.md#issue-114) | P0 | plan · partial | Backlog | 2.0.0 |
 | S02-a | [#58](ISSUES-AUDIT.md#issue-58) | P0 | plan · partial | Backlog | 2.0.0 |
@@ -61,9 +41,9 @@ Bazowe pomiary, migracja software i akceleracja GPU.
 
 ## S03
 
-Kontrakty wartości, danych, layoutu i platform.
+Value, data, layout and platform contracts.
 
-| Zadanie | Issue | Priorytet | Stan audytu | GitHub Project | Target version |
+| Zadanie | Issue | Priorytet | Audit status | GitHub Project | Target version |
 | --- | --- | --- | --- | --- | --- |
 | S03-a | [#194](ISSUES-AUDIT.md#issue-194) | P0 | plan · partial | Backlog | 2.0.0 |
 | S03-a | [#174](ISSUES-AUDIT.md#issue-174) | P0 | plan · foundation | Backlog | 2.0.0 |
@@ -88,9 +68,9 @@ Kontrakty wartości, danych, layoutu i platform.
 
 ## S04
 
-Input, przewijanie, integracje i duże dane.
+Input, scrolling, integrations and large data.
 
-| Zadanie | Issue | Priorytet | Stan audytu | GitHub Project | Target version |
+| Zadanie | Issue | Priorytet | Audit status | GitHub Project | Target version |
 | --- | --- | --- | --- | --- | --- |
 | S04-a | [#181](ISSUES-AUDIT.md#issue-181) | P0 | plan · partial | Backlog | 2.0.0 |
 | S04-b | [#408](ISSUES-AUDIT.md#issue-408) | P0 | plan · foundation | Backlog | — |
@@ -115,9 +95,9 @@ Input, przewijanie, integracje i duże dane.
 
 ## S05
 
-Model postępu i kontrolki progresu.
+Progress model and progress controls.
 
-| Zadanie | Issue | Priorytet | Stan audytu | GitHub Project | Target version |
+| Zadanie | Issue | Priorytet | Audit status | GitHub Project | Target version |
 | --- | --- | --- | --- | --- | --- |
 | S05-a | [#212](ISSUES-AUDIT.md#issue-212) | P0 | plan · foundation | Backlog | — |
 | S05-a | [#213](ISSUES-AUDIT.md#issue-213) | P1 | plan · foundation | Backlog | — |
@@ -151,9 +131,9 @@ Model postępu i kontrolki progresu.
 
 ## S06
 
-Kompozycja aplikacji, dokumenty i kontrolki.
+App composition, documents, and controls.
 
-| Zadanie | Issue | Priorytet | Stan audytu | GitHub Project | Target version |
+| Zadanie | Issue | Priorytet | Audit status | GitHub Project | Target version |
 | --- | --- | --- | --- | --- | --- |
 | S06-a | [#116](ISSUES-AUDIT.md#issue-116) | P1 | plan · foundation | Backlog | 2.0.0 |
 | S06-a | [#21](ISSUES-AUDIT.md#issue-21) | P2 | plan · foundation | Backlog | 2.0.0 |
@@ -179,9 +159,9 @@ Kompozycja aplikacji, dokumenty i kontrolki.
 
 ## S07
 
-Narzędzia, dostępność i kwalifikacja kompatybilności.
+Tools, accessibility and compatibility qualification.
 
-| Zadanie | Issue | Priorytet | Stan audytu | GitHub Project | Target version |
+| Zadanie | Issue | Priorytet | Audit status | GitHub Project | Target version |
 | --- | --- | --- | --- | --- | --- |
 | S07-a | [#44](ISSUES-AUDIT.md#issue-44) | P0 | plan · partial | Backlog | 2.0.0 |
 | S07-a | [#336](ISSUES-AUDIT.md#issue-336) | P1 | plan · partial | Backlog | 2.0.0 |
@@ -199,9 +179,9 @@ Narzędzia, dostępność i kwalifikacja kompatybilności.
 
 ## S08
 
-Wizualizacja danych i diagramy.
+Data visualization and diagrams.
 
-| Zadanie | Issue | Priorytet | Stan audytu | GitHub Project | Target version |
+| Zadanie | Issue | Priorytet | Audit status | GitHub Project | Target version |
 | --- | --- | --- | --- | --- | --- |
 | S08-a | [#188](ISSUES-AUDIT.md#issue-188) | P1 | plan · foundation | Backlog | 2.0.0 |
 | S08-b | [#16](ISSUES-AUDIT.md#issue-16) | P2 | plan · foundation | Backlog | 2.0.0 |
@@ -211,9 +191,9 @@ Wizualizacja danych i diagramy.
 
 ## S09
 
-Zbiorcza kwalifikacja Androida i decyzja wydawnicza.
+Aggregate Android qualification and release decision.
 
-| Zadanie | Issue | Priorytet | Stan audytu | GitHub Project | Target version |
+| Zadanie | Issue | Priorytet | Audit status | GitHub Project | Target version |
 | --- | --- | --- | --- | --- | --- |
 | S09-a | [#537](ISSUES-AUDIT.md#issue-537) | P1 | plan · partial | Backlog | — |
 | S09-a | [#538](ISSUES-AUDIT.md#issue-538) | P1 | plan · partial | Backlog | — |

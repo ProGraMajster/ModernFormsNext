@@ -1,209 +1,67 @@
-# Decyzje architektoniczne ModernFormsNext 2.0.0
+# Architectural decisions ModernFormsNext 2.0.0
 
-Kierunek planu jest zatwierdzony do integracji po zaliczeniu CI. Decyzje o konkretnych API i wariantach wdrożenia pozostają do przeglądu. Obowiązujące
-kontrakty są udokumentowane w [architekturze](../../architecture.md),
-[ADR](../../architecture/README.md) i [AGENTS.md](../../../AGENTS.md).
-Zakres issue i kolejność są w [MASTER-PLAN.md](MASTER-PLAN.md).
+The plan direction is approved for integration after passing CI. Decisions on specific APIs and deployment variants remain subject to review. Current contracts are documented in [architecture](../../architecture.md), [ADR](../../architecture/README.md) and [AGENTS.md](../../../AGENTS.md). Issue scope and order are in [MASTER-PLAN.md](MASTER-PLAN.md).
 
-## D01. Polityka runtime i IDE
+## D01. Runtime and IDE policy
 
-- **Stan.** Źródła używają SDK 10, aplikacje Windows korzystają z pakietów na
-  CLR 10 i 11. Zwykły VSIX 18.12 działał z wygenerowanym projektem .NET 11.
-  Wersja Roslyn 4.14 odrzuciła próbkę union C# 15. Windows to wspierana
-  platforma runtime, a Android ma status Experimental.
-- **Warianty.** Zachować SDK/TFM i różnicować klientów. Dodać starsze TFM
-  tylko przy kwalifikowanym i wspieranym produkcie. Zmienić SDK, gdy powstanie
-  osobna macierz kompilacji źródeł i generatorów.
-- **Rekomendacja.** #44 jako decyzja support, z oddzielnymi kolumnami OS, IDE
-  eligibility, SDK, runtime hosta i TFM konsumenta. .NET 8 i 9 zakończyły
-  servicing 10 listopada 2026, a .NET 10/11 były obsługiwane w dniu audytu.
-  #437 zbadać w izolacji i porównać z enums/records. #555 zachować jako
-  kwalifikację parsera standardowego Designera. #336 kwalifikuje JIT trim
-  i NativeAOT osobno. [Macierz](../dotnet-compatibility.md) ·
-  [Cykl wsparcia .NET](https://dotnet.microsoft.com/en-us/platform/support/policy/dotnet-core) ·
-  [Wymagania Native AOT](https://learn.microsoft.com/en-us/dotnet/core/deploying/native-aot/)
+- **Status.** Sources use SDK 10, Windows apps use packages on CLR 10 and 11. The standard VSIX 18.12 worked with the generated .NET project 11. Roslyn version 4.14 rejected the C# union sample 15. Windows is a supported runtime platform, and Android has Experimental status.
+- **Variants.** Maintain SDK/TFM and differentiate clients. Add older TFM only for qualified and supported products. Change SDK when a separate matrix of source and generator builds emerges.
+- **Recommendation.** #44 as a support decision, with separate columns for OS, IDE eligibility, SDK, runtime host, and consumer TFM. .NET 8 and 9 reached end of servicing on November 10, 2026, and .NET 10/11 was supported at the time of the audit. #437 investigate in isolation and compare with enums/records. #555 maintain as a qualification for the standard Designer parser. #336 qualifies JIT trim and NativeAOT separately. [Matrix](../dotnet-compatibility.md) · [.NET support lifecycle](https://dotnet.microsoft.com/en-us/platform/support/policy/dotnet-core) · [Native AOT requirements](https://learn.microsoft.com/en-us/dotnet/core/deploying/native-aot/)
 
-## D02. Renderowanie, migracja i szew wątku
+## D02. Rendering, migration, and thread marshaling
 
-- **Stan.** `WindowBase` ma synchroniczny paint do ograniczonego czasem życia
-  `IRenderFrame`. Skia canvas dostają istniejące kontrolki. Software bufor
-  Windows rozlicza damage i transfer, a Android dostarcza niezależny callback
-  platformowej prezentacji i Choreographer dla schedulera. Meta `Complete`
-  nie oznacza fizycznego zaprezentowania klatki.
-- **Warianty.** Ścieżka UI-thread z pomiarami i kontrolą kolejkowania.
-  Niezmienne komendy lub snapshot + pracownik prezentacji. Pełny render
-  thread dopiero po potwierdzeniu własności zasobów i wartości dla użytkownika.
-- **Rekomendacja.** #114 i #58 dostarczą porównywalne dane, #419 zmieni
-  wyłącznie zależność/kompatybilność software, #338 oceni pacing. Inwalidacja
-  pozostaje w kanonicznym układzie logicznym, raster/present w pikselach.
-  GPU trzyma texture/swapchain/context i lifetime po swojej stronie. Nie
-  przekazywać `Control`, żywego `SKCanvas` ani borrowed framebuffer
-  między wątkami. Resize/DPI/hide/context loss unieważniają starą generację.
-  [Software contracts](../../architecture/rendering-backends.md) ·
-  [Oficjalne wydania SkiaSharp](https://github.com/mono/SkiaSharp/releases) ·
-  [Choreographer](https://developer.android.com/reference/android/view/Choreographer)
+- **Status.** `WindowBase` has synchronous paint to a time-limited `IRenderFrame`. Existing controls receive Skia canvas. Windows software buffer handles damage and transfer, and Android provides an independent platform presentation callback and Choreographer for the scheduler. Calling `Complete` does not mean physical frame presentation.
+- **Variants.** UI-thread path with measurements and queue control. Immutable commands or snapshot + presentation worker. Full render thread only after confirming resource ownership and values for the user.
+- **Recommendation.** #114 and #58 will provide comparable data, #419 will change only software dependency/compatibility, #338 will evaluate pacing. Invalidation remains in the canonical logical layout, raster/present in pixels. GPU holds texture/swapchain/context and lifetime on its side. Do not pass `Control`, live `SKCanvas`, or borrowed framebuffer between threads. Resize/DPI/hide/context loss invalidate the old generation. [Software contracts](../../architecture/rendering-backends.md) · [Official SkiaSharp releases](https://github.com/mono/SkiaSharp/releases) · [Choreographer](https://developer.android.com/reference/android/view/Choreographer)
 
-## D03. GPU i obsługiwane backendy
+## D03. GPU and supported backends
 
-- **Warianty.** Na Windows porównać ANGLE z D3D11, desktop OpenGL i Vulkan
-  po weryfikacji oficjalnych paczek oraz driverów. Na Androidzie porównać
-  GLES i Vulkan pod kątem lifecycle oraz realnego urządzenia. Metal ma sens
-  wraz z backendem Apple. Linux, macOS, iOS i WebGL nie są wspieranymi
-  runtime'ami bieżącego frameworka.
-- **Rekomendacja.** GPU jest głównym celem 2.0.0. Po bazie software 4.x
-  #46 wykona ograniczone prototypy Windows Direct3D, ANGLE, OpenGL i Vulkan
-  oraz Android GLES/Vulkan, równolegle z pomiarem #338. Wybór backendów po
-  pomiarze draw/present, resize/context loss, pamięci GPU, sterownika,
-  pakietów i NativeViewHost. Jeden zaakceptowany backend na raz przy
-  wspieranym software fallback. Całkowite no-go wymaga dowodów i zgody.
-  [ANGLE](https://chromium.googlesource.com/angle/angle/+/HEAD/README.md) ·
-  [DXGI](https://learn.microsoft.com/en-us/windows/win32/direct3ddxgi/dxgi-1-3-improvements) ·
-  [Android frame pacing](https://developer.android.com/games/sdk/frame-pacing) · [Istniejący software backend](../../architecture/rendering-backends.md) ·
-  [#46](https://github.com/ProGraMajster/ModernFormsNext/issues/46)
+- **Variants.** On Windows, compare ANGLE with D3D11, desktop OpenGL, and Vulkan after verifying official packages and drivers. On Android, compare GLES and Vulkan regarding lifecycle and real device. Metal makes sense with the Apple backend. Linux, macOS, iOS, and WebGL are not supported runtimes of the current framework.
+- **Recommendation.** GPU is the primary goal of 2.0.0. After the software base 4.x #46 will execute limited prototypes for Windows Direct3D, ANGLE, OpenGL, and Vulkan and Android GLES/Vulkan, in parallel with measuring #338. Backend selection after measuring draw/present, resize/context loss, GPU memory, driver, packages, and NativeViewHost. One accepted backend at a time with supported software fallback. Total no-go requires evidence and agreement. [ANGLE](https://chromium.googlesource.com/angle/angle/+/HEAD/README.md) · [DXGI](https://learn.microsoft.com/en-us/windows/win32/direct3ddxgi/dxgi-1-3-improvements) · [Android frame pacing](https://developer.android.com/games/sdk/frame-pacing) · [Existing software backend](../../architecture/rendering-backends.md) · [#46](https://github.com/ProGraMajster/ModernFormsNext/issues/46)
 
-## D04. Reguły wartości i rozstrzyganie selektorów
+## D04. Value rules and selector resolution
 
-- **Stan.** `ControlStyle` pracuje z CLR setters, scoped `DynamicResource`,
-  bazowymi stylami i style states oraz z przejściem prezentacji. ADR
-  ThemeManager określa pierwszeństwo jawnych scope nad domyślnymi zasobami
-  managera. Nie wynika z niego cała kolejność dla każdej właściwości.
-- **Warianty.** Dokumentować i doprecyzować obecne reguły, podłączyć
-  selektory jako źródło stylu lub zastąpić mechanizm systemem własności.
-- **Rekomendacja.** #194 w osobnym PR ustala macierz default/inherited/theme/
-  resource/local/visual state/animation, z przypadkami różnego typu
-  właściwości, resetem i zmianą rodzica. #177/#178 stosują ten resolver,
-  z selektywnym rematch i jednym źródłem `VisualState`. #174 wykorzystuje
-  istniejący `PropertyStore` bez kosztu per control, gdy metadanych nie ma.
-  #404 po #194, #177 i #178 w S03-e parsuje ograniczony CSS do tych
-  samych reguł. Zakres pierwszego eksperymentu obejmuje selektory,
-  zmienne i warunki, bez HTML DOM i bez niezależnej kaskady. `ControlTemplate`
-  (#180) ma inną własność, wymaga osobnej decyzji. #340 i #189 współdzielą
-  normalną transakcję layoutu, a geometryczne przejścia pozostają na
-  schedulerze. [ThemeManager ADR](../../architecture/decisions/ADR-Theme-System.md) ·
-  [DynamicResource ADR](../../architecture/decisions/ADR-Dynamic-Resources.md) ·
-  [Layout-aware visual states](../../architecture/layout-aware-visual-state-metrics.md)
+- **Status.** `ControlStyle` works with CLR setters, scoped `DynamicResource`, base styles, style states, and presentation transition. ADR ThemeManager specifies priority of explicit scope over default manager resources. It does not imply the full order for every property.
+- **Variants.** Document and refine current rules, connect selectors as a style source or replace the mechanism with a property system.
+- **Recommendation.** #194 in a separate PR establishes the default/inherited/theme/resource/local/visual state/animation matrix, with cases of different property types, reset, and parent change. #177/#178 apply this resolver, with selective rematch and one source `VisualState`. #174 utilizes the existing `PropertyStore` without per-control cost when metadata is absent. #404 after #194, #177 and #178 in S03-e parses limited CSS into the same rules. The scope of the first experiment includes selectors, variables, and conditions, without HTML DOM and without independent cascade. `ControlTemplate` (#180) has a different property, requires a separate decision. #340 and #189 share normal layout transaction, and geometric transitions remain on the scheduler. [ThemeManager ADR](../../architecture/decisions/ADR-Theme-System.md) · [DynamicResource ADR](../../architecture/decisions/ADR-Dynamic-Resources.md) · [Layout-aware visual states](../../architecture/layout-aware-visual-state-metrics.md)
 
-## D05. Binding i fabryki danych
+## D05. Binding and data factories
 
-- **Warianty.** Pozostać przy deskryptorach, użyć typowanych accessorów
-  z cache lub dodać generator dla ograniczonego przekroju fast path.
-  Wybrać zakres po pomiarze i trim/AOT. Zachować kompatybilność dispatchu,
-  zmian źródeł, konwersji oraz `OnValidation`.
-- **Rekomendacja.** #335 mierzy i wskazuje szew przed #175. #176 zapewnia
-  spójny null/unset/error. #341 i #354 współdzielą zasady anulowania, generacji
-  zmian i ignorowania stale results bez dodawania drugiego silnika.
-  #179 rozszerza `IItemContainerFactory` o typed selector z ownership,
-  prepare/clear/discard. Nie czytać starego indeksu po zmianie źródła.
-  #191 ogranicza się do lekkiej generacji dzieci. #172 ma działać równolegle
-  z imperatywną konstrukcją i aktualnym Designerem. [Binding](../../data-binding.md) ·
-  [Rzeczywista fabryka CollectionView](../../collection-view.md)
+- **Variants.** Stick with descriptors, use typed accessors with cache or add a generator for the limited fast path cross-section. Select scope after measurement and trim/AOT. Maintain dispatch compatibility, source changes, conversions, and `OnValidation`.
+- **Recommendation.** #335 measures and indicates the seam before #175. #176 ensures consistent null/unset/error. #341 and #354 share cancellation rules, change generation, and ignore stale results without adding a second engine. #179 extends `IItemContainerFactory` with typed selector with ownership, prepare/clear/discard. Do not read the old index after source change. #191 is limited to lightweight child generation. #172 must work in parallel with imperative construction and the current Designer. [Binding](../../data-binding.md) · [Rzeczywista fabryka CollectionView](../../collection-view.md)
 
-## D06. Jedna transakcja ruchu, kotwica i wirtualizacja
+## D06. One motion transaction, anchor, and virtualization
 
-- **Stan.** Router w `SkiaControlSurface` zna gest, capture i właściciela.
-  `ScrollableControl` i scrollbar przechowują pozycję. `ItemsControl`
-  odtwarza kotwicę indeks+offset, gdy zmieniają się zmierzone rozmiary.
-  Windows aż do `WindowBase` przekazuje ułamkowe delty obu osi. W tym
-  miejscu publiczna ścieżka zdarzeń redukuje je do liczb całkowitych.
-- **Warianty.** Wbudowana normalizacja i ruch po kanonicznej ścieżce,
-  dodatkowa współdzielona warstwa na scroll host lub odrębny silnik
-  platformowy. Preferowane pierwsze dwa na tym samym offset.
-- **Rekomendacja.** Ustalić pointer/axis owner, edge handoff i wyjątki
-  `RefreshView` przed flingiem. Jeden committed offset i ewentualny
-  prezentacyjny overscroll, bez zmiany zakresu scrollbar. Zachować focus,
-  scroll to unrealized item i anchor przy relayout/recycle. #346 i #453
-  wspólnie wskazują moment korekty, a #401 i #452 rozliczają settle/cancel.
-  #451 nie wnioskuje rodzaju urządzenia z pojedynczego komunikatu. Przebieg
-  kolejki nie zależy od liczby ticków. [Wirtualizacja](../../virtualization.md) ·
-  [Zdarzenia scroll](../scroll-events.md) ·
-  [WM_MOUSEWHEEL](https://learn.microsoft.com/en-us/windows/win32/inputdev/wm-mousewheel)
+- **Status.** Router in `SkiaControlSurface` knows gesture, capture, and owner. `ScrollableControl` and scrollbar store position. `ItemsControl` replays the anchor index+offset when measured sizes change. Windows up to `WindowBase` passes fractional deltas of both axes. At this point, the public event path reduces them to integers.
+- **Variants.** Built-in normalization and motion along the canonical path, additional shared layer on scroll host or separate platform engine. Prefer the first two at the same offset.
+- **Recommendation.** Determine pointer/axis owner, edge handoff, and exceptions `RefreshView` before fling. One committed offset and possible presentation overscroll, without changing scrollbar range. Maintain focus, scroll to unrealized item, and anchor during relayout/recycle. #346 and #453 jointly indicate the correction moment, and #401 and #452 settle/cancel accounting. #451 does not infer device type from a single message. Queue progression does not depend on the number of ticks. [Virtualization](../../virtualization.md) · [Zdarzenia scroll](../scroll-events.md) · [WM_MOUSEWHEEL](https://learn.microsoft.com/en-us/windows/win32/inputdev/wm-mousewheel)
 
-## D07. Progres jako dane, kontrolki jako widok
+## D07. Progress as data, controls as view
 
-- **Warianty.** Umieścić tracker w kontrolce, utrzymywać dwa modele albo
-  ustalić wspólną semantykę w danych i opt-in adaptery.
-- **Rekomendacja.** #212 określa task identity, unknown total i osobno
-  processed/outcome. #206 ma prostą opcję segmentów, a #213 agreguje
-  współdzielone snapshoty bez uruchamiania prac. Nadal działa stary
-  ProgressBar. #223 rozdziela interpolację wartości i efekt fill.
-  #224, #225, #234 i #292 ponownie używają schedulera oraz prymitywów
-  czasowych/clip. Designer zapisuje konfigurację danych. Szczegóły z prognozą,
-  buforem i markerami pozostają opcjonalne. [ProgressBar](../../controls/progress-bar.md) ·
-  [Wspólny harmonogram](../../architecture/decisions/ADR-UI-Animation-Scheduler.md)
+- **Variants.** Place tracker in control, maintain two models or establish common semantics in data and opt-in adapters.
+- **Recommendation.** #212 specifies task identity, unknown total, and separately processed/outcome. #206 has a simple segment option, and #213 aggregates shared snapshots without launching work. Old ProgressBar still works. #223 separates value interpolation and fill effect. #224, #225, #234 and #292 reuse scheduler and time/clip primitives. Designer saves data configuration. Details with prediction, buffer, and markers remain optional. [ProgressBar](../../controls/progress-bar.md) · [Common schedule](../../architecture/decisions/ADR-UI-Animation-Scheduler.md)
 
-## D08. Pakiety, natywne widoki i platform services
+## D08. Packages, native views, and platform services
 
-- **Stan.** `NativeViewHost` i platform site przechowują geometry,
-  focus, native airspace i odrzucenie stale session. Aplikacje korzystają
-  z istniejącego WindowKit registry, lifecycle i dispatcher.
-- **Warianty.** Core dla neutralnych i lekkich kontraktów. Adaptery
-  funkcji z dużymi lub platformowymi zależnościami w opcjonalnych
-  pakietach i w osobnych repozytoriach.
-- **Rekomendacja.** #309 rozdziela capability, brak dostępności i zgody,
-  a #183 dostarcza fakty. #182 opcjonalnie mapuje DI na obecny lifetime
-  bez innego Application runtime. WebView zachowuje odrębne repo i
-  uzgadnia faktyczny framework package pin. Media nadal plan. #86/#87
-  rozwijają istniejący model dokumentu i dokumentują granice RTF/OLE.
-  [NativeViewHost](../../native-view-hosting.md) ·
-  [ADR pakietów](../../architecture/decisions/ADR-Optional-Feature-Packages.md) ·
-  [WebView](https://github.com/ProGraMajster/ModernFormsNext.WebView) ·
-  [Media](https://github.com/ProGraMajster/ModernFormsNext.Media)
+- **Status.** `NativeViewHost` and platform site store geometry, focus, native airspace, and stale session rejection. Applications use existing WindowKit registry, lifecycle, and dispatcher.
+- **Variants.** Core for neutral and lightweight contracts. Feature adapters with large or platform dependencies in optional packages and separate repositories.
+- **Recommendation.** #309 separates capability, availability and consent, while #183 provides facts. #182 optionally maps DI to the current lifetime without another Application runtime. WebView maintains separate repos and reconciles the actual framework package pin. Media remains plan. #86/#87 extend the existing document model and document RTF/OLE boundaries. [NativeViewHost](../../native-view-hosting.md) · [Package ADRs](../../architecture/decisions/ADR-Optional-Feature-Packages.md) · [WebView](https://github.com/ProGraMajster/ModernFormsNext.WebView) · [Media](https://github.com/ProGraMajster/ModernFormsNext.Media)
 
-## D09. Narzędzia, semantyka i autoryzacja
+## D09. Tools, semantics and authorization
 
-- **Stan.** AutomationSession ma snapshoty i dostępne operacje scoped
-  runtime. Designer edytuje `.mfdesign` przez istniejące node IDs,
-  serializer, validator i undo. TestHost już posiada kontrolowany timer
-  i iniekcję w ramach własnych okien. S02-b używa produkcyjnego
-  `IWindowSurfaceInput` do symulowanych kontaktów dotykowych. Przechwycenie
-  i anulowanie mają jednego właściciela w istniejącym routingu. Testy
-  pakietowe, natywne HWND i kwalifikacja fizyczna mają własne dowody.
-- **Warianty.** Prywatne reimplementacje w każdym narzędziu albo ograniczone
-  adaptery do tych kontraktów, z rozdzieleniem odczytu, edycji design-time,
-  test replay i dostępu do live runtime.
-- **Rekomendacja.** #61/#403 zaczynają od read-only danych. #364 wydziela
-  deskryptory bez wciągania DesignerSession do runtime. #97 pozostaje
-  default-off i lokalny w pierwszym zakresie, a #410 pracuje na kontrolowanym
-  TestHost i usuwa treści wrażliwe. #440 używa istniejących transakcji i
-  scope projektu, #43 najpierw bezpieczne zmiany właściwości i rollback.
-  Jedno drzewo semantyczne, osobne konteksty autoryzacji. [Live Bridge](../../automation-live-bridge.md) ·
-  [Designer architecture](../../designer-architecture.md)
+- **Status.** AutomationSession has snapshots and scoped runtime operations. Designer edits `.mfdesign` via existing node IDs, serializer, validator and undo. TestHost already has a controlled timer and injection within its own windows. S02-b uses production `IWindowSurfaceInput` for simulated touch contacts. Capture and cancellation have a single owner in existing routing. Package tests, native HWND and physical qualification have their own evidence.
+- **Variants.** Private reimplementations in each tool or limited adapters to these contracts, with separation of read, design-time editing, test replay and live runtime access.
+- **Recommendation.** #61/#403 start from read-only data. #364 extracts descriptors without pulling DesignerSession into the runtime. #97 remains default-off and local in the first scope, while #410 works on controlled TestHost and removes sensitive content. #440 uses existing transactions and project scope, #43 first safely changes properties and rolls back. One semantic tree, separate authorization contexts. [Live Bridge](../../automation-live-bridge.md) · [Designer architecture](../../designer-architecture.md)
 
-## D10. Kwalifikacja executable preview
+## D10. Executable preview qualification
 
-- **Warianty.** Zwykły data preview jako domyślny wariant. Prywatny
-  tryb kwalifikacji dla rozstrzygnięcia #486. Decyzja o publicznym opt-in
-  dopiero po dowodach dla zatwierdzonej macierzy.
-- **Rekomendacja.** #44 ustala zestaw IDE/OS. #486 obejmuje wyłącznie
-  kontrolowaną kwalifikację istniejącej izolacji, a #40 audyt użytkowego
-  końca sesji, błędów, zgód i przywrócenia. Historyczne #485/#499/#510/#533
-  są dowodami poszczególnych kroków. Ograniczenia niewykonane na zestawie
-  OS/VS pozostają jawne. Ustalić z właścicielem ewentualne odłożenie
-  publicznej aktywacji. [Standardowy host VS](../../visual-studio-designer-host.md) ·
-  [Wymagania kwalifikacyjne](../designer-executable-preview-qualification.md)
+- **Variants.** Standard data preview as the default variant. Private qualification mode for resolving #486. Decision on public opt-in only after evidence for the approved matrix.
+- **Recommendation.** #44 sets the IDE/OS set. #486 includes only controlled qualification of existing isolation, and #40 audits end-of-session usage, errors, consent and restoration. Historical #485/#499/#510/#533 are evidence of individual steps. Constraints not executed on the OS/VS set remain explicit. Confirm with the owner any potential deferral of public activation. [Standardowy host VS](../../visual-studio-designer-host.md) · [Qualification requirements](../designer-executable-preview-qualification.md)
 
-## D11. Wspólne UX kontrolki i publiczne API
+## D11. Common UX controls and public API
 
-- **Rekomendacja.** Najpierw wspólna polityka popup/viewport i geometryczna
-  identyfikacja elementu. Dzielić obliczenia, zakresy, ownership, a11y
-  i focus rules. Kolekcje, panel, dokument i workflow zachowują własne,
-  różne semantyki. #235 rozszerza viewport obrazu bez zmiany roli PictureBox.
-  #296 i #297 pozostają niezależne od dużych modułów. W #16 wspólne
-  dane i skale poprzedzają Line/Area, Bar/Column i Pie/Donut. Funkcje
-  interakcji, motywy, animacja, dostępność i duże serie należą do etapu
-  wykresów. Diagramy z łącznikami, zaawansowane widoki i eksport zachowują
-  zakres. Podział pomiędzy wersje wymaga decyzji właściciela.
-  [Zasady repozytorium](../../../AGENTS.md) ·
-  [Różnica zakresu #16](https://github.com/ProGraMajster/ModernFormsNext/issues/16)
+- **Recommendation.** First common popup/viewport policy and geometric element identification. Share calculations, ranges, ownership, a11y and focus rules. Collections, panel, document and workflow retain their own, different semantics. #235 extends the image viewport without changing the role of PictureBox. #296 and #297 remain independent of large modules. In #16 common data and scales precede Line/Area, Bar/Column and Pie/Donut. Interaction features, themes, animation, accessibility and large series belong to the charts stage. Diagrams with connectors, advanced views and export retain scope. Split between versions requires owner decision. [Repository rules](../../../AGENTS.md) · [#16 scope difference](https://github.com/ProGraMajster/ModernFormsNext/issues/16)
 
-## D12. Warunki wydania i zmiany planu
+## D12. Release conditions and plan changes
 
-- **Rekomendacja.** Krytyczne i publiczne deklaracje ustalić przed
-  implementacją, a każdy eksperyment kończyć zapisem wyniku i decyzją
-  rozstrzygającą. #46 wymaga kwalifikacji zaakceptowanych
-  backendów. Całkowite no-go jest wyjątkiem wymagającym dowodów i zgody.
-  #40 może pozostać przy prywatnej kwalifikacji, a #44 przy aktualnej
-  macierzy bez nieobsługiwanych targetów. Android pozostaje Experimental
-  do pełnej fizycznej macierzy i decyzji właściciela. Pełny zakres każdego issue pozostaje widoczny.
-  [Ryzyka i warunki stop](RISK-REGISTER.md) ·
-  [Kontrakt aktualizacji](MASTER-PLAN.md#utrzymanie-planu)
+- **Recommendation.** Critical and public declarations of decisions before implementation, and conclude each experiment with a result record and a decisive decision. #46 requires qualification of accepted backends. Total no-go is an exception requiring evidence and consent. #40 may remain at private qualification, and #44 at the current matrix without unsupported targets. Android remains Experimental until the full physical matrix and owner decision. The full scope of each issue remains visible. [Risks and stop conditions](RISK-REGISTER.md) · [Kontrakt aktualizacji](MASTER-PLAN.md#plan-maintenance)

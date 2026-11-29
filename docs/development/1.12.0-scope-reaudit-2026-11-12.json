@@ -364,7 +364,7 @@
         "Area": "Navigation"
       },
       "classification": "V",
-      "finding": "Deterministyczne stosy, Back, lifecycle, routes, wspólne hosty; cztery dzieci i integracja Designera zakończone.",
+      "finding": "Deterministic stacks, Back, lifecycle, routes, common hosts; four children and Designer integration completed.",
       "documentation": "docs/pages-and-navigation.md",
       "pullRequests": [
         306,
@@ -463,7 +463,7 @@
         "Area": "Controls"
       },
       "classification": "V",
-      "finding": "Pięć kontrolek korzysta ze wspólnej wirtualizacji, wejścia i semantyki; trzy dzieci zakończone.",
+      "finding": "Five controls use common virtualization, input, and semantics; three children completed.",
       "documentation": "docs/collection-view.md",
       "pullRequests": [
         298,
@@ -556,7 +556,7 @@
         "Target version": "1.12.0"
       },
       "classification": "V",
-      "finding": "Oderwany format danych, unikalne nazwy, atomowe cut/paste/undo; testy clipboard i parity istnieją.",
+      "finding": "Detached data format, unique names, atomic cut/paste/undo; clipboard and parity tests exist.",
       "documentation": "docs/designer-copy-paste.md",
       "pullRequests": [
         95
@@ -644,7 +644,7 @@
         "Target version": "1.12.0"
       },
       "classification": "V",
-      "finding": "Wspólna selekcja, mieszane wartości, operacje grupowe i pojedyncza transakcja; natywne testy grup.",
+      "finding": "Common selection, mixed values, group operations, and single transaction; native group tests.",
       "documentation": "docs/designer-multi-selection.md",
       "pullRequests": [
         424
@@ -731,7 +731,7 @@
         "Target version": "1.12.0"
       },
       "classification": "V",
-      "finding": "Prowadnice, odstępy, grid, Alt/Escape i zagnieżdżenia; testy renderowania i native guides.",
+      "finding": "Guides, spacing, grid, Alt/Escape, and nesting; rendering and native guide tests.",
       "documentation": "docs/designer-smart-guides.md",
       "pullRequests": [
         425
@@ -819,7 +819,7 @@
         "Effort": "L"
       },
       "classification": "V",
-      "finding": "Domyślne zdarzenie, wybór metody, nawigacja, diagnostyka, brak duplikatów; zapisane dowody rzeczywistego VS.",
+      "finding": "Default event, method selection, navigation, diagnostics, no duplicates; saved evidence of real VS.",
       "documentation": "docs/designer-events.md",
       "pullRequests": [
         426
@@ -908,7 +908,7 @@
         "Effort": "XL"
       },
       "classification": "V",
-      "finding": "Przenośne identyfikatory, ograniczony preview/import, wspólny runtime; relokowany konsument kwalifikowany.",
+      "finding": "Portable identifiers, limited preview/import, common runtime; relocated consumer qualified.",
       "documentation": "docs/designer-project-assets.md",
       "pullRequests": [
         427
@@ -995,7 +995,7 @@
         "Priority": "High"
       },
       "classification": "V",
-      "finding": "Dziedziczenie z companionów jako dane, własność base/local, overrides i format 2; runtime nie wykonuje projektowych konstruktorów.",
+      "finding": "Inheritance from companion data, base/local property, overrides and format 2; runtime does not execute design constructors.",
       "documentation": "docs/designer-inheritance.md",
       "pullRequests": [
         428
@@ -1084,7 +1084,7 @@
         "Target version": "1.12.0"
       },
       "classification": "P",
-      "finding": "Istnieją metadata-only preview, placeholdery, limity i osobny host VS. Nie ma pełnego kontraktu izolacji/timeout/retry dla wykonywanego kodu użytkownika.",
+      "finding": "Metadata-only preview, placeholders, limits and separate VS host exist. No full isolation/timeout/retry contract for user-executed code.",
       "documentation": "docs/designer-architecture.md",
       "pullRequests": [],
       "dependencies": {
@@ -1156,7 +1156,7 @@
         "Effort": "XL"
       },
       "classification": "V",
-      "finding": "Wspólny generator/metryki, ItemsControl/ListView i bounded preview; 100003 elementy, native/soak i oba dzieci kwalifikowane.",
+      "finding": "Common generator/metrics, ItemsControl/ListView and bounded preview; 100003 elements, native/soak and both children qualified.",
       "documentation": "docs/virtualization-certification.md",
       "pullRequests": [
         201,
@@ -1243,7 +1243,7 @@
         "Effort": "XL"
       },
       "classification": "V",
-      "finding": "Command, routing, gestures, async i kontrolki akcji; siedem kryteriów mapuje istniejący audit Phase 4.",
+      "finding": "Command, routing, gestures, async and action controls; seven criteria map existing audit Phase 4.",
       "documentation": "docs/commands-phase4-acceptance.md",
       "pullRequests": [
         110
@@ -1331,7 +1331,7 @@
         "Effort": "XL"
       },
       "classification": "V",
-      "finding": "NativeViewHost: wspólna geometria/ownership/focus, HWND i Android Views; 14 bramek oraz jawne airspace limits.",
+      "finding": "NativeViewHost: common geometry/ownership/focus, HWND and Android Views; 14 gates and explicit airspace limits.",
       "documentation": "docs/native-view-hosting.md",
       "pullRequests": [
         197
@@ -1419,7 +1419,7 @@
         "Effort": "XL"
       },
       "classification": "V",
-      "finding": "Arcs/groups/boolean, bounded path grammar, Stretch/clip i edytor; brak deklaracji pełnego SVG.",
+      "finding": "Arcs/groups/boolean, bounded path grammar, Stretch/clip and editor; no full SVG declaration.",
       "documentation": "docs/shapes-and-vector-geometry.md",
       "pullRequests": [
         429
@@ -1508,7 +1508,7 @@
         "Effort": "XL"
       },
       "classification": "V",
-      "finding": "Startup, AndroidWindowingPlatform, modal/popup, lifecycle i insets; kontrakty/emulator/urządzenie w końcowym review.",
+      "finding": "Startup, AndroidWindowingPlatform, modal/popup, lifecycle and insets; contracts/emulator/device in final review.",
       "documentation": "docs/development/issue-72-final-review.md",
       "pullRequests": [
         169
@@ -1595,7 +1595,7 @@
         "Effort": "L"
       },
       "classification": "V",
-      "finding": "Dziedziczenie LayoutTransition, lokalne overrides, zero-area snap i lifetime; jawny fallback spełnia dozwolony wariant Issue.",
+      "finding": "Inheritance LayoutTransition, local overrides, zero-area snap and lifetime; explicit fallback meets allowed Issue variant.",
       "documentation": "docs/architecture/animated-layout.md",
       "pullRequests": [
         416
@@ -1682,7 +1682,7 @@
         "Effort": "L"
       },
       "classification": "V",
-      "finding": "FontSize/line-height/spacing/radius przez istniejący planner; dyskretne fallbacki, layout i testy alokacji.",
+      "finding": "FontSize/line-height/spacing/radius via existing planner; discrete fallbacks, layout and allocation tests.",
       "documentation": "docs/architecture/layout-aware-visual-state-metrics.md",
       "pullRequests": [
         417
@@ -1770,7 +1770,7 @@
         "Effort": "L"
       },
       "classification": "V",
-      "finding": "Receptury jako dane, easing IDs, bounded play/stop/restart, undo i roundtrip; nie wykonuje custom delegates.",
+      "finding": "Recipes as data, easing IDs, bounded play/stop/restart, undo and roundtrip; does not execute custom delegates.",
       "documentation": "docs/designer-animation-effects.md",
       "pullRequests": [
         430
@@ -1858,7 +1858,7 @@
         "Effort": "L"
       },
       "classification": "V",
-      "finding": "Rozszerzona macierz, Glass/NoBrush/empty, sRGB/linear-light i jawny fallback custom brushes; testy midpoint/ownership.",
+      "finding": "Extended matrix, Glass/NoBrush/empty, sRGB/linear-light and explicit fallback for custom brushes; midpoint/ownership tests.",
       "documentation": "docs/architecture/brush-interpolation.md",
       "pullRequests": [
         418
@@ -1947,7 +1947,7 @@
         "Effort": "M"
       },
       "classification": "V",
-      "finding": "Android appearance przez istniejący provider, coalescing UI, atomowe zasoby/overrides; finalna kwalifikacja po #433.",
+      "finding": "Android appearance via existing provider, coalescing UI, atomic resources/overrides; final qualification after #433.",
       "documentation": "docs/themes.md",
       "pullRequests": [
         434
@@ -2035,7 +2035,7 @@
         "Effort": "L"
       },
       "classification": "V",
-      "finding": "Wspólne cienie i metryki tekstu, style/theme/JSON i lifetime cache; etapowy zakres i nieobsługiwane kontrolki jawne.",
+      "finding": "Common shadows and text metrics, styles/theme/JSON and lifetime cache; staged scope and unsupported controls explicit.",
       "documentation": "docs/shadows-and-typography.md",
       "pullRequests": [
         415
@@ -2123,7 +2123,7 @@
         "Effort": "L"
       },
       "classification": "V",
-      "finding": "Statyczny subset, span diagnostics, detached projection, jawne Apply i fingerprint/transaction; bez wykonywania C#.",
+      "finding": "Static subset, span diagnostics, detached projection, explicit Apply and fingerprint/transaction; no C# execution.",
       "documentation": "docs/designer-autosave-and-recovery.md",
       "pullRequests": [
         431
@@ -2211,7 +2211,7 @@
         "Effort": "L"
       },
       "classification": "V",
-      "finding": "Read-only prepare i oddzielna publikacja; manifest SHA/tag/hash, owner approval, browser/VSIX i negatywne fixture. Nie oznacza zgody na wydanie.",
+      "finding": "Read-only prepare and separate publish; manifest SHA/tag/hash, owner approval, browser/VSIX and negative fixture. Does not imply release approval.",
       "documentation": "docs/releasing/release-smoke-and-handoff.md",
       "pullRequests": [
         442
@@ -2299,7 +2299,7 @@
         "Effort": "L"
       },
       "classification": "V",
-      "finding": "Typed ResourceProperty, merge/cycles/factories; JIT/full-trim/Android Mono AOT mają odrębne dowody, brak ogólnego NativeAOT claim.",
+      "finding": "Typed ResourceProperty, merge/cycles/factories; JIT/full-trim/Android Mono AOT have separate evidence, no general NativeAOT claim.",
       "documentation": "docs/dynamic-resources.md",
       "pullRequests": [
         420
@@ -2386,7 +2386,7 @@
         "Effort": "L"
       },
       "classification": "V",
-      "finding": "BindingNavigator używa BindingSource/commands; reentrancy/failures, XML, Gallery i parity.",
+      "finding": "BindingNavigator uses BindingSource/commands; reentrancy/failures, XML, Gallery and parity.",
       "documentation": "docs/binding-navigator.md",
       "pullRequests": [
         422
@@ -2473,7 +2473,7 @@
         "Effort": "M"
       },
       "classification": "V",
-      "finding": "Tooltip scheduler/fading/ShowAlways, reduced motion i passive focus; testy lifecycle/pixels i udokumentowane ograniczenia.",
+      "finding": "Tooltip scheduler/fading/ShowAlways, reduced motion and passive focus; lifecycle/pixels tests and documented limitations.",
       "documentation": "docs/tooltips.md",
       "pullRequests": [
         423
@@ -2561,7 +2561,7 @@
         "Effort": "L"
       },
       "classification": "V",
-      "finding": "RTL flow/table, spans, mieszane kierunki, scroll/hit/focus i Designer parity; bez zmiany kolejności logicznej.",
+      "finding": "RTL flow/table, spans, mixed directions, scroll/hit/focus and Designer parity; no change to logical order.",
       "documentation": "docs/right-to-left-layout.md",
       "pullRequests": [
         421
@@ -2650,7 +2650,7 @@
         "Effort": "M"
       },
       "classification": "V",
-      "finding": "Jedna ścieżka RDT Save, aktywna generacja dokumentu, coalescing; rzeczywiste Ctrl+S/Save All/dirty/close opisano w #432.",
+      "finding": "One RDT Save path, active document generation, coalescing; actual Ctrl+S/Save All/dirty/close described in #432.",
       "documentation": "docs/visual-studio-designer-host.md",
       "pullRequests": [
         432
@@ -2735,7 +2735,7 @@
         "Target version": "1.12.0"
       },
       "classification": "Q",
-      "finding": "Fundament IME istnieje. Brakuje pełnej macierzy CJK/candidate DPI/vendor API/hardware keyboard i obserwacji człowieka.",
+      "finding": "IME foundation exists. Full CJK/candidate DPI/vendor API/hardware keyboard matrix and human observation are missing.",
       "documentation": "docs/text-input.md",
       "pullRequests": [],
       "dependencies": {
@@ -2806,7 +2806,7 @@
         "Target version": "1.12.0"
       },
       "classification": "P",
-      "finding": "Wersjonowane state/lifecycle istnieją; #169 i #412 dodają okna, routing i restoration. Pozostaje spójna macierz stress/order/failure/privacy i aktualne cold-process/native próby.",
+      "finding": "Versioned state/lifecycle exist; #169 and #412 add windows, routing and restoration. Consistent stress/order/failure/privacy matrix remains, as do current cold-process/native attempts.",
       "documentation": "docs/application-lifecycle.md",
       "pullRequests": [],
       "dependencies": {
@@ -2877,7 +2877,7 @@
         "Target version": "1.12.0"
       },
       "classification": "B",
-      "finding": "Istnieją API34 emulator/API36 NX769J i bounded soaks. Użytkownik potwierdził tylko ten telefon/emulator; dodatkowy vendor/hardware i human TalkBack pozostają niedostępne/niewykonane.",
+      "finding": "API34 emulator/API36 NX769J and bounded soaks exist. User confirmed only this phone/emulator; additional vendor/hardware and human TalkBack remain unavailable/unexecuted.",
       "documentation": "docs/android-release-validation.md",
       "pullRequests": [],
       "dependencies": {
@@ -2944,7 +2944,7 @@
         "Target version": "1.12.0"
       },
       "classification": "N",
-      "finding": "FormTitleBar nadal używa PictureBox CenterImage z rozmiarem bitmapy; brak pełnej regresji 100/125/150/175/200% i zmiany monitora.",
+      "finding": "FormTitleBar still uses PictureBox CenterImage with bitmap size; full 100/125/150/175/200% regression and monitor change are missing.",
       "documentation": "docs/development/issue-137-snap-maximize.md",
       "pullRequests": [],
       "dependencies": {
@@ -3013,7 +3013,7 @@
         "Target version": "1.12.0"
       },
       "classification": "N",
-      "finding": "ScrollByTouchDelta/Accessibility/ThumbTrack nadal tworzą dwupolowe ScrollEventArgs; Value/koło nie mają jednolitej publikacji osi/starej wartości.",
+      "finding": "ScrollByTouchDelta/Accessibility/ThumbTrack still create two-state ScrollEventArgs; Value/dial lack unified axis publication/old value.",
       "documentation": "docs/development/scroll-layout-regression.md",
       "pullRequests": [],
       "dependencies": {
@@ -3082,7 +3082,7 @@
         "Target version": "1.12.0"
       },
       "classification": "B",
-      "finding": "Brak publicznego ogólnego descendant reveal; zależy od #162. Przesuwanie elementów/items nie zastępuje zagnieżdżonego control reveal.",
+      "finding": "No public general descendant reveal; depends on #162. Moving elements/items does not replace nested control reveal.",
       "documentation": "docs/virtualization.md",
       "pullRequests": [],
       "dependencies": {
@@ -3151,7 +3151,7 @@
         "Target version": "1.12.0"
       },
       "classification": "N",
-      "finding": "Control.Parent po Controls.Add nadal ponownie wywołuje OnParentChanged. Null path ma już generation guard: zachować istniejącą poprawkę.",
+      "finding": "Control.Parent after Controls.Add still re-invokes OnParentChanged. Null path already has generation guard: preserve existing fix.",
       "documentation": "docs/development/issue-149-disposal-audit.md",
       "pullRequests": [],
       "dependencies": {
@@ -3220,7 +3220,7 @@
         "Target version": "1.12.0"
       },
       "classification": "N",
-      "finding": "Form.MinimumSize/MaximumSize korygują parę, ale publikują tylko jawnie ustawione zdarzenie; brakuje contract/order/reentrancy testów.",
+      "finding": "Form.MinimumSize/MaximumSize correct a pair, but publish only explicitly set event; contract/order/reentrancy tests are missing.",
       "documentation": "docs/application-lifecycle.md",
       "pullRequests": [],
       "dependencies": {
@@ -3287,7 +3287,7 @@
         "Target version": "1.12.0"
       },
       "classification": "P",
-      "finding": "Historyczna reprodukcja i porównania istnieją, także późniejsze anomalie w #417/#420/#425. Brak stosu/typu alokacji i udowodnionej poprawki; same zielone reruny nie zamykają Issue.",
+      "finding": "Historical reproduction and comparisons exist, including later anomalies in #417/#420/#425. No allocation stack/type and proven fix; green reruns alone do not close the Issue.",
       "documentation": "docs/development/1.11.0-roadmap-completion.md",
       "pullRequests": [],
       "dependencies": {
@@ -3354,7 +3354,7 @@
         "Status": "Done"
       },
       "classification": "V",
-      "finding": "Shared range/metrics/generator/index mapping, reentrancy i bounded pool; testy 100k i allocation zachowane.",
+      "finding": "Shared range/metrics/generator/index mapping, reentrancy and bounded pool; 100k tests and allocation preserved.",
       "documentation": "docs/virtualization.md",
       "pullRequests": [
         201
@@ -3439,7 +3439,7 @@
         "Target version": "1.12.0"
       },
       "classification": "V",
-      "finding": "Runtime #202 i certyfikacja #203 spełniają rozdzielone kryteria rodzica, wraz z finite-soak/native granicami.",
+      "finding": "Runtime #202 and certification #203 meet separated parent criteria, along with finite-soak/native boundaries.",
       "documentation": "docs/virtualization-certification.md",
       "pullRequests": [
         268,
@@ -3521,7 +3521,7 @@
         "Target version": "1.12.0"
       },
       "classification": "V",
-      "finding": "ItemsControl + opt-in ListView, selection/focus/recycling, variable extents i legacy API consumer.",
+      "finding": "ItemsControl + opt-in ListView, selection/focus/recycling, variable extents and legacy API consumer.",
       "documentation": "docs/virtualization.md",
       "pullRequests": [
         268
@@ -3604,7 +3604,7 @@
         "Target version": "1.12.0"
       },
       "classification": "V",
-      "finding": "Designer roundtrip, bounded native accessibility, 100003-item HWND/emulator/NX769J i 6500 par skoków; human QA odrębne.",
+      "finding": "Designer roundtrip, bounded native accessibility, 100003-item HWND/emulator/NX769J and 6500 pair jumps; human QA separate.",
       "documentation": "docs/virtualization-certification.md",
       "pullRequests": [
         273
@@ -3689,7 +3689,7 @@
         "Target version": "1.12.0"
       },
       "classification": "N",
-      "finding": "TabStripRenderer nadal używa Theme.UIFont/Bold i Theme.FontSize; rozmiar właściciela nie steruje nagłówkami.",
+      "finding": "TabStripRenderer still uses Theme.UIFont/Bold and Theme.FontSize; owner size does not control headers.",
       "documentation": "docs/shadows-and-typography.md",
       "pullRequests": [],
       "dependencies": {
@@ -3756,7 +3756,7 @@
         "Target version": "1.12.0"
       },
       "classification": "N",
-      "finding": "NumericUpDownTextBox przechowuje owner, ale nie propaguje jego effective font/style; brak pełnej macierzy rozmiarów/DPI.",
+      "finding": "NumericUpDownTextBox stores owner, but does not propagate its effective font/style; full size/DPI matrix is missing.",
       "documentation": "docs/shadows-and-typography.md",
       "pullRequests": [],
       "dependencies": {
@@ -3823,7 +3823,7 @@
         "Target version": "1.12.0"
       },
       "classification": "Q",
-      "finding": "PR #271 jest scalony. Probe Setting, provider chain/cached native failure i revalidation fallback istnieją; sprawdzić aktualne testy przed zamknięciem.",
+      "finding": "PR #271 is merged. Probe Setting, provider chain/cached native failure and revalidation fallback exist; check current tests before closing.",
       "documentation": "docs/testing/system-notifications.md",
       "pullRequests": [
         271
@@ -3892,7 +3892,7 @@
         "Target version": "1.12.0"
       },
       "classification": "Q",
-      "finding": "PR #271 jest scalony. Lease 2 min, sweep/admission, replacement/late callbacks i Dispose istnieją; sprawdzić aktualne testy przed zamknięciem.",
+      "finding": "PR #271 is merged. Lease 2 min, sweep/admission, replacement/late callbacks and Dispose exist; check current tests before closing.",
       "documentation": "docs/testing/system-notifications.md",
       "pullRequests": [
         271
@@ -3961,7 +3961,7 @@
         "Target version": "1.12.0"
       },
       "classification": "P",
-      "finding": "PR #441 dodał Ceiling dla AutoEllipsis i trzy fractional-DPI cases. Nadal istnieje limit pomiaru 1000x1000; nie wykazano całej macierzy alignment/long text/font scale.",
+      "finding": "PR #441 added Ceiling for AutoEllipsis and three fractional-DPI cases. Measurement limit 1000x1000 still exists; full alignment/long text/font scale matrix not demonstrated.",
       "documentation": "docs/pages-and-navigation.md",
       "pullRequests": [
         441
@@ -4035,7 +4035,7 @@
         "Effort": "L"
       },
       "classification": "V",
-      "finding": "CollectionView współdzieli ItemsControl, logical selection, accessibility i bounded Designer; native Windows/Android dowody.",
+      "finding": "CollectionView shares ItemsControl, logical selection, accessibility and bounded Designer; native Windows/Android evidence.",
       "documentation": "docs/collection-view.md",
       "pullRequests": [
         298
@@ -4125,7 +4125,7 @@
         "Effort": "L"
       },
       "classification": "V",
-      "finding": "CarouselView + RefreshView przez kanoniczny input/scroll/commands i lifetime; obsługa reentrancy i parity.",
+      "finding": "CarouselView + RefreshView via canonical input/scroll/commands and lifetime; reentrancy handling and parity.",
       "documentation": "docs/collection-utilities.md",
       "pullRequests": [
         299
@@ -4215,7 +4215,7 @@
         "Effort": "L"
       },
       "classification": "V",
-      "finding": "SearchBar/history/suggestions i TimePicker przez istniejące edytory; IME/focus/binding, Designer i native próby.",
+      "finding": "SearchBar/history/suggestions and TimePicker via existing editors; IME/focus/binding, Designer and native attempts.",
       "documentation": "docs/search-and-time.md",
       "pullRequests": [
         301
@@ -4305,7 +4305,7 @@
         "Priority": "High"
       },
       "classification": "V",
-      "finding": "Page/ContentPage/NavigationPage na istniejących hostach; stack/Back/lifetime/focus/validation/scheduler.",
+      "finding": "Page/ContentPage/NavigationPage on existing hosts; stack/Back/lifetime/focus/validation/scheduler.",
       "documentation": "docs/pages-and-navigation.md",
       "pullRequests": [
         306
@@ -4395,7 +4395,7 @@
         "Priority": "High"
       },
       "classification": "V",
-      "finding": "TabbedPage/FlyoutPage zachowują własność i lifecycle, split/overlay/Back, keyboard i mixed RTL.",
+      "finding": "TabbedPage/FlyoutPage preserve ownership and lifecycle, split/overlay/Back, keyboard and mixed RTL.",
       "documentation": "docs/pages-and-navigation.md",
       "pullRequests": [
         307
@@ -4575,7 +4575,7 @@
         "Priority": "High"
       },
       "classification": "V",
-      "finding": "Known-type inert preview, authored ownership/roundtrip; minimalny template/reference pozostaje zgodny.",
+      "finding": "Known-type inert preview, authored ownership/roundtrip; minimal template/reference remains compliant.",
       "documentation": "docs/designer-pages.md",
       "pullRequests": [
         414
@@ -4660,7 +4660,7 @@
         "Target version": "1.12.0"
       },
       "classification": "V",
-      "finding": "Wspólny default-on header zajmuje layout, canonical Back, opt-outs i toolbar; inert Designer oraz Windows/Android dowody.",
+      "finding": "Common default-on header occupies layout, canonical Back, opt-outs and toolbar; inert Designer and Windows/Android evidence.",
       "documentation": "docs/pages-and-navigation.md",
       "pullRequests": [
         441

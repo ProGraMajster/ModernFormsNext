@@ -9,11 +9,11 @@
   "historicalDevelopmentBaseline": {
     "stage": "S02-a",
     "commit": "5ee4218fcb05b08e621915552fe64ef0d5aa2629",
-    "archive": "evidence/performance-baseline-windows-5ee4218.zip",
+    "archive": "https://github.com/ProGraMajster/ModernFormsNext/blob/e2f3040d7c626e6afb6988624fd255c6a80b467e/docs/development/2.0.0/evidence/performance-baseline-windows-5ee4218.zip",
     "sha256": "ac8b46f1800787a7b775dd4e4db8b45f153fdeabf43dab6a66257daf18ed1a9b"
   },
   "software3xSeries": {
-    "archive": "evidence/performance-s02-c1-3x.zip",
+    "archive": "https://github.com/ProGraMajster/ModernFormsNext/blob/e2f3040d7c626e6afb6988624fd255c6a80b467e/docs/development/2.0.0/evidence/performance-s02-c1-3x.zip",
     "archiveSha256": "9ed013b2942eb0df612a35a181262f071f85a7b53427768abe0a95612daf4b3b",
     "developmentCommit": "ad10f5ae155b299ff0ed2f9047586a5b519d1846",
     "windows": [
@@ -139,7 +139,7 @@
     "2.0.0 release"
   ],
   "software4xSeries": {
-    "archive": "evidence/performance-s02-c-4x.zip",
+    "archive": "https://github.com/ProGraMajster/ModernFormsNext/blob/e2f3040d7c626e6afb6988624fd255c6a80b467e/docs/development/2.0.0/evidence/performance-s02-c-4x.zip",
     "sha256": "edb44d59ee31b453c45d99cb0ee130b09a3239ef0443e33a55b2608e370e00f4",
     "windowsInitial4x": {
       "startupMs": [
@@ -1327,7 +1327,7 @@
         "outcome": "Passed"
       }
     ],
-    "archive": "evidence/performance-s02-c-final.zip",
+    "archive": "https://github.com/ProGraMajster/ModernFormsNext/blob/e2f3040d7c626e6afb6988624fd255c6a80b467e/docs/development/2.0.0/evidence/performance-s02-c-final.zip",
     "sha256": "b9d75dbba7e55aff86411c3f2480ef5238ae958fdd14848919ab9ac82c7841fc"
   },
   "targetedSoftware4xInvestigation": {
@@ -1409,7 +1409,7 @@
         }
       }
     },
-    "archive": "evidence/performance-s02-c-targeted.zip",
+    "archive": "https://github.com/ProGraMajster/ModernFormsNext/blob/e2f3040d7c626e6afb6988624fd255c6a80b467e/docs/development/2.0.0/evidence/performance-s02-c-targeted.zip",
     "sha256": "4a9eedcf3371cc8ce53f42db65208badc5a41cfa1a4904345701b6e771c46d81"
   },
   "s02dFramePacing": {
@@ -1459,7 +1459,7 @@
         ]
       }
     ],
-    "archive": "evidence/performance-s02-d-frame-pacing.zip",
+    "archive": "https://github.com/ProGraMajster/ModernFormsNext/blob/e2f3040d7c626e6afb6988624fd255c6a80b467e/docs/development/2.0.0/evidence/performance-s02-d-frame-pacing.zip",
     "sha256": "b09466e6d7131b4960bef510ae53bf0fff38d65fbcc38f11d1de50a842e374ec",
     "windowsTestCount": 42,
     "windows": {

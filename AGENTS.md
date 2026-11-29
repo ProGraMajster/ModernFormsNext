@@ -48,6 +48,40 @@ Treat this repository as a framework/library project, not as one application.
 
 ---
 
+### Repository Language Policy
+
+English is the official language of the ModernFormsNext project.
+
+All repository content and GitHub contributions must be written in clear, professional English, including source code comments, XML documentation, commit messages, pull request titles and descriptions, issues, development reports, architectural decisions, benchmark reports, release notes, and project planning documents.
+
+Direct communication with the project owner may be conducted in Polish. However, instructions received in Polish must not result in Polish repository content.
+
+Localized application resources, translation files, multilingual test fixtures, and other intentionally language-specific content are exempt from this rule.
+
+This policy applies to all contributors, automated tools, and AI coding agents.
+
+### Generated Artifacts and Evidence Policy
+
+The Git repository is not a storage location for generated build artifacts, raw diagnostic captures, benchmark archives, temporary reports, or binary qualification evidence.
+
+Keep source code, documentation, reproducible benchmark definitions, structured result summaries, evidence manifests, checksums, and architectural decisions in version control.
+
+Store generated ZIP archives, raw benchmark captures, ETW/EventPipe traces, Perfetto traces, test results, diagnostic logs, dumps, temporary screenshots, and other generated outputs in ignored artifact directories or approved external storage.
+
+GitHub Actions artifacts may be used for temporary CI evidence according to the configured retention policy. Evidence required for long-term release comparisons must have a verified durable copy.
+
+Do not commit generated artifacts into documentation directories.
+
+Do not force-add ignored generated files.
+
+Before removing tracked evidence, verify that a complete copy is available and that its checksums match the recorded manifest.
+
+Intentional test fixtures, required binary resources, and documentation assets are exempt when explicitly justified.
+
+Official release assets must follow the existing release publication process.
+
+Never rewrite Git history or delete the only available copy of qualification evidence without explicit owner approval.
+
 ## Non-negotiable rules
 
 Always follow these rules:
