@@ -6,6 +6,8 @@ namespace ModernFormsNext.WindowKit.Backend.Windows.Win32;
 
 internal partial class WindowImpl
 {
+    GpuTechnology IGpuRenderTargetProvider.PreferredTechnology => GpuTechnology.OpenGL;
+
     bool IGpuRenderTargetProvider.Supports(GpuTechnology technology)
         => technology == GpuTechnology.OpenGL && SupportsWgl();
 

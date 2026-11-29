@@ -8,15 +8,15 @@ namespace ModernFormsNext;
 public static partial class Application
 {
     private static readonly object renderingSync = new();
-    private static RenderingBackend requestedRenderingBackend;
-    private static RenderingFallbackPolicy renderingFallbackPolicy;
+    private static RenderingSelection renderingSelection;
     private static IRenderingBackend? renderingBackend;
 
     /// <summary>Gets the copied application-wide rendering policy. The default is Auto.</summary>
     /// <remarks>This read is thread-safe and does not initialize a renderer.</remarks>
+    [Obsolete("Use RenderingDiagnostics.RequestedMode and RequestedHardwareBackend.")]
     public static RenderingBackend RequestedRenderingBackend
     {
-        get { lock (renderingSync) return requestedRenderingBackend; }
+        get => RenderingDiagnostics.RequestedBackend;
     }
 
     /// <summary>Gets the resolved renderer, or null when no single active renderer can be reported.</summary>
@@ -25,9 +25,33 @@ public static partial class Application
     /// With an explicit GPU request, use <see cref="WindowBase.RenderingDiagnostics"/> to distinguish
     /// uninitialized windows and windows that use different renderers.
     /// </remarks>
+    [Obsolete("Use RenderingDiagnostics.ActiveMode and ActiveHardwareBackend.")]
     public static RenderingBackend? ActiveRenderingBackend
     {
-        get { lock (renderingSync) return renderingBackend?.ActiveBackend; }
+        get => RenderingDiagnostics.ActiveBackend;
+    }
+
+    /// <summary>Gets the copied application policy and renderer values shared by its active windows.</summary>
+    /// <remarks>
+    /// A mixed mode or technology is reported as null. Read window diagnostics for device and failure information.
+    /// This thread-safe read does not create a window or initialize rendering.
+    /// </remarks>
+    public static RenderingDiagnostics RenderingDiagnostics
+    {
+        get {
+            lock (renderingSync) {
+                var active = renderingBackend?.Active ?? default;
+                return new() {
+                    RequestedMode = renderingSelection.Mode, RequestedHardwareBackend = renderingSelection.HardwareBackend,
+                    FallbackPolicy = renderingSelection.FallbackPolicy, ActiveMode = active.Mode, ActiveHardwareBackend = active.HardwareBackend,
+                    Capabilities = active.Mode switch {
+                        RenderingMode.Software => RenderingCapabilities.PartialRedraw,
+                        RenderingMode.Hardware => RenderingCapabilities.HardwareAcceleration,
+                        _ => RenderingCapabilities.None
+                    }
+                };
+            }
+        }
     }
 
     /// <summary>Copies application-wide rendering options before backend initialization.</summary>
@@ -40,9 +64,10 @@ public static partial class Application
     /// The supported TestHost scopes and restores this state together with its application runtime.
     /// </remarks>
     /// <exception cref="ArgumentNullException">Options is null.</exception>
+    /// <exception cref="ArgumentException">The options combine conflicting policies or request a GPU technology outside Hardware mode.</exception>
     /// <exception cref="InvalidOperationException">A renderer or platform backend is already initialized.</exception>
     /// <example><code>
-    /// Application.ConfigureRendering(new RenderingOptions { Backend = RenderingBackend.Software });
+    /// Application.ConfigureRendering(new RenderingOptions { Mode = RenderingMode.Software });
     /// Application.Run(new MainForm());
     /// </code></example>
     public static void ConfigureRendering(RenderingOptions options)
@@ -56,16 +81,15 @@ public static partial class Application
                     (WindowKitBackendRegistry.Current?.IsInitialized == true ||
                      AvaloniaGlobals.GetService<IWindowingPlatform>() is not null)))
                 throw new InvalidOperationException("Rendering must be configured before backend initialization or the first window.");
-            requestedRenderingBackend = options.Backend;
-            renderingFallbackPolicy = options.FallbackPolicy;
+            renderingSelection = options.CopySelection();
         }
     }
 
     internal static IRenderingBackend GetRenderingBackend()
     {
         lock (renderingSync)
-            return renderingBackend ??= requestedRenderingBackend is RenderingBackend.Gpu or RenderingBackend.OpenGL
-                ? new GpuRenderingBackend(requestedRenderingBackend, renderingFallbackPolicy)
-                : new SoftwareRenderingBackend(requestedRenderingBackend);
+            return renderingBackend ??= renderingSelection.Mode == RenderingMode.Hardware
+                ? new GpuRenderingBackend(renderingSelection)
+                : new SoftwareRenderingBackend(renderingSelection);
     }
 }

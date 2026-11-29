@@ -8,11 +8,11 @@ using SkiaSharp;
 namespace ModernFormsNext.Rendering;
 
 /// <summary>CPU raster adapter for existing platform framebuffer presentation.</summary>
-internal sealed class SoftwareRenderingBackend(RenderingBackend requested,
+internal sealed class SoftwareRenderingBackend(RenderingSelection requested,
     RenderingFailureReason fallbackReason = RenderingFailureReason.None) : IRenderingBackend
 {
-    public RenderingBackend RequestedBackend { get; } = requested;
-    public RenderingBackend? ActiveBackend => RenderingBackend.Software;
+    private RenderingSelection Selection => requested;
+    public ActiveRenderingSelection Active => new(RenderingMode.Software);
     private RenderingFailureReason FallbackReason => fallbackReason;
     public string Renderer => "Skia Raster";
     public IWindowRenderSurface CreateSurface(ITopLevelImpl window) => new SoftwareWindowSurface(this, window);
@@ -24,7 +24,8 @@ internal sealed class SoftwareRenderingBackend(RenderingBackend requested,
         private readonly int ownerThread = Environment.CurrentManagedThreadId;
 
         public RenderingDiagnostics Diagnostics => new() {
-            RequestedBackend = backend.RequestedBackend, ActiveBackend = RenderingBackend.Software,
+            RequestedMode = backend.Selection.Mode, RequestedHardwareBackend = backend.Selection.HardwareBackend,
+            ActiveMode = RenderingMode.Software, FallbackPolicy = backend.Selection.FallbackPolicy,
             Capabilities = RenderingCapabilities.PartialRedraw, FailureReason = backend.FallbackReason
         };
 
@@ -152,7 +153,8 @@ internal sealed class SoftwareRenderingBackend(RenderingBackend requested,
             get {
                 var backing = framebuffer ?? throw new ObjectDisposedException(nameof(IRenderFrame));
                 return new PerformanceRenderInfo {
-                    RequestedBackend = backend.RequestedBackend, ActiveBackend = backend.ActiveBackend,
+                    RequestedMode = backend.Selection.Mode, RequestedHardwareBackend = backend.Selection.HardwareBackend,
+                    ActiveMode = RenderingMode.Software, FallbackPolicy = backend.Selection.FallbackPolicy,
                     FallbackReason = backend.FallbackReason == RenderingFailureReason.None ? null : backend.FallbackReason.ToString(),
                     FallbackCode = backend.FallbackReason == RenderingFailureReason.None ? null : backend.FallbackReason,
                     Renderer = backend.Renderer, Acceleration = PerformanceAcceleration.Software,

@@ -81,8 +81,8 @@ internal static class PerformanceScenario
 
     private static void VerifyConfigurationBeforeFirstWindow()
     {
-        Require(Application.RequestedRenderingBackend == RenderingBackend.Auto &&
-            Application.ActiveRenderingBackend is null, "Diagnostic reads initialized rendering.");
+        Require(Application.RenderingDiagnostics.RequestedMode == RenderingMode.Auto &&
+            Application.RenderingDiagnostics.ActiveMode is null, "Diagnostic reads initialized rendering.");
         Application.ConfigureRendering(new RenderingOptions());
         // Direct public backend initialization installs services without registering Current.
         // Both that path and the canonical bootstrap must freeze configuration before any Form.
@@ -92,7 +92,7 @@ internal static class PerformanceScenario
         FrameworkBootstrap.EnsureInitialized();
         Require(WindowKitBackendRegistry.Current?.IsInitialized == true, "Windows bootstrap did not register its backend.");
         RequireLateConfigurationRejected();
-        Require(Application.ActiveRenderingBackend is null, "Platform initialization resolved the renderer implicitly.");
+        Require(Application.RenderingDiagnostics.ActiveMode is null, "Platform initialization resolved the renderer implicitly.");
     }
 
     private static void RequireLateConfigurationRejected()
@@ -116,8 +116,8 @@ internal static class PerformanceScenario
             "The native callback did not report its actual locked BGRA framebuffer.");
         Require(frame.RenderInfo.GpuDuration is null && frame.RenderInfo.PresentationTimestamp is null &&
             frame.Duration >= frame.Work.RenderTime, "Native callback metadata overstates GPU or presentation evidence.");
-        Require(frame.RenderInfo.RequestedBackend == RenderingBackend.Auto &&
-            frame.RenderInfo.ActiveBackend == RenderingBackend.Software &&
+        Require(frame.RenderInfo.RequestedMode == RenderingMode.Auto &&
+            frame.RenderInfo.ActiveMode == RenderingMode.Software &&
             frame.RenderInfo.Renderer == "Skia Raster" && frame.RenderInfo.FallbackReason is null,
             "Renderer selection was lost while native presentation metadata was merged.");
         Require(frame.RenderInfo.PresentationCpuTime is { } transfer && transfer >= TimeSpan.Zero && transfer <= frame.Duration,

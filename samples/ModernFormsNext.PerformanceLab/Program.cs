@@ -26,7 +26,7 @@ internal static class Program
             var options = ParseOptions(args);
             using var process = Process.GetCurrentProcess();
             var initial = ProcessSample.Capture(process);
-            Application.ConfigureRendering(new RenderingOptions { Backend = options.Backend });
+            Application.ConfigureRendering(options.Rendering);
             FrameworkBootstrap.EnsureInitialized();
 
             var profilerOptions = new PerformanceProfilerOptions
@@ -84,9 +84,9 @@ internal static class Program
         };
         var backend = arguments.GetValueOrDefault("--backend", "software") switch
         {
-            "software" => RenderingBackend.Software,
-            "auto" => RenderingBackend.Auto,
-            "opengl" => RenderingBackend.OpenGL,
+            "software" => new RenderingOptions { Mode = RenderingMode.Software },
+            "auto" => new RenderingOptions { Mode = RenderingMode.Auto },
+            "opengl" => new RenderingOptions { Mode = RenderingMode.Hardware, HardwareBackend = HardwareRenderingBackend.OpenGL },
             _ => throw new ArgumentException("Choose software, auto, or opengl.")
         };
         if (!arguments.TryGetValue("--output", out string? requestedPath))
@@ -109,5 +109,5 @@ internal static class Program
         return new(scenario, backend, output, pacing, warmupMs);
     }
 
-    private sealed record LabOptions(BenchmarkScenario Scenario, RenderingBackend Backend, string Output, string? Pacing, int WarmupMs);
+    private sealed record LabOptions(BenchmarkScenario Scenario, RenderingOptions Rendering, string Output, string? Pacing, int WarmupMs);
 }

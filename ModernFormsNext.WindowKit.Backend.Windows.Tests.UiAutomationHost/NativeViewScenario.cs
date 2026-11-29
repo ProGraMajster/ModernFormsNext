@@ -13,7 +13,7 @@ internal static class NativeViewScenario
         try
         {
             if (hardware)
-                Application.ConfigureRendering(new RenderingOptions { Backend = RenderingBackend.OpenGL });
+                Application.ConfigureRendering(new RenderingOptions { Mode = RenderingMode.Hardware, HardwareBackend = HardwareRenderingBackend.OpenGL });
 
             using var main = new Form();
             Exception? failure = null;
@@ -46,8 +46,8 @@ internal static class NativeViewScenario
             form.Show(); second.Show();
             if (hardware) {
                 Pump();
-                Require(form.RenderingDiagnostics.ActiveBackend == RenderingBackend.OpenGL &&
-                    second.RenderingDiagnostics.ActiveBackend == RenderingBackend.OpenGL, "both native view forms use WGL");
+                Require(form.RenderingDiagnostics.ActiveHardwareBackend == HardwareRenderingBackend.OpenGL &&
+                    second.RenderingDiagnostics.ActiveHardwareBackend == HardwareRenderingBackend.OpenGL, "both native view forms use WGL");
             }
             form.Activate();
             var site = firstFactory.Sites.Last();

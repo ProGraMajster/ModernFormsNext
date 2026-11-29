@@ -1,3 +1,6 @@
+using ModernFormsNext.Rendering;
+using System.Text.Json.Serialization;
+
 namespace ModernFormsNext;
 
 /// <summary>Controls what a window does after its explicitly requested GPU renderer fails.</summary>
@@ -36,7 +39,9 @@ public enum RenderingFailureReason
     /// <summary>The native rendering context or drawable was lost.</summary>
     ContextLost,
     /// <summary>The platform failed to submit or swap a completed frame.</summary>
-    PresentationFailed
+    PresentationFailed,
+    /// <summary>The native drawing surface could not be recovered while the graphics context remained usable.</summary>
+    SurfaceLost
 }
 
 /// <summary>Describes features of the active window renderer.</summary>
@@ -58,10 +63,39 @@ public enum RenderingCapabilities
 /// </remarks>
 public readonly record struct RenderingDiagnostics
 {
-    /// <summary>Gets the application policy requested for this window.</summary>
-    public RenderingBackend RequestedBackend { get; init; }
-    /// <summary>Gets the concrete renderer active for this window, or null before initialization or after a terminal failure.</summary>
-    public RenderingBackend? ActiveBackend { get; init; }
+    /// <summary>Gets the application mode requested for this window.</summary>
+    public RenderingMode RequestedMode { get; init; }
+    /// <summary>Gets the requested hardware technology. Auto delegates the choice to the platform.</summary>
+    public HardwareRenderingBackend RequestedHardwareBackend { get; init; }
+    /// <summary>Gets the resolved rendering mode, or null while the mode is unresolved or failed.</summary>
+    public RenderingMode? ActiveMode { get; init; }
+    /// <summary>Gets the active GPU technology. Software and unresolved windows report null.</summary>
+    public HardwareRenderingBackend? ActiveHardwareBackend { get; init; }
+    /// <summary>Gets the copied policy governing a transition to software after GPU failure.</summary>
+    public RenderingFallbackPolicy FallbackPolicy { get; init; }
+
+    /// <summary>Gets or initializes the legacy projection of the requested policy.</summary>
+    [Obsolete("Use RequestedMode and RequestedHardwareBackend.")]
+    [JsonPropertyOrder(-1)]
+    public RenderingBackend RequestedBackend {
+        get => LegacyRenderingSelection.Project(RequestedMode, RequestedHardwareBackend)!.Value;
+        init {
+            var selection = LegacyRenderingSelection.Resolve(value);
+            RequestedMode = selection.Mode;
+            RequestedHardwareBackend = selection.HardwareBackend;
+        }
+    }
+    /// <summary>Gets or initializes the legacy projection of the active renderer.</summary>
+    [Obsolete("Use ActiveMode and ActiveHardwareBackend.")]
+    [JsonPropertyOrder(-1)]
+    public RenderingBackend? ActiveBackend {
+        get => LegacyRenderingSelection.Project(ActiveMode, ActiveHardwareBackend);
+        init {
+            var selection = value is { } backend ? LegacyRenderingSelection.Resolve(backend) : (RenderingSelection?)null;
+            ActiveMode = selection?.Mode;
+            ActiveHardwareBackend = selection?.HardwareBackend is { } hardware && hardware != HardwareRenderingBackend.Auto ? hardware : null;
+        }
+    }
     /// <summary>Gets capabilities of the active renderer.</summary>
     public RenderingCapabilities Capabilities { get; init; }
     /// <summary>Gets the most recent rendering failure, including the cause of software fallback when applicable.</summary>

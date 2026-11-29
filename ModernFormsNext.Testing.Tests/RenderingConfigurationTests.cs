@@ -3,6 +3,8 @@ using Xunit;
 
 namespace ModernFormsNext.Testing.Tests;
 
+// These tests cover the pre-2.0 API in addition to the primary configuration path.
+#pragma warning disable CS0618
 public sealed class RenderingConfigurationTests
 {
     [Theory]
@@ -81,4 +83,67 @@ public sealed class RenderingConfigurationTests
         Assert.Equal(RenderingBackend.Auto, Application.RequestedRenderingBackend);
         Assert.Null(Application.ActiveRenderingBackend);
     }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ConflictingLegacyAndModernOptionsFailRegardlessOfAssignmentOrder(bool legacyFirst)
+    {
+        using var host = ModernFormsTestHost.Create();
+        var options = legacyFirst
+            ? new RenderingOptions { Backend = RenderingBackend.Software, Mode = RenderingMode.Hardware }
+            : new RenderingOptions { Mode = RenderingMode.Hardware, Backend = RenderingBackend.Software };
+        Assert.Throws<ArgumentException>(() => Application.ConfigureRendering(options));
+        Assert.Equal(RenderingMode.Auto, Application.RenderingDiagnostics.RequestedMode);
+        Assert.Null(Application.RenderingDiagnostics.ActiveMode);
+        Assert.Equal(0, (int)RenderingBackend.Auto);
+        Assert.Equal(1, (int)RenderingBackend.Software);
+        Application.ConfigureRendering(new RenderingOptions { Mode = RenderingMode.Software, Backend = RenderingBackend.Software });
+        Assert.Equal(RenderingMode.Software, Application.RenderingDiagnostics.RequestedMode);
+    }
+
+    [Theory]
+    [InlineData(RenderingMode.Software)]
+    [InlineData(RenderingMode.Auto)]
+    public void AConcreteTechnologyRequiresHardwareMode(RenderingMode mode)
+    {
+        using var host = ModernFormsTestHost.Create();
+        Assert.Throws<ArgumentException>(() => Application.ConfigureRendering(new RenderingOptions {
+            Mode = mode, HardwareBackend = HardwareRenderingBackend.OpenGLES
+        }));
+        Assert.Null(Application.RenderingDiagnostics.ActiveMode);
+    }
+
+    [Fact]
+    public void ModernPoliciesAreCopiedAndFrameDiagnosticsDistinguishFallbackFromHardware()
+    {
+        using var host = ModernFormsTestHost.Create();
+        var options = new RenderingOptions {
+            Mode = RenderingMode.Hardware,
+            HardwareBackend = HardwareRenderingBackend.OpenGLES,
+            FallbackPolicy = RenderingFallbackPolicy.Software
+        };
+        Application.ConfigureRendering(options);
+        options.HardwareBackend = HardwareRenderingBackend.OpenGL;
+        options.FallbackPolicy = RenderingFallbackPolicy.Disabled;
+        Assert.Equal(RenderingMode.Hardware, Application.RenderingDiagnostics.RequestedMode);
+        Assert.Equal(HardwareRenderingBackend.OpenGLES, Application.RenderingDiagnostics.RequestedHardwareBackend);
+        Assert.Null(Application.RenderingDiagnostics.ActiveMode);
+
+        using var profiler = PerformanceProfiler.Start();
+        using var form = new Form();
+        var window = host.Show(form);
+        Assert.Equal(RenderingAvailability.Unsupported, form.GetRenderingModeAvailability(RenderingMode.Hardware));
+        Assert.Equal(RenderingAvailability.Available, form.GetRenderingModeAvailability(RenderingMode.Software));
+        using var snapshot = window.CaptureRenderedSnapshot();
+        var frame = profiler.Capture().LatestFrame!.Value.RenderInfo;
+        Assert.Equal(RenderingMode.Hardware, frame.RequestedMode);
+        Assert.Equal(RenderingMode.Software, frame.ActiveMode);
+        Assert.Equal(HardwareRenderingBackend.OpenGLES, frame.RequestedHardwareBackend);
+        Assert.Null(frame.ActiveHardwareBackend);
+        Assert.Equal(RenderingFallbackPolicy.Software, frame.FallbackPolicy);
+        Assert.Equal(RenderingFailureReason.UnsupportedConfiguration, frame.FallbackCode);
+        Assert.Throws<InvalidOperationException>(() => Application.ConfigureRendering(options));
+    }
 }
+#pragma warning restore CS0618

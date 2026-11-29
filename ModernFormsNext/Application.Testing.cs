@@ -30,8 +30,7 @@ public static partial class Application
         private readonly PopupWindow? previousPopup = ActivePopupWindow;
         private readonly ApplicationLifecycle previousLifecycle = applicationLifecycle;
         private readonly object previousIdentity = lifecycleRuntimeIdentity;
-        private readonly RenderingBackend previousRequestedRendering = requestedRenderingBackend;
-        private readonly RenderingFallbackPolicy previousRenderingFallbackPolicy = renderingFallbackPolicy;
+        private readonly Rendering.RenderingSelection previousRenderingSelection = renderingSelection;
         private readonly Rendering.IRenderingBackend? previousRendering = renderingBackend;
         private readonly SynchronizationContext? previousSynchronizationContext = SynchronizationContext.Current;
         private readonly object identity = new();
@@ -56,8 +55,7 @@ public static partial class Application
             ActivePopupWindow = null;
             applicationLifecycle = new ApplicationLifecycle();
             lifecycleRuntimeIdentity = identity;
-            requestedRenderingBackend = RenderingBackend.Auto;
-            renderingFallbackPolicy = RenderingFallbackPolicy.Disabled;
+            renderingSelection = default;
             renderingBackend = null;
         }
 
@@ -100,8 +98,7 @@ public static partial class Application
                 ActivePopupWindow = previousPopup;
                 applicationLifecycle = previousLifecycle;
                 lifecycleRuntimeIdentity = previousIdentity;
-                requestedRenderingBackend = previousRequestedRendering;
-                renderingFallbackPolicy = previousRenderingFallbackPolicy;
+                renderingSelection = previousRenderingSelection;
                 renderingBackend = previousRendering;
                 SynchronizationContext.SetSynchronizationContext(previousSynchronizationContext);
             }

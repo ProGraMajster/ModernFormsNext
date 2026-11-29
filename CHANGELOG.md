@@ -10,6 +10,10 @@ ModernFormsNext follows semantic versioning. Git tags use a `v` prefix, while Nu
   The app template offers `net11.0-windows` as an option. See the [SDK, platform and Designer matrix](docs/development/dotnet-compatibility.md).
 - A new app's first Designer save can regenerate its starter initialization and fields from the saved design.
   The Designer continues to require review when the generated file contains user edits.
+- Rendering configuration separates CPU/GPU mode from hardware technology.
+  Windows OpenGL and experimental Android OpenGL ES are opt-in. Auto still
+  selects software. The 1.12.1 renderer selectors remain available as obsolete
+  compatibility members. [Rendering guide](docs/architecture/rendering-backends.md)
 
 ### Breaking changes for 2.0.0
 
@@ -19,6 +23,9 @@ ModernFormsNext follows semantic versioning. Git tags use a `v` prefix, while Nu
   lists the interpolation mapping and shows how to pass explicit sampling when drawing.
 
 ### Known performance limitations for 2.0.0
+
+- The paired RTX 5090 tests measured higher first-paint, CPU and memory costs
+  with opt-in WGL on the tested workloads. [Windows GPU investigation #566](https://github.com/ProGraMajster/ModernFormsNext/issues/566)
 
 - Windows software rendering can take longer to complete the first paint
   when text initializes the native glyph path. The S02-c investigation

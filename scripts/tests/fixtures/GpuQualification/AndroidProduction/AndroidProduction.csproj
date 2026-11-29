@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0-android</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <IsPackable>false</IsPackable>
+    <ApplicationId>com.modernformsnext.renderingqualification</ApplicationId>
+    <ApplicationTitle>ModernFormsNext Render Qualification</ApplicationTitle>
+    <SupportedOSPlatformVersion>23.0</SupportedOSPlatformVersion>
+    <EmbedAssembliesIntoApk>true</EmbedAssembliesIntoApk>
+    <AndroidPackageFormats>apk</AndroidPackageFormats>
+    <DefineConstants>$(DefineConstants);MFN_PRODUCTION_RENDER_QUALIFICATION</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../../SkiaQualification/TextCorpus.cs" Link="TextCorpus.cs" />
+    <Compile Include="../../../../../samples/ModernFormsNext.CrossPlatform.Sample/Platforms/Android/NativeViewValidationInstrumentation.cs"
+             Link="NativeViewValidationInstrumentation.cs" />
+    <Compile Include="../../../../../samples/ModernFormsNext.CrossPlatform.Sample/Platforms/Android/NativeValidationViews.cs"
+             Link="NativeValidationViews.cs" />
+    <ProjectReference Include="../../../../../ModernFormsNext/ModernFormsNext.csproj" />
+    <ProjectReference Include="../../../../../ModernFormsNext.WindowKit.Backend.Android/ModernFormsNext.WindowKit.Backend.Android.csproj" />
+    <PackageReference Include="HarfBuzzSharp" Version="$(HarfBuzzSharpPackageVersion)" />
+  </ItemGroup>
+</Project>

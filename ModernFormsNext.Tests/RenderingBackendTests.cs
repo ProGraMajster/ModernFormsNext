@@ -16,23 +16,22 @@ namespace ModernFormsNext.Tests;
 public sealed class RenderingBackendTests
 {
     [Theory]
-    [InlineData(RenderingBackend.Auto)]
-    [InlineData(RenderingBackend.Software)]
-    public void PolicyResolvesToHonestSoftwareMetadata(RenderingBackend requested)
+    [InlineData(RenderingMode.Auto)]
+    [InlineData(RenderingMode.Software)]
+    public void PolicyResolvesToHonestSoftwareMetadata(RenderingMode requested)
     {
-        var backend = new SoftwareRenderingBackend(requested);
+        var backend = new SoftwareRenderingBackend(new(requested));
         using var pixels = new Pixels(60, 40);
         var window = new Target { Surfaces = new object[] { pixels }, ClientSize = new Size(40, 26.5), RenderScaling = 1.5 };
         using var surface = backend.CreateSurface(window);
         using var frame = surface.AcquireFrame(new Rect(2.25, 3.75, 10.5, 9.25))!;
-        Assert.Equal(requested, backend.RequestedBackend);
-        Assert.Equal(RenderingBackend.Software, backend.ActiveBackend);
+        Assert.Equal(RenderingMode.Software, backend.Active.Mode);
         Assert.Equal(new SKImageInfo(60, 40, SKColorType.Bgra8888, SKAlphaType.Premul), frame.ImageInfo);
         Assert.Equal(window.ClientSize, frame.LogicalSize);
         Assert.Equal(1.5, frame.Scale);
         Assert.Equal(new Rect(2.25, 3.75, 10.5, 9.25), frame.Damage);
-        Assert.Equal(requested, frame.RenderInfo.RequestedBackend);
-        Assert.Equal(RenderingBackend.Software, frame.RenderInfo.ActiveBackend);
+        Assert.Equal(requested, frame.RenderInfo.RequestedMode);
+        Assert.Equal(RenderingMode.Software, frame.RenderInfo.ActiveMode);
         Assert.Equal("Skia Raster", frame.RenderInfo.Renderer);
         Assert.Equal(PerformanceAcceleration.Software, frame.RenderInfo.Acceleration);
         Assert.Null(frame.RenderInfo.FallbackReason);
@@ -49,7 +48,7 @@ public sealed class RenderingBackendTests
         using var first = new Pixels(40, 30);
         using var second = new Pixels(125, 75);
         var window = new Target { Surfaces = new object[] { first }, ClientSize = new Size(40, 30) };
-        using var surface = new SoftwareRenderingBackend(RenderingBackend.Auto).CreateSurface(window);
+        using var surface = new SoftwareRenderingBackend(new(RenderingMode.Auto)).CreateSurface(window);
         using (var frame = surface.AcquireFrame(new Rect(window.ClientSize))!) frame.Complete();
         window.Surfaces = Array.Empty<object>();
         Assert.Throws<InvalidOperationException>(() => surface.AcquireFrame(default));
@@ -75,7 +74,7 @@ public sealed class RenderingBackendTests
     public void PixelMappingMatchesThePreviousRasterPath(int kind)
     {
         using var pixels = new Pixels(20, 12, kind == 0 ? SKColorType.Bgra8888 : kind == 1 ? SKColorType.Rgba8888 : SKColorType.Rgb565);
-        using var surface = new SoftwareRenderingBackend(RenderingBackend.Software).CreateSurface(
+        using var surface = new SoftwareRenderingBackend(new(RenderingMode.Software)).CreateSurface(
             new Target { Surfaces = new object[] { pixels } });
         using var frame = surface.AcquireFrame(default)!;
         Assert.Equal(pixels.Bitmap.ColorType, frame.ImageInfo.ColorType);
@@ -92,7 +91,7 @@ public sealed class RenderingBackendTests
     public void FailuresReleaseTheFrameAndPermitSubsequentPainting(string failure)
     {
         using var pixels = new Pixels(20, 12);
-        using var surface = new SoftwareRenderingBackend(RenderingBackend.Auto).CreateSurface(
+        using var surface = new SoftwareRenderingBackend(new(RenderingMode.Auto)).CreateSurface(
             new Target { Surfaces = new object[] { pixels } });
         pixels.Failure = failure;
         Assert.Throws<InvalidOperationException>(() => {
@@ -110,7 +109,7 @@ public sealed class RenderingBackendTests
     public void NestedFramesAreDistinctAndSurfaceDisposalDefersActiveLeaseCleanup()
     {
         using var pixels = new Pixels(20, 12);
-        var surface = new SoftwareRenderingBackend(RenderingBackend.Auto).CreateSurface(
+        var surface = new SoftwareRenderingBackend(new(RenderingMode.Auto)).CreateSurface(
             new Target { Surfaces = new object[] { pixels } });
         var outer = surface.AcquireFrame(default)!;
         var inner = surface.AcquireFrame(default)!;
@@ -134,7 +133,7 @@ public sealed class RenderingBackendTests
     public void DisposedLeaseCannotAccessOrReleaseAReusedFrame()
     {
         using var pixels = new Pixels(20, 12);
-        using var surface = new SoftwareRenderingBackend(RenderingBackend.Auto).CreateSurface(
+        using var surface = new SoftwareRenderingBackend(new(RenderingMode.Auto)).CreateSurface(
             new Target { Surfaces = new object[] { pixels } });
         var retired = surface.AcquireFrame(default)!;
         retired.Dispose();
@@ -155,7 +154,7 @@ public sealed class RenderingBackendTests
     public void ForeignThreadCannotReadDrawCompleteOrReleaseAFrame()
     {
         using var pixels = new Pixels(20, 12);
-        using var surface = new SoftwareRenderingBackend(RenderingBackend.Auto).CreateSurface(
+        using var surface = new SoftwareRenderingBackend(new(RenderingMode.Auto)).CreateSurface(
             new Target { Surfaces = new object[] { pixels } });
         using var frame = surface.AcquireFrame(default)!;
         Exception? failure = null;
@@ -196,7 +195,7 @@ public sealed class RenderingBackendTests
     {
         using var pixels = new Pixels(80, 60);
         var target = new Target { Surfaces = new object[] { pixels } };
-        using var surface = new SoftwareRenderingBackend(RenderingBackend.Auto).CreateSurface(target);
+        using var surface = new SoftwareRenderingBackend(new(RenderingMode.Auto)).CreateSurface(target);
         void Current() { using var frame = surface.AcquireFrame(default)!; _ = frame.Canvas; frame.Complete(); }
         void Baseline() {
             var platform = target.Surfaces.OfType<IFramebufferPlatformSurface>().First();
@@ -228,21 +227,21 @@ public sealed class RenderingBackendTests
 
     [Theory]
     [InlineData(RenderingFallbackPolicy.Disabled, null)]
-    [InlineData(RenderingFallbackPolicy.Software, RenderingBackend.Software)]
+    [InlineData(RenderingFallbackPolicy.Software, RenderingMode.Software)]
     public void ExplicitGpuRequiresAProviderOrAnAuthorizedSoftwareFallback(RenderingFallbackPolicy fallback,
-        RenderingBackend? expected)
+        RenderingMode? expected)
     {
         using var pixels = new Pixels(80, 60);
         var window = new Target { Surfaces = [pixels] };
-        var backend = new GpuRenderingBackend(RenderingBackend.Gpu, fallback);
+        var backend = new GpuRenderingBackend(new(RenderingMode.Hardware, FallbackPolicy: fallback));
         using var surface = Assert.IsType<GpuRenderingBackend.WindowSurface>(backend.CreateSurface(window));
-        Assert.Equal(RenderingAvailability.Unsupported, surface.Availability);
-        Assert.Null(backend.ActiveBackend);
+        Assert.Equal(RenderingAvailability.Unsupported, surface.GetAvailability(HardwareRenderingBackend.Auto));
+        Assert.Null(backend.Active.Mode);
 
         using var frame = surface.AcquireFrame(new Rect(window.ClientSize));
         Assert.Equal(RenderingFailureReason.UnsupportedConfiguration, surface.Diagnostics.FailureReason);
-        Assert.Equal(expected, surface.Diagnostics.ActiveBackend);
-        Assert.Equal(expected, backend.ActiveBackend);
+        Assert.Equal(expected, surface.Diagnostics.ActiveMode);
+        Assert.Equal(expected, backend.Active.Mode);
         if (expected is null) {
             Assert.Null(frame);
             Assert.Equal(0, pixels.Locks);
@@ -262,22 +261,22 @@ public sealed class RenderingBackendTests
         using var target = new GpuTarget { FailInitialization = true };
         var provider = new TargetProvider(target);
         var window = new Target { GpuProvider = provider, Surfaces = [pixels] };
-        var backend = new GpuRenderingBackend(RenderingBackend.OpenGL, fallback);
+        var backend = new GpuRenderingBackend(new(RenderingMode.Hardware, HardwareRenderingBackend.OpenGL, fallback));
         using var surface = Assert.IsType<GpuRenderingBackend.WindowSurface>(backend.CreateSurface(window));
 
         Assert.Null(surface.AcquireFrame(default));
         Assert.True(target.Disposed);
         Assert.Equal(0, pixels.Locks);
-        Assert.Equal(RenderingAvailability.Failed, surface.Availability);
+        Assert.Equal(RenderingAvailability.Failed, surface.GetAvailability(HardwareRenderingBackend.Auto));
         Assert.Equal(RenderingFailureReason.InitializationFailed, surface.Diagnostics.FailureReason);
-        Assert.Null(surface.Diagnostics.ActiveBackend);
+        Assert.Null(surface.Diagnostics.ActiveMode);
 
         using var next = surface.AcquireFrame(new Rect(window.ClientSize));
         Assert.Equal(1, provider.Creations);
         if (fallback == RenderingFallbackPolicy.Software) {
             Assert.Equal(new Rect(window.ClientSize), Assert.Single(window.Invalidations));
             Assert.NotNull(next);
-            Assert.Equal(RenderingBackend.Software, surface.Diagnostics.ActiveBackend);
+            Assert.Equal(RenderingMode.Software, surface.Diagnostics.ActiveMode);
             Assert.Equal(RenderingFailureReason.InitializationFailed, next.RenderInfo.FallbackCode);
             next.Complete();
         } else {
@@ -292,10 +291,10 @@ public sealed class RenderingBackendTests
     {
         using var target = new GpuTarget();
         var window = new Target { GpuProvider = new TargetProvider(target), RenderScaling = 2, ClientSize = new(40, 30) };
-        var backend = new GpuRenderingBackend(RenderingBackend.OpenGL, RenderingFallbackPolicy.Disabled);
+        var backend = new GpuRenderingBackend(new(RenderingMode.Hardware, HardwareRenderingBackend.OpenGL, RenderingFallbackPolicy.Disabled));
         using var surface = Assert.IsType<GpuRenderingBackend.WindowSurface>(backend.CreateSurface(window));
-        Assert.Equal(RenderingAvailability.NotProbed, surface.Availability);
-        Assert.Null(surface.Diagnostics.ActiveBackend);
+        Assert.Equal(RenderingAvailability.NotProbed, surface.GetAvailability(HardwareRenderingBackend.Auto));
+        Assert.Null(surface.Diagnostics.ActiveMode);
 
         using (var abandoned = surface.AcquireFrame(default)) {
             Assert.NotNull(abandoned);
@@ -305,7 +304,7 @@ public sealed class RenderingBackendTests
             Assert.Null(surface.AcquireFrame(default));
         }
         Assert.Equal(0, target.Presentations);
-        Assert.Null(backend.ActiveBackend);
+        Assert.Null(backend.Active.Mode);
 
         var committed = Assert.IsAssignableFrom<IRenderFrame>(surface.AcquireFrame(default));
         committed.Complete();
@@ -313,8 +312,8 @@ public sealed class RenderingBackendTests
         committed.Dispose();
         committed.Dispose();
         Assert.Equal(1, target.Presentations);
-        Assert.Equal(RenderingAvailability.Available, surface.Availability);
-        Assert.Equal(RenderingBackend.OpenGL, backend.ActiveBackend);
+        Assert.Equal(RenderingAvailability.Available, surface.GetAvailability(HardwareRenderingBackend.Auto));
+        Assert.Equal(HardwareRenderingBackend.OpenGL, backend.Active.HardwareBackend);
         Assert.Equal(RenderingCapabilities.HardwareAcceleration, surface.Diagnostics.Capabilities);
         Assert.Equal("Test renderer", surface.Diagnostics.DeviceName);
     }
@@ -327,7 +326,7 @@ public sealed class RenderingBackendTests
         using var replacement = new GpuTarget();
         var provider = new TargetProvider(first, replacement);
         var window = new Target { GpuProvider = provider, Surfaces = [pixels] };
-        var backend = new GpuRenderingBackend(RenderingBackend.OpenGL, RenderingFallbackPolicy.Software);
+        var backend = new GpuRenderingBackend(new(RenderingMode.Hardware, HardwareRenderingBackend.OpenGL, RenderingFallbackPolicy.Software));
         using var surface = backend.CreateSurface(window);
 
         using (var frame = Assert.IsAssignableFrom<IRenderFrame>(surface.AcquireFrame(default))) {
@@ -342,7 +341,7 @@ public sealed class RenderingBackendTests
             Assert.Equal(2, frame.RenderInfo.BackingGeneration);
             frame.Complete();
         }
-        Assert.Equal(RenderingBackend.OpenGL, backend.ActiveBackend);
+        Assert.Equal(HardwareRenderingBackend.OpenGL, backend.Active.HardwareBackend);
 
         replacement.LoseAcquisition = true;
         Assert.Null(surface.AcquireFrame(default));
@@ -351,7 +350,7 @@ public sealed class RenderingBackendTests
         Assert.Equal(2, window.Invalidations.Count);
 
         using var software = Assert.IsAssignableFrom<IRenderFrame>(surface.AcquireFrame(new Rect(window.ClientSize)));
-        Assert.Equal(RenderingBackend.Software, surface.Diagnostics.ActiveBackend);
+        Assert.Equal(RenderingMode.Software, surface.Diagnostics.ActiveMode);
         Assert.Equal(RenderingFailureReason.ContextLost, surface.Diagnostics.FailureReason);
         Assert.Equal(RenderingFailureReason.ContextLost, software.RenderInfo.FallbackCode);
         software.Complete();
@@ -363,15 +362,15 @@ public sealed class RenderingBackendTests
     {
         using var pixels = new Pixels(80, 60);
         using var hardware = new GpuTarget();
-        var backend = new GpuRenderingBackend(RenderingBackend.Gpu, RenderingFallbackPolicy.Software);
+        var backend = new GpuRenderingBackend(new(RenderingMode.Hardware, FallbackPolicy: RenderingFallbackPolicy.Software));
         using var first = backend.CreateSurface(new Target { GpuProvider = new TargetProvider(hardware) });
         using var second = backend.CreateSurface(new Target { Surfaces = [pixels] });
         using (var frame = Assert.IsAssignableFrom<IRenderFrame>(first.AcquireFrame(default))) frame.Complete();
         using (var frame = Assert.IsAssignableFrom<IRenderFrame>(second.AcquireFrame(default))) frame.Complete();
 
-        Assert.Equal(RenderingBackend.OpenGL, first.Diagnostics.ActiveBackend);
-        Assert.Equal(RenderingBackend.Software, second.Diagnostics.ActiveBackend);
-        Assert.Null(backend.ActiveBackend);
+        Assert.Equal(HardwareRenderingBackend.OpenGL, first.Diagnostics.ActiveHardwareBackend);
+        Assert.Equal(RenderingMode.Software, second.Diagnostics.ActiveMode);
+        Assert.Null(backend.Active.Mode);
 
         var ongoing = Assert.IsAssignableFrom<IRenderFrame>(first.AcquireFrame(default));
         first.Dispose();
@@ -380,13 +379,51 @@ public sealed class RenderingBackendTests
         ongoing.Dispose();
         Assert.True(hardware.Disposed);
         Assert.Equal(1, hardware.Presentations);
-        Assert.Equal(RenderingBackend.Software, backend.ActiveBackend);
+        Assert.Equal(RenderingMode.Software, backend.Active.Mode);
+    }
+
+    [Theory]
+    [InlineData(HardwareRenderingBackend.Auto)]
+    [InlineData(HardwareRenderingBackend.OpenGLES)]
+    public void HardwareSelectionReportsOpenGlesOnlyAfterASwap(HardwareRenderingBackend requested)
+    {
+        using var target = new GpuTarget();
+        var provider = new TargetProvider(target) { PreferredTechnology = GpuTechnology.OpenGLES };
+        var backend = new GpuRenderingBackend(new(RenderingMode.Hardware, requested));
+        using var surface = Assert.IsType<GpuRenderingBackend.WindowSurface>(
+            backend.CreateSurface(new Target { GpuProvider = provider }));
+
+        Assert.Null(surface.Diagnostics.ActiveMode);
+        Assert.Equal(requested, surface.Diagnostics.RequestedHardwareBackend);
+        Assert.Equal(RenderingAvailability.NotProbed, surface.GetAvailability(HardwareRenderingBackend.OpenGLES));
+        Assert.Equal(RenderingAvailability.Unsupported, surface.GetAvailability(HardwareRenderingBackend.OpenGL));
+        Assert.Equal(0, provider.Creations);
+        using (var frame = Assert.IsAssignableFrom<IRenderFrame>(surface.AcquireFrame(default))) {
+            Assert.Equal(HardwareRenderingBackend.OpenGLES, frame.RenderInfo.ActiveHardwareBackend);
+            Assert.Null(surface.Diagnostics.ActiveHardwareBackend);
+            frame.Complete();
+        }
+        Assert.Equal(RenderingMode.Hardware, surface.Diagnostics.ActiveMode);
+        Assert.Equal(HardwareRenderingBackend.OpenGLES, surface.Diagnostics.ActiveHardwareBackend);
+        Assert.Equal(HardwareRenderingBackend.OpenGLES, backend.Active.HardwareBackend);
+    }
+
+    [Fact]
+    public void ExplicitOpenGlDoesNotTryAvailableOpenGles()
+    {
+        var provider = new TargetProvider { PreferredTechnology = GpuTechnology.OpenGLES };
+        var backend = new GpuRenderingBackend(new(RenderingMode.Hardware, HardwareRenderingBackend.OpenGL));
+        using var surface = backend.CreateSurface(new Target { GpuProvider = provider });
+        Assert.Null(surface.AcquireFrame(default));
+        Assert.Equal(0, provider.Creations);
+        Assert.Equal(RenderingFailureReason.UnsupportedConfiguration, surface.Diagnostics.FailureReason);
     }
 
     private sealed class TargetProvider(params GpuTarget[] targets) : IGpuRenderTargetProvider
     {
         internal int Creations;
-        public bool Supports(GpuTechnology technology) => technology == GpuTechnology.OpenGL;
+        public GpuTechnology PreferredTechnology { get; init; } = GpuTechnology.OpenGL;
+        public bool Supports(GpuTechnology technology) => technology == PreferredTechnology;
         public IGpuRenderTarget CreateTarget(GpuTechnology technology) => targets[Creations++];
     }
 

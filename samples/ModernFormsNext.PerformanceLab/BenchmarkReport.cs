@@ -60,7 +60,7 @@ internal static class BenchmarkReport
             .AppendLine($"Display adapter: {result.Environment.DisplayAdapter ?? "unavailable"}")
             .AppendLine($"Window DPI: {result.Environment.WindowDpi?.ToString(CultureInfo.InvariantCulture) ?? "unavailable"}")
             .AppendLine($"Windows-reported display mode: {result.Environment.ReportedRefreshHz?.ToString(CultureInfo.InvariantCulture) ?? "unavailable"} Hz")
-            .AppendLine($"Backend: {result.Frames.RenderInfo.Backend}, requested {result.Frames.RenderInfo.RequestedBackend}, active {result.Frames.RenderInfo.ActiveBackend}")
+            .AppendLine($"Backend: {result.Frames.RenderInfo.Backend}, requested {result.Frames.RenderInfo.RequestedMode}/{result.Frames.RenderInfo.RequestedHardwareBackend}, active {result.Frames.RenderInfo.ActiveMode}/{result.Frames.RenderInfo.ActiveHardwareBackend}")
             .AppendLine()
             .AppendLine($"Main to Shown: {Number(result.Startup.MainToShownMs)} ms")
             .AppendLine($"Main to first complete native paint: {Number(result.Startup.MainToFirstCompletePaintEstimateMs)} ms")

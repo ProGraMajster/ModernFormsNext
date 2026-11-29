@@ -134,7 +134,8 @@ internal sealed class BenchmarkRun(
             frames.Any(frame => frame.RenderInfo.Scale != firstFrame.RenderInfo.Scale ||
                 frame.RenderInfo.PixelWidth != firstFrame.RenderInfo.PixelWidth ||
                 frame.RenderInfo.PixelHeight != firstFrame.RenderInfo.PixelHeight ||
-                frame.RenderInfo.ActiveBackend != firstFrame.RenderInfo.ActiveBackend ||
+                (frame.RenderInfo.ActiveMode != firstFrame.RenderInfo.ActiveMode ||
+                 frame.RenderInfo.ActiveHardwareBackend != firstFrame.RenderInfo.ActiveHardwareBackend) ||
                 frame.RenderInfo.HostGeneration != firstFrame.RenderInfo.HostGeneration ||
                 frame.RenderInfo.BackingGeneration != firstFrame.RenderInfo.BackingGeneration)))
             throw new InvalidOperationException("The scroll capture requires multiple comparable frames from one viewport and backend.");
@@ -177,8 +178,8 @@ internal sealed class BenchmarkRun(
     private void WaitForFirstFrame()
     {
         var diagnostics = window.RenderingDiagnostics;
-        if (diagnostics.ActiveBackend is null && diagnostics.FailureReason != RenderingFailureReason.None &&
-            window.GetRenderingBackendAvailability(RenderingBackend.OpenGL) != RenderingAvailability.NotProbed)
+        if (diagnostics.ActiveMode is null && diagnostics.FailureReason != RenderingFailureReason.None &&
+            window.GetHardwareRenderingBackendAvailability(diagnostics.RequestedHardwareBackend) != RenderingAvailability.NotProbed)
             throw new InvalidOperationException($"Rendering failed: {diagnostics.FailureReason}. {diagnostics.FailureDetails}");
 
         // A full native callback with actual content rendering is the marker. Shown

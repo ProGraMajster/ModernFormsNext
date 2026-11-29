@@ -1,59 +1,55 @@
-# Rendering backends: software foundation
+# Rendering backends
 
-Part of [#46](https://github.com/ProGraMajster/ModernFormsNext/issues/46), implemented under
-[#170](https://github.com/ProGraMajster/ModernFormsNext/issues/170). This phase renders exclusively
-on the CPU. It does not implement or probe a GPU backend.
+Software remains the default. Applications may opt into Windows WGL/OpenGL or
+experimental Android EGL/OpenGL ES through the existing control paint pipeline.
+[GPU workstream #46](https://github.com/ProGraMajster/ModernFormsNext/issues/46)
 
 ## Configure once at startup
 
 ```csharp
 using ModernFormsNext;
 
-// Optional: omitting configuration is equivalent to Backend = RenderingBackend.Auto.
 Application.ConfigureRendering(new RenderingOptions {
-    Backend = RenderingBackend.Software
+    Mode = RenderingMode.Hardware,
+    HardwareBackend = HardwareRenderingBackend.Auto,
+    FallbackPolicy = RenderingFallbackPolicy.Software
 });
 Application.Run(new MainForm());
 ```
 
-Call before constructing a Form, calling Application.Run, or explicitly initializing a platform
-backend. On Android, place configuration before Android backend initialization (for example at
-the start of the application's OnCreate, before its existing bootstrap call), not in an Activity
-that may be recreated. Existing application startup needs no changes.
+Set `Mode = RenderingMode.Software` to force raster, or omit configuration to
+use `RenderingMode.Auto`. Currently Auto selects software directly. Hardware
+mode with `HardwareRenderingBackend.Auto` asks the platform for its preferred
+hardware technology. It selects OpenGL on Windows and OpenGL ES on Android.
+A specific hardware request tries only that technology. The default fallback
+policy is `Disabled`. Set `Software` to allow a failed hardware renderer to
+transition to raster after any bounded recovery attempt.
 
-Only these policies are available:
+A concrete hardware technology requires Hardware mode. Undefined enum values
+throw `ArgumentOutOfRangeException`. Conflicting legacy and modern options
+throw `ArgumentException` when applied, regardless of assignment order.
+Software and Auto ignore the fallback policy. An invalid configuration leaves
+the previously copied selection intact.
 
-| Requested policy | Active renderer today | Meaning |
-| --- | --- | --- |
-| Auto (default) | Software | Select a supported renderer; a future version may select acceleration. |
-| Software | Software | Require CPU raster rendering for diagnostics, CI and comparisons. |
+Configure on the startup thread before constructing a Form, calling `Run`, or
+initializing a platform backend. On Android, use the application bootstrap
+before `AndroidWindowKit.Initialize`. The framework copies the values and
+freezes the policy at rendering or platform initialization. `ConfigureRendering`
+throws `InvalidOperationException` after that point, including after the last
+window closes. New TestHost scopes start with their own automatic policy.
 
-Auto is never an active renderer. It selects Software directly, without probing unavailable APIs
-or reporting a fictitious fallback. Hardware acceleration is not implemented in this phase.
+`Application.RenderingDiagnostics` is a thread-safe aggregate. A single active
+mode or technology is shown when the active windows agree. Mixed mode or
+technology is nullable. `WindowBase.RenderingDiagnostics` exposes the selected
+renderer, last typed failure, capabilities, and driver details on the UI thread.
+A hardware request becomes active after a successful frame submission.
+`GetRenderingModeAvailability` and `GetHardwareRenderingBackendAvailability`
+separately inspect mode support and the technology candidate without creating a
+context. A candidate may be `NotProbed` until its first attempt.
 
-RenderingOptions.Backend rejects undefined values with ArgumentOutOfRangeException.
-ConfigureRendering rejects null. It copies the selected value: changing the supplied options
-afterward cannot change either existing or future windows. Reconfiguration before initialization
-replaces the copied choice. Reconfiguration after renderer initialization or a registered,
-initialized platform backend throws InvalidOperationException, even if the value is unchanged.
-The check also recognizes an installed IWindowingPlatform service when a public backend's Initialize
-method was called directly without WindowKitBackendRegistry registration.
-A failed platform startup after renderer resolution also leaves rendering frozen. Closing all
-windows does not reset the application choice.
-
-Configuration is startup-thread work; it must not race native bootstrap on another thread.
-Reads of Application.RequestedRenderingBackend and Application.ActiveRenderingBackend are
-thread-safe and do not initialize anything. ActiveRenderingBackend is null until resolution.
-First Form creation resolves before the native window factory; the shared WindowBase constructor
-also covers internal window factories and popups. Application.Run resolves when used with a custom
-ICloseable root. Renderer policy has application lifetime; there is no per-window selection.
-
-The supported TestHost borrows and restores rendering state with the existing application runtime
-scope. Each new test runtime starts with Auto/uninitialized and remains software rendered. Host
-cleanup disposes windows before restoring the caller's state. There is no public runtime-reset API.
-
-ControlGallery accepts `--software` as the small executable configuration example; its default
-remains Auto. The existing CrossPlatform sample backend status reports requested/active selection.
+ControlGallery accepts `--software` and `--opengl` as startup examples.
+The [migration guide](../migrations/1.12.1-to-2.0.0.md#rendering-configuration)
+describes the compatibility layer.
 
 ## Before and after
 
@@ -64,7 +60,7 @@ framebuffer. Native presentation was already a separate responsibility.
 
 ```mermaid
 flowchart TD
-    P[Application policy: Auto or Software] --> B[IRenderingBackend / SoftwareRenderingBackend]
+    P[Application mode and technology] --> B[IRenderingBackend]
     B --> S[IWindowRenderSurface: window-owned adapter]
     W[WindowBase paint orchestration] --> S
     S --> F[IRenderFrame: scoped canvas and metadata]
@@ -73,6 +69,7 @@ flowchart TD
     D --> N[Existing native presentation]
     N --> WIN[Windows framebuffer / GDI]
     N --> AND[Android bitmap / SKCanvasView]
+    N --> GPU[Platform GPU target: WGL or EGL]
     N --> TEST[Headless snapshot copy]
 ```
 
@@ -97,8 +94,8 @@ Control renderers receive no selection enum and do not branch on renderer identi
 
 ## Ownership, resize and failures
 
-A window adapter is long-lived but holds no persistent framebuffer, bitmap, SKSurface or canvas.
-Every AcquireFrame enumerates the current ITopLevelImpl.Surfaces and locks its current software
+The software window adapter borrows its framebuffer and canvas per paint.
+Every software AcquireFrame enumerates the current ITopLevelImpl.Surfaces and locks its current software
 surface. This is essential: Android replaces presentations and TestHost exposes capture surfaces
 only inside the capture callback. Resize and scale are read again with each acquisition; no second
 window lifecycle or notification subscription is necessary.
@@ -158,6 +155,17 @@ popup/modal ownership, demand-driven invalidation, Choreographer, IME and access
 their existing systems. Android already requests full native window paints; this refactor does
 not claim to introduce partial Android presentation. The declared minimum remains API 23.
 
+### Hardware targets
+
+Windows WGL uses an isolated child HWND and leaves the top-level HWND available
+to GDI fallback. Android EGL submits an OpenGL ES 3 Ganesh frame to a
+hardware-composited TextureView beneath the input view and native view band.
+The [Android backend guide](../android-backend.md#opt-in-opengl-es)
+describes EGL surface ownership and recovery. Both targets consume the original
+window paint callback and use UI-thread leases. Hardware redraw covers the
+complete current framebuffer. Resize updates its generation and stale frames
+are never swapped.
+
 ## Headless and offscreen raster policy
 
 Headless Form and popup captures call the same WindowBase callback with a temporarily exposed
@@ -178,11 +186,11 @@ does not infer GPU acceleration from an arbitrary SKCanvas.
 
 ## Diagnostics
 
-The existing PerformanceProfiler remains the single recorder. PerformanceRenderInfo adds nullable
-RequestedBackend and ActiveBackend plus FallbackReason. Software frames report Skia Raster,
-Software acceleration, actual pixel dimensions/stride/backing bytes and damage coverage. Auto is
-preserved as the request but never reported as active. FallbackReason is null because no fallback
-occurred. Null requested/active metadata on other paths means unreported, not Auto.
+The existing PerformanceProfiler remains the single recorder. PerformanceRenderInfo records requested and active mode and hardware technology separately.
+Software records the actual backing and damage coverage. Fallback records the typed cause.
+The legacy fields remain available for existing evidence readers. CPU submission measures
+the native call, including WGL or EGL swap when profiled. GPU execution and compositor timing
+remain unavailable unless a real provider supplies them.
 
 The existing PlatformRenderInfo/native scope still supplies Windows/Android/Headless host identity,
 host/backing generation and supported presentation CPU measurements. Merge preserves the renderer
