@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
@@ -137,7 +137,7 @@ namespace ModernFormsNext.WindowKit.Backend.Windows.Win32
                             // User Closed/capture handlers may throw. Nested finally blocks keep
                             // every native release mandatory without swallowing that exception or
                             // changing the existing policy for failures escaping the native WndProc.
-                            try { _wglTarget?.Dispose(); }
+                            try { _gpuTarget?.Dispose(); }
                             finally
                             {
                                 //if (_dropTarget != null)
@@ -685,7 +685,7 @@ namespace ModernFormsNext.WindowKit.Backend.Windows.Win32
                     {
                         if (BeginPaint(hWnd, out PAINTSTRUCT ps) is var paintDc && paintDc != IntPtr.Zero)
                         {
-                            _wglTarget?.ClearPresentation();
+                            _gpuTarget?.ClearPresentation();
                             using var paintContext = _framebuffer.BeginPaint(paintDc, ps.rcPaint);
                             using var performance = BeginPerformanceFrame();
                             try
@@ -716,7 +716,7 @@ namespace ModernFormsNext.WindowKit.Backend.Windows.Win32
                 case WindowsMessage.WM_SIZE:
                     {
                         var size = (SizeCommand)wParam;
-                        if (size == SizeCommand.Minimized) _wglTarget?.Suspend();
+                        if (size == SizeCommand.Minimized) _gpuTarget?.Suspend();
 
                         var windowState = size switch
                         {

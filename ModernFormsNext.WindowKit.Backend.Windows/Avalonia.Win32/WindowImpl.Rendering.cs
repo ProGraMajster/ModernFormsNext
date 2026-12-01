@@ -9,20 +9,20 @@ internal partial class WindowImpl
     GpuTechnology IGpuRenderTargetProvider.PreferredTechnology => GpuTechnology.OpenGL;
 
     bool IGpuRenderTargetProvider.Supports(GpuTechnology technology)
-        => technology == GpuTechnology.OpenGL && SupportsWgl();
+        => (technology is GpuTechnology.OpenGL or GpuTechnology.AngleD3D11) && SupportsGpuClient();
 
     IGpuRenderTarget IGpuRenderTargetProvider.CreateTarget(GpuTechnology technology)
     {
-        if (technology != GpuTechnology.OpenGL || !SupportsWgl())
+        if (!((IGpuRenderTargetProvider)this).Supports(technology))
             throw new GpuTargetException(GpuTargetFailure.UnsupportedConfiguration,
-                "The current HWND configuration does not support OpenGL rendering.");
-        _wglTarget?.Dispose();
-        return _wglTarget = new WglRenderTarget(_hwnd, SupportsWgl, () => RenderScaling);
+                "The current HWND configuration does not support the requested hardware renderer.");
+        _gpuTarget?.Dispose();
+        return _gpuTarget = new WindowsGlRenderTarget(_hwnd, technology, SupportsGpuClient, () => RenderScaling);
     }
 
     // Managed decorations are painted inside an opaque client area with zero DWM
     // margins. Layered windows and extended native glass require another surface.
-    private bool SupportsWgl() => _hwnd != IntPtr.Zero &&
+    private bool SupportsGpuClient() => _hwnd != IntPtr.Zero &&
         (!_isClientAreaExtended || _extendChromeHints == ExtendClientAreaChromeHints.NoChrome) &&
         TransparencyLevel == WindowTransparencyLevel.None &&
         (GetExtendedStyle() & WindowStyles.WS_EX_LAYERED) == 0;

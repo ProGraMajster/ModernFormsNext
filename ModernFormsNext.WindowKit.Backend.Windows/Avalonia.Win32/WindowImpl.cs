@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Diagnostics.CodeAnalysis;
@@ -61,7 +61,7 @@ namespace ModernFormsNext.WindowKit.Backend.Windows.Win32
         private readonly WindowsMouseDevice _mouseDevice;
         //private readonly PenDevice _penDevice;
         private readonly FramebufferManager _framebuffer;
-        private WglRenderTarget? _wglTarget;
+        private WindowsGlRenderTarget? _gpuTarget;
         private readonly bool _wmPointerEnabled;
 
         //private readonly Win32NativeControlHost _nativeControlHost;
@@ -660,7 +660,7 @@ namespace ModernFormsNext.WindowKit.Backend.Windows.Win32
         public void Hide()
         {
             _windowStateOperationVersion++;
-            _wglTarget?.Suspend();
+            _gpuTarget?.Suspend();
             UnmanagedMethods.ShowWindow(_hwnd, ShowWindowCommand.Hide);
         }
 

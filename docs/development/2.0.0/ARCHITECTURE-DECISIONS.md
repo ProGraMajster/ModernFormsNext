@@ -22,10 +22,10 @@ The plan direction is approved for integration after passing CI. Decisions on sp
 ### S02-f1 decision and implementation
 
 The owner accepted opt-in WGL/OpenGL with Ganesh as the first Windows backend.
-ANGLE/D3D11 is the second Windows candidate. Direct3D 12 and Vulkan remain
-investigative. EGL/GLES with Ganesh is the first Android Experimental candidate,
-with Vulkan deferred. Preserve the full scope of #46 and obtain separate
-approval before Android implementation or a second Windows backend.
+At S02-f1, the owner identified ANGLE/D3D11 as the next Windows candidate and
+EGL/GLES as the first Android Experimental candidate. The owner subsequently
+set Vulkan as a 2.0.0 target for both platforms. Direct3D 12 remains a separate
+candidate for analysis. [GPU delivery](MASTER-PLAN.md#gpu-delivery-in-s02)
 
 WGL borrows the same synchronous `IRenderFrame` and `SKCanvas` as the raster
 path. Windows owns a dedicated opaque child drawable, with independent resources
@@ -54,6 +54,23 @@ surface replacement preserves the context when usable. Epoch and backing
 generation changes revoke stale frame presentation. Required fallback remains
 explicit. [Rendering guide](../../architecture/rendering-backends.md) ·
 [S02-f2 report](MODERNFORMSNEXT-2.0.0-S02-F2-REPORT.md)
+
+### S02-f3 Windows ANGLE and subsequent Vulkan gates
+
+ANGLE/D3D11 borrows the same child HWND, Ganesh lease, and UI-thread paint
+path as WGL. The application adds a pinned native package when opting in.
+D3D11 hardware is verified through the EGL device and DXGI adapter flags.
+An ANGLE request tries its own target, with one recovery attempt for a typed
+drawable or context loss. When authorized, raster fallback paints the parent
+HWND. The software default and the platform's preferred hardware are retained.
+[S02-f3 report](MODERNFORMSNEXT-2.0.0-S02-F3-REPORT.md)
+
+Vulkan feasibility must establish image ownership and safe synchronization at the
+SkiaSharp/WSI boundary before either platform implementation. Share reusable
+Vulkan device, memory, or synchronization code where possible. Platform-specific
+surface and lifecycle work belongs in the relevant backend. Ganesh is the initial
+prototype path and Graphite remains a separate research track.
+[Vulkan feasibility](MASTER-PLAN.md#vulkan-feasibility-and-release-scope)
 
 ## D04. Value rules and selector resolution
 

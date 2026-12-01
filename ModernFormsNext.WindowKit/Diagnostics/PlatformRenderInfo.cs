@@ -30,4 +30,7 @@ internal readonly record struct PlatformRenderInfo(
     long? HostGeneration = null,
     long? BackingGeneration = null,
     bool? FullRedraw = null,
-    TimeSpan? PresentationCpuTime = null);
+    TimeSpan? PresentationCpuTime = null,
+    TimeSpan? GpuInitializationCpuTime = null,
+    TimeSpan? GpuFlushCpuTime = null,
+    TimeSpan? GpuSubmitCpuTime = null);

@@ -11,4 +11,7 @@
     <ProjectReference Include="../../ModernFormsNext/ModernFormsNext.csproj" />
     <ProjectReference Include="../../ModernFormsNext.WindowKit.Backend.Windows/ModernFormsNext.WindowKit.Backend.Windows.csproj" />
   </ItemGroup>
+  <ItemGroup Condition="'$(EnableAngleQualification)' == 'true'">
+    <PackageReference Include="Avalonia.Angle.Windows.Natives" Version="[2.1.27548.20260419]" />
+  </ItemGroup>
 </Project>

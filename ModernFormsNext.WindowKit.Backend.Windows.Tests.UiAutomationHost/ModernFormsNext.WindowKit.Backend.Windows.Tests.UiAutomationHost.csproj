@@ -28,4 +28,8 @@
     <Compile Include="..\samples\ModernFormsNext.CrossPlatform.Sample\SearchTimeCertification.cs" Link="SearchTimeCertification.cs" />
   </ItemGroup>
 
+  <ItemGroup Condition="'$(EnableAngleQualification)' == 'true'">
+    <PackageReference Include="Avalonia.Angle.Windows.Natives" Version="[2.1.27548.20260419]" />
+  </ItemGroup>
+
 </Project>

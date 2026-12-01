@@ -39,6 +39,27 @@ flowchart LR
 
 The chart pertains to the qualification of entire stages. Independent PRs may begin after satisfying their own issue conditions and gate.
 
+## Proposed GPU substeps
+
+```mermaid
+flowchart LR
+  F3["S02-f3 · Windows ANGLE/D3D11"]
+  F4["S02-f4 · Vulkan feasibility and shared prototype"]
+  Gate["Safe Vulkan integration gate and owner approval"]
+  F5["S02-f5 · Windows Vulkan"]
+  F6["S02-f6 · Android Vulkan"]
+  WGL["#566 · WGL performance investigation"]
+  G1["S02-g1 · Shared GPU optimization"]
+  G2["S02-g2 · Hardware qualification and compatibility"]
+  F3 --> F4 --> Gate
+  Gate --> F5 --> G2
+  Gate --> F6 --> G2
+  F3 --> G1
+  WGL --> G1 --> G2
+```
+
+S02-f5 and S02-f6 can split once the common contract passes S02-f4. S02-g1 can investigate accepted backends after #566. S02-g2 waits for the agreed backend scope and measured optimizations. Removing Vulkan from either platform requires technical evidence and owner approval. These proposed dependencies refine S02 without changing the existing issue and release gates. [GPU delivery](MASTER-PLAN.md#gpu-delivery-in-s02)
+
 ## Technical critical paths
 
 Software and scroll paths converge in #454. GPU and Android are separate release conditions. The Experimental status changes after the full matrix and owner acceptance.

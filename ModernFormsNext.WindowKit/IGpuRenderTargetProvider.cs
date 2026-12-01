@@ -12,7 +12,7 @@ internal interface IGpuRenderTargetProvider
     IGpuRenderTarget CreateTarget(GpuTechnology technology);
 }
 
-internal enum GpuTechnology { OpenGL, OpenGLES }
+internal enum GpuTechnology { OpenGL, OpenGLES, AngleD3D11 }
 
 internal interface IGpuRenderTarget : IDisposable
 {
@@ -35,8 +35,10 @@ internal enum GpuTargetFailure
     SurfaceLost
 }
 
-internal sealed class GpuTargetException(GpuTargetFailure failure, string message, Exception? inner = null)
+internal sealed class GpuTargetException(GpuTargetFailure failure, string message, Exception? inner = null,
+    bool retryTarget = false)
     : InvalidOperationException(message, inner)
 {
     internal GpuTargetFailure Failure { get; } = failure;
+    internal bool CanRecreateTarget { get; } = retryTarget || failure == GpuTargetFailure.ContextLost;
 }

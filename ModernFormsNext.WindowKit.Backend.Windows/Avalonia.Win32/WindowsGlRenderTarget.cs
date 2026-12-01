@@ -1,0 +1,259 @@
+using System.ComponentModel;
+using System.Diagnostics;
+using System.Runtime.InteropServices;
+using ModernFormsNext.WindowKit.Diagnostics;
+using ModernFormsNext.WindowKit.Platform;
+using SkiaSharp;
+using static ModernFormsNext.WindowKit.Backend.Windows.Win32.Interop.UnmanagedMethods;
+
+namespace ModernFormsNext.WindowKit.Backend.Windows.Win32;
+
+// One child HWND, Ganesh backing and lease implementation serves WGL and ANGLE.
+// The parent HWND retains its software paint path and native-view airspace.
+internal sealed class WindowsGlRenderTarget(nint parent, GpuTechnology technology,
+    Func<bool> isSupported, Func<double> getScale) : IGpuRenderTarget
+{
+    private static readonly Lazy<ushort> wglClass = new(() => RegisterWindowClass("ModernFormsNext.WglSurface"));
+    private static readonly Lazy<ushort> angleClass = new(() => RegisterWindowClass("ModernFormsNext.AngleSurface"));
+    private static readonly WndProc windowProcedure = WindowProcedure;
+    private nint child;
+    private IWindowsGlContext? driver;
+    private GRGlInterface? gl;
+    private GRContext? context;
+    private GRBackendRenderTarget? backing;
+    private SKSurface? surface;
+    private string? vendor, device, version;
+    private PixelSize size;
+    private double scale;
+    private long generation;
+    private int saveCount, stencilBits, samples;
+    private bool disposed, leased, shown, lost;
+    private TimeSpan? initialization;
+
+    internal Presentation? LastPresentation { get; private set; }
+    internal readonly record struct Presentation(PixelSize Size, TimeSpan? InitializationCpuTime,
+        TimeSpan FlushCpuTime, TimeSpan SubmitCpuTime, TimeSpan SwapCpuTime);
+    internal void ClearPresentation() => LastPresentation = null;
+
+    public GpuTargetFrame? BeginFrame()
+    {
+        ObjectDisposedException.ThrowIf(disposed, this);
+        if (leased) throw new InvalidOperationException("The Windows graphics drawable already has an active frame.");
+        if (!IsWindowVisible(parent) || WglNative.IsIconic(parent)) return null;
+        if (!isSupported())
+            throw new GpuTargetException(GpuTargetFailure.UnsupportedConfiguration,
+                "Hardware rendering requires an opaque window with a supported native client area.");
+        if (!GetClientRect(parent, out var rect) || rect.right <= 0 || rect.bottom <= 0) return null;
+        PixelSize requested = new(rect.right, rect.bottom);
+        double requestedScale = getScale();
+        bool measureInitialization = driver is null && PlatformPerformanceDiagnostics.IsEnabled;
+        long start = measureInitialization ? Stopwatch.GetTimestamp() : 0;
+
+        try {
+            if (child == 0) CreateDrawable(requested);
+            if (!IsWindow(child)) throw DrawableLost("The Windows graphics drawable was destroyed.");
+            if (requested != size && !SetWindowPos(child, WindowPosZOrder.HWND_BOTTOM, 0, 0,
+                    requested.Width, requested.Height, SetWindowPosFlags.SWP_NOACTIVATE))
+                throw DrawableLost("Could not resize the Windows graphics drawable.");
+
+            var native = driver!;
+            native.Enter();
+            try {
+                InitializeGanesh(native);
+                CheckContext(native);
+                if (surface is null || requested != size || requestedScale != scale)
+                    ReplaceBacking(requested, requestedScale);
+                if (measureInitialization) initialization = Stopwatch.GetElapsedTime(start);
+                var canvas = surface!.Canvas;
+                // The framebuffer persists across paints. Each borrower starts from
+                // the saved state and restores it before swapping or canceling.
+                saveCount = canvas.Save();
+                leased = true;
+                return new(canvas, new SKImageInfo(size.Width, size.Height, SKColorType.Rgba8888, SKAlphaType.Opaque),
+                    generation, device, vendor, version);
+            }
+            catch {
+                native.Leave();
+                throw;
+            }
+        }
+        catch (GpuTargetException error) {
+            lost |= error.Failure == GpuTargetFailure.ContextLost;
+            throw;
+        }
+        catch (Exception error) when (error is DllNotFoundException or EntryPointNotFoundException or Win32Exception) {
+            throw new GpuTargetException(GpuTargetFailure.InitializationFailed, error.Message, error);
+        }
+    }
+
+    public bool EndFrame(bool present)
+    {
+        if (!leased) throw new InvalidOperationException("The Windows graphics drawable has no active frame.");
+        leased = false;
+        var native = driver!;
+        try {
+            surface!.Canvas.RestoreToCount(saveCount);
+            if (!present || disposed || !IsWindowVisible(parent) || WglNative.IsIconic(parent)) return false;
+            if (!IsWindow(child)) throw DrawableLost("The Windows graphics drawable disappeared before the buffer swap.");
+            if (!GetClientRect(parent, out var bounds)) return false;
+            if (bounds.right != size.Width || bounds.bottom != size.Height || scale != getScale() || !isSupported()) {
+                // A reentrant native resize or DPI change can invalidate the frame
+                // while user drawing is still on the stack. Request its successor.
+                InvalidateRect(parent, ref bounds, false);
+                return false;
+            }
+            CheckContext(native);
+            bool measure = PlatformPerformanceDiagnostics.IsEnabled;
+            long flush = measure ? Stopwatch.GetTimestamp() : 0;
+            context!.Flush(surface);
+            long submit = measure ? Stopwatch.GetTimestamp() : 0;
+            context.Submit(false);
+            long swap = measure ? Stopwatch.GetTimestamp() : 0;
+            native.Swap();
+            if (measure) LastPresentation = new(size, initialization, Stopwatch.GetElapsedTime(flush, submit),
+                Stopwatch.GetElapsedTime(submit, swap), Stopwatch.GetElapsedTime(swap));
+            initialization = null;
+            if (!shown) {
+                shown = true;
+                ShowWindow(child, ShowWindowCommand.ShowNoActivate);
+            }
+            return true;
+        }
+        catch (GpuTargetException error) {
+            lost |= error.Failure == GpuTargetFailure.ContextLost;
+            throw;
+        }
+        finally {
+            native.Leave();
+            if (disposed) Release();
+        }
+    }
+
+    internal void Suspend()
+    {
+        if (shown && child != 0) ShowWindow(child, ShowWindowCommand.Hide);
+        shown = false;
+    }
+
+    private void CreateDrawable(PixelSize requested)
+    {
+        bool angle = technology == GpuTechnology.AngleD3D11;
+        const WindowStyles styles = WindowStyles.WS_CHILD | WindowStyles.WS_DISABLED | WindowStyles.WS_CLIPSIBLINGS;
+        child = CreateWindowEx(0, angle ? angleClass.Value : wglClass.Value, null, (uint)styles, 0, 0,
+            requested.Width, requested.Height, parent, 0, GetModuleHandle(null), 0);
+        if (child == 0) throw new Win32Exception();
+        driver = angle ? new AngleWindowContext(child) : new WglWindowContext(child);
+    }
+
+    private void InitializeGanesh(IWindowsGlContext native)
+    {
+        if (context is not null) return;
+        (device, vendor, version) = native.ReadIdentity();
+        var read = Marshal.GetDelegateForFunctionPointer<ReadInteger>(native.Resolve("glGetIntegerv"));
+        read(0x0D57, out stencilBits); // GL_STENCIL_BITS
+        read(0x80A9, out samples); // GL_SAMPLES
+        gl = native.UsesGles ? GRGlInterface.CreateGles(native.Resolve) : GRGlInterface.CreateOpenGl(native.Resolve);
+        context = gl is null ? null : GRContext.CreateGl(gl);
+        if (context is null)
+            throw new GpuTargetException(GpuTargetFailure.InitializationFailed,
+                "Skia Ganesh could not initialize the selected graphics context.");
+    }
+
+    private void ReplaceBacking(PixelSize requested, double requestedScale)
+    {
+        surface?.Dispose();
+        surface = null;
+        backing?.Dispose();
+        backing = new(requested.Width, requested.Height, samples, stencilBits, new GRGlFramebufferInfo(0, 0x8058)); // GL_RGBA8
+        surface = SKSurface.Create(context, backing, GRSurfaceOrigin.BottomLeft, SKColorType.Rgba8888);
+        if (surface is null)
+            throw new GpuTargetException(GpuTargetFailure.InitializationFailed, "Skia Ganesh could not wrap the Windows back buffer.");
+        size = requested;
+        scale = requestedScale;
+        generation++;
+    }
+
+    private void CheckContext(IWindowsGlContext native)
+    {
+        if (context?.IsAbandoned == true)
+            throw new GpuTargetException(GpuTargetFailure.ContextLost, "Skia Ganesh abandoned the Windows graphics context.");
+        native.CheckStatus();
+    }
+
+    private GpuTargetException DrawableLost(string message) => technology == GpuTechnology.AngleD3D11
+        ? new(GpuTargetFailure.SurfaceLost, message, retryTarget: true)
+        : new(GpuTargetFailure.ContextLost, message);
+
+    public void Dispose()
+    {
+        if (disposed) return;
+        disposed = true;
+        Suspend();
+        if (!leased) Release();
+    }
+
+    private void Release()
+    {
+        if (child == 0) return;
+        var native = driver;
+        bool entered = false;
+        try {
+            if (context is not null) {
+                entered = !lost && native!.TryEnterForCleanup();
+                if (!entered) context.AbandonContext(releaseResources: false);
+            }
+            surface?.Dispose();
+            backing?.Dispose();
+            context?.Dispose();
+            gl?.Dispose();
+        }
+        finally {
+            try {
+                if (entered) native!.Leave();
+                native?.Dispose();
+            }
+            finally {
+                if (IsWindow(child)) DestroyWindow(child);
+                surface = null;
+                backing = null;
+                context = null;
+                gl = null;
+                driver = null;
+                child = 0;
+            }
+        }
+    }
+
+    private static ushort RegisterWindowClass(string name)
+    {
+        var wc = new WNDCLASSEX {
+            cbSize = Marshal.SizeOf<WNDCLASSEX>(), style = 0x0020, // CS_OWNDC
+            lpfnWndProc = windowProcedure, hInstance = GetModuleHandle(null),
+            lpszClassName = name, lpszMenuName = null!
+        };
+        ushort atom = RegisterClassEx(ref wc);
+        return atom != 0 ? atom : throw new Win32Exception();
+    }
+
+    private static nint WindowProcedure(nint window, uint message, nint wParam, nint lParam)
+    {
+        switch ((WindowsMessage)message) {
+            case WindowsMessage.WM_NCHITTEST: return new nint(-1); // HTTRANSPARENT
+            case WindowsMessage.WM_ERASEBKGND: return new nint(1);
+            case WindowsMessage.WM_PAINT:
+                if (BeginPaint(window, out var paint) != 0) {
+                    EndPaint(window, ref paint);
+                    // The child can be exposed independently. The normal parent
+                    // paint callback redraws the existing control tree.
+                    nint parent = GetParent(window);
+                    if (parent != 0 && GetClientRect(parent, out var bounds))
+                        InvalidateRect(parent, ref bounds, false);
+                }
+                return 0;
+            default: return DefWindowProc(window, message, wParam, lParam);
+        }
+    }
+
+    [UnmanagedFunctionPointer(CallingConvention.Winapi)]
+    private delegate void ReadInteger(uint name, out int value);
+}

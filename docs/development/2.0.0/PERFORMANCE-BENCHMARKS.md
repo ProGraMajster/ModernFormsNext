@@ -77,6 +77,28 @@ without per-trial correlation. The 16 KiB emulator validated fallback from
 SwiftShader independently of the physical GPU measurements.
 [S02-f2 report](MODERNFORMSNEXT-2.0.0-S02-F2-REPORT.md) · [Registry](performance-benchmarks.json)
 
+## S02-f3 — Production Windows ANGLE/D3D11
+
+Thirty-six fresh processes compared Software, WGL, and hardware ANGLE/D3D11
+on Windows x64 with RTX 5090. Two rotating triplets used the same executable,
+SkiaSharp 4.158.0, runtime, and workload version. The startup first paint was
+275.90 / 428.21 / 450.03 ms. In resize, end private memory was 28.91 /
+199.57 / 343.93 MiB in the same order. Both hardware modes ran 192 resize
+paint callbacks versus 96 for software. Lab measurements cover CPU-side time
+and process memory. GPU utilization, GPU execution, VRAM, and display
+presentation require additional instrumentation.
+[S02-f3 report and receipt](MODERNFORMSNEXT-2.0.0-S02-F3-REPORT.md#evidence-and-next-decision) ·
+[Registry](performance-benchmarks.json)
+
+### Planned GPU comparison
+
+After the approved platform integrations and shared optimization, S02-g2
+compares Software, WGL, ANGLE/D3D11, and Vulkan on Windows, and Software,
+GLES, and Vulkan on Android. Use matched real application workloads on each
+platform for startup, High DPI, animation, scrolling, pacing, CPU, GPU,
+memory, allocation, and reliable presentation evidence where available.
+[GPU delivery plan](MASTER-PLAN.md#gpu-delivery-in-s02)
+
 ## Retaining benchmark evidence
 
 Store working captures in the ignored artifacts directory and keep a verified durable copy of any results needed for release comparisons. Historical archive links in the registry point to the immutable revisions that originally retained those bytes. The archive fields remain string locators, and their SHA-256 fields continue to identify the original bytes. [Evidence catalog and checksums](evidence/README.md)

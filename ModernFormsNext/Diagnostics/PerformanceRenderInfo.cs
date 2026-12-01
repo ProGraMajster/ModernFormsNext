@@ -89,6 +89,15 @@ public readonly record struct PerformanceRenderInfo
     /// Other backends report null. The copied value can be read from detached snapshots on any thread.
     /// </remarks>
     public TimeSpan? PresentationCpuTime { get; init; }
+
+    /// <summary>Gets elapsed CPU-side time to initialize graphics resources, when measured on this frame.</summary>
+    public TimeSpan? GpuInitializationCpuTime { get; init; }
+
+    /// <summary>Gets elapsed CPU-side time in the graphics flush call, when measured.</summary>
+    public TimeSpan? GpuFlushCpuTime { get; init; }
+
+    /// <summary>Gets elapsed CPU-side time in the graphics submit call, when measured.</summary>
+    public TimeSpan? GpuSubmitCpuTime { get; init; }
     /// <summary>Gets a provider's GPU context reset count, if supported.</summary>
     public long? GpuContextResetCount { get; init; }
 }

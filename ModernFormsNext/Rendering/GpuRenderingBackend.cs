@@ -42,12 +42,14 @@ internal sealed class GpuRenderingBackend(RenderingSelection requested) : IRende
             HardwareRenderingBackend.Auto => provider?.PreferredTechnology,
             HardwareRenderingBackend.OpenGL => GpuTechnology.OpenGL,
             HardwareRenderingBackend.OpenGLES => GpuTechnology.OpenGLES,
+            HardwareRenderingBackend.AngleD3D11 => GpuTechnology.AngleD3D11,
             _ => throw new ArgumentOutOfRangeException(nameof(backend))
         };
 
     private static HardwareRenderingBackend ToBackend(GpuTechnology technology) => technology switch {
         GpuTechnology.OpenGL => HardwareRenderingBackend.OpenGL,
         GpuTechnology.OpenGLES => HardwareRenderingBackend.OpenGLES,
+        GpuTechnology.AngleD3D11 => HardwareRenderingBackend.AngleD3D11,
         _ => throw new ArgumentOutOfRangeException(nameof(technology))
     };
 
@@ -142,7 +144,7 @@ internal sealed class GpuRenderingBackend(RenderingSelection requested) : IRende
             bool hadTarget = target is not null;
             RetireTarget();
 
-            if (reason == RenderingFailureReason.ContextLost && !attemptedRecovery) {
+            if (error.CanRecreateTarget && !attemptedRecovery) {
                 attemptedRecovery = true;
                 generationOffset = lastGeneration;
                 window.Invalidate(new Rect(window.ClientSize));
@@ -228,7 +230,11 @@ internal sealed class GpuRenderingBackend(RenderingSelection requested) : IRende
                     return new() {
                         RequestedMode = requested.Mode, RequestedHardwareBackend = requested.HardwareBackend,
                         ActiveMode = RenderingMode.Hardware, ActiveHardwareBackend = backend, FallbackPolicy = requested.FallbackPolicy,
-                        Renderer = backend == HardwareRenderingBackend.OpenGL ? "Skia Ganesh (OpenGL)" : "Skia Ganesh (OpenGL ES)",
+                        Renderer = backend switch {
+                            HardwareRenderingBackend.OpenGL => "Skia Ganesh (OpenGL)",
+                            HardwareRenderingBackend.AngleD3D11 => "Skia Ganesh (ANGLE/D3D11)",
+                            _ => "Skia Ganesh (OpenGL ES)"
+                        },
                         Acceleration = PerformanceAcceleration.Hardware,
                         Boundary = PerformanceFrameBoundary.SharedRender, Redraw = PerformanceRedraw.FullSurface,
                         LogicalWidth = (int)size.Width, LogicalHeight = (int)size.Height,

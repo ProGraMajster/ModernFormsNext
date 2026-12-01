@@ -145,7 +145,10 @@ internal sealed class BenchmarkRun(
             Stopwatch.GetElapsedTime(enteredMain, shownAt).TotalMilliseconds,
             Stopwatch.GetElapsedTime(enteredMain, recorderStartLower).TotalMilliseconds + finishInProfiler,
             Stopwatch.GetElapsedTime(enteredMain, recorderStartUpper).TotalMilliseconds + finishInProfiler,
-            firstFrame.Sequence);
+            firstFrame.Sequence)
+        {
+            GpuInitializationCpuMs = firstFrame.RenderInfo.GpuInitializationCpuTime?.TotalMilliseconds
+        };
         var processWindow = ProcessObservation.Compare(measuredStart ?? initial, measuredEnd);
         var environment = WindowsEnvironment.Read(window.PlatformHandle.Handle);
         var pacingObservation = pacing is not { } probe ? null : new PacingObservation(

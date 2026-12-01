@@ -8,12 +8,12 @@ using ModernFormsNext.WindowKit.Threading;
 internal static class NativeViewScenario
 {
     private static int assertions;
-    internal static int Run(bool hardware = false)
+    internal static int Run(HardwareRenderingBackend? hardware = null)
     {
         try
         {
-            if (hardware)
-                Application.ConfigureRendering(new RenderingOptions { Mode = RenderingMode.Hardware, HardwareBackend = HardwareRenderingBackend.OpenGL });
+            if (hardware is { } backend)
+                Application.ConfigureRendering(new RenderingOptions { Mode = RenderingMode.Hardware, HardwareBackend = backend });
 
             using var main = new Form();
             Exception? failure = null;
@@ -29,7 +29,7 @@ internal static class NativeViewScenario
         }
         catch (Exception error) { Console.Error.WriteLine(error); return 1; }
     }
-    private static void Check(bool hardware)
+    private static void Check(HardwareRenderingBackend? hardware)
     {
         foreach (bool systemChrome in new[] { false, true })
         {
@@ -44,10 +44,10 @@ internal static class NativeViewScenario
             var b = panel.Controls.Add(new NativeViewHost { Bounds = new(50, 40, 120, 50), TabIndex = 2, PeerFactory = secondFactory });
             panel.Controls.Add(new Control { Bounds = new(400, 400, 5, 5) });
             form.Show(); second.Show();
-            if (hardware) {
+            if (hardware is { } backend) {
                 Pump();
-                Require(form.RenderingDiagnostics.ActiveHardwareBackend == HardwareRenderingBackend.OpenGL &&
-                    second.RenderingDiagnostics.ActiveHardwareBackend == HardwareRenderingBackend.OpenGL, "both native view forms use WGL");
+                Require(form.RenderingDiagnostics.ActiveHardwareBackend == backend &&
+                    second.RenderingDiagnostics.ActiveHardwareBackend == backend, "both native view forms use the selected hardware renderer");
             }
             form.Activate();
             var site = firstFactory.Sites.Last();

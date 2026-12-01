@@ -36,11 +36,12 @@ Auto. S02-f1 evidence remains available in the benchmark registry. Investigate
 the observed first-paint, CPU, native memory, and resize paint costs in
 [#566](https://github.com/ProGraMajster/ModernFormsNext/issues/566) before S02-g.
 
-**S02-f2** adds the owner-approved rendering API split and Experimental Android
-EGL/OpenGL ES. The shared mode/technology policy selects WGL or EGL only for
-explicit Hardware mode. The hardware qualification requirement in #46 and the
-presentation evidence in #338 remain open. The owner reviews S02-f2 before
-integration. S02-f3 and other technologies still require separate approval.
+**S02-f2 integrated** as `2f71b08774596144aaea9160574bd43283c7cd10` in
+[#567](https://github.com/ProGraMajster/ModernFormsNext/pull/567). It adds the
+rendering API split and Experimental Android EGL/OpenGL ES. **S02-f3 is in draft
+review** in [#568](https://github.com/ProGraMajster/ModernFormsNext/pull/568) with opt-in Windows ANGLE/D3D11 and a three-way Windows
+comparison. The hardware qualification requirement in #46 and presentation
+evidence in #338 remain open. [S02-f3 evidence](MODERNFORMSNEXT-2.0.0-S02-F3-REPORT.md)
 [S02-f2 implementation and evidence](MODERNFORMSNEXT-2.0.0-S02-F2-REPORT.md) ·
 [S02-f1 report](MODERNFORMSNEXT-2.0.0-S02-F1-REPORT.md) ·
 [S02-e report](MODERNFORMSNEXT-2.0.0-S02-E-REPORT.md) ·
@@ -302,8 +303,26 @@ After each completed PR and stage, fetch the develop state and issue, board, and
 | S02-e | Integrated WGL, ANGLE/D3D11, and Android EGL/GLES prototype evidence in #563. |
 | S02-f1 | Integrated shared GPU contract and opt-in Windows WGL/Ganesh via #565. |
 | S02-f2 | Review Android Experimental EGL/GLES/Ganesh, raster fallback, and separate mode/technology configuration. |
-| S02-f3 | Assess ANGLE/D3D11 as the second Windows candidate. D3D12 and Vulkan remain exploratory. Await owner approval. |
-| S02-g | Qualify approved backends and software fallback after the [Windows WGL investigation #566](https://github.com/ProGraMajster/ModernFormsNext/issues/566). |
+| S02-f3 | Qualify the opt-in ANGLE/D3D11 candidate on Windows. Complete this stage before starting the Vulkan prototype. |
+| S02-f4 | Audit Vulkan feasibility and build a bounded shared prototype after S02-f3. Gate Windows and Android integration on safe interop, synchronization, deployment, and fallback. |
+| S02-f5 | Integrate opt-in Vulkan for Windows after the S02-f4 gate and owner approval. Own Win32 WSI, resizing, DPI, and HWND lifetime in the Windows backend. |
+| S02-f6 | Integrate opt-in Vulkan for Android after the S02-f4 gate and owner approval. Own Android WSI, native surface replacement, and activity lifecycle in the Android backend. S02-f5 and S02-f6 can be reviewed independently after the shared contract is stable. |
+| S02-g1 | Investigate shared GPU costs and apply measured optimizations in separate changes after [#566](https://github.com/ProGraMajster/ModernFormsNext/issues/566). Select workloads per change and repeat them on each affected backend. |
+| S02-g2 | Qualify the release matrix after S02-g1 and the agreed Windows and Android backend integrations. Require evidence for each approved backend and software fallback. |
+
+### Vulkan feasibility and release scope
+
+Vulkan is a ModernFormsNext 2.0.0 target on Windows and Android. Excluding either platform requires concrete technical evidence and separate owner approval. Direct3D 12 remains a separate candidate for study. Graphite Vulkan is a separate research track and does not gate the initial Ganesh prototype.
+
+S02-f4 must verify the exact SkiaSharp 4.158.0 Ganesh Vulkan build, including `GRContext.CreateVulkan`, `GRVkBackendContext`, and `GRVkImageInfo`. Evaluate maintained .NET Vulkan bindings, native loader and RID availability, deployment and licensing. Trace ownership from instance and physical-device selection through logical device, graphics and presentation queues, swapchain, and render-target images. Prove image layout transitions and queue ownership, acquire/submit/present semaphore and fence ordering, and safe synchronization across SkiaSharp and Vulkan without unsupported interop workarounds. Exercise available present modes, frame pacing, device loss, swapchain recreation, resize/DPI, in-flight resource lifetime, GPU memory accounting, and software fallback.
+
+Reuse the shared rendering contract, control paint path, and platform-neutral Vulkan infrastructure wherever practical. Isolate WSI, native window surfaces, and lifecycle in their respective backends. A later integration would add the optional `HardwareRenderingBackend.Vulkan` value to the existing `RenderingMode`, `HardwareRenderingBackend`, and `RenderingFallbackPolicy` design. Changing the default renderer requires separate owner approval.
+
+S02-g2 compares real ModernFormsNext applications with identical workloads. Windows runs Software, OpenGL/WGL, ANGLE/D3D11, and Vulkan. Android runs Software, OpenGL ES, and Vulkan. Record startup, CPU/GPU, RAM/VRAM, managed allocations, animations, scrolling, High DPI, frame pacing, and reliable presentation evidence where available. Record unavailable metrics and avoid an assumed performance ranking. Keep [#46](https://github.com/ProGraMajster/ModernFormsNext/issues/46) open through backend qualification and [#338](https://github.com/ProGraMajster/ModernFormsNext/issues/338) open for presentation and VSync evidence.
+
+### Shared GPU optimization hypotheses
+
+Use #566 to measure WGL initialization, per-window context overhead, resize paints, and native memory. Across WGL, ANGLE, and Android EGL, attribute CPU work to full-surface paint, control caches, bitmap uploads, Ganesh flush/submit, and swap separately. Compare the same invalidation sequence with surface generation counts and native callbacks. Contrast CPU-backed cache hit, miss, and upload costs before evaluating GPU-backed alternatives. Measure allocation and lifetime of Ganesh resources, backing surfaces, and textures across resize and window close. Validate pixel parity and popup/native-view stacking before changing reuse or damage behavior. Investigate Android EGL surface replacement and GL/presentation synchronization as its own workload, with physical device, thermal conditions, and compositor evidence. Split follow-up issues when the measurements identify a distinct shared or platform-owned cost.
 
 ## Stages of #16
 

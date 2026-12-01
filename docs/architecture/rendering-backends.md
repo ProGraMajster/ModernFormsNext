@@ -1,7 +1,8 @@
 # Rendering backends
 
-Software remains the default. Applications may opt into Windows WGL/OpenGL or
-experimental Android EGL/OpenGL ES through the existing control paint pipeline.
+Software remains the default. Applications may opt into Windows WGL/OpenGL,
+Windows ANGLE/D3D11, or experimental Android EGL/OpenGL ES through the
+existing control paint pipeline.
 [GPU workstream #46](https://github.com/ProGraMajster/ModernFormsNext/issues/46)
 
 ## Configure once at startup
@@ -51,6 +52,44 @@ ControlGallery accepts `--software` and `--opengl` as startup examples.
 The [migration guide](../migrations/1.12.1-to-2.0.0.md#rendering-configuration)
 describes the compatibility layer.
 
+## Opt into Windows ANGLE/D3D11
+
+Add the native package directly to a Windows application that selects ANGLE.
+The Windows backend package does not acquire ANGLE transitively. Use the
+audited package version exactly:
+
+```xml
+<PackageReference Include="Avalonia.Angle.Windows.Natives" Version="[2.1.27548.20260419]" />
+```
+
+```csharp
+Application.ConfigureRendering(new RenderingOptions {
+    Mode = RenderingMode.Hardware,
+    HardwareBackend = HardwareRenderingBackend.AngleD3D11,
+    FallbackPolicy = RenderingFallbackPolicy.Software
+});
+```
+
+The native-only package supplies `av_libglesv2.dll` for `win-x64`, `win-x86`,
+and `win-arm64`. Keep the resolved native asset in the application distribution:
+the backend accepts the matching RID asset under `runtimes/<rid>/native` or
+the loose DLL beside the application. For single-file publishing, keep the
+audited DLL outside the bundle at one of these locations. Retain the package's
+license and applicable third-party notices when redistributing.
+
+The loader verifies the file against the audited RID hash and uses the Windows
+system directory for system dependencies. A missing, changed, or already
+loaded conflicting DLL reports `HardwareUnavailable` during the first attempt.
+ANGLE selects a hardware D3D11 device and verifies its DXGI adapter. If ANGLE
+is unavailable, the configured policy either permits the software renderer or
+reports the hardware failure. A request for ANGLE does not select WGL.
+
+The backend supports opaque client areas. Layered windows and extended native
+glass remain outside hardware scope. Test x86 and ARM64 on target hardware
+before treating those package assets as qualified. Package upgrades require
+a new native dependency, license, checksum, and compatibility audit.
+[S02-f3 audit and qualification](../development/2.0.0/MODERNFORMSNEXT-2.0.0-S02-F3-REPORT.md)
+
 ## Before and after
 
 Before this extraction, WindowBase.DoPaint discovered IFramebufferPlatformSurface, called Lock,
@@ -69,7 +108,7 @@ flowchart TD
     D --> N[Existing native presentation]
     N --> WIN[Windows framebuffer / GDI]
     N --> AND[Android bitmap / SKCanvasView]
-    N --> GPU[Platform GPU target: WGL or EGL]
+    N --> GPU[Platform GPU target: WGL, ANGLE, or Android EGL]
     N --> TEST[Headless snapshot copy]
 ```
 
@@ -157,11 +196,12 @@ not claim to introduce partial Android presentation. The declared minimum remain
 
 ### Hardware targets
 
-Windows WGL uses an isolated child HWND and leaves the top-level HWND available
-to GDI fallback. Android EGL submits an OpenGL ES 3 Ganesh frame to a
+Windows WGL and ANGLE use the same isolated child HWND design and leave the
+top-level HWND available to GDI fallback. ANGLE binds an EGL/OpenGL ES 3
+context backed by D3D11. Android EGL submits an OpenGL ES 3 Ganesh frame to a
 hardware-composited TextureView beneath the input view and native view band.
 The [Android backend guide](../android-backend.md#opt-in-opengl-es)
-describes EGL surface ownership and recovery. Both targets consume the original
+describes EGL surface ownership and recovery. All targets consume the original
 window paint callback and use UI-thread leases. Hardware redraw covers the
 complete current framebuffer. Resize updates its generation and stale frames
 are never swapped.
@@ -189,8 +229,9 @@ does not infer GPU acceleration from an arbitrary SKCanvas.
 The existing PerformanceProfiler remains the single recorder. PerformanceRenderInfo records requested and active mode and hardware technology separately.
 Software records the actual backing and damage coverage. Fallback records the typed cause.
 The legacy fields remain available for existing evidence readers. CPU submission measures
-the native call, including WGL or EGL swap when profiled. GPU execution and compositor timing
-remain unavailable unless a real provider supplies them.
+the native call, including WGL or EGL swap when profiled. The Windows GPU targets
+also record elapsed CPU-side initialization, Ganesh flush, and Ganesh submit.
+GPU execution and compositor timing remain unavailable without a measurement provider.
 
 The existing PlatformRenderInfo/native scope still supplies Windows/Android/Headless host identity,
 host/backing generation and supported presentation CPU measurements. Merge preserves the renderer
@@ -213,6 +254,6 @@ can add internal resource-sharing contracts without leaking textures or native h
 Texture sharing, synchronization, composition ordering and zero-copy transport are not implemented
 or guaranteed by this phase.
 
-There is no Vulkan, OpenGL/GLES, ANGLE, D3D, Metal, swapchain, GPU discovery, new native dependency,
-render thread, alternate control tree, driver fallback chain or package-version change here.
-The first GPU PoC and explicit-GPU failure policy require a separate decision and validation.
+Vulkan feasibility and its platform integrations are planned separately. The
+current GPU paths use the normal UI thread, control tree, and scheduling policy.
+[GPU delivery plan](../development/2.0.0/MASTER-PLAN.md#gpu-delivery-in-s02)

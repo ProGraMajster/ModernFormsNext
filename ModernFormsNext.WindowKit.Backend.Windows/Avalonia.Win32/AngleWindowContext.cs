@@ -1,0 +1,108 @@
+using System.Runtime.InteropServices;
+using ModernFormsNext.WindowKit.Platform;
+using static ModernFormsNext.WindowKit.Backend.Windows.Win32.AngleEglApi;
+
+namespace ModernFormsNext.WindowKit.Backend.Windows.Win32;
+
+internal sealed class AngleWindowContext : IWindowsGlContext
+{
+    private static readonly int[] WindowAttributes = [None];
+    private static readonly int[] ContextAttributes = [0x3098, 3, None];
+    private static readonly int[] CleanupAttributes = [0x3057, 1, 0x3056, 1, None];
+    private readonly AngleEglApi egl = Instance;
+    private readonly AngleD3D11Adapter adapter;
+    private nint display, context, surface, cleanupSurface;
+    private Binding previous;
+
+    internal AngleWindowContext(nint window)
+    {
+        var (display, config, adapter) = egl.AcquireDisplay();
+        this.display = display;
+        this.adapter = adapter;
+        var api = egl.GetClientApi();
+        try {
+            egl.Check(egl.BindClientApi(OpenGlesApi) != 0, "eglBindAPI", GpuTargetFailure.InitializationFailed);
+            context = egl.CreateContext(display, config, 0, ContextAttributes);
+            egl.Check(context != 0, "eglCreateContext", GpuTargetFailure.InitializationFailed);
+            surface = egl.CreateWindowSurface(display, config, window, WindowAttributes);
+            egl.Check(surface != 0, "eglCreateWindowSurface", GpuTargetFailure.InitializationFailed);
+            // A live EGL context permits Skia cleanup even when the drawable was lost.
+            cleanupSurface = egl.CreatePbufferSurface(display, config, CleanupAttributes);
+            egl.Check(cleanupSurface != 0, "eglCreatePbufferSurface", GpuTargetFailure.InitializationFailed);
+        }
+        catch {
+            Dispose();
+            throw;
+        }
+        finally {
+            if (api != OpenGlesApi) egl.BindClientApi(api);
+        }
+    }
+
+    public bool UsesGles => true;
+    public nint Resolve(string name) => egl.Resolve(name);
+
+    public void Enter()
+    {
+        previous = Current();
+        try {
+            egl.Check(egl.BindClientApi(OpenGlesApi) != 0 && egl.SetCurrent(display, surface, surface, context) != 0,
+                "eglMakeCurrent", GpuTargetFailure.InitializationFailed);
+        }
+        catch {
+            Leave();
+            throw;
+        }
+    }
+
+    public void Leave()
+    {
+        if (previous.Context == 0 ||
+            egl.SetCurrent(previous.Display, previous.Draw, previous.Read, previous.Context) == 0)
+            egl.SetCurrent(display, 0, 0, 0);
+        if (previous.Api != OpenGlesApi) egl.BindClientApi(previous.Api);
+    }
+
+    public bool TryEnterForCleanup()
+    {
+        previous = Current();
+        if (egl.BindClientApi(OpenGlesApi) != 0 && egl.SetCurrent(display, cleanupSurface, cleanupSurface, context) != 0)
+            return true;
+        Leave();
+        return false;
+    }
+
+    public (string Device, string Vendor, string Version) ReadIdentity()
+    {
+        var read = Marshal.GetDelegateForFunctionPointer<ReadString>(Resolve("glGetString"));
+        string? vendor = Marshal.PtrToStringAnsi(read(0x1F00));
+        string? renderer = Marshal.PtrToStringAnsi(read(0x1F01));
+        string? version = Marshal.PtrToStringAnsi(read(0x1F02));
+        if (string.IsNullOrWhiteSpace(vendor) || string.IsNullOrWhiteSpace(version) ||
+            renderer?.Contains("Direct3D11", StringComparison.OrdinalIgnoreCase) != true ||
+            renderer.Contains("WARP", StringComparison.OrdinalIgnoreCase) ||
+            renderer.Contains("SwiftShader", StringComparison.OrdinalIgnoreCase))
+            throw AngleModule.Unavailable($"ANGLE did not report an OpenGL ES hardware D3D11 renderer: {renderer ?? "(unknown)"}.");
+        return (adapter.Name, $"{vendor} (PCI {adapter.VendorId:X4}:{adapter.DeviceId:X4})",
+            $"{version}; D3D11 feature level 0x{adapter.FeatureLevel:X4}");
+    }
+
+    public void Swap() => egl.Check(egl.SwapBuffers(display, surface) != 0, "eglSwapBuffers", GpuTargetFailure.PresentationFailed);
+
+    public void Dispose()
+    {
+        if (display == 0) return;
+        if (context != 0 && egl.GetCurrentContext() == context) egl.SetCurrent(display, 0, 0, 0);
+        if (surface != 0) egl.DestroySurface(display, surface);
+        if (cleanupSurface != 0) egl.DestroySurface(display, cleanupSurface);
+        if (context != 0) egl.DestroyContext(display, context);
+        display = context = surface = cleanupSurface = 0;
+        egl.ReleaseDisplay();
+    }
+
+    private Binding Current() => new(egl.GetCurrentDisplay(), egl.GetCurrentSurface(0x3059),
+        egl.GetCurrentSurface(0x305A), egl.GetCurrentContext(), egl.GetClientApi());
+
+    private readonly record struct Binding(nint Display, nint Draw, nint Read, nint Context, uint Api);
+    [UnmanagedFunctionPointer(CallingConvention.Winapi)] private delegate nint ReadString(uint key);
+}
