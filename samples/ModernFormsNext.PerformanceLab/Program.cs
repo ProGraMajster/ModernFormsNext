@@ -87,7 +87,8 @@ internal static class Program
             "software" => new RenderingOptions { Mode = RenderingMode.Software },
             "auto" => new RenderingOptions { Mode = RenderingMode.Auto },
             "opengl" => new RenderingOptions { Mode = RenderingMode.Hardware, HardwareBackend = HardwareRenderingBackend.OpenGL },
-            _ => throw new ArgumentException("Choose software, auto, or opengl.")
+            "angle" => new RenderingOptions { Mode = RenderingMode.Hardware, HardwareBackend = HardwareRenderingBackend.AngleD3D11 },
+            _ => throw new ArgumentException("Choose software, auto, opengl, or angle.")
         };
         if (!arguments.TryGetValue("--output", out string? requestedPath))
             throw new ArgumentException("Specify a new results directory.");

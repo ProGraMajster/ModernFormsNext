@@ -294,6 +294,9 @@ public sealed partial class PerformanceProfiler
         PixelFormat = info.Format, RowBytes = info.RowBytes, BackingBytes = info.BackingBytes,
         HostGeneration = info.HostGeneration, BackingGeneration = info.BackingGeneration,
         PresentationCpuTime = info.PresentationCpuTime,
+        GpuInitializationCpuTime = info.GpuInitializationCpuTime,
+        GpuFlushCpuTime = info.GpuFlushCpuTime,
+        GpuSubmitCpuTime = info.GpuSubmitCpuTime,
         IsOffscreen = info.Boundary == PlatformRenderBoundary.OffscreenCapture,
         Redraw = info.FullRedraw switch { true => PerformanceRedraw.FullSurface, false => PerformanceRedraw.PartialSurface, _ => PerformanceRedraw.Unknown }
     };
@@ -321,6 +324,9 @@ public sealed partial class PerformanceProfiler
             BackingBytes = fresh.BackingBytes ?? prior.BackingBytes, HostGeneration = fresh.HostGeneration ?? prior.HostGeneration,
             BackingGeneration = fresh.BackingGeneration ?? prior.BackingGeneration,
             PresentationCpuTime = fresh.PresentationCpuTime ?? prior.PresentationCpuTime,
+            GpuInitializationCpuTime = fresh.GpuInitializationCpuTime ?? prior.GpuInitializationCpuTime,
+            GpuFlushCpuTime = fresh.GpuFlushCpuTime ?? prior.GpuFlushCpuTime,
+            GpuSubmitCpuTime = fresh.GpuSubmitCpuTime ?? prior.GpuSubmitCpuTime,
             IsOffscreen = prior.IsOffscreen || fresh.IsOffscreen,
             Redraw = fresh.Redraw != PerformanceRedraw.Unknown ? fresh.Redraw : prior.Redraw
         };

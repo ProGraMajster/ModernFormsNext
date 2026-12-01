@@ -19,5 +19,7 @@ public enum HardwareRenderingBackend
     /// <summary>Uses desktop OpenGL through WGL on Windows.</summary>
     OpenGL,
     /// <summary>Uses OpenGL ES through EGL on Android.</summary>
-    OpenGLES
+    OpenGLES,
+    /// <summary>Uses the optional Windows ANGLE OpenGL ES implementation backed by hardware Direct3D 11.</summary>
+    AngleD3D11
 }

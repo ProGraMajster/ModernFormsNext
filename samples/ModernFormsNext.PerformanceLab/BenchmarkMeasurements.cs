@@ -58,6 +58,8 @@ internal sealed record StartupObservation(
     double MainToFirstCompletePaintUpperMs,
     long FirstCompletePaintSequence)
 {
+    public double? GpuInitializationCpuMs { get; init; }
+
     public double MainToFirstCompletePaintEstimateMs =>
         (MainToFirstCompletePaintLowerMs + MainToFirstCompletePaintUpperMs) / 2;
 }
@@ -121,6 +123,9 @@ internal sealed record FrameSummary(
     Distribution? GpuExecutionMs,
     bool PresentationTimestampAvailable)
 {
+    public Distribution? GpuFlushCpuMs { get; init; }
+    public Distribution? GpuSubmitCpuMs { get; init; }
+
     internal static FrameSummary Create(PerformanceFrameMetrics[] frames, bool isMeasuredWindow, PerformanceRenderInfo firstPaintInfo)
         => new(frames.Length, frames.Length > 0 ? frames[0].RenderInfo : firstPaintInfo,
             Distribution.From(frames.Select(frame => frame.Duration.TotalMilliseconds)),
@@ -140,5 +145,11 @@ internal sealed record FrameSummary(
                 .Select(frame => (double)frame.AllocatedBytes!.Value)),
             Distribution.From(frames.Where(frame => frame.RenderInfo.GpuDuration.HasValue)
                 .Select(frame => frame.RenderInfo.GpuDuration!.Value.TotalMilliseconds)),
-            frames.Any(frame => frame.RenderInfo.PresentationTimestamp.HasValue));
+            frames.Any(frame => frame.RenderInfo.PresentationTimestamp.HasValue))
+        {
+            GpuFlushCpuMs = Distribution.From(frames.Where(frame => frame.RenderInfo.GpuFlushCpuTime.HasValue)
+                .Select(frame => frame.RenderInfo.GpuFlushCpuTime!.Value.TotalMilliseconds)),
+            GpuSubmitCpuMs = Distribution.From(frames.Where(frame => frame.RenderInfo.GpuSubmitCpuTime.HasValue)
+                .Select(frame => frame.RenderInfo.GpuSubmitCpuTime!.Value.TotalMilliseconds))
+        };
 }
