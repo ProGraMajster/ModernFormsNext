@@ -1,6 +1,6 @@
 # Stage status ModernFormsNext 2.0.0
 
-The last closed stage is S01. **S02-a is integrated** and meets the gate `baseline-perf` for Windows software 3.x. **S02-b is integrated** as ad10f5a. **S02-c is integrated** as `e366302` via PR #560. **S02-d was integrated** in #562 as `e2f3040`. The UI-thread schedule remains the default and the experimental cap stays opt-in. The evidence for `pacing-contract` remains partial. **S02-e integrated** in [#563](https://github.com/ProGraMajster/ModernFormsNext/pull/563) as `1a618ed` after policy PR #564. The owner approved WGL and EGL/GLES as the first candidates, with software fallback. **S02-f1 integrated** in [#565](https://github.com/ProGraMajster/ModernFormsNext/pull/565) as `9d9d98e`. S02-f2 is in review, with [Android EGL and rendering API evidence](MODERNFORMSNEXT-2.0.0-S02-F2-REPORT.md). Track WGL performance before S02-g in [#566](https://github.com/ProGraMajster/ModernFormsNext/issues/566). #46 and #338 remain open. [S02-d report](MODERNFORMSNEXT-2.0.0-S02-D-REPORT.md) · [S02-e report](MODERNFORMSNEXT-2.0.0-S02-E-REPORT.md). The software-4x gate owner conditionally accepted for `develop/2.0.0`. Glyph first-use cost in Windows is subject to re-evaluation before publication in [#561](https://github.com/ProGraMajster/ModernFormsNext/issues/561). Android remains Experimental. Physical ARM64 result concerns 4 KiB pages. Earlier CPU increase during scrolling and p99 did not repeat at this scale. Issues #114, #58, #64, #337, and #419 remain open. [Report S02-c](MODERNFORMSNEXT-2.0.0-S02-C-REPORT.md) · [PR #560](https://github.com/ProGraMajster/ModernFormsNext/pull/560) [Measurement program](PERFORMANCE-BENCHMARKS.md) [Report S02-a](MODERNFORMSNEXT-2.0.0-S02-A-REPORT.md) · [PR S02-a](https://github.com/ProGraMajster/ModernFormsNext/pull/557) · [Report S02-b](MODERNFORMSNEXT-2.0.0-S02-B-REPORT.md) [Main plan](MASTER-PLAN.md) · [Plan data](implementation-plan.json)
+The last closed stage is S01. **S02-a is integrated** and meets the gate `baseline-perf` for Windows software 3.x. **S02-b is integrated** as ad10f5a. **S02-c is integrated** as `e366302` via PR #560. **S02-d was integrated** in #562 as `e2f3040`. The UI-thread schedule remains the default and the experimental cap stays opt-in. The evidence for `pacing-contract` remains partial. **S02-e integrated** in [#563](https://github.com/ProGraMajster/ModernFormsNext/pull/563) as `1a618ed` after policy PR #564. The owner approved WGL and EGL/GLES as the first candidates, with software fallback. **S02-f1 integrated** in [#565](https://github.com/ProGraMajster/ModernFormsNext/pull/565) as `9d9d98e`. **S02-f2 integrated** in [#567](https://github.com/ProGraMajster/ModernFormsNext/pull/567) as `2f71b08`, with [Android EGL evidence](MODERNFORMSNEXT-2.0.0-S02-F2-REPORT.md). **S02-f3 is in draft review** in [#568](https://github.com/ProGraMajster/ModernFormsNext/pull/568). [Windows ANGLE evidence](MODERNFORMSNEXT-2.0.0-S02-F3-REPORT.md) Track WGL performance before S02-g in [#566](https://github.com/ProGraMajster/ModernFormsNext/issues/566). #46 and #338 remain open. [S02-d report](MODERNFORMSNEXT-2.0.0-S02-D-REPORT.md) · [S02-e report](MODERNFORMSNEXT-2.0.0-S02-E-REPORT.md). The software-4x gate owner conditionally accepted for `develop/2.0.0`. Glyph first-use cost in Windows is subject to re-evaluation before publication in [#561](https://github.com/ProGraMajster/ModernFormsNext/issues/561). Android remains Experimental. Physical ARM64 result concerns 4 KiB pages. Earlier CPU increase during scrolling and p99 did not repeat at this scale. Issues #114, #58, #64, #337, and #419 remain open. [Report S02-c](MODERNFORMSNEXT-2.0.0-S02-C-REPORT.md) · [PR #560](https://github.com/ProGraMajster/ModernFormsNext/pull/560) [Measurement program](PERFORMANCE-BENCHMARKS.md) [Report S02-a](MODERNFORMSNEXT-2.0.0-S02-A-REPORT.md) · [PR S02-a](https://github.com/ProGraMajster/ModernFormsNext/pull/557) · [Report S02-b](MODERNFORMSNEXT-2.0.0-S02-B-REPORT.md) [Main plan](MASTER-PLAN.md) · [Plan data](implementation-plan.json)
 
 | Stage | Status | Issue completed / all |
 | --- | --- | ---: |
@@ -38,6 +38,18 @@ Baseline measurements, software migration and GPU acceleration.
 | S02-e–g | [#46](ISSUES-AUDIT.md#issue-46) | P0 | partial · S02-f1 integrated, S02-f2 in review | Backlog | 2.0.0 |
 | S02-h | [#438](ISSUES-AUDIT.md#issue-438) | P1 | plan · partial | Backlog | — |
 | S02-h | [#439](ISSUES-AUDIT.md#issue-439) | P1 | plan · foundation | Backlog | — |
+
+### Proposed GPU follow-ups
+
+| Step | Dependency | Evidence required |
+| --- | --- | --- |
+| S02-f4 | S02-f3 and owner approval | Ganesh Vulkan feasibility, shared prototype, safe synchronization, deployment, and fallback |
+| S02-f5 | S02-f4 gate and owner approval | Windows Vulkan, WSI, hardware and fallback qualification |
+| S02-f6 | S02-f4 gate and owner approval | Android Vulkan, native surface lifecycle, hardware and fallback qualification |
+| S02-g1 | S02-f3, #566, and owner approval | Measured shared GPU optimizations on approved backends |
+| S02-g2 | S02-g1 and agreed Vulkan/other backend integrations | Cross-hardware compatibility and comparative evidence including software fallback |
+
+[Technical dependencies](DEPENDENCY-GRAPH.md#proposed-gpu-substeps)
 
 ## S03
 

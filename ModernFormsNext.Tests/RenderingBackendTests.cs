@@ -331,7 +331,7 @@ public sealed class RenderingBackendTests
 
         using (var frame = Assert.IsAssignableFrom<IRenderFrame>(surface.AcquireFrame(default))) {
             Assert.Equal(1, frame.RenderInfo.BackingGeneration);
-            first.LosePresentation = true;
+            first.PresentationFailure = GpuTargetFailure.ContextLost;
             frame.Complete();
         }
         Assert.True(first.Disposed);
@@ -355,6 +355,38 @@ public sealed class RenderingBackendTests
         Assert.Equal(RenderingFailureReason.ContextLost, software.RenderInfo.FallbackCode);
         software.Complete();
         Assert.Equal(2, provider.Creations);
+    }
+
+    [Theory]
+    [InlineData(RenderingFallbackPolicy.Disabled)]
+    [InlineData(RenderingFallbackPolicy.Software)]
+    public void AngleSwapFailureRetiresTheTargetWithoutTryingAnotherGpu(RenderingFallbackPolicy fallback)
+    {
+        using var pixels = new Pixels(80, 60);
+        using var target = new GpuTarget { PresentationFailure = GpuTargetFailure.PresentationFailed };
+        var provider = new TargetProvider(target) { PreferredTechnology = GpuTechnology.AngleD3D11 };
+        var window = new Target { GpuProvider = provider, Surfaces = [pixels] };
+        var backend = new GpuRenderingBackend(new(RenderingMode.Hardware, HardwareRenderingBackend.AngleD3D11, fallback));
+        using var surface = backend.CreateSurface(window);
+
+        using (var frame = Assert.IsAssignableFrom<IRenderFrame>(surface.AcquireFrame(default))) frame.Complete();
+        Assert.True(target.Disposed);
+        Assert.Equal(0, target.Presentations);
+        Assert.Equal(0, pixels.Locks);
+        Assert.Equal(RenderingFailureReason.PresentationFailed, surface.Diagnostics.FailureReason);
+        Assert.Null(surface.Diagnostics.ActiveHardwareBackend);
+
+        using var next = surface.AcquireFrame(new Rect(window.ClientSize));
+        Assert.Equal(1, provider.Creations);
+        if (fallback == RenderingFallbackPolicy.Software) {
+            Assert.NotNull(next);
+            Assert.Equal(RenderingMode.Software, next.RenderInfo.ActiveMode);
+            Assert.Equal(RenderingFailureReason.PresentationFailed, next.RenderInfo.FallbackCode);
+            next.Complete();
+        } else {
+            Assert.Null(next);
+            Assert.Equal(0, pixels.Locks);
+        }
     }
 
     [Fact]
@@ -408,11 +440,13 @@ public sealed class RenderingBackendTests
         Assert.Equal(HardwareRenderingBackend.OpenGLES, backend.Active.HardwareBackend);
     }
 
-    [Fact]
-    public void ExplicitOpenGlDoesNotTryAvailableOpenGles()
+    [Theory]
+    [InlineData(HardwareRenderingBackend.OpenGL, true)]
+    [InlineData(HardwareRenderingBackend.AngleD3D11, false)]
+    public void ExplicitHardwareDoesNotTryAnotherTechnology(HardwareRenderingBackend requested, bool preferOpenGles)
     {
-        var provider = new TargetProvider { PreferredTechnology = GpuTechnology.OpenGLES };
-        var backend = new GpuRenderingBackend(new(RenderingMode.Hardware, HardwareRenderingBackend.OpenGL));
+        var provider = new TargetProvider { PreferredTechnology = preferOpenGles ? GpuTechnology.OpenGLES : GpuTechnology.OpenGL };
+        var backend = new GpuRenderingBackend(new(RenderingMode.Hardware, requested));
         using var surface = backend.CreateSurface(new Target { GpuProvider = provider });
         Assert.Null(surface.AcquireFrame(default));
         Assert.Equal(0, provider.Creations);
@@ -432,7 +466,8 @@ public sealed class RenderingBackendTests
         private readonly SKImageInfo info = new(80, 60);
         private readonly SKSurface surface = SKSurface.Create(new SKImageInfo(80, 60))!;
         internal int Presentations;
-        internal bool Disposed, FailInitialization, LoseAcquisition, LosePresentation;
+        internal bool Disposed, FailInitialization, LoseAcquisition;
+        internal GpuTargetFailure? PresentationFailure;
 
         public GpuTargetFrame? BeginFrame()
         {
@@ -444,7 +479,7 @@ public sealed class RenderingBackendTests
         public bool EndFrame(bool present)
         {
             if (!present) return false;
-            if (LosePresentation) throw new GpuTargetException(GpuTargetFailure.ContextLost, "Injected presentation loss.");
+            if (PresentationFailure is { } failure) throw new GpuTargetException(failure, "Injected presentation failure.");
             Presentations++;
             return true;
         }

@@ -135,5 +135,22 @@ mode and technology. Legacy JSON fields remain available for older readers.
 
 The [Android production fixture](../../scripts/tests/fixtures/GpuQualification/AndroidProduction)
 runs paired Android Form workloads independently of the older GPU prototype.
-See the [S02-f2 report](../../docs/development/2.0.0/MODERNFORMSNEXT-2.0.0-S02-F2-REPORT.md)
-for device, workload, and measurement boundaries.
+[S02-f2 report](../../docs/development/2.0.0/MODERNFORMSNEXT-2.0.0-S02-F2-REPORT.md)
+documents the Android workload conditions and qualification boundaries.
+
+## Windows Software, WGL, and ANGLE
+
+To compare the three Windows production paths, build once with the optional
+native package and run the same workload with each backend:
+
+```powershell
+dotnet build .\samples\ModernFormsNext.PerformanceLab -c Release -p:EnableAngleQualification=true
+dotnet run --project .\samples\ModernFormsNext.PerformanceLab -c Release --no-build -- --scenario startup --backend angle --output .\artifacts\perflab\angle-startup
+```
+
+Use `--backend software` and `--backend opengl` for the other controls, with a
+fresh output folder for each process. Check `rendering.activeMode` and
+`rendering.activeHardwareBackend` in the resulting JSON. The hardware runs
+report CPU-side initialization, flush, submit, and swap where measured. Physical
+presentation timestamps, GPU execution, and VRAM need separate instrumentation.
+[S02-f3 evidence](../../docs/development/2.0.0/MODERNFORMSNEXT-2.0.0-S02-F3-REPORT.md)
