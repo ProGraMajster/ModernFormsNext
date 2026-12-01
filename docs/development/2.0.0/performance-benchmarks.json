@@ -3438,5 +3438,295 @@
       "manifestSha256": "936e0d7943cceacfc964bda318705a8e150c3c6d22bbd9e7367324e11a16e931",
       "verifiedFileCount": 116
     }
+  },
+  "s02f4VulkanFeasibility": {
+    "prototypeCommit": "711fe8a0a43f087e514c91585e9cb7a12425239e",
+    "skiaSharp": "4.158.0",
+    "workload": "shared-canvas-cards-v1 with an offscreen emoji marker",
+    "recommendation": "NO-GO — TECHNICAL BLOCKERS",
+    "scope": "Diagnostic initialization and first verified GPU readback. No equivalent present cycle or sustained benchmark was executed.",
+    "windows": [
+      {
+        "runtime": ".NET 10.0.15",
+        "Device": "NVIDIA GeForce RTX 5090",
+        "DeviceType": "DiscreteGpu",
+        "VendorDevice": "10de:2b85",
+        "ApiVersion": 4211045,
+        "DriverVersion": 2605432832,
+        "GraphicsFamily": 0,
+        "SwapchainExtension": true,
+        "SurfaceFormats": [
+          "B8G8R8A8Unorm/SpaceSrgbNonlinearKhr",
+          "B8G8R8A8Srgb/SpaceSrgbNonlinearKhr",
+          "R8G8B8A8Unorm/SpaceSrgbNonlinearKhr",
+          "R8G8B8A8Srgb/SpaceSrgbNonlinearKhr",
+          "R16G16B16A16Sfloat/ColorSpaceExtendedSrgbLinearExt",
+          "A2B10G10R10UnormPack32/ColorSpaceHdr10ST2084Ext",
+          "A2B10G10R10UnormPack32/SpaceSrgbNonlinearKhr"
+        ],
+        "PresentModes": [
+          "PresentModeFifoKhr",
+          "PresentModeFifoRelaxedKhr",
+          "PresentModeMailboxKhr",
+          "PresentModeImmediateKhr",
+          "PresentModeFifoLatestReadyExt"
+        ],
+        "TimestampValidBits": 64,
+        "TimestampPeriodNs": 1,
+        "NativeSkia": "158.0",
+        "InitializationMs": 212.9196,
+        "FirstVerifiedReadbackMs": 22.5494,
+        "GaneshVerified": true,
+        "WrappedTargetVerified": true,
+        "CacheResources": 16,
+        "CacheBytes": 14934016,
+        "ValidationEnabled": false
+      },
+      {
+        "runtime": ".NET 11.0.0",
+        "Device": "NVIDIA GeForce RTX 5090",
+        "DeviceType": "DiscreteGpu",
+        "VendorDevice": "10de:2b85",
+        "ApiVersion": 4211045,
+        "DriverVersion": 2605432832,
+        "GraphicsFamily": 0,
+        "SwapchainExtension": true,
+        "SurfaceFormats": [
+          "B8G8R8A8Unorm/SpaceSrgbNonlinearKhr",
+          "B8G8R8A8Srgb/SpaceSrgbNonlinearKhr",
+          "R8G8B8A8Unorm/SpaceSrgbNonlinearKhr",
+          "R8G8B8A8Srgb/SpaceSrgbNonlinearKhr",
+          "R16G16B16A16Sfloat/ColorSpaceExtendedSrgbLinearExt",
+          "A2B10G10R10UnormPack32/ColorSpaceHdr10ST2084Ext",
+          "A2B10G10R10UnormPack32/SpaceSrgbNonlinearKhr"
+        ],
+        "PresentModes": [
+          "PresentModeFifoKhr",
+          "PresentModeFifoRelaxedKhr",
+          "PresentModeMailboxKhr",
+          "PresentModeImmediateKhr",
+          "PresentModeFifoLatestReadyExt"
+        ],
+        "TimestampValidBits": 64,
+        "TimestampPeriodNs": 1,
+        "NativeSkia": "158.0",
+        "InitializationMs": 198.8567,
+        "FirstVerifiedReadbackMs": 29.5733,
+        "GaneshVerified": true,
+        "WrappedTargetVerified": true,
+        "CacheResources": 16,
+        "CacheBytes": 14934016,
+        "ValidationEnabled": false
+      },
+      {
+        "runtime": ".NET 10.0.15",
+        "Device": "NVIDIA GeForce RTX 5090",
+        "DeviceType": "DiscreteGpu",
+        "VendorDevice": "10de:2b85",
+        "ApiVersion": 4211045,
+        "DriverVersion": 2605432832,
+        "GraphicsFamily": 0,
+        "SwapchainExtension": true,
+        "SurfaceFormats": [
+          "B8G8R8A8Unorm/SpaceSrgbNonlinearKhr",
+          "B8G8R8A8Srgb/SpaceSrgbNonlinearKhr",
+          "R8G8B8A8Unorm/SpaceSrgbNonlinearKhr",
+          "R8G8B8A8Srgb/SpaceSrgbNonlinearKhr",
+          "R16G16B16A16Sfloat/ColorSpaceExtendedSrgbLinearExt",
+          "A2B10G10R10UnormPack32/ColorSpaceHdr10ST2084Ext",
+          "A2B10G10R10UnormPack32/SpaceSrgbNonlinearKhr"
+        ],
+        "PresentModes": [
+          "PresentModeFifoKhr",
+          "PresentModeFifoRelaxedKhr",
+          "PresentModeMailboxKhr",
+          "PresentModeImmediateKhr",
+          "PresentModeFifoLatestReadyExt"
+        ],
+        "TimestampValidBits": 64,
+        "TimestampPeriodNs": 1,
+        "NativeSkia": "158.0",
+        "InitializationMs": 210.5369,
+        "FirstVerifiedReadbackMs": 27.0793,
+        "GaneshVerified": true,
+        "WrappedTargetVerified": true,
+        "CacheResources": 16,
+        "CacheBytes": 14934016,
+        "ValidationEnabled": true
+      }
+    ],
+    "android": {
+      "device": "NX769J Android 16 arm64-v8a with 4 KiB pages",
+      "lifecycle": [
+        {
+          "epoch": 1,
+          "width": 1116,
+          "height": 2480,
+          "evidence": {
+            "Device": "Adreno (TM) 750",
+            "DeviceType": "IntegratedGpu",
+            "VendorDevice": "5143:43051401",
+            "ApiVersion": 4206720,
+            "DriverVersion": 2150604844,
+            "GraphicsFamily": 0,
+            "SwapchainExtension": true,
+            "SurfaceFormats": [
+              "R8G8B8A8Unorm/SpaceSrgbNonlinearKhr",
+              "R8G8B8A8Srgb/SpaceSrgbNonlinearKhr",
+              "R5G6B5UnormPack16/SpaceSrgbNonlinearKhr",
+              "R16G16B16A16Sfloat/SpaceSrgbNonlinearKhr",
+              "A2B10G10R10UnormPack32/SpaceSrgbNonlinearKhr"
+            ],
+            "PresentModes": [
+              "PresentModeMailboxKhr",
+              "PresentModeFifoKhr",
+              "PresentModeSharedDemandRefreshKhr",
+              "PresentModeSharedContinuousRefreshKhr"
+            ],
+            "TimestampValidBits": 48,
+            "TimestampPeriodNs": 52.08333206176758,
+            "NativeSkia": "158.0",
+            "InitializationMs": 125.081,
+            "FirstVerifiedReadbackMs": 66.3209,
+            "GaneshVerified": true,
+            "WrappedTargetVerified": true,
+            "CacheResources": 16,
+            "CacheBytes": 14934016,
+            "ValidationEnabled": false
+          }
+        },
+        {
+          "epoch": 2,
+          "width": 1116,
+          "height": 2480,
+          "evidence": {
+            "Device": "Adreno (TM) 750",
+            "DeviceType": "IntegratedGpu",
+            "VendorDevice": "5143:43051401",
+            "ApiVersion": 4206720,
+            "DriverVersion": 2150604844,
+            "GraphicsFamily": 0,
+            "SwapchainExtension": true,
+            "SurfaceFormats": [
+              "R8G8B8A8Unorm/SpaceSrgbNonlinearKhr",
+              "R8G8B8A8Srgb/SpaceSrgbNonlinearKhr",
+              "R5G6B5UnormPack16/SpaceSrgbNonlinearKhr",
+              "R16G16B16A16Sfloat/SpaceSrgbNonlinearKhr",
+              "A2B10G10R10UnormPack32/SpaceSrgbNonlinearKhr"
+            ],
+            "PresentModes": [
+              "PresentModeMailboxKhr",
+              "PresentModeFifoKhr",
+              "PresentModeSharedDemandRefreshKhr",
+              "PresentModeSharedContinuousRefreshKhr"
+            ],
+            "TimestampValidBits": 48,
+            "TimestampPeriodNs": 52.08333206176758,
+            "NativeSkia": "158.0",
+            "InitializationMs": 12.6505,
+            "FirstVerifiedReadbackMs": 43.8489,
+            "GaneshVerified": true,
+            "WrappedTargetVerified": true,
+            "CacheResources": 16,
+            "CacheBytes": 14934016,
+            "ValidationEnabled": false
+          }
+        },
+        {
+          "epoch": 3,
+          "width": 1116,
+          "height": 2480,
+          "evidence": {
+            "Device": "Adreno (TM) 750",
+            "DeviceType": "IntegratedGpu",
+            "VendorDevice": "5143:43051401",
+            "ApiVersion": 4206720,
+            "DriverVersion": 2150604844,
+            "GraphicsFamily": 0,
+            "SwapchainExtension": true,
+            "SurfaceFormats": [
+              "R8G8B8A8Unorm/SpaceSrgbNonlinearKhr",
+              "R8G8B8A8Srgb/SpaceSrgbNonlinearKhr",
+              "R5G6B5UnormPack16/SpaceSrgbNonlinearKhr",
+              "R16G16B16A16Sfloat/SpaceSrgbNonlinearKhr",
+              "A2B10G10R10UnormPack32/SpaceSrgbNonlinearKhr"
+            ],
+            "PresentModes": [
+              "PresentModeMailboxKhr",
+              "PresentModeFifoKhr",
+              "PresentModeSharedDemandRefreshKhr",
+              "PresentModeSharedContinuousRefreshKhr"
+            ],
+            "TimestampValidBits": 48,
+            "TimestampPeriodNs": 52.08333206176758,
+            "NativeSkia": "158.0",
+            "InitializationMs": 8.848,
+            "FirstVerifiedReadbackMs": 41.9497,
+            "GaneshVerified": true,
+            "WrappedTargetVerified": true,
+            "CacheResources": 16,
+            "CacheBytes": 14934016,
+            "ValidationEnabled": false
+          }
+        }
+      ],
+      "validation": {
+        "epoch": 1,
+        "width": 2480,
+        "height": 1116,
+        "evidence": {
+          "Device": "Adreno (TM) 750",
+          "DeviceType": "IntegratedGpu",
+          "VendorDevice": "5143:43051401",
+          "ApiVersion": 4206720,
+          "DriverVersion": 2150604844,
+          "GraphicsFamily": 0,
+          "SwapchainExtension": true,
+          "SurfaceFormats": [
+            "R8G8B8A8Unorm/SpaceSrgbNonlinearKhr",
+            "R8G8B8A8Srgb/SpaceSrgbNonlinearKhr",
+            "R5G6B5UnormPack16/SpaceSrgbNonlinearKhr",
+            "R16G16B16A16Sfloat/SpaceSrgbNonlinearKhr",
+            "A2B10G10R10UnormPack32/SpaceSrgbNonlinearKhr"
+          ],
+          "PresentModes": [
+            "PresentModeMailboxKhr",
+            "PresentModeFifoKhr",
+            "PresentModeSharedDemandRefreshKhr",
+            "PresentModeSharedContinuousRefreshKhr"
+          ],
+          "TimestampValidBits": 48,
+          "TimestampPeriodNs": 52.08333206176758,
+          "NativeSkia": "158.0",
+          "InitializationMs": 141.9376,
+          "FirstVerifiedReadbackMs": 71.6566,
+          "GaneshVerified": true,
+          "WrappedTargetVerified": true,
+          "CacheResources": 16,
+          "CacheBytes": 14934016,
+          "ValidationEnabled": true
+        }
+      }
+    },
+    "renderedImageSha256": {
+      "windows-10-qualified/ganesh.png": "4ac8760785009c6824ef177d8bf62aca838b59bd8538870b247376528ff36af8",
+      "windows-11-qualified/ganesh.png": "4ac8760785009c6824ef177d8bf62aca838b59bd8538870b247376528ff36af8",
+      "windows-validated-qualified/ganesh.png": "4ac8760785009c6824ef177d8bf62aca838b59bd8538870b247376528ff36af8",
+      "android-qualified-portrait.png": "26e389b0df8a6cd781d9bbec100959801399db04b8c7c207ace5fd88c9a9d1db",
+      "android-qualified-landscape.png": "26e389b0df8a6cd781d9bbec100959801399db04b8c7c207ace5fd88c9a9d1db"
+    },
+    "evidence": {
+      "ownerStorePath": "2.0.0/S02-f4/711fe8a0a43f087e514c91585e9cb7a12425239e",
+      "manifestName": "SHA256SUMS",
+      "verifiedFileCount": 68,
+      "manifestSha256": "b401f093235e0c1e83605b81e3b7c33050a60c938e07c25578e299d7905fa980"
+    },
+    "report": "MODERNFORMSNEXT-2.0.0-S02-F4-REPORT.md",
+    "pullRequest": "https://github.com/ProGraMajster/ModernFormsNext/pull/569",
+    "limitations": [
+      "No presentable image, swapchain, or end-to-end present timing was exercised.",
+      "These offscreen diagnostics do not replace the earlier production baseline.",
+      "GPU execution, VRAM and compositor/scanout timing are unavailable."
+    ]
   }
 }

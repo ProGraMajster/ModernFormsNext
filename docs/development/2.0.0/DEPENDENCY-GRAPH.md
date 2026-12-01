@@ -1,6 +1,6 @@
 # Dependencies ModernFormsNext 2.0.0
 
-Arrow leads from condition to work that uses it. All hard edges of issues and required gates are shown. Soft edges are in audit and JSON so that graphs remain readable. The hard graph has 109 edges between issues and 15 gates. Topological check detected no cycle.
+Arrow leads from condition to work that uses it. All hard edges of issues and required gates are shown. Soft edges are in audit and JSON so that graphs remain readable. The hard graph has 109 edges between issues and 16 gates. Topological check detected no cycle.
 
 ## Stages and parallel paths
 
@@ -43,22 +43,23 @@ The chart pertains to the qualification of entire stages. Independent PRs may be
 
 ```mermaid
 flowchart LR
-  F3["S02-f3 · Windows ANGLE/D3D11"]
+  F3["S02-f3 · Windows ANGLE/D3D11 integrated"]
   F4["S02-f4 · Vulkan feasibility and shared prototype"]
-  Gate["Safe Vulkan integration gate and owner approval"]
+  Gate["vulkan-feasibility · blocked pending supported interop and owner decision"]
   F5["S02-f5 · Windows Vulkan"]
   F6["S02-f6 · Android Vulkan"]
   WGL["#566 · WGL performance investigation"]
-  G1["S02-g1 · Shared GPU optimization"]
+  G1["S02-g1 · Approved early analysis"]
+  G1Done["S02-g1 · Final validation on all accepted backends"]
   G2["S02-g2 · Hardware qualification and compatibility"]
   F3 --> F4 --> Gate
-  Gate --> F5 --> G2
-  Gate --> F6 --> G2
-  F3 --> G1
-  WGL --> G1 --> G2
+  Gate --> F5 --> G1Done
+  Gate --> F6 --> G1Done
+  F3 --> G1 --> G1Done --> G2
+  WGL --> G2
 ```
 
-S02-f5 and S02-f6 can split once the common contract passes S02-f4. S02-g1 can investigate accepted backends after #566. S02-g2 waits for the agreed backend scope and measured optimizations. Removing Vulkan from either platform requires technical evidence and owner approval. These proposed dependencies refine S02 without changing the existing issue and release gates. [GPU delivery](MASTER-PLAN.md#gpu-delivery-in-s02)
+S02-f5 and S02-f6 each require a passing platform decision from `vulkan-feasibility`. S02-g1 may investigate integrated backends with separate approval while Vulkan work is pending. S02-g2 requires #566, the approved integrations, and validated common optimizations on every accepted backend. Removing Vulkan from either platform requires technical evidence and separate owner approval. [GPU delivery](MASTER-PLAN.md#gpu-delivery-in-s02)
 
 ## Technical critical paths
 
@@ -99,7 +100,7 @@ flowchart LR
   G_stage1_integrated ==> G_baseline_perf
 ```
 
-Other important branches revalidate properties, progress, and execution in the Designer. Selection of initial GPU backends will occur after prototypes, and a full no-go requires technical evidence and owner decision.
+Other important branches revalidate properties, progress, and execution in the Designer. The owner chose and integrated WGL, ANGLE/D3D11, and Android EGL/GLES. Vulkan platform decisions use the formal feasibility gate.
 
 - [#194](ISSUES-AUDIT.md#issue-194) → `style-precedence` → [#177](ISSUES-AUDIT.md#issue-177) → [#178](ISSUES-AUDIT.md#issue-178).
 - [#212](ISSUES-AUDIT.md#issue-212) → [#206](ISSUES-AUDIT.md#issue-206) → [#207](ISSUES-AUDIT.md#issue-207) → [#215](ISSUES-AUDIT.md#issue-215) → [#224](ISSUES-AUDIT.md#issue-224) → [#227](ISSUES-AUDIT.md#issue-227) → [#222](ISSUES-AUDIT.md#issue-222).
@@ -109,7 +110,7 @@ Other important branches revalidate properties, progress, and execution in the D
 
 `software-4x` is conditionally accepted for development. The
 `pacing-contract` evidence remains partial after the S02-d merge.
-S02-e adds hardware measurements, and `gpu-selection` awaits the owner.
+S02-e added hardware measurements. The owner approved `gpu-selection`, and the first three opt-in backends are integrated. The Vulkan gate remains separate.
 Swap timing alone cannot establish Windows VSync, compositor presentation,
 physical scanout, or input-to-display latency.
 [S02-e report](MODERNFORMSNEXT-2.0.0-S02-E-REPORT.md)
@@ -145,6 +146,7 @@ flowchart LR
   G_designer_support_matrix["IDE, OS, SDK, and host types matrix"]
   G_gpu_prototypes["Early GPU prototypes"]
   G_gpu_qualified["Qualification of the accepted GPU scope"]
+  G_vulkan_feasibility["Physical Vulkan feasibility and safe Skia presentation handoff"]
   G_gpu_selection["Selection of backends and presentation contract"]
   G_grid_view_contract["Common geometry contract and row identity"]
   I109["#109"]
@@ -172,6 +174,7 @@ flowchart LR
   G_gpu_qualified --> G_android_qualification
   G_gpu_qualified --> G_release_qualification
   G_gpu_selection --> G_gpu_qualified
+  G_gpu_selection --> G_vulkan_feasibility --> G_gpu_qualified
   I109 --> G_android_qualification
   I194 --> G_style_precedence
   I223 --> G_progress_effects
@@ -211,7 +214,8 @@ flowchart LR
 | `release-qualification` | `software-4x`, `scroll-qualified`, `style-precedence`, `designer-support-matrix`, `gpu-qualified`, `android-qualification` | Each accepted feature and deviation has an explicit disposition. Strict CI and separate approval for final integration and publication. If Android remains Experimental, a gap report and accepted release scope are required. Stable Android requires the full matrix. |
 | `gpu-prototypes` | `software-4x` | Comparison of Windows Direct3D/ANGLE/OpenGL/Vulkan and Android GLES/Vulkan. Criteria: availability, native/RID resources, driver, lifecycle, and footprint. Metal and other platforms as future extensions. |
 | `gpu-selection` | `gpu-prototypes`, `pacing-contract` | Owner accepts the set of backends or provides a justified exception. The current UI-thread is the base. A separate render thread is conditional. |
-| `gpu-qualified` | `gpu-selection`, [#46](ISSUES-AUDIT.md#issue-46) | Hardware results and safe software fallback, precise declaration of supported combinations. Total no-go with evidence and owner approval constitutes a documented exception, not automatic satisfaction. |
+| `vulkan-feasibility` | `gpu-selection`, integrated S02-f3 | Hardware Skia, safe acquire/render/submit/present, lifecycle and device/surface evidence, deployment and fallback, separate platform decisions by the owner. Blocked on the public handoff. [Report](MODERNFORMSNEXT-2.0.0-S02-F4-REPORT.md) |
+| `gpu-qualified` | `gpu-selection`, `vulkan-feasibility`, [#46](ISSUES-AUDIT.md#issue-46), [#566](https://github.com/ProGraMajster/ModernFormsNext/issues/566) before S02-g2 | Hardware results and safe software fallback, precise declaration of supported combinations. Total no-go with evidence and owner approval constitutes a documented exception, not automatic satisfaction. |
 | `android-qualification` | `scroll-qualified`, `gpu-qualified`, [#537](ISSUES-AUDIT.md#issue-537), [#538](ISSUES-AUDIT.md#issue-538), [#109](ISSUES-AUDIT.md#issue-109), [#402](ISSUES-AUDIT.md#issue-402) | Android evidence from devices and compatible APKs, covering every matrix entry. Change to Experimental only after scope and evidence approval by the owner. With gaps, it remains Experimental. |
 
 `progress-effects` gate includes the animated part of #234. Static placeholder has its own independent scope.

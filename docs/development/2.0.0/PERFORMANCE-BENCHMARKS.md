@@ -90,6 +90,16 @@ presentation require additional instrumentation.
 [S02-f3 report and receipt](MODERNFORMSNEXT-2.0.0-S02-F3-REPORT.md#evidence-and-next-decision) ·
 [Registry](performance-benchmarks.json)
 
+## S02-f4 — Vulkan feasibility diagnostics
+
+Windows RTX 5090 and Android Adreno 750 completed the same versioned offscreen
+cards workload and a borrowed-image probe. Initialization and verified readback
+are diagnostic observations. Swapchain presentation is blocked by the public
+SkiaSharp interop boundary. Reserve the matched prototype and production
+performance comparisons for work that passes the complete synchronization gate.
+Keep the S02-f3 measurements as the recorded production Windows baseline.
+[Feasibility evidence](MODERNFORMSNEXT-2.0.0-S02-F4-REPORT.md) · [Registry](performance-benchmarks.json)
+
 ### Planned GPU comparison
 
 After the approved platform integrations and shared optimization, S02-g2

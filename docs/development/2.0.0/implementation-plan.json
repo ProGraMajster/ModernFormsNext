@@ -193,12 +193,12 @@
   },
   "nextAction": {
     "stageId": "S02",
-    "waveId": "S02-f2",
+    "waveId": "S02-f4",
     "issueNumbers": [
       46,
       338
     ],
-    "action": "Review draft PR #567, its exact-head build, and the Android hardware and fallback evidence before integration.",
+    "action": "Review the platform results and approve a supported SkiaSharp synchronization strategy before any Vulkan integration.",
     "status": "owner-review-pending"
   },
   "lastCompletedStage": "S01",
@@ -345,18 +345,22 @@
             {
               "waveId": "S02-f3",
               "title": "Opt-in Windows ANGLE/D3D11",
-              "status": "draft-review",
+              "status": "integrated",
               "pullRequest": 568,
               "implementationCommit": "0ab5a779a6fd8412bd938165e58e3acdd5bb78b0",
               "report": "MODERNFORMSNEXT-2.0.0-S02-F3-REPORT.md",
               "dependsOn": [
                 "S02-f2"
-              ]
+              ],
+              "mergeCommit": "777b528978285209e086f9812c53d20b9b8d8289",
+              "approvedHead": "f8194ec7f91ae26a30c5c0d62e0dcbf9edf6ac4b",
+              "requiredCheck": "https://github.com/ProGraMajster/ModernFormsNext/actions/runs/46708563699/job/142861504367",
+              "ownerDecision": "Approved optional ANGLE/D3D11 and the existing auto-selection and fallback policies."
             },
             {
               "waveId": "S02-f4",
               "title": "Vulkan feasibility audit and shared prototype",
-              "status": "proposed",
+              "status": "draft-review-technical-blocker",
               "dependsOn": [
                 "S02-f3"
               ],
@@ -366,7 +370,10 @@
                 "Verify Ganesh Vulkan in exact SkiaSharp 4.158.0. Check GRContext.CreateVulkan, GRVkBackendContext, GRVkImageInfo, and maintained .NET Vulkan bindings. Track Graphite Vulkan as separate research.",
                 "Prove device and queue selection, swapchain image ownership/layout transitions, semaphore and fence synchronization, and supported interop across SkiaSharp, acquire, submit, and present.",
                 "Verify deployment, present modes and pacing, device loss, swapchain recreation, resize/DPI, resource cleanup, memory accounting, and software fallback."
-              ]
+              ],
+              "pullRequest": 569,
+              "implementationCommit": "711fe8a0a43f087e514c91585e9cb7a12425239e",
+              "report": "MODERNFORMSNEXT-2.0.0-S02-F4-REPORT.md"
             },
             {
               "waveId": "S02-f5",
@@ -428,11 +435,14 @@
               "dependsOn": [
                 "S02-f3"
               ],
-              "prerequisiteInvestigation": [
-                566
-              ],
               "ownerApprovalRequired": true,
-              "acceptance": "Measure full redraw, cache hits and transfers, native memory, per-window contexts, Ganesh resources, surface reuse, duplicate native paints, and presentation CPU work on affected backends."
+              "acceptance": "Measure full redraw, cache hits and transfers, native memory, per-window contexts, Ganesh resources, surface reuse, duplicate native paints, and presentation CPU work on affected backends. Apply and validate shared changes on every accepted Vulkan backend before closing this substep.",
+              "earlyAnalysis": "After S02-f3 and separate owner approval, investigate costs on integrated WGL, ANGLE and EGL while Vulkan feasibility and WSI integration proceed.",
+              "completionDependencies": [
+                "S02-f5",
+                "S02-f6"
+              ],
+              "dependencyException": "A documented owner-approved platform exclusion can replace the corresponding integration requirement."
             },
             {
               "waveId": "S02-g2",
@@ -445,7 +455,10 @@
               ],
               "ownerApprovalRequired": true,
               "dependencyException": "An owner-approved platform exclusion supported by technical evidence can replace the corresponding Vulkan integration gate.",
-              "acceptance": "Matched real application workloads on Windows Software/WGL/ANGLE/Vulkan and Android Software/GLES/Vulkan. Capture startup, CPU/GPU, RAM/VRAM, allocations, animations, scrolling, High DPI, pacing, and reliable presentation where available."
+              "acceptance": "Matched real application workloads on Windows Software/WGL/ANGLE/Vulkan and Android Software/GLES/Vulkan. Capture startup, CPU/GPU, RAM/VRAM, allocations, animations, scrolling, High DPI, pacing, and reliable presentation where available.",
+              "prerequisiteInvestigation": [
+                566
+              ]
             }
           ]
         },
@@ -1338,21 +1351,74 @@
       ],
       "acceptance": "Owner accepts the set of backends or provides a justified exception. The current UI-thread is the base. A separate render thread is conditional.",
       "status": "owner-approved",
-      "proposal": "Opt-in WGL/Ganesh on Windows, desktop ANGLE/D3D11 as a second candidate, and EGL/GLES/Ganesh on Android. Software rendering remains a supported path and fallback. The owner approved the backend order and authorized S02-f1. Hardware qualification remains open."
+      "proposal": "Owner approved and integrated opt-in Windows WGL and ANGLE/D3D11 and Experimental Android EGL/GLES. Hardware and presentation qualification remains open. Vulkan Windows and Android require their separate feasibility decision."
+    },
+    {
+      "gateId": "vulkan-feasibility",
+      "title": "Physical Vulkan feasibility and safe Skia presentation handoff",
+      "hardDependencies": [
+        "gpu-selection"
+      ],
+      "requiredIntegratedWaves": [
+        "S02-f3"
+      ],
+      "evidenceWave": "S02-f4",
+      "issueOwners": [
+        46,
+        338
+      ],
+      "status": "blocked-technical-owner-decision-pending",
+      "latestEvidence": "MODERNFORMSNEXT-2.0.0-S02-F4-REPORT.md",
+      "acceptance": "For each approved platform, demonstrate hardware-backed Skia output, correct presented pixels, safe acquire/render/submit/present synchronization and queue/image ownership, resize and swapchain generations, validation without critical violations, deterministic resource retirement and fallback, practical distribution and an approved implementation cost.",
+      "evidenceRequirements": [
+        "Physical Win32 and Android driver/WSI records and public SkiaSharp API and native export audit",
+        "Correlated acquired image, layout and ownership, render submission, presentation and retirement proof with separate validation-layer runs",
+        "Lifecycle, failure and fallback evidence, distribution and ABI matrix, and checksum-verified raw evidence"
+      ],
+      "platformResults": {
+        "windows": {
+          "status": "blocked",
+          "hardwareGanesh": "passed-offscreen",
+          "wsi": "surface-capabilities-verified",
+          "presentCycle": "not-executed",
+          "blocker": "SkiaSharp 4.158.0 public Ganesh bindings lack supported Vulkan semaphore and final image layout/queue ownership handoff for a presentable image."
+        },
+        "android": {
+          "status": "blocked",
+          "hardwareGanesh": "passed-offscreen",
+          "wsi": "surface-capabilities-and-activity-recreation-verified",
+          "presentCycle": "not-executed",
+          "blocker": "SkiaSharp 4.158.0 public Ganesh bindings lack supported Vulkan semaphore and final image layout/queue ownership handoff for a presentable image."
+        }
+      },
+      "recommendation": "NO-GO — TECHNICAL BLOCKERS",
+      "ownerDecision": {
+        "required": true,
+        "status": "pending",
+        "scope": "Approve the supported synchronization strategy and evidence for each platform before S02-f5/S02-f6. Excluding either platform from 2.0.0 requires concrete evidence and separate owner approval."
+      }
     },
     {
       "gateId": "gpu-qualified",
       "title": "Qualification of the accepted GPU scope",
       "hardDependencies": [
         "gpu-selection",
-        "issue:46"
+        "issue:46",
+        "vulkan-feasibility"
       ],
       "issueOwners": [
         46,
         338
       ],
-      "acceptance": "Hardware results and safe software fallback, precise declaration of supported combinations. Total no-go with evidence and owner approval constitutes a documented exception, not automatic satisfaction.",
-      "status": "proposed"
+      "acceptance": "Hardware results and safe software fallback, precise declaration of supported combinations. Total no-go with evidence and owner approval constitutes a documented exception, not automatic satisfaction. Finish #566 and qualify all accepted Vulkan backends together with the other integrated backends.",
+      "status": "proposed",
+      "prerequisiteInvestigation": [
+        566
+      ],
+      "requiredWaves": [
+        "S02-g1",
+        "S02-g2"
+      ]
     },
     {
       "gateId": "android-qualification",
@@ -1465,6 +1531,14 @@
     [
       "issue:537",
       "android-qualification",
+      "release-qualification"
+    ],
+    [
+      "software-4x",
+      "gpu-prototypes",
+      "gpu-selection",
+      "vulkan-feasibility",
+      "gpu-qualified",
       "release-qualification"
     ]
   ],
@@ -2256,8 +2330,8 @@
       "assessment": "A portion of the scope is present in code or qualification evidence; remaining acceptance criteria are open",
       "proposedDisposition": "split",
       "estimatedComplexity": "XL",
-      "implementationEvidence": "#170/#171 provided the render-frame contract and raster path. #563 integrated GPU prototypes. Draft #565 adds opt-in WGL, per-window capabilities and diagnostics, and software fallback.",
-      "remainingWorkAndCompatibility": "S02-f1 and S02-f2 are integrated. Review optional Windows ANGLE/D3D11 in #568. Vulkan targets 2.0.0 on Windows and Android after a feasibility gate. Direct3D 12 and Graphite remain separate candidates for study. S02-g requires #566, measured shared optimization, and hardware and fallback qualification. #338 remains open for presentation and VSync.",
+      "implementationEvidence": "#170/#171 established the rendering lease and software path. #563 retained prototype evidence. #565 integrated WGL, #567 Android EGL/GLES, and #568 ANGLE/D3D11. S02-f4 verifies hardware Ganesh and Vulkan WSI capabilities on both platforms.",
+      "remainingWorkAndCompatibility": "Vulkan targets 2.0.0 on Windows and Android. Resolve the public SkiaSharp presentation interop gap through the vulkan-feasibility gate before integration. Finish #566 before S02-g2 and validate shared optimizations on all accepted backends. #338 remains open for presentation and VSync. Graphite and Direct3D 12 are separate research paths.",
       "hardDependencies": [
         419
       ],
@@ -2268,7 +2342,7 @@
         "gpu-selection"
       ],
       "phaseGateScope": {
-        "gpu-selection": "The owner approved the candidate order and S02-f1 after S02-e and the repository policies integrated. The pacing evidence from #338 remains partial."
+        "gpu-selection": "Owner approved and integrated Windows WGL/ANGLE and Android EGL/GLES as opt-in backends. Review Windows and Android Vulkan through vulkan-feasibility. Pacing evidence remains partial."
       },
       "dependants": [],
       "conflicts": [
@@ -2317,7 +2391,8 @@
         "ModernFormsNext/Rendering/IRenderFrame.cs",
         "ModernFormsNext/Diagnostics/PerformanceProfiler.cs",
         "ModernFormsNext/NativeViewHost.cs",
-        "global.json"
+        "global.json",
+        "docs/development/2.0.0/MODERNFORMSNEXT-2.0.0-S02-F4-REPORT.md"
       ],
       "confirmedHistoricalPullRequests": [
         171
@@ -13730,6 +13805,12 @@
       "analysisCommit": "2f71b08774596144aaea9160574bd43283c7cd10",
       "change": "Added proposed Vulkan feasibility, Windows and Android integration, shared optimization, and hardware qualification substeps. Vulkan is a 2.0.0 target on both platforms.",
       "approval": "Planning authorized during S02-f3. Vulkan implementation, backend integration, and scope exclusions require separate owner approval."
+    },
+    {
+      "snapshotDate": "2026-12-01",
+      "analysisCommit": "777b528978285209e086f9812c53d20b9b8d8289",
+      "change": "Integrated ANGLE/D3D11. Added the formal Vulkan feasibility gate and recorded the hardware proof and public presentation interop blocker on both platforms.",
+      "approval": "S02-f4 qualification authorized. S02-f5, S02-f6 and any decision to exclude a platform require separate owner approval."
     }
   ],
   "verificationHistory": [
@@ -13790,6 +13871,15 @@
       "approvedHead": "1bd3b88f72fc6f314ccb375c5c9b9ff499faef02",
       "mergeCommit": "2f71b08774596144aaea9160574bd43283c7cd10",
       "requiredCheck": "https://github.com/ProGraMajster/ModernFormsNext/actions/runs/46293609334/job/141442540152",
+      "result": "success"
+    },
+    {
+      "stageId": "S02",
+      "waveId": "S02-f3",
+      "implementationPullRequest": "https://github.com/ProGraMajster/ModernFormsNext/pull/568",
+      "approvedHead": "f8194ec7f91ae26a30c5c0d62e0dcbf9edf6ac4b",
+      "mergeCommit": "777b528978285209e086f9812c53d20b9b8d8289",
+      "requiredCheck": "https://github.com/ProGraMajster/ModernFormsNext/actions/runs/46708563699/job/142861504367",
       "result": "success"
     }
   ],
@@ -13938,7 +14028,8 @@
     [
       "issue:222",
       "issue:46",
-      "scroll-qualified"
+      "scroll-qualified",
+      "vulkan-feasibility"
     ],
     [
       "gpu-qualified",
@@ -13953,10 +14044,10 @@
   ],
   "approval": {
     "plan": "merged",
-    "nextScope": "Review the S02-f3 implementation, Windows measurements, and proposed Vulkan order in draft #568.",
-    "implementationMerge": "S02-c integrated in #560 as e366302dd27ba160f44d208c64e858cdd15fe516, with conditional development acceptance and #561 open. S02-d integrated in #562 as e2f3040d7c626e6afb6988624fd255c6a80b467e after exact-head build. UI-thread policy and existing scheduling retained. Repository policy #564 and S02-e #563 integrated after required builds on their exact heads. S02-f1 #565 integrated as 9d9d98ed9ea8f1dde5b8c373d10d88c7c54fb06a. S02-f2 #567 integrated as 2f71b08774596144aaea9160574bd43283c7cd10 after the required build on its approved head.",
-    "scopeSource": "Owner approved opt-in WGL, Android EGL/OpenGL ES, and separate rendering mode and hardware technology. Owner approved S02-f3 and set Vulkan as a 2.0.0 target on Windows and Android.",
-    "nextWaveApproval": "S02-f3 implementation is authorized. Its integration and the start of S02-f4 or S02-g require separate owner approval."
+    "nextScope": "Review the S02-f4 technical blocker, hardware proof and supported binding options in draft #569.",
+    "implementationMerge": "S02-c integrated in #560 as e366302dd27ba160f44d208c64e858cdd15fe516, with conditional development acceptance and #561 open. S02-d integrated in #562 as e2f3040d7c626e6afb6988624fd255c6a80b467e after exact-head build. UI-thread policy and existing scheduling retained. Repository policy #564 and S02-e #563 integrated after required builds on their exact heads. S02-f1 #565 integrated as 9d9d98ed9ea8f1dde5b8c373d10d88c7c54fb06a. S02-f2 #567 integrated as 2f71b08774596144aaea9160574bd43283c7cd10 after the required build on its approved head. S02-f3 #568 integrated as 777b528978285209e086f9812c53d20b9b8d8289 after the required build on its approved head.",
+    "scopeSource": "Owner approved opt-in WGL, Android EGL/OpenGL ES, and separate rendering mode and hardware technology. Owner approved S02-f3 and set Vulkan as a 2.0.0 target on Windows and Android. Owner approved ANGLE integration and S02-f4 qualification.",
+    "nextWaveApproval": "Review S02-f4 and obtain separate owner approval before changing the binding strategy or starting S02-f5, S02-f6, or S02-g."
   },
   "workstreams": {
     "gpu": [
@@ -13982,7 +14073,7 @@
       },
       {
         "waveId": "S02-g",
-        "goal": "Investigate #566, measure shared GPU optimization, and qualify the agreed hardware and software fallback matrix."
+        "goal": "Investigate shared GPU costs on integrated backends when approved. Finish #566 and validate optimization across accepted Vulkan backends before S02-g2."
       }
     ],
     "charts": [
@@ -14068,23 +14159,23 @@
   },
   "currentCheckpoint": {
     "stageId": "S02",
-    "waveId": "S02-f3",
-    "status": "draft-review",
+    "waveId": "S02-f4",
+    "status": "draft-review-technical-blocker",
     "lastIntegrated": {
-      "waveId": "S02-f2",
-      "pullRequest": 567,
-      "mergeCommit": "2f71b08774596144aaea9160574bd43283c7cd10"
+      "waveId": "S02-f3",
+      "pullRequest": 568,
+      "mergeCommit": "777b528978285209e086f9812c53d20b9b8d8289"
     },
     "foundationPolicy": {
       "pullRequest": 564,
       "mergeCommit": "dccddd7ccfbac2572a0c9565a11986590b45550b"
     },
-    "implementationCommit": "0ab5a779a6fd8412bd938165e58e3acdd5bb78b0",
-    "developmentBranch": "work/2.0-stage-s02-f3-windows-angle",
-    "integrationBase": "2f71b08774596144aaea9160574bd43283c7cd10",
-    "report": "MODERNFORMSNEXT-2.0.0-S02-F3-REPORT.md",
+    "implementationCommit": "711fe8a0a43f087e514c91585e9cb7a12425239e",
+    "developmentBranch": "work/2.0-stage-s02-f4-vulkan-prototypes",
+    "integrationBase": "777b528978285209e086f9812c53d20b9b8d8289",
+    "report": "MODERNFORMSNEXT-2.0.0-S02-F4-REPORT.md",
     "openPullRequests": [
-      "https://github.com/ProGraMajster/ModernFormsNext/pull/568"
+      "https://github.com/ProGraMajster/ModernFormsNext/pull/569"
     ],
     "openIssues": [
       46,
@@ -14096,27 +14187,27 @@
       58
     ],
     "satisfiedDependencies": [
-      "S01 and S02-a through S02-f2 integrated",
-      "Owner authorized opt-in Windows ANGLE/D3D11 qualification",
-      "Earlier GPU and software benchmarks retained with #566 for follow-up"
+      "S01 and S02-a through S02-f3 integrated",
+      "Owner authorized S02-f4 qualification",
+      "Hardware Ganesh proof and separate WSI capabilities verified on both platforms"
     ],
     "remainingBlockers": [
-      "Owner review of #568 and the required build for its exact head",
-      "Broader physical hardware and native graphics reset qualification",
-      "WGL performance investigation #566 before S02-g",
-      "Separate approval and feasibility gate for Vulkan implementation"
+      "SkiaSharp 4.158.0 public Ganesh bindings lack supported Vulkan semaphore and final image layout/queue ownership handoff for a presentable image.",
+      "Owner review of S02-f4 and separate integration approvals",
+      "WGL performance investigation #566 before S02-g2 and full optimization against accepted Vulkan backends"
     ],
     "ownerDecisions": [
       "Software remains the default and supported fallback. GPU requires explicit Hardware mode.",
       "Windows WGL and Android Experimental EGL/OpenGL ES are the initial hardware candidates.",
       "Published 1.12.1 rendering configuration maps to the separate mode and technology contract.",
-      "Vulkan targets 2.0.0 on Windows and Android. Excluding either platform requires evidence and owner approval."
+      "Vulkan targets 2.0.0 on Windows and Android. Excluding either platform requires evidence and owner approval.",
+      "Owner accepted ANGLE integration and authorized diagnostic Vulkan qualification on Windows and Android."
     ],
-    "nextTask": "Review #568, the Windows qualification limits, and the proposed Vulkan order. Obtain separate owner approval before integration or starting a subsequent step.",
+    "nextTask": "Review the platform results and approve a supported SkiaSharp synchronization strategy before any Vulkan integration.",
     "durableEvidence": {
       "registry": "performance-benchmarks.json",
-      "entry": "s02f3WindowsAngle",
-      "ownerStorePath": "2.0.0/S02-f3/0ab5a779a6fd8412bd938165e58e3acdd5bb78b0"
+      "entry": "s02f4VulkanFeasibility",
+      "ownerStorePath": "2.0.0/S02-f4/711fe8a0a43f087e514c91585e9cb7a12425239e"
     }
   },
   "performanceBenchmarkProgram": {

@@ -72,6 +72,17 @@ surface and lifecycle work belongs in the relevant backend. Ganesh is the initia
 prototype path and Graphite remains a separate research track.
 [Vulkan feasibility](MASTER-PLAN.md#vulkan-feasibility-and-release-scope)
 
+### S02-f4 Vulkan feasibility
+
+The shared probe establishes hardware Ganesh drawing on private images.
+Win32 and Android WSI are separate, with surface discovery performed on the
+existing UI owner in the fixture. The public 4.158.0 Ganesh wrappers do not
+provide semaphore handoff or a contract for exporting a presentable layout
+and queue family. A supported binding must close that gap before integrating
+either platform. Preserve the existing paint lease, window and activity
+ownership, and explicit software fallback. Graphite is a separate evaluation.
+[Platform evidence and contract](MODERNFORMSNEXT-2.0.0-S02-F4-REPORT.md)
+
 ## D04. Value rules and selector resolution
 
 - **Status.** `ControlStyle` works with CLR setters, scoped `DynamicResource`, base styles, style states, and presentation transition. ADR ThemeManager specifies priority of explicit scope over default manager resources. It does not imply the full order for every property.
