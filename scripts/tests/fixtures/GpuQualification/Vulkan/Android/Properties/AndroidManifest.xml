@@ -1,0 +1,4 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+  <!-- Allow adb run-as to retrieve private diagnostic captures from this test application. -->
+  <application android:debuggable="true" />
+</manifest>
