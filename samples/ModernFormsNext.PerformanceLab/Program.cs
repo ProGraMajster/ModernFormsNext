@@ -7,7 +7,7 @@ namespace ModernFormsNext.PerformanceLab;
 
 internal static class Program
 {
-    private const string Usage = "Usage: ModernFormsNext.PerformanceLab --scenario startup|virtualized-scroll|pacing-idle|pacing-tree|pacing-animation|pacing-resize|pacing-input --output <new directory> [--backend software|auto|opengl] [--pacing reference|refresh] [--warmup-ms 0..8000]";
+    private const string Usage = "Usage: ModernFormsNext.PerformanceLab --scenario startup|virtualized-scroll|pacing-idle|pacing-tree|pacing-animation|pacing-resize|pacing-input --output <new directory> [--backend software|auto|opengl|angle] [--pacing reference|refresh] [--warmup-ms 0..8000]";
 
     [STAThread]
     private static int Main(string[] args)
