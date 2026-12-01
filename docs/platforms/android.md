@@ -22,7 +22,7 @@ Windows remains the primary stable backend; package availability does not imply 
 | --- | --- |
 | Target framework | `net10.0-android` |
 | Minimum Android version | API 23, through `SupportedOSPlatformVersion=23.0` |
-| UI host | Backend-owned Activity host with `AndroidSkiaHostView` / `SKCanvasView` presentations for Forms and popups |
+| UI host | Backend-owned Activity host with `AndroidSkiaHostView`. Software is the default and the [opt-in EGL renderer](../android-backend.md#opt-in-opengl-es) uses OpenGL ES. |
 | Framework root | Shared `Form` / `ControlAdapter` path: one main Form per host, owner-bound modal Forms, and reusable in-Activity popups |
 | Packaging exercised by the repository | Standalone APK and local Release AAB construction; no store submission claim |
 | Production support | Not supported; experimental evaluation only |

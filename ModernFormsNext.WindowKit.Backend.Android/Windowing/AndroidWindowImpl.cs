@@ -6,7 +6,7 @@ using SkiaSharp;
 
 namespace ModernFormsNext.WindowKit.Backend.Android.Windowing;
 
-internal class AndroidWindowImpl(AndroidWindowingPlatform platform) : IWindowImpl, IWindowInsetsProvider, IWindowHostPolicy
+internal partial class AndroidWindowImpl(AndroidWindowingPlatform platform) : IWindowImpl, IWindowInsetsProvider, IWindowHostPolicy, IGpuRenderTargetProvider
 {
     internal readonly AndroidWindowingPlatform Platform = platform;
     internal readonly AndroidNativeViewHostProvider NativeViewHosts = new();
@@ -80,6 +80,7 @@ internal class AndroidWindowImpl(AndroidWindowingPlatform platform) : IWindowImp
             featureType == typeof(INativeViewHostProvider) ? NativeViewHosts :
             featureType == typeof(ModernFormsNext.WindowKit.Platform.Storage.IStorageProvider) ? (IsClosed ? null : Platform.StorageProvider) :
             featureType == typeof(ITextInputMethod) ? TextInput :
+            featureType == typeof(IGpuRenderTargetProvider) && !IsClosed ? this :
             featureType == typeof(IWindowInsetsProvider) || featureType == typeof(IWindowHostPolicy) ? this : null;
     public virtual void Show(bool activate, bool isDialog)
     {
@@ -179,6 +180,7 @@ internal class AndroidWindowImpl(AndroidWindowingPlatform platform) : IWindowImp
         Handle = new PlatformHandle(IntPtr.Zero, "AndroidView");
         NativeSurfaces = [];
         AndroidWindowingPlatform.Complete([
+            () => ReleaseGpuPresentation(expectedEpoch),
             () => ConfirmFocus(false),
             () => { if (operation == PresentationEpoch) (InputRoot as IWindowSurfaceInput)?.CancelInput(); },
             () => { if (operation == PresentationEpoch) TextInput.Attach(null); }

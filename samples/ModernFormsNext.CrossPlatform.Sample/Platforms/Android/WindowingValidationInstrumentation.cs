@@ -53,8 +53,8 @@ public sealed class WindowingValidationInstrumentation : Instrumentation
             activity = (MainActivity)StartActivitySync(launch)!;
             Wait(() => Ui(() => Snapshot().Windows.Any(w => w.Main && w.Active && w.PaintCount > 0)), "native-started");
             main = Ui(() => AppLifetime.OpenForms.Single());
-            Check(AppLifetime.RequestedRenderingBackend == RenderingBackend.Auto &&
-                AppLifetime.ActiveRenderingBackend == RenderingBackend.Software,
+            Check(AppLifetime.RenderingDiagnostics.RequestedMode == RenderingMode.Auto &&
+                AppLifetime.RenderingDiagnostics.ActiveMode == RenderingMode.Software,
                 "render-policy-Auto-resolved-to-Software");
             Check(Ui(() => {
                 try { AppLifetime.ConfigureRendering(new RenderingOptions()); return false; }

@@ -1,5 +1,8 @@
 # ModernFormsNext WindowKit Android backend
 
+See the [Android backend guide](../docs/android-backend.md#opt-in-opengl-es)
+for the Experimental EGL/OpenGL ES configuration and lifecycle.
+
 This project is the Android platform foundation for WindowKit. It targets `net10.0-android` and
 currently provides:
 

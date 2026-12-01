@@ -11,18 +11,29 @@ using ModernFormsNext.WindowKit.Input;
 using System.Diagnostics;
 using System.Text;
 using NativeView = Android.Views.View;
+#if MFN_PRODUCTION_RENDER_QUALIFICATION
+using MainActivity = ModernFormsNext.RenderingQualification.ProductionActivity;
+#endif
 
 namespace ModernFormsNext.CrossPlatform.Sample;
 
 /// <summary>Runs bounded real-View hosting checks exclusively through adb instrumentation.</summary>
+#if MFN_PRODUCTION_RENDER_QUALIFICATION
+[Instrumentation(Name = "com.modernformsnext.renderingqualification.NativeViewValidationInstrumentation",
+    TargetPackage = "com.modernformsnext.renderingqualification", FunctionalTest = true)]
+#else
 [Instrumentation(Name = "com.programajster.modernformsnext.sample.NativeViewValidationInstrumentation",
     TargetPackage = "com.programajster.modernformsnext.sample", FunctionalTest = true)]
+#endif
 public sealed class NativeViewValidationInstrumentation : Instrumentation
 {
     private readonly StringBuilder report = new();
     private int assertions;
     private MainActivity activity = null!;
     private Form main = null!;
+#if MFN_PRODUCTION_RENDER_QUALIFICATION
+    private string renderer = "software";
+#endif
     /// <summary>Creates the native acceptance runner.</summary>
     public NativeViewValidationInstrumentation() { }
     /// <summary>Reattaches the managed runner to its Java instance.</summary>
@@ -31,7 +42,14 @@ public sealed class NativeViewValidationInstrumentation : Instrumentation
     public NativeViewValidationInstrumentation(IntPtr handle, global::Android.Runtime.JniHandleOwnership ownership)
         : base(handle, ownership) { }
     /// <inheritdoc/>
-    public override void OnCreate(Bundle? arguments) { base.OnCreate(arguments); Start(); }
+    public override void OnCreate(Bundle? arguments)
+    {
+        base.OnCreate(arguments);
+#if MFN_PRODUCTION_RENDER_QUALIFICATION
+        renderer = arguments?.GetString("renderer") ?? "software";
+#endif
+        Start();
+    }
     /// <inheritdoc/>
     public override void OnStart()
     {
@@ -49,6 +67,11 @@ public sealed class NativeViewValidationInstrumentation : Instrumentation
             report.AppendLine("ARTIFACT_DIRECTORY=" + output);
             using var intent = new Intent(TargetContext!, typeof(MainActivity));
             intent.AddFlags(ActivityFlags.NewTask);
+#if MFN_PRODUCTION_RENDER_QUALIFICATION
+            intent.PutExtra("renderer", renderer);
+            intent.PutExtra("scenario", "lifecycle");
+            intent.PutExtra("native-instrumentation", true);
+#endif
             activity = (MainActivity)StartActivitySync(intent)!;
             Wait(() => Ui(() => ModernFormsNext.Application.OpenForms.Any() &&
                 AndroidWindowKit.Current.GetWindowingDiagnostics().Windows.Any(w => w.Main && w.Active && w.PaintCount > 0)), "Application-Run-real-presentation");
@@ -82,7 +105,19 @@ public sealed class NativeViewValidationInstrumentation : Instrumentation
                 Check(first.Sites.Last().Container.Left == a.PixelBounds.X && first.Sites.Last().Container.Top == a.PixelBounds.Y, "client-relative-position");
                 var skia = NativeValidationViews.Main(activity);
                 var root = (ViewGroup)skia.Parent!;
+#if MFN_PRODUCTION_RENDER_QUALIFICATION
+                int expectedLayer = renderer is "gles" or "hardware" ? 1 : 0;
+                Check(root.IndexOfChild(skia) == expectedLayer && root.ChildCount == 3 + expectedLayer,
+                    "one-input-host-with-native-siblings-and-optional-GPU-drawable");
+                if (expectedLayer != 0)
+                    Check(root.GetChildAt(0) is TextureView && main.RenderingDiagnostics.ActiveHardwareBackend == HardwareRenderingBackend.OpenGLES,
+                        "OpenGL-ES-texture-below-native-view-band");
+                if (renderer == "fallback")
+                    Check(main.RenderingDiagnostics is { ActiveMode: RenderingMode.Software,
+                        FailureReason: RenderingFailureReason.UnsupportedConfiguration }, "software-fallback-active-through-native-view-tests");
+#else
                 Check(root.IndexOfChild(skia) == 0 && root.ChildCount == 3, "one-Skia-presentation-with-native-siblings");
+#endif
                 Check(root.IndexOfChild(first.Sites.Last().Container) < root.IndexOfChild(second.Sites.Last().Container), "control-order-native-band");
                 fixture.a.BringToFront();
                 Check(root.IndexOfChild(first.Sites.Last().Container) > root.IndexOfChild(second.Sites.Last().Container), "native-BringToFront");
@@ -233,6 +268,11 @@ public sealed class NativeViewValidationInstrumentation : Instrumentation
             });
             Wait(() => Ui(() => fixture.a.HostingDiagnostics.State == NativeViewHostState.Suspended), "background-native-suspended");
             using var resume = new Intent(TargetContext!, typeof(MainActivity)); resume.AddFlags(ActivityFlags.NewTask);
+#if MFN_PRODUCTION_RENDER_QUALIFICATION
+            resume.PutExtra("renderer", renderer);
+            resume.PutExtra("scenario", "lifecycle");
+            resume.PutExtra("native-instrumentation", true);
+#endif
             TargetContext!.StartActivity(resume);
             Wait(() => Ui(() => fixture.a.HostingDiagnostics.State == NativeViewHostState.Attached), "resume-native-restored");
             Ui(() =>

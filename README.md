@@ -71,6 +71,10 @@ NativeViewHost coordinates real Windows child HWNDs and Android Views through a 
 presentation/session contract, with explicit rectangular clipping and airspace limitations.
 It is infrastructure for future WebView/Media adapters, independent of the rendering backend.
 
+Software rendering remains the default. Applications can opt into Windows
+OpenGL or experimental Android OpenGL ES at startup. See the
+[rendering configuration guide](docs/architecture/rendering-backends.md).
+
 ## Highlights
 
 - Code-first controls and forms with no XAML.

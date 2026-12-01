@@ -2056,5 +2056,399 @@
         }
       }
     }
+  },
+  "s02f2AndroidEgl": {
+    "status": "measured-one-physical-android-configuration",
+    "report": "MODERNFORMSNEXT-2.0.0-S02-F2-REPORT.md",
+    "implementationCommit": "ec61e7e2c7c011f906acb288748ea6a56903cd49",
+    "integrationBase": "9d9d98ed9ea8f1dde5b8c373d10d88c7c54fb06a",
+    "pullRequest": "https://github.com/ProGraMajster/ModernFormsNext/pull/567",
+    "physical": {
+      "androidVersion": "16",
+      "model": "NX769J",
+      "architecture": "Arm64",
+      "hardwareRenderer": "Adreno (TM) 750",
+      "driverVersion": "OpenGL ES 3.2 V@0762.44 (GIT@dd5c2581a8, Id6ca08dc93, 1766412136) (Date:12/22/25)",
+      "pageBytes": 4096,
+      "runtime": ".NET 10.0.15",
+      "nativeSkia": "158.0",
+      "dpi": "Xxhigh",
+      "display": {
+        "physicalWidth": 1116,
+        "physicalHeight": 2480,
+        "refreshRate": 60.000004
+      }
+    },
+    "method": {
+      "pairedFreshProcesses": 7,
+      "qualificationTrials": 14,
+      "diagnosticFixedSizeResizeTrials": 4,
+      "firstPaintBoundary": "Managed Activity entry to completed native draw estimate",
+      "perTrialPercentiles": "Nearest-rank percentiles per process, then median across trials per mode",
+      "nativePaintTiming": "CPU wall duration of the host draw callback, inclusive of synchronous submission",
+      "compositorObservation": "Separate Activity-layer snapshot, without framework sequence correlation",
+      "order": "Alternates software and GLES within each workload",
+      "coldOsCacheControlled": false
+    },
+    "emulator": {
+      "apiLevel": 36,
+      "architecture": "x64",
+      "runtimePageBytes": 16384,
+      "selectedBackend": "Software",
+      "hardwareFailureReason": "HardwareUnavailable",
+      "rejectedImplementation": "SwiftShader"
+    },
+    "staticApkAlignment": {
+      "android-arm64": {
+        "sha256": "1ee823fbc1640d410d9288c5e9fd74fdf2b7a4d5158955f8f72cd2d7893f5e79",
+        "elfLibraries": 12,
+        "minimumAlignmentBytes": 16384
+      },
+      "android-x64": {
+        "sha256": "efc4f3d0c1cd597d50b8fce660e465a36a50017427b371dfa6fc235bd2c83558",
+        "elfLibraries": 12,
+        "minimumAlignmentBytes": 16384
+      }
+    },
+    "unavailableMeasurements": [
+      "GPU execution time",
+      "VRAM",
+      "Energy",
+      "Per-trial correlated SurfaceFlinger presentation",
+      "Scanout"
+    ],
+    "evidence": {
+      "store": "Project owner evidence store, 2.0.0",
+      "relativePath": "S02-f2/ec61e7e2c7c011f906acb288748ea6a56903cd49",
+      "manifest": "SHA256SUMS",
+      "manifestSha256": "5f9ef28a25c93442cd15a0c925ce73652bbfb64e700334161d50f1b31bc29405",
+      "fileCount": 86
+    },
+    "workloads": {
+      "mixed": {
+        "workload": "android-production-mixed-v1",
+        "pairs": 3,
+        "software": {
+          "firstPaintMs": 654.154,
+          "startupCpuMs": 606,
+          "cpuMs": 4005,
+          "wallMs": 3951.601,
+          "managedAllocatedMiB": 29.486,
+          "endPssMiB": 236.536,
+          "endNativePssMiB": 104.473,
+          "gc": [
+            7,
+            0,
+            0
+          ],
+          "nativePaintCount": 140,
+          "displayModes": [
+            [
+              1116,
+              2480,
+              60.000004
+            ]
+          ],
+          "wallMsPercentiles": {
+            "p50": 13.431,
+            "p95": 23.854,
+            "p99": 28.914
+          },
+          "callbackMsPercentiles": {
+            "p50": 26.464,
+            "p95": 37.672,
+            "p99": 41.393
+          },
+          "renderMsPercentiles": {
+            "p50": 9.882,
+            "p95": 18.781,
+            "p99": 23.037
+          },
+          "layoutMsPercentiles": {
+            "p50": 0,
+            "p95": 0,
+            "p99": 0
+          },
+          "swapCpuMsPercentiles": {
+            "p50": null,
+            "p95": null,
+            "p99": null
+          },
+          "allocatedBytesPercentiles": {
+            "p50": 167272,
+            "p95": 167272,
+            "p99": 167272
+          }
+        },
+        "gles": {
+          "firstPaintMs": 732.988,
+          "startupCpuMs": 636,
+          "cpuMs": 4069,
+          "wallMs": 4190.455,
+          "managedAllocatedMiB": 29.014,
+          "endPssMiB": 243.885,
+          "endNativePssMiB": 86.676,
+          "gc": [
+            7,
+            0,
+            0
+          ],
+          "nativePaintCount": 140,
+          "displayModes": [
+            [
+              1116,
+              2480,
+              60.000004
+            ]
+          ],
+          "wallMsPercentiles": {
+            "p50": 13.499,
+            "p95": 19.311,
+            "p99": 23.961
+          },
+          "callbackMsPercentiles": {
+            "p50": 27.998,
+            "p95": 42.184,
+            "p99": 44.955
+          },
+          "renderMsPercentiles": {
+            "p50": 12.749,
+            "p95": 18.335,
+            "p99": 22.004
+          },
+          "layoutMsPercentiles": {
+            "p50": 0,
+            "p95": 0,
+            "p99": 0
+          },
+          "swapCpuMsPercentiles": {
+            "p50": 0.233,
+            "p95": 0.301,
+            "p99": 0.544
+          },
+          "allocatedBytesPercentiles": {
+            "p50": 163752,
+            "p95": 163752,
+            "p99": 163752
+          }
+        }
+      },
+      "idle": {
+        "workload": "android-production-idle-v1",
+        "pairs": 2,
+        "software": {
+          "firstPaintMs": 668.016,
+          "startupCpuMs": 601.0,
+          "cpuMs": 181.0,
+          "wallMs": 2564.271,
+          "managedAllocatedMiB": 0.058,
+          "endPssMiB": 198.251,
+          "endNativePssMiB": 103.863,
+          "gc": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "nativePaintCount": 0.0,
+          "displayModes": [
+            [
+              1116,
+              2480,
+              60.000004
+            ]
+          ],
+          "wallMsPercentiles": {
+            "p50": null,
+            "p95": null,
+            "p99": null
+          },
+          "callbackMsPercentiles": {
+            "p50": null,
+            "p95": null,
+            "p99": null
+          },
+          "renderMsPercentiles": {
+            "p50": null,
+            "p95": null,
+            "p99": null
+          },
+          "layoutMsPercentiles": {
+            "p50": null,
+            "p95": null,
+            "p99": null
+          },
+          "swapCpuMsPercentiles": {
+            "p50": null,
+            "p95": null,
+            "p99": null
+          },
+          "allocatedBytesPercentiles": {
+            "p50": null,
+            "p95": null,
+            "p99": null
+          }
+        },
+        "gles": {
+          "firstPaintMs": 712.145,
+          "startupCpuMs": 617.5,
+          "cpuMs": 175.0,
+          "wallMs": 2549.799,
+          "managedAllocatedMiB": 0.057,
+          "endPssMiB": 213.337,
+          "endNativePssMiB": 84.471,
+          "gc": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "nativePaintCount": 0.0,
+          "displayModes": [
+            [
+              1116,
+              2480,
+              60.000004
+            ]
+          ],
+          "wallMsPercentiles": {
+            "p50": null,
+            "p95": null,
+            "p99": null
+          },
+          "callbackMsPercentiles": {
+            "p50": null,
+            "p95": null,
+            "p99": null
+          },
+          "renderMsPercentiles": {
+            "p50": null,
+            "p95": null,
+            "p99": null
+          },
+          "layoutMsPercentiles": {
+            "p50": null,
+            "p95": null,
+            "p99": null
+          },
+          "swapCpuMsPercentiles": {
+            "p50": null,
+            "p95": null,
+            "p99": null
+          },
+          "allocatedBytesPercentiles": {
+            "p50": null,
+            "p95": null,
+            "p99": null
+          }
+        }
+      },
+      "resize": {
+        "workload": "android-production-resize-v2",
+        "pairs": 2,
+        "software": {
+          "firstPaintMs": 675.22,
+          "startupCpuMs": 632.5,
+          "cpuMs": 1525.5,
+          "wallMs": 1743.74,
+          "managedAllocatedMiB": 1.285,
+          "endPssMiB": 195.549,
+          "endNativePssMiB": 77.251,
+          "gc": [
+            1.0,
+            0.0,
+            0.0
+          ],
+          "nativePaintCount": 96.0,
+          "displayModes": [
+            [
+              1116,
+              2480,
+              60.000004
+            ]
+          ],
+          "wallMsPercentiles": {
+            "p50": 5.416,
+            "p95": 8.352,
+            "p99": 10.188
+          },
+          "callbackMsPercentiles": {
+            "p50": 16.656,
+            "p95": 22.095,
+            "p99": 412.309
+          },
+          "renderMsPercentiles": {
+            "p50": 3.038,
+            "p95": 4.924,
+            "p99": 6.048
+          },
+          "layoutMsPercentiles": {
+            "p50": 0.0,
+            "p95": 0.0,
+            "p99": 0.0
+          },
+          "swapCpuMsPercentiles": {
+            "p50": null,
+            "p95": null,
+            "p99": null
+          },
+          "allocatedBytesPercentiles": {
+            "p50": 6800.0,
+            "p95": 6800.0,
+            "p99": 7572.0
+          }
+        },
+        "gles": {
+          "firstPaintMs": 706.136,
+          "startupCpuMs": 625.0,
+          "cpuMs": 1466.5,
+          "wallMs": 2032.876,
+          "managedAllocatedMiB": 1.043,
+          "endPssMiB": 235.49,
+          "endNativePssMiB": 87.843,
+          "gc": [
+            1.0,
+            0.0,
+            0.0
+          ],
+          "nativePaintCount": 112.0,
+          "displayModes": [
+            [
+              1116,
+              2480,
+              60.000004
+            ]
+          ],
+          "wallMsPercentiles": {
+            "p50": 4.886,
+            "p95": 8.373,
+            "p99": 11.691
+          },
+          "callbackMsPercentiles": {
+            "p50": 15.986,
+            "p95": 23.405,
+            "p99": 36.883
+          },
+          "renderMsPercentiles": {
+            "p50": 2.603,
+            "p95": 5.499,
+            "p99": 7.679
+          },
+          "layoutMsPercentiles": {
+            "p50": 0.0,
+            "p95": 0.0,
+            "p99": 0.0
+          },
+          "swapCpuMsPercentiles": {
+            "p50": 0.348,
+            "p95": 0.585,
+            "p99": 0.91
+          },
+          "allocatedBytesPercentiles": {
+            "p50": 2736.0,
+            "p95": 4352.0,
+            "p99": 4372.0
+          }
+        }
+      }
+    }
   }
 }

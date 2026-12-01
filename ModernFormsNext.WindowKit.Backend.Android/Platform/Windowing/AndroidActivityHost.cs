@@ -138,6 +138,7 @@ public sealed class AndroidActivityHost : IDisposable, IAndroidWindowHost
         try
         {
             container.AddView(p.Root, new FrameLayout.LayoutParams(1, 1));
+            window.AttachGpuPresentation(p.Epoch, p.CreateGpuDrawable);
             p.ObserveNativeFocus();
             window.NativeViewHosts.Attach(p.NativeViews);
             window.NativeSurfaces = [p.Framebuffer];
@@ -295,6 +296,7 @@ public sealed class AndroidActivityHost : IDisposable, IAndroidWindowHost
         internal readonly FrameLayout Root;
         internal readonly AndroidPresentationNativeViews NativeViews;
         private ViewTreeObserver? focusObserver;
+        private AndroidEglRenderTarget? gpuDrawable;
         internal readonly Framebuffer Framebuffer = new();
         private readonly long epoch;
         internal long Epoch => epoch;
@@ -309,6 +311,8 @@ public sealed class AndroidActivityHost : IDisposable, IAndroidWindowHost
                 AccessibilityHost = window.InputRoot as IPlatformAccessibilityHost
             };
             View.Render += Render;
+            View.UsesGpuDrawing = () => Window.IsGpuRendering;
+            View.DrawGpuFrame = RenderGpu;
             View.Pointer += Pointer;
             View.KeyInputHandler = Key;
             View.KeyboardStateReset += Reset;
@@ -353,14 +357,28 @@ public sealed class AndroidActivityHost : IDisposable, IAndroidWindowHost
             // metrics queries, screen snapshots and resize delegates on every paint.
             if (!Window.Attached) UpdateGeometry();
             if (!Current) return;
-            Framebuffer.Resize(View.Width, View.Height, e.Density);
+            Framebuffer.Prepare(View.Width, View.Height, e.Density);
             Window.Paint?.Invoke(new Rect(Window.ClientSize));
-            if (Current && Framebuffer.Bitmap is { } bitmap)
+            if (Current && Framebuffer.Locked && Framebuffer.Bitmap is { } bitmap)
             {
                 e.Canvas.DrawBitmap(bitmap, new SKRect(0, 0, (float)(bitmap.Width / e.Density), (float)(bitmap.Height / e.Density)),
                     new SKSamplingOptions(SKFilterMode.Nearest));
                 Window.PaintCount++;
             }
+        }
+
+        internal IGpuRenderTarget CreateGpuDrawable() => gpuDrawable = new(Root, View, () => Current);
+
+        private AndroidEglRenderTarget.SwapObservation? RenderGpu()
+        {
+            if (!Current) return null;
+            if (!Window.Attached) UpdateGeometry();
+            if (!Current) return null;
+            gpuDrawable?.ClearSwapObservation();
+            Window.Paint?.Invoke(new Rect(Window.ClientSize));
+            if (!Current || gpuDrawable?.LastSwap is not { } swap) return null;
+            Window.PaintCount++;
+            return swap;
         }
         private void Pointer(object? sender, AndroidPointerEvent e)
         {
@@ -392,8 +410,10 @@ public sealed class AndroidActivityHost : IDisposable, IAndroidWindowHost
             if (focusObserver?.IsAlive == true) focusObserver.GlobalFocusChange -= NativeFocus;
             focusObserver = null;
             View.Render -= Render; View.Pointer -= Pointer; View.KeyboardStateReset -= Reset;
+            View.UsesGpuDrawing = null; View.DrawGpuFrame = null;
             View.InsetsChanged -= Insets; View.FocusChange -= Focus; View.LayoutChange -= Geometry;
             AndroidWindowingPlatform.Complete([
+                () => Window.ReleaseGpuPresentation(epoch),
                 NativeViews.Dispose,
                 () => Window.NativeViewHosts.Detach(NativeViews),
                 () => Window.RetirePresentation(epoch),
@@ -414,17 +434,24 @@ public sealed class AndroidActivityHost : IDisposable, IAndroidWindowHost
     private sealed class Framebuffer : IFramebufferPlatformSurface, IDisposable
     {
         internal SKBitmap? Bitmap;
+        internal bool Locked { get; private set; }
+        private int pixelWidth, pixelHeight;
         private double density;
-        internal void Resize(int width, int height, double scale)
+        internal void Prepare(int width, int height, double scale)
         {
+            Locked = false;
+            pixelWidth = Math.Max(1, width);
+            pixelHeight = Math.Max(1, height);
             density = scale;
-            if (Bitmap?.Width == width && Bitmap.Height == height) return;
-            Bitmap?.Dispose();
-            Bitmap = new SKBitmap(Math.Max(1, width), Math.Max(1, height), SKColorType.Bgra8888, SKAlphaType.Premul);
         }
         public ILockedFramebuffer Lock()
         {
-            var bitmap = Bitmap ?? throw new InvalidOperationException("No active Android paint surface.");
+            if (Bitmap is not { } bitmap || bitmap.Width != pixelWidth || bitmap.Height != pixelHeight)
+            {
+                Bitmap?.Dispose();
+                Bitmap = bitmap = new SKBitmap(pixelWidth, pixelHeight, SKColorType.Bgra8888, SKAlphaType.Premul);
+            }
+            Locked = true;
             return new LockedFramebuffer(bitmap.GetPixels(), new PixelSize(bitmap.Width, bitmap.Height), bitmap.RowBytes,
                 new Vector(96 * density, 96 * density), PixelFormat.Bgra8888, null);
         }

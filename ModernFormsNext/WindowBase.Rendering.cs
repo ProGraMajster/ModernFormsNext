@@ -9,20 +9,42 @@ public abstract partial class WindowBase
     /// <remarks>Read on the UI thread. The property does not create a graphics context or render a frame.</remarks>
     public RenderingDiagnostics RenderingDiagnostics => renderSurface.Diagnostics;
 
+    /// <summary>Gets availability of a rendering mode without initializing a renderer.</summary>
+    /// <param name="mode">The requested software, hardware, or automatic mode.</param>
+    /// <returns>The known availability for this window on its UI thread.</returns>
+    /// <exception cref="ArgumentOutOfRangeException">The mode is undefined.</exception>
+    public RenderingAvailability GetRenderingModeAvailability(RenderingMode mode) => mode switch {
+        RenderingMode.Auto or RenderingMode.Software => RenderingAvailability.Available,
+        RenderingMode.Hardware => GetHardwareRenderingBackendAvailability(HardwareRenderingBackend.Auto),
+        _ => throw new ArgumentOutOfRangeException(nameof(mode))
+    };
+
     /// <summary>Gets the availability of the selected rendering technology for the current window configuration.</summary>
-    /// <param name="backend">A rendering policy or a concrete backend to inspect.</param>
+    /// <param name="backend">A specific GPU technology or the platform's preferred candidate.</param>
     /// <returns>The known availability. A candidate that has yet to render reports <see cref="RenderingAvailability.NotProbed"/>.</returns>
     /// <remarks>
     /// Call on the UI thread. The query does not load a graphics driver or create a native surface.
-    /// In this version, GPU selection and explicit OpenGL both choose the desktop OpenGL candidate.
+    /// GPU selection inspects the platform's preferred hardware renderer.
     /// </remarks>
     /// <exception cref="ArgumentOutOfRangeException">The backend value is not defined.</exception>
-    public RenderingAvailability GetRenderingBackendAvailability(RenderingBackend backend) => backend switch {
-        RenderingBackend.Auto or RenderingBackend.Software => RenderingAvailability.Available,
-        RenderingBackend.Gpu or RenderingBackend.OpenGL => renderSurface is GpuRenderingBackend.WindowSurface gpu
-            ? gpu.Availability
-            : window.TryGetFeature(typeof(IGpuRenderTargetProvider)) is IGpuRenderTargetProvider provider &&
-              provider.Supports(GpuTechnology.OpenGL) ? RenderingAvailability.NotProbed : RenderingAvailability.Unsupported,
-        _ => throw new ArgumentOutOfRangeException(nameof(backend))
-    };
+    public RenderingAvailability GetHardwareRenderingBackendAvailability(HardwareRenderingBackend backend)
+    {
+        if (!Enum.IsDefined(backend)) throw new ArgumentOutOfRangeException(nameof(backend));
+        if (renderSurface is GpuRenderingBackend.WindowSurface gpu) return gpu.GetAvailability(backend);
+        var provider = window.TryGetFeature(typeof(IGpuRenderTargetProvider)) as IGpuRenderTargetProvider;
+        return GpuRenderingBackend.SelectTechnology(backend, provider) is { } technology && provider?.Supports(technology) == true
+            ? RenderingAvailability.NotProbed : RenderingAvailability.Unsupported;
+    }
+
+    /// <summary>Gets availability of a legacy rendering policy on the UI thread.</summary>
+    /// <param name="backend">The legacy combined policy.</param>
+    /// <returns>The known availability for this window.</returns>
+    [Obsolete("Use GetRenderingModeAvailability or GetHardwareRenderingBackendAvailability.")]
+    public RenderingAvailability GetRenderingBackendAvailability(RenderingBackend backend)
+    {
+        var selection = LegacyRenderingSelection.Resolve(backend);
+        return selection.Mode == RenderingMode.Hardware
+            ? GetHardwareRenderingBackendAvailability(selection.HardwareBackend)
+            : GetRenderingModeAvailability(selection.Mode);
+    }
 }

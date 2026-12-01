@@ -7,11 +7,12 @@ namespace ModernFormsNext.WindowKit.Platform;
 // Other technologies can be added without exposing a handle or changing the control paint path.
 internal interface IGpuRenderTargetProvider
 {
+    GpuTechnology PreferredTechnology { get; }
     bool Supports(GpuTechnology technology);
     IGpuRenderTarget CreateTarget(GpuTechnology technology);
 }
 
-internal enum GpuTechnology { OpenGL }
+internal enum GpuTechnology { OpenGL, OpenGLES }
 
 internal interface IGpuRenderTarget : IDisposable
 {
@@ -30,7 +31,8 @@ internal enum GpuTargetFailure
     HardwareUnavailable,
     InitializationFailed,
     ContextLost,
-    PresentationFailed
+    PresentationFailed,
+    SurfaceLost
 }
 
 internal sealed class GpuTargetException(GpuTargetFailure failure, string message, Exception? inner = null)

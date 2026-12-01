@@ -6,66 +6,83 @@ using SkiaSharp;
 namespace ModernFormsNext.Rendering;
 
 /// <summary>Resolves an explicit GPU request per window and retains the existing raster adapter as fallback.</summary>
-internal sealed class GpuRenderingBackend(RenderingBackend requested, RenderingFallbackPolicy fallback) : IRenderingBackend
+internal sealed class GpuRenderingBackend(RenderingSelection requested) : IRenderingBackend
 {
     private readonly object sync = new();
-    private int gpuWindows, softwareWindows;
+    private readonly Dictionary<ActiveRenderingSelection, int> activeWindows = new();
 
-    public RenderingBackend RequestedBackend => requested;
-    public string Renderer => "Skia Ganesh (OpenGL)";
-    public RenderingBackend? ActiveBackend
+    public ActiveRenderingSelection Active
     {
         get {
-            lock (sync)
-                return (gpuWindows > 0, softwareWindows > 0) switch {
-                    (true, false) => RenderingBackend.OpenGL,
-                    (false, true) => RenderingBackend.Software,
-                    _ => null
-                };
+            lock (sync) {
+                if (activeWindows.Count == 1) return activeWindows.Keys.First();
+                return activeWindows.Count > 1 && activeWindows.Keys.All(value => value.Mode == RenderingMode.Hardware)
+                    ? new(RenderingMode.Hardware) : default;
+            }
         }
     }
 
-    public IWindowRenderSurface CreateSurface(ITopLevelImpl window) => new WindowSurface(this, window, fallback);
+    public IWindowRenderSurface CreateSurface(ITopLevelImpl window) => new WindowSurface(this, window, requested);
 
-    private void ChangeActive(RenderingBackend? previous, RenderingBackend? current)
+    private void ChangeActive(ActiveRenderingSelection previous, ActiveRenderingSelection current)
     {
         if (previous == current) return;
         lock (sync) {
-            if (previous == RenderingBackend.OpenGL) gpuWindows--;
-            if (previous == RenderingBackend.Software) softwareWindows--;
-            if (current == RenderingBackend.OpenGL) gpuWindows++;
-            if (current == RenderingBackend.Software) softwareWindows++;
+            if (previous.Mode.HasValue) {
+                int count = activeWindows[previous];
+                if (count == 1) activeWindows.Remove(previous);
+                else activeWindows[previous] = count - 1;
+            }
+            if (current.Mode.HasValue) activeWindows[current] = activeWindows.GetValueOrDefault(current) + 1;
         }
     }
 
+    internal static GpuTechnology? SelectTechnology(HardwareRenderingBackend backend, IGpuRenderTargetProvider? provider) =>
+        backend switch {
+            HardwareRenderingBackend.Auto => provider?.PreferredTechnology,
+            HardwareRenderingBackend.OpenGL => GpuTechnology.OpenGL,
+            HardwareRenderingBackend.OpenGLES => GpuTechnology.OpenGLES,
+            _ => throw new ArgumentOutOfRangeException(nameof(backend))
+        };
+
+    private static HardwareRenderingBackend ToBackend(GpuTechnology technology) => technology switch {
+        GpuTechnology.OpenGL => HardwareRenderingBackend.OpenGL,
+        GpuTechnology.OpenGLES => HardwareRenderingBackend.OpenGLES,
+        _ => throw new ArgumentOutOfRangeException(nameof(technology))
+    };
+
     internal sealed class WindowSurface(GpuRenderingBackend policy, ITopLevelImpl window,
-        RenderingFallbackPolicy fallback) : IWindowRenderSurface
+        RenderingSelection requested) : IWindowRenderSurface
     {
         private readonly int ownerThread = Environment.CurrentManagedThreadId;
         private IGpuRenderTarget? target;
         private IWindowRenderSurface? software;
-        private RenderingDiagnostics diagnostics = new() { RequestedBackend = policy.RequestedBackend };
+        private RenderingDiagnostics diagnostics = new() {
+            RequestedMode = requested.Mode,
+            RequestedHardwareBackend = requested.HardwareBackend,
+            FallbackPolicy = requested.FallbackPolicy
+        };
+        private GpuTechnology? attemptedTechnology;
         private bool attemptedRecovery, terminal, closed, drawing;
         private long lastGeneration, generationOffset;
-        private GpuRenderingBackend Policy => policy;
 
         public RenderingDiagnostics Diagnostics
         {
             get { VerifyAccess(); return diagnostics; }
         }
 
-        internal RenderingAvailability Availability
+        internal RenderingAvailability GetAvailability(HardwareRenderingBackend backend)
         {
-            get {
-                VerifyAccess();
-                if (closed) return RenderingAvailability.Unsupported;
-                if (terminal)
-                    return diagnostics.FailureReason == RenderingFailureReason.UnsupportedConfiguration
-                        ? RenderingAvailability.Unsupported : RenderingAvailability.Failed;
-                if (diagnostics.ActiveBackend == RenderingBackend.OpenGL) return RenderingAvailability.Available;
-                return Provider is { } provider && provider.Supports(GpuTechnology.OpenGL)
-                    ? RenderingAvailability.NotProbed : RenderingAvailability.Unsupported;
-            }
+            VerifyAccess();
+            if (closed) return RenderingAvailability.Unsupported;
+            var provider = Provider;
+            if (SelectTechnology(backend, provider) is not { } selected) return RenderingAvailability.Unsupported;
+            if (selected == attemptedTechnology && terminal)
+                return diagnostics.FailureReason == RenderingFailureReason.UnsupportedConfiguration
+                    ? RenderingAvailability.Unsupported : RenderingAvailability.Failed;
+            if (provider?.Supports(selected) != true) return RenderingAvailability.Unsupported;
+            return diagnostics.ActiveHardwareBackend == ToBackend(selected)
+                ? RenderingAvailability.Available : RenderingAvailability.NotProbed;
         }
 
         private IGpuRenderTargetProvider? Provider =>
@@ -82,15 +99,19 @@ internal sealed class GpuRenderingBackend(RenderingBackend requested, RenderingF
 
             try {
                 if (target is null) {
-                    if (Provider is not { } provider || !provider.Supports(GpuTechnology.OpenGL))
+                    var provider = Provider;
+                    attemptedTechnology = SelectTechnology(requested.HardwareBackend, provider);
+                    if (provider is null || attemptedTechnology is not { } technology || !provider.Supports(technology))
                         throw new GpuTargetException(GpuTargetFailure.UnsupportedConfiguration,
                             "The window configuration has no supported hardware rendering target.");
-                    target = provider.CreateTarget(GpuTechnology.OpenGL);
+                    target = provider.CreateTarget(technology);
                 }
+                Size size = window.ClientSize;
+                double scale = window.RenderScaling;
                 if (target.BeginFrame() is not { } native) return null;
                 drawing = true;
                 lastGeneration = generationOffset + native.Generation;
-                return new Frame(this, native, window.ClientSize, window.RenderScaling, lastGeneration);
+                return new Frame(this, native, size, scale, lastGeneration, requested, ToBackend(attemptedTechnology!.Value));
             }
             catch (GpuTargetException error) {
                 return HandleFailure(error) ? null : AcquireSoftware(damage);
@@ -100,7 +121,7 @@ internal sealed class GpuRenderingBackend(RenderingBackend requested, RenderingF
         private IRenderFrame? AcquireSoftware(Rect damage)
         {
             var frame = software?.AcquireFrame(damage);
-            if (frame is not null) SetActive(RenderingBackend.Software, RenderingCapabilities.PartialRedraw);
+            if (frame is not null) SetActive(new(RenderingMode.Software), RenderingCapabilities.PartialRedraw);
             return frame;
         }
 
@@ -112,10 +133,11 @@ internal sealed class GpuRenderingBackend(RenderingBackend requested, RenderingF
                 GpuTargetFailure.UnsupportedConfiguration => RenderingFailureReason.UnsupportedConfiguration,
                 GpuTargetFailure.HardwareUnavailable => RenderingFailureReason.HardwareUnavailable,
                 GpuTargetFailure.ContextLost => RenderingFailureReason.ContextLost,
+                GpuTargetFailure.SurfaceLost => RenderingFailureReason.SurfaceLost,
                 GpuTargetFailure.PresentationFailed => RenderingFailureReason.PresentationFailed,
                 _ => RenderingFailureReason.InitializationFailed
             };
-            SetActive(null, RenderingCapabilities.None);
+            SetActive(default, RenderingCapabilities.None);
             diagnostics = diagnostics with { FailureReason = reason, FailureDetails = error.Message };
             bool hadTarget = target is not null;
             RetireTarget();
@@ -128,21 +150,21 @@ internal sealed class GpuRenderingBackend(RenderingBackend requested, RenderingF
             }
 
             terminal = true;
-            if (fallback == RenderingFallbackPolicy.Software) {
-                software = new SoftwareRenderingBackend(policy.RequestedBackend, reason).CreateSurface(window);
+            if (requested.FallbackPolicy == RenderingFallbackPolicy.Software) {
+                software = new SoftwareRenderingBackend(requested, reason).CreateSurface(window);
                 if (hadTarget) window.Invalidate(new Rect(window.ClientSize));
             }
             return hadTarget;
         }
 
-        private void FinishFrame(GpuTargetFrame native, bool present)
+        private void FinishFrame(GpuTargetFrame native, HardwareRenderingBackend backend, bool present)
         {
             try {
                 if (target!.EndFrame(present && !closed) && !closed) {
                     diagnostics = diagnostics with {
                         DeviceName = native.DeviceName, Vendor = native.Vendor, DriverVersion = native.DriverVersion
                     };
-                    SetActive(RenderingBackend.OpenGL, RenderingCapabilities.HardwareAcceleration);
+                    SetActive(new(RenderingMode.Hardware, backend), RenderingCapabilities.HardwareAcceleration);
                 }
             }
             catch (GpuTargetException error) when (!closed) { HandleFailure(error); }
@@ -152,10 +174,12 @@ internal sealed class GpuRenderingBackend(RenderingBackend requested, RenderingF
             }
         }
 
-        private void SetActive(RenderingBackend? current, RenderingCapabilities capabilities)
+        private void SetActive(ActiveRenderingSelection current, RenderingCapabilities capabilities)
         {
-            policy.ChangeActive(diagnostics.ActiveBackend, current);
-            diagnostics = diagnostics with { ActiveBackend = current, Capabilities = capabilities };
+            policy.ChangeActive(new(diagnostics.ActiveMode, diagnostics.ActiveHardwareBackend), current);
+            diagnostics = diagnostics with {
+                ActiveMode = current.Mode, ActiveHardwareBackend = current.HardwareBackend, Capabilities = capabilities
+            };
         }
 
         private void RetireTarget()
@@ -170,7 +194,7 @@ internal sealed class GpuRenderingBackend(RenderingBackend requested, RenderingF
             VerifyAccess();
             if (closed) return;
             closed = true;
-            SetActive(null, RenderingCapabilities.None);
+            SetActive(default, RenderingCapabilities.None);
             if (!drawing) RetireTarget();
             software?.Dispose();
         }
@@ -181,7 +205,8 @@ internal sealed class GpuRenderingBackend(RenderingBackend requested, RenderingF
                 throw new InvalidOperationException("Render surfaces and frames belong to their creating UI thread.");
         }
 
-        private sealed class Frame(WindowSurface owner, GpuTargetFrame native, Size size, double scale, long generation) : IRenderFrame
+        private sealed class Frame(WindowSurface owner, GpuTargetFrame native, Size size, double scale,
+            long generation, RenderingSelection requested, HardwareRenderingBackend backend) : IRenderFrame
         {
             private bool completed, released;
             private void VerifyDrawing()
@@ -201,8 +226,10 @@ internal sealed class GpuRenderingBackend(RenderingBackend requested, RenderingF
                 get {
                     VerifyDrawing();
                     return new() {
-                        RequestedBackend = owner.Policy.RequestedBackend, ActiveBackend = RenderingBackend.OpenGL,
-                        Renderer = owner.Policy.Renderer, Acceleration = PerformanceAcceleration.Hardware,
+                        RequestedMode = requested.Mode, RequestedHardwareBackend = requested.HardwareBackend,
+                        ActiveMode = RenderingMode.Hardware, ActiveHardwareBackend = backend, FallbackPolicy = requested.FallbackPolicy,
+                        Renderer = backend == HardwareRenderingBackend.OpenGL ? "Skia Ganesh (OpenGL)" : "Skia Ganesh (OpenGL ES)",
+                        Acceleration = PerformanceAcceleration.Hardware,
                         Boundary = PerformanceFrameBoundary.SharedRender, Redraw = PerformanceRedraw.FullSurface,
                         LogicalWidth = (int)size.Width, LogicalHeight = (int)size.Height,
                         PixelWidth = native.ImageInfo.Width, PixelHeight = native.ImageInfo.Height,
@@ -217,7 +244,7 @@ internal sealed class GpuRenderingBackend(RenderingBackend requested, RenderingF
                 if (released) return;
                 owner.VerifyAccess();
                 released = true;
-                owner.FinishFrame(native, completed);
+                owner.FinishFrame(native, backend, completed);
             }
         }
     }

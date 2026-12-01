@@ -64,6 +64,19 @@ memory. GPU time, VRAM, and observed presentation remain unmeasured.
 [S02-f1 report and evidence receipt](MODERNFORMSNEXT-2.0.0-S02-F1-REPORT.md#evidence-and-next-decision) ·
 [Benchmark registry](performance-benchmarks.json)
 
+## S02-f2 — Production Android EGL/OpenGL ES
+
+Seven alternating software/GLES pairs ran on the physical NX769J with Adreno
+750. The same APK was used within every pair. Mixed control and idle workloads
+retained their original workload IDs. Resize v2 confirms actual native popup
+backing sizes. The four fixed-size resize v1 trials remain diagnostic. The
+mixed GLES native paint p99 decreased while its callback interval p99, first
+paint, and total PSS increased. Resize v2 increased total PSS and native paint
+count in the sampled trials. SurfaceFlinger layer timestamps are retained
+without per-trial correlation. The 16 KiB emulator validated fallback from
+SwiftShader independently of the physical GPU measurements.
+[S02-f2 report](MODERNFORMSNEXT-2.0.0-S02-F2-REPORT.md) · [Registry](performance-benchmarks.json)
+
 ## Retaining benchmark evidence
 
 Store working captures in the ignored artifacts directory and keep a verified durable copy of any results needed for release comparisons. Historical archive links in the registry point to the immutable revisions that originally retained those bytes. The archive fields remain string locators, and their SHA-256 fields continue to identify the original bytes. [Evidence catalog and checksums](evidence/README.md)

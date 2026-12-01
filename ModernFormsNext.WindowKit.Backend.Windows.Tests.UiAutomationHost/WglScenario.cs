@@ -16,7 +16,7 @@ internal static class WglScenario
     {
         try {
             Application.ConfigureRendering(new RenderingOptions {
-                Backend = RenderingBackend.OpenGL, FallbackPolicy = RenderingFallbackPolicy.Software
+                Mode = RenderingMode.Hardware, HardwareBackend = HardwareRenderingBackend.OpenGL, FallbackPolicy = RenderingFallbackPolicy.Software
             });
             using var first = new MarkerForm { Text = "WGL lifecycle", ClientSize = new(320, 180),
                 StartPosition = FormStartPosition.Manual, Location = new(80, 80) };
@@ -44,7 +44,7 @@ internal static class WglScenario
         Paint(first);
         var initial = first.RenderingDiagnostics;
         Require(ReadPixelFormat(hwnd) == 0, "The framework HWND must remain available to the GDI renderer.");
-        if (initial.ActiveBackend == RenderingBackend.Software) {
+        if (initial.ActiveMode == RenderingMode.Software) {
             Require(!requireHardware && initial.FailureReason != RenderingFailureReason.None,
                 $"Hardware was required or fallback had no reason: {initial.FailureReason}. {initial.FailureDetails}");
             Require(Child(hwnd) == 0 && profiler.Capture().LatestFrame?.RenderInfo.FallbackCode == initial.FailureReason,
@@ -53,9 +53,9 @@ internal static class WglScenario
             return;
         }
 
-        Require(initial is { ActiveBackend: RenderingBackend.OpenGL, DeviceName.Length: > 0 },
+        Require(initial is { ActiveHardwareBackend: HardwareRenderingBackend.OpenGL, DeviceName.Length: > 0 },
             "The window did not report an active hardware renderer.");
-        Require(first.GetRenderingBackendAvailability(RenderingBackend.OpenGL) == RenderingAvailability.Available,
+        Require(first.GetHardwareRenderingBackendAvailability(HardwareRenderingBackend.OpenGL) == RenderingAvailability.Available,
             "Capability discovery did not observe the active renderer.");
         nint child = Child(hwnd);
         Require(child != 0 && ReadPixelFormat(child) > 0 && IsWindowVisible(child), "The WGL child was not correctly presented.");
@@ -83,14 +83,14 @@ internal static class WglScenario
         first.WindowState = FormWindowState.Normal;
         Dispatcher.UIThread.RunJobs();
         Paint(first);
-        Require(first.RenderingDiagnostics.ActiveBackend == RenderingBackend.OpenGL, "Restore did not resume WGL.");
+        Require(first.RenderingDiagnostics.ActiveHardwareBackend == HardwareRenderingBackend.OpenGL, "Restore did not resume WGL.");
 
         using (var second = new Form { UseSystemDecorations = true, ClientSize = new(220, 130) }) {
             second.Controls.Add(new Label { Text = "Second GPU window", Dock = DockStyle.Fill });
             second.Show();
             Paint(second);
             nint other = Child(second.PlatformHandle.Handle);
-            Require(other != 0 && other != child && second.RenderingDiagnostics.ActiveBackend == RenderingBackend.OpenGL,
+            Require(other != 0 && other != child && second.RenderingDiagnostics.ActiveHardwareBackend == HardwareRenderingBackend.OpenGL,
                 "The second native window did not obtain its own drawable.");
             second.Close();
             Require(!IsWindow(other), "Closing a window leaked its drawable.");
@@ -102,7 +102,7 @@ internal static class WglScenario
             var point = first.PointToScreen(new Point(20, 55));
             popup.Show(point.X, point.Y);
             Paint(popup);
-            Require(popup.RenderingDiagnostics.ActiveBackend == RenderingBackend.OpenGL,
+            Require(popup.RenderingDiagnostics.ActiveHardwareBackend == HardwareRenderingBackend.OpenGL,
                 $"An ordinary popup did not paint with WGL: {popup.RenderingDiagnostics.FailureReason}");
             nint popupChild = Child(popup.PlatformHandle.Handle);
             popup.Close();
@@ -115,12 +115,12 @@ internal static class WglScenario
         Paint(first);
         Paint(first);
         nint replacement = Child(hwnd);
-        Require(replacement != 0 && replacement != child && first.RenderingDiagnostics.ActiveBackend == RenderingBackend.OpenGL,
+        Require(replacement != 0 && replacement != child && first.RenderingDiagnostics.ActiveHardwareBackend == HardwareRenderingBackend.OpenGL,
             $"The window failed to recreate its drawable: {first.RenderingDiagnostics.FailureDetails}");
         Require(DestroyWindow(replacement), "Could not retire the replacement WGL drawable.");
         Paint(first);
         Paint(first);
-        Require(first.RenderingDiagnostics is { ActiveBackend: RenderingBackend.Software, FailureReason: RenderingFailureReason.ContextLost }
+        Require(first.RenderingDiagnostics is { ActiveMode: RenderingMode.Software, FailureReason: RenderingFailureReason.ContextLost }
             && Child(hwnd) == 0 && ReadPixelFormat(hwnd) == 0, "The second loss did not fall back to the untouched HWND.");
         var raster = profiler.Capture().LatestFrame?.RenderInfo;
         Require(raster is { Acceleration: PerformanceAcceleration.Software, FallbackCode: RenderingFailureReason.ContextLost,
@@ -135,7 +135,7 @@ internal static class WglScenario
     private static PerformanceRenderInfo RequireFrame(PerformanceProfiler profiler)
     {
         var render = profiler.Capture().LatestFrame?.RenderInfo;
-        Require(render is { Acceleration: PerformanceAcceleration.Hardware, ActiveBackend: RenderingBackend.OpenGL,
+        Require(render is { Acceleration: PerformanceAcceleration.Hardware, ActiveHardwareBackend: HardwareRenderingBackend.OpenGL,
             Boundary: PerformanceFrameBoundary.NativePaint, Redraw: PerformanceRedraw.FullSurface,
             PresentationCpuTime: not null, GpuDuration: null, PresentationTimestamp: null }, "The WGL frame metadata is incorrect.");
         return render!.Value;

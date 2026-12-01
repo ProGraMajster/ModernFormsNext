@@ -229,3 +229,34 @@ priorities. Automated host tests and successful Android builds are not physical-
   `OpenApplicationSettingsAsync`.
 - Request never completes: verify `OnRequestPermissionsResult` is forwarded and inspect the
   the stable `ModernFormsNext` logcat tag.
+
+
+## Opt-in OpenGL ES
+
+Configure rendering before initializing AndroidWindowKit.
+
+```csharp
+ModernFormsNext.Application.ConfigureRendering(new RenderingOptions {
+    Mode = RenderingMode.Hardware,
+    HardwareBackend = HardwareRenderingBackend.OpenGLES,
+    FallbackPolicy = RenderingFallbackPolicy.Software
+});
+```
+
+This Experimental path requires a hardware-accelerated Activity and an EGL
+OpenGL ES 3 configuration with RGBA8 and stencil. The renderer binds a
+Ganesh framebuffer to a normal TextureView child beneath the existing input
+host, so native Views and popup clipping retain the hierarchy's z-order.
+The existing Activity lifecycle and AndroidSkiaHostView own paint requests,
+input, IME, accessibility and animation. The texture owns no interactive state.
+
+EGL window surfaces are tied to the native texture. A resize rewraps the
+backing and advances its generation without rebuilding the context. Normal
+texture destruction retires the surface. An EGL surface error gets one
+same-context retry. An EGL context loss gets one new target from the shared
+window policy. Stale or revoked frames skip the swap, including an outstanding
+frame from a retired Activity. Terminal failure records its typed cause and
+uses the raster callback only when authorized. Auto mode selects raster.
+
+[Rendering options](architecture/rendering-backends.md) ·
+[Android TextureView and buffer queues](https://source.android.com/docs/core/graphics/arch-tv)

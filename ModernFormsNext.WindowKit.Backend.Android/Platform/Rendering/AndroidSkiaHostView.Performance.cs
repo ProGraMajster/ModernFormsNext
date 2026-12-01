@@ -10,10 +10,27 @@ public sealed partial class AndroidSkiaHostView
     private int? performancePixelHeight;
     private int? performanceRowBytes;
     private string? performanceFormat;
+    internal Func<bool>? UsesGpuDrawing { get; set; }
+    internal Func<AndroidEglRenderTarget.SwapObservation?>? DrawGpuFrame { get; set; }
 
     /// <inheritdoc/>
     protected override void OnDraw(global::Android.Graphics.Canvas canvas)
     {
+        if (UsesGpuDrawing?.Invoke() == true)
+        {
+            if (disposed || !state.CanRender) return;
+            using var gpuPerformance = BeginPerformanceFrame(PlatformRenderMode.Unknown);
+            if (DrawGpuFrame?.Invoke() is { } swap && !disposed && state.CanRender)
+            {
+                state.CompleteRender();
+                gpuPerformance.UpdateInfo(new(PlatformRenderBoundary.AndroidViewDraw, PlatformRenderBackend.Android,
+                    PlatformRenderMode.Hardware, state.LogicalWidth, state.LogicalHeight, swap.Width, swap.Height,
+                    Format: "RGBA8888", Scale: Density, HostGeneration: performanceHostGeneration,
+                    FullRedraw: true, PresentationCpuTime: swap.CpuTime));
+                gpuPerformance.Complete();
+            }
+            return;
+        }
         using var performance = BeginPerformanceFrame();
         try
         {
@@ -33,10 +50,14 @@ public sealed partial class AndroidSkiaHostView
         }
     }
 
-    private PlatformPerformanceFrameScope BeginPerformanceFrame()
+    private PlatformPerformanceFrameScope BeginPerformanceFrame(PlatformRenderMode mode = PlatformRenderMode.Software)
     {
         if (disposed || !state.CanRender || !PlatformPerformanceDiagnostics.IsEnabled) return default;
-        try { return PlatformPerformanceDiagnostics.BeginFrame(this, CapturePerformanceInfo()); }
+        try {
+            var info = mode == PlatformRenderMode.Software ? CapturePerformanceInfo()
+                : new PlatformRenderInfo(PlatformRenderBoundary.AndroidViewDraw, PlatformRenderBackend.Android);
+            return PlatformPerformanceDiagnostics.BeginFrame(this, info);
+        }
         catch { return default; }
     }
 

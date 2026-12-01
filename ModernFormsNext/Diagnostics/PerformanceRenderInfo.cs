@@ -1,3 +1,6 @@
+using ModernFormsNext.Rendering;
+using System.Text.Json.Serialization;
+
 namespace ModernFormsNext.Diagnostics;
 
 /// <summary>Contains copied rendering facts; unavailable native measurements remain nullable.</summary>
@@ -10,10 +13,38 @@ public readonly record struct PerformanceRenderInfo
     public string Backend { get; init; } = "Unknown";
     /// <summary>Gets the actual renderer label, rather than an inferred compositor capability.</summary>
     public string Renderer { get; init; } = "Skia";
-    /// <summary>Gets the requested rendering policy, or null for an unreported/borrowed canvas.</summary>
-    public RenderingBackend? RequestedBackend { get; init; }
-    /// <summary>Gets the resolved renderer, never Auto, or null when the host does not report it.</summary>
-    public RenderingBackend? ActiveBackend { get; init; }
+    /// <summary>Gets the requested mode, or null for an unreported or borrowed canvas.</summary>
+    public RenderingMode? RequestedMode { get; init; }
+    /// <summary>Gets the requested hardware technology when reported.</summary>
+    public HardwareRenderingBackend? RequestedHardwareBackend { get; init; }
+    /// <summary>Gets the resolved rendering mode, or null when the host does not report it.</summary>
+    public RenderingMode? ActiveMode { get; init; }
+    /// <summary>Gets the actual GPU technology, when used and reported.</summary>
+    public HardwareRenderingBackend? ActiveHardwareBackend { get; init; }
+    /// <summary>Gets the configured fallback policy when reported.</summary>
+    public RenderingFallbackPolicy? FallbackPolicy { get; init; }
+    /// <summary>Gets the legacy projection of the requested renderer.</summary>
+    [Obsolete("Use RequestedMode and RequestedHardwareBackend.")]
+    [JsonPropertyOrder(-1)]
+    public RenderingBackend? RequestedBackend {
+        get => LegacyRenderingSelection.Project(RequestedMode, RequestedHardwareBackend);
+        init {
+            var selection = value is { } backend ? LegacyRenderingSelection.Resolve(backend) : (RenderingSelection?)null;
+            RequestedMode = selection?.Mode;
+            RequestedHardwareBackend = selection?.HardwareBackend;
+        }
+    }
+    /// <summary>Gets the legacy projection of the active renderer.</summary>
+    [Obsolete("Use ActiveMode and ActiveHardwareBackend.")]
+    [JsonPropertyOrder(-1)]
+    public RenderingBackend? ActiveBackend {
+        get => LegacyRenderingSelection.Project(ActiveMode, ActiveHardwareBackend);
+        init {
+            var selection = value is { } backend ? LegacyRenderingSelection.Resolve(backend) : (RenderingSelection?)null;
+            ActiveMode = selection?.Mode;
+            ActiveHardwareBackend = selection?.HardwareBackend is { } hardware && hardware != HardwareRenderingBackend.Auto ? hardware : null;
+        }
+    }
     /// <summary>Gets a reported fallback reason, or null when no fallback occurred or was reported.</summary>
     /// <remarks>Auto currently selects Software directly; no GPU backend is attempted.</remarks>
     public string? FallbackReason { get; init; }

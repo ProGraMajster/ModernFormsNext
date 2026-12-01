@@ -18,7 +18,7 @@ public sealed class SampleApplicationTests
 
         Assert.Contains("Platform: Test Android", texts);
         Assert.Contains("OS: Test OS", texts);
-        Assert.Contains("Backend: Test backend; requested renderer: Auto; active renderer: not initialized; acceleration: unavailable", texts);
+        Assert.Contains("Backend: Test backend; requested mode: Auto; active mode: not initialized; hardware: none", texts);
     }
 
     [Fact]

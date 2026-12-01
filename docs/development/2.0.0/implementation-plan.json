@@ -193,12 +193,12 @@
   },
   "nextAction": {
     "stageId": "S02",
-    "waveId": "S02-f1",
+    "waveId": "S02-f2",
     "issueNumbers": [
       46,
       338
     ],
-    "action": "Owner reviews draft PR #565, its exact-head required build, and the measured WGL first-paint, CPU, memory, and resize costs. Integration and the next backend require separate approval.",
+    "action": "Review draft PR #567, its exact-head build, and the Android hardware and fallback evidence before integration.",
     "status": "owner-review-pending"
   },
   "lastCompletedStage": "S01",
@@ -326,15 +326,20 @@
             {
               "waveId": "S02-f1",
               "title": "Shared GPU contract and opt-in Windows WGL/Ganesh",
-              "status": "draft-review",
+              "status": "integrated",
               "pullRequest": 565,
               "implementationCommit": "140df4d1861b570e5ae7903cf98f6abf890301d8",
-              "report": "MODERNFORMSNEXT-2.0.0-S02-F1-REPORT.md"
+              "report": "MODERNFORMSNEXT-2.0.0-S02-F1-REPORT.md",
+              "mergeCommit": "9d9d98ed9ea8f1dde5b8c373d10d88c7c54fb06a",
+              "ownerDecision": "Approved opt-in WGL. Auto remains software."
             },
             {
               "waveId": "S02-f2",
-              "title": "Android Experimental EGL/GLES with software fallback",
-              "status": "owner-approval-required"
+              "title": "Separate rendering mode and add opt-in Android EGL/OpenGL ES",
+              "status": "draft-review",
+              "pullRequest": 567,
+              "implementationCommit": "ec61e7e2c7c011f906acb288748ea6a56903cd49",
+              "report": "MODERNFORMSNEXT-2.0.0-S02-F2-REPORT.md"
             },
             {
               "waveId": "S02-f3",
@@ -346,7 +351,10 @@
         {
           "waveId": "S02-g",
           "title": "GPU qualification, compatibility, and software fallback",
-          "issues": []
+          "issues": [],
+          "prerequisiteInvestigation": [
+            566
+          ]
         },
         {
           "waveId": "S02-h",
@@ -13837,10 +13845,10 @@
   ],
   "approval": {
     "plan": "merged",
-    "nextScope": "Review S02-f1 in draft PR #565 before further backend work.",
-    "implementationMerge": "S02-c integrated in #560 as e366302dd27ba160f44d208c64e858cdd15fe516, with conditional development acceptance and #561 open. S02-d integrated in #562 as e2f3040d7c626e6afb6988624fd255c6a80b467e after exact-head build. UI-thread policy and existing scheduling retained. Repository policy #564 and S02-e #563 integrated after required builds on their exact heads.",
-    "scopeSource": "Owner acceptance of the backend order, policy and prototype integration, and implementation of S02-f1",
-    "nextWaveApproval": "S02-f1 is authorized. Its integration, Android EGL/GLES, and a second Windows backend require separate approval."
+    "nextScope": "Review the S02-f2 implementation and qualification in draft #567.",
+    "implementationMerge": "S02-c integrated in #560 as e366302dd27ba160f44d208c64e858cdd15fe516, with conditional development acceptance and #561 open. S02-d integrated in #562 as e2f3040d7c626e6afb6988624fd255c6a80b467e after exact-head build. UI-thread policy and existing scheduling retained. Repository policy #564 and S02-e #563 integrated after required builds on their exact heads. S02-f1 #565 integrated as 9d9d98ed9ea8f1dde5b8c373d10d88c7c54fb06a.",
+    "scopeSource": "Owner approved opt-in WGL, Android EGL/OpenGL ES, and separate rendering mode and hardware technology.",
+    "nextWaveApproval": "S02-f2 is authorized. Its integration and S02-f3 require separate owner approval."
   },
   "workstreams": {
     "gpu": [
@@ -13952,54 +13960,54 @@
   },
   "currentCheckpoint": {
     "stageId": "S02",
-    "waveId": "S02-f1",
+    "waveId": "S02-f2",
     "status": "draft-review",
     "lastIntegrated": {
-      "waveId": "S02-e",
-      "pullRequest": 563,
-      "mergeCommit": "1a618ed16d372ef7d6775e4304558a4b333a0e4f"
+      "waveId": "S02-f1",
+      "pullRequest": 565,
+      "mergeCommit": "9d9d98ed9ea8f1dde5b8c373d10d88c7c54fb06a"
     },
     "foundationPolicy": {
       "pullRequest": 564,
       "mergeCommit": "dccddd7ccfbac2572a0c9565a11986590b45550b"
     },
-    "implementationCommit": "140df4d1861b570e5ae7903cf98f6abf890301d8",
-    "developmentBranch": "work/2.0-stage-s02-f1-windows-wgl",
-    "integrationBase": "1a618ed16d372ef7d6775e4304558a4b333a0e4f",
-    "report": "MODERNFORMSNEXT-2.0.0-S02-F1-REPORT.md",
+    "implementationCommit": "ec61e7e2c7c011f906acb288748ea6a56903cd49",
+    "developmentBranch": "work/2.0-stage-s02-f2-android-egl",
+    "integrationBase": "9d9d98ed9ea8f1dde5b8c373d10d88c7c54fb06a",
+    "report": "MODERNFORMSNEXT-2.0.0-S02-F2-REPORT.md",
     "openPullRequests": [
-      "https://github.com/ProGraMajster/ModernFormsNext/pull/565"
+      "https://github.com/ProGraMajster/ModernFormsNext/pull/567"
     ],
     "openIssues": [
       46,
       338,
       419,
       561,
+      566,
       114,
       58
     ],
     "satisfiedDependencies": [
-      "S01 integrated",
-      "S02-a through S02-e integrated",
-      "SkiaSharp 4.158.0 development acceptance with #561 open",
-      "Owner approved the backend order and S02-f1"
+      "S01 and S02-a through S02-f1 integrated",
+      "Owner approved S02-f2 and separate mode/technology configuration",
+      "S02-f1 qualification and all original WGL results retained with #566 for follow-up"
     ],
     "remainingBlockers": [
-      "Owner review and approval of PR #565",
-      "Required build for the exact PR head",
-      "Additional Windows drivers, real driver-reset tests, long-duration resource checks, and compositor evidence before GPU release qualification",
-      "Separate approval for S02-f2 and S02-f3"
+      "Owner review of PR #567 and required build for the exact PR head",
+      "Broader physical hardware and native graphics reset qualification",
+      "WGL performance investigation #566 before S02-g",
+      "Separate approval for S02-f3"
     ],
     "ownerDecisions": [
-      "Software remains the default and supported fallback.",
-      "WGL/Ganesh first and ANGLE/D3D11 second on Windows. Direct3D 12 and Vulkan remain exploratory.",
-      "EGL/GLES/Ganesh first on Android Experimental, with Vulkan deferred."
+      "Software remains the default and supported fallback. GPU requires explicit Hardware mode.",
+      "Windows WGL and Android Experimental EGL/OpenGL ES are the initial hardware candidates.",
+      "Published 1.12.1 rendering configuration maps to the separate mode and technology contract."
     ],
-    "nextTask": "Review PR #565 and its required build, then record the owner decision on the opt-in backend and remaining qualification.",
+    "nextTask": "Review #567 and the documented qualification boundaries. Await owner authorization before integration or the next backend.",
     "durableEvidence": {
       "registry": "performance-benchmarks.json",
-      "entry": "s02f1WindowsWgl",
-      "ownerStorePath": "2.0.0/S02-f1/140df4d1861b570e5ae7903cf98f6abf890301d8"
+      "entry": "s02f2AndroidEgl",
+      "ownerStorePath": "2.0.0/S02-f2/ec61e7e2c7c011f906acb288748ea6a56903cd49"
     }
   },
   "performanceBenchmarkProgram": {
