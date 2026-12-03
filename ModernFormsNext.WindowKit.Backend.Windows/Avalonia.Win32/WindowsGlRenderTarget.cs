@@ -28,6 +28,7 @@ internal sealed class WindowsGlRenderTarget(nint parent, GpuTechnology technolog
     private long generation;
     private int saveCount, stencilBits, samples;
     private bool disposed, leased, shown, lost;
+    private bool resizedDrawable;
     private TimeSpan? initialization;
 
     internal Presentation? LastPresentation { get; private set; }
@@ -46,6 +47,7 @@ internal sealed class WindowsGlRenderTarget(nint parent, GpuTechnology technolog
         if (!GetClientRect(parent, out var rect) || rect.right <= 0 || rect.bottom <= 0) return null;
         PixelSize requested = new(rect.right, rect.bottom);
         double requestedScale = getScale();
+        resizedDrawable = child != 0 && requested != size;
         bool measureInitialization = driver is null && PlatformPerformanceDiagnostics.IsEnabled;
         long start = measureInitialization ? Stopwatch.GetTimestamp() : 0;
 
@@ -113,6 +115,10 @@ internal sealed class WindowsGlRenderTarget(nint parent, GpuTechnology technolog
             if (measure) LastPresentation = new(size, initialization, Stopwatch.GetElapsedTime(flush, submit),
                 Stopwatch.GetElapsedTime(submit, swap), Stopwatch.GetElapsedTime(swap));
             initialization = null;
+            // A successful full GPU frame has repainted the child at its new size.
+            // Consume the resize-generated exposure so it cannot queue a second parent paint.
+            // Independent child exposures still go through the child window's paint procedure.
+            if (resizedDrawable) ValidateRect(child, 0);
             if (!shown) {
                 shown = true;
                 ShowWindow(child, ShowWindowCommand.ShowNoActivate);

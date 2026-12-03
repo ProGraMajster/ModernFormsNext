@@ -72,6 +72,13 @@ internal static class WglScenario
         var resized = RequireFrame(profiler, backend);
         Require(resized.PixelWidth > original.PixelWidth && resized.BackingGeneration > original.BackingGeneration,
             "The resized framebuffer did not change size and generation.");
+        Require(!GetUpdateRect(child, 0, false),
+            "The completed resized GPU frame left the child repaint queued.");
+        Require(InvalidateRect(child, 0, false) && UpdateWindow(child) && GetUpdateRect(hwnd, 0, false),
+            "An independent child exposure did not request a parent repaint.");
+        Paint(first);
+        Require(RequireFrame(profiler, backend).BackingGeneration == resized.BackingGeneration,
+            "An independent exposure replaced unchanged GPU backing.");
         ApplyDpi(hwnd, 216);
         Paint(first);
         var scaled = RequireFrame(profiler, backend);
@@ -225,6 +232,7 @@ internal static class WglScenario
     [DllImport("user32.dll")] private static extern bool DestroyWindow(nint window);
     [DllImport("user32.dll")] private static extern bool InvalidateRect(nint window, nint rectangle, bool erase);
     [DllImport("user32.dll")] private static extern bool UpdateWindow(nint window);
+    [DllImport("user32.dll")] private static extern bool GetUpdateRect(nint window, nint rectangle, bool erase);
     [DllImport("user32.dll")] private static extern bool IsWindow(nint window);
     [DllImport("user32.dll")] private static extern bool IsWindowVisible(nint window);
     [DllImport("user32.dll")] private static extern bool IsIconic(nint window);
