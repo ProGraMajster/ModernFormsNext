@@ -33,4 +33,23 @@ for surface generations, offscreen render checks, and WSI capabilities.
 The test APK allows `adb run-as` to retrieve its private `cache/ganesh-*.png`
 captures. Keep those, generated packages, and validation binaries outside Git.
 
-[Feasibility report and current gate](../../../../../docs/development/2.0.0/MODERNFORMSNEXT-2.0.0-S02-F4-REPORT.md)
+## Graphite Vulkan offscreen mode
+
+Set `-p:QualificationSkiaVersion=4.158.0` or `-p:QualificationSkiaVersion=4.159.0`
+when building either project. On Windows, append `--graphite` to the command
+above. On Android, build with `-p:QualificationGraphite=true` to use the
+separate test application ID. Launch it on the target test device:
+
+```powershell
+adb shell am start -W -n com.modernformsnext.graphitequalification/com.modernformsnext.vulkanqualification.ProbeActivity --ez graphite true
+```
+
+The `MfnGraphiteProbe` log includes the resolved version, device, memory budgets,
+and per-region raster differences. The fixture keeps the same scene for the direct
+and image-provider paths. Collect `graphite-direct`, `graphite-uploaded`, and
+`raster` captures from the results directory or the Android application cache.
+The private surface readback drains diagnostic GPU work. These results cover
+offscreen commands and image compatibility. A presentable image, swapchain, and
+controlled PerformanceLab timing are outside this run.
+
+[Graphite research](../../../../../docs/development/2.0.0/MODERNFORMSNEXT-2.0.0-GRAPHITE-RESEARCH.md) · [Feasibility report and current gate](../../../../../docs/development/2.0.0/MODERNFORMSNEXT-2.0.0-S02-F4-REPORT.md)

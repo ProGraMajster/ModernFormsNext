@@ -16,13 +16,14 @@ internal sealed record VulkanObservation(string Device, string DeviceType, strin
     int CacheResources, long CacheBytes)
 {
     public bool ValidationEnabled { get; init; }
+    public GraphiteObservation? Graphite { get; init; }
 }
 
 /// <summary>Qualifies a private Vulkan image under Ganesh, plus independent WSI capabilities.</summary>
 internal static unsafe class VulkanProbe
 {
     internal static VulkanObservation Run(string surfaceExtension, Func<Vk, Instance, SurfaceKHR> createSurface,
-        Action<SKData>? saveImage = null, bool validation = false)
+        Action<SKData>? saveImage = null, bool validation = false, Action<string, SKData>? saveGraphite = null)
     {
         long started = Stopwatch.GetTimestamp();
         using var vk = new Vk(new SystemLoader());
@@ -57,7 +58,7 @@ internal static unsafe class VulkanProbe
                     var formats = ReadSurfaceFormats(surfaceApi, physical, surface);
                     var modes = ReadPresentModes(surfaceApi, physical, surface);
                     return Draw(vk, instance, instanceExtensions, physical, family, timestampBits, properties,
-                        swapchain, formats, modes, started, saveImage) with { ValidationEnabled = validation };
+                        swapchain, formats, modes, started, saveImage, saveGraphite) with { ValidationEnabled = validation };
                 }
                 finally { surfaceApi.DestroySurface(instance, surface, null); }
             }
@@ -67,13 +68,14 @@ internal static unsafe class VulkanProbe
 
     private static VulkanObservation Draw(Vk vk, Instance instance, string[] instanceExtensions,
         PhysicalDevice physical, uint family, uint timestampBits, PhysicalDeviceProperties properties,
-        bool swapchain, string[] formats, string[] modes, long started, Action<SKData>? saveImage)
+        bool swapchain, string[] formats, string[] modes, long started, Action<SKData>? saveImage, Action<string, SKData>? saveGraphite)
     {
         float priority = 1;
         var queueInfo = new DeviceQueueCreateInfo {
             SType = StructureType.DeviceQueueCreateInfo, QueueCount = 1, QueueFamilyIndex = family, PQueuePriorities = &priority
         };
         var features = new PhysicalDeviceFeatures();
+        if (saveGraphite != null) vk.GetPhysicalDeviceFeatures(physical, &features);
         var create = new DeviceCreateInfo {
             SType = StructureType.DeviceCreateInfo, QueueCreateInfoCount = 1,
             PQueueCreateInfos = &queueInfo, PEnabledFeatures = &features
@@ -85,6 +87,19 @@ internal static unsafe class VulkanProbe
             nint Resolve(string name, nint instanceHandle, nint deviceHandle) => deviceHandle != 0
                 ? vk.GetDeviceProcAddr(new Device(deviceHandle), name)
                 : vk.GetInstanceProcAddr(new Instance(instanceHandle), name);
+            if (saveGraphite != null) {
+                using var graphiteBackend = new SKGraphiteVkBackendContext {
+                    VkInstance = instance.Handle, VkPhysicalDevice = physical.Handle, VkDevice = device.Handle,
+                    VkQueue = queue.Handle, GraphicsQueueIndex = family, MaxApiVersion = Vk.Version11,
+                    GetProcedureAddress = Resolve
+                };
+                var graphite = GraphiteProbe.Run(graphiteBackend, started, saveGraphite);
+                return new(Marshal.PtrToStringUTF8((nint)properties.DeviceName)!, properties.DeviceType.ToString(),
+                    $"{properties.VendorID:x4}:{properties.DeviceID:x4}", properties.ApiVersion, properties.DriverVersion,
+                    family, swapchain, formats, modes, timestampBits, properties.Limits.TimestampPeriod,
+                    SkiaSharpVersion.Native.ToString(), graphite.InitializationMs, graphite.SubmissionAndReadbackMs,
+                    false, false, 0, 0) { Graphite = graphite };
+            }
             using var extensions = GRVkExtensions.Create(Resolve, instance.Handle, physical.Handle, instanceExtensions, []);
             using var backend = new GRVkBackendContext {
                 VkInstance = instance.Handle, VkPhysicalDevice = physical.Handle, VkDevice = device.Handle,
