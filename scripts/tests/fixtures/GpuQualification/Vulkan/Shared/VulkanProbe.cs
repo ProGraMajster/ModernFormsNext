@@ -20,7 +20,7 @@ internal sealed record VulkanObservation(string Device, string DeviceType, strin
 }
 
 /// <summary>Qualifies a private Vulkan image under Ganesh, plus independent WSI capabilities.</summary>
-internal static unsafe class VulkanProbe
+internal static unsafe partial class VulkanProbe
 {
     internal static VulkanObservation Run(string surfaceExtension, Func<Vk, Instance, SurfaceKHR> createSurface,
         Action<SKData>? saveImage = null, bool validation = false, Action<string, SKData>? saveGraphite = null)
@@ -252,7 +252,7 @@ internal static unsafe class VulkanProbe
     private sealed class SystemLoader : INativeContext
     {
         private readonly nint module = OperatingSystem.IsWindows()
-            ? NativeLibrary.Load(Path.Combine(Environment.SystemDirectory, "vulkan-1.dll"),
+            ? NativeLibrary.Load(System.IO.Path.Combine(Environment.SystemDirectory, "vulkan-1.dll"),
                 typeof(SystemLoader).Assembly, DllImportSearchPath.System32)
             : NativeLibrary.Load("libvulkan.so");
 
