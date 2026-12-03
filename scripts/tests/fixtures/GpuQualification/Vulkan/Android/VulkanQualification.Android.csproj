@@ -1,0 +1,27 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0-android</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <IsPackable>false</IsPackable>
+    <ApplicationId>com.modernformsnext.vulkanqualification</ApplicationId>
+    <ApplicationTitle>ModernFormsNext Vulkan Qualification</ApplicationTitle>
+    <SupportedOSPlatformVersion>24.0</SupportedOSPlatformVersion>
+    <RuntimeIdentifier>android-arm64</RuntimeIdentifier>
+    <EmbedAssembliesIntoApk>true</EmbedAssembliesIntoApk>
+    <AndroidPackageFormats>apk</AndroidPackageFormats>
+    <RunAOTCompilation>false</RunAOTCompilation>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../Shared/*.cs" Link="%(Filename)%(Extension)" />
+    <Compile Include="../../Shared/QualificationScene.cs" Link="QualificationScene.cs" />
+    <PackageReference Include="SkiaSharp" Version="[4.158.0]" />
+    <PackageReference Include="Silk.NET.Vulkan" Version="[2.23.0]" />
+    <PackageReference Include="Silk.NET.Vulkan.Extensions.KHR" Version="[2.23.0]" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(ValidationLayerPath)' != ''">
+    <AndroidNativeLibrary Include="$(ValidationLayerPath)" Abi="arm64-v8a" />
+  </ItemGroup>
+</Project>
