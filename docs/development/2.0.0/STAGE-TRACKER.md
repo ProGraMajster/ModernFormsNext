@@ -44,7 +44,7 @@ Baseline measurements, software migration and GPU acceleration.
 | Step | Dependency | Evidence required |
 | --- | --- | --- |
 | S02-f4 | Integrated in #569 | Physical Ganesh rendering and WSI capability verified. Public presentation remains blocked on released interop. |
-| Graphite research | Proposed experimental work | Exact release offscreen evidence captured. A supported presentation bridge, frame/cache parity and owner approval are required before implementation. |
+| Graphite research | Owner authorized a local experimental Windows x64 build in [#574](https://github.com/ProGraMajster/ModernFormsNext/issues/574) | Exact release offscreen evidence captured. Qualify the custom pinned pair on Windows before attempting Android presentation. |
 | S02-f5 | S02-f4 gate and owner approval | Windows Vulkan, WSI, hardware and fallback qualification |
 | S02-f6 | S02-f4 gate and owner approval | Android Vulkan, native surface lifecycle, hardware and fallback qualification |
 | S02-g1-a | S02-f3 and owner approval for #566 | Matched WGL and ANGLE evidence, with the fix in draft [#572](https://github.com/ProGraMajster/ModernFormsNext/pull/572). Memory attribution remains open. |

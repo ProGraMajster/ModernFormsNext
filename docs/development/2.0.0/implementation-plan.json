@@ -197,10 +197,41 @@
     "issueNumbers": [
       46,
       338,
-      566
+      566,
+      570,
+      571,
+      574
     ],
-    "action": "Review the official Ganesh contribution proposal and the independent Graphite evidence. Continue approved early GPU optimization and evaluate independent S02-h and S03 work by issue dependency.",
-    "status": "parallel-review"
+    "action": "Advance the three GPU workstreams independently while the Vulkan production gate stays blocked.",
+    "status": "parallel-workstreams",
+    "pullRequests": [
+      "https://github.com/ProGraMajster/ModernFormsNext/pull/573",
+      "https://github.com/ProGraMajster/ModernFormsNext/pull/572"
+    ],
+    "workstreams": [
+      {
+        "name": "Official Ganesh Vulkan bindings",
+        "status": "upstream-proposal-published",
+        "issueUrl": "https://github.com/mono/SkiaSharp/issues/5977",
+        "next": "Agree on the native C and managed binding API. Qualify an exact matching build before a production integration."
+      },
+      {
+        "name": "Graphite Vulkan experimental interop",
+        "status": "local-windows-experiment-authorized",
+        "issueNumber": 574,
+        "next": "Build one pinned managed/native stack for Windows x64. Proceed to Android ARM64 only after the Windows presentation and retirement proof."
+      },
+      {
+        "name": "Existing backend optimization",
+        "status": "windows-resize-pr-under-review",
+        "issues": [
+          566,
+          570,
+          571
+        ],
+        "next": "Review #572 against the current development branch. Start #570 after integration. Keep Android EGL memory work in #571."
+      }
+    ]
   },
   "lastCompletedStage": "S01",
   "activeImplementationStage": "S02",
@@ -14078,10 +14109,10 @@
   ],
   "approval": {
     "plan": "merged",
-    "nextScope": "Review the official Ganesh contribution proposal and the independent Graphite evidence. Continue approved early GPU optimization and evaluate independent S02-h and S03 work by issue dependency.",
+    "nextScope": "Advance the three GPU workstreams independently while the Vulkan production gate stays blocked.",
     "implementationMerge": "S02-c integrated in #560 as e366302dd27ba160f44d208c64e858cdd15fe516, with conditional development acceptance and #561 open. S02-d integrated in #562 as e2f3040d7c626e6afb6988624fd255c6a80b467e after exact-head build. UI-thread policy and existing scheduling retained. Repository policy #564 and S02-e #563 integrated after required builds on their exact heads. S02-f1 #565 integrated as 9d9d98ed9ea8f1dde5b8c373d10d88c7c54fb06a. S02-f2 #567 integrated as 2f71b08774596144aaea9160574bd43283c7cd10 after the required build on its approved head. S02-f3 #568 integrated as 777b528978285209e086f9812c53d20b9b8d8289 after the required build on its approved head. S02-f4 #569 integrated as b3c51202191ec6439ce59de8f892c0cf8976ac29 after the required build on its approved head.",
     "scopeSource": "Owner approved opt-in WGL, Android EGL/OpenGL ES, and separate rendering mode and hardware technology. Owner approved S02-f3 and set Vulkan as a 2.0.0 target on Windows and Android. Owner approved ANGLE integration and S02-f4 qualification. Owner approved S02-f4 integration, early Windows GPU diagnostics and Graphite research.",
-    "nextWaveApproval": "Obtain owner approval before publishing external contributions, adopting a binding strategy or starting a production Vulkan or Graphite implementation."
+    "nextWaveApproval": "The experimental build and upstream Ganesh issue are authorized. Review any new implementation PR and production Vulkan or Graphite integration separately."
   },
   "workstreams": {
     "gpu": [
@@ -14126,7 +14157,7 @@
     ],
     "android": [
       {
-        "area": "Rendering i GPU",
+        "area": "Rendering and GPU",
         "evidence": "Software and selected GPU, fallback, Skia/RID, resize, DPI, resume, and surface change",
         "issues": [
           46,
@@ -14146,7 +14177,7 @@
         ]
       },
       {
-        "area": "Dotyk, gesty, scroll",
+        "area": "Touch, gestures, and scrolling",
         "evidence": "Physical multi-touch sequences, independent release and cancel. Nested ownership, fling, and virtualization. Separate emulator and injected events.",
         "issues": [
           181,
@@ -14193,7 +14224,7 @@
     "graphite": [
       {
         "waveId": "S02-f4",
-        "status": "proposed-experimental-engine",
+        "status": "local-research-authorized",
         "report": "MODERNFORMSNEXT-2.0.0-GRAPHITE-RESEARCH.md",
         "goal": "Evaluate optional Graphite on the shared renderer pipeline, initially Vulkan on Windows and Android.",
         "dependsOn": [
@@ -14205,14 +14236,15 @@
           "Apple Metal",
           "Dawn and WebGPU",
           "Independent worker recording"
-        ]
+        ],
+        "issueNumber": 574
       }
     ]
   },
   "currentCheckpoint": {
     "stageId": "S02",
     "waveId": "S02-f4",
-    "status": "integrated-interop-blocked",
+    "status": "interop-blocked-experiments-authorized",
     "lastIntegrated": {
       "waveId": "S02-f4",
       "pullRequest": 569,
@@ -14227,6 +14259,7 @@
     "integrationBase": "b3c51202191ec6439ce59de8f892c0cf8976ac29",
     "report": "MODERNFORMSNEXT-2.0.0-VULKAN-INTEROP-STRATEGY.md",
     "openPullRequests": [
+      "https://github.com/ProGraMajster/ModernFormsNext/pull/573",
       "https://github.com/ProGraMajster/ModernFormsNext/pull/572"
     ],
     "openIssues": [
@@ -14238,7 +14271,8 @@
       570,
       571,
       114,
-      58
+      58,
+      574
     ],
     "satisfiedDependencies": [
       "S01 and S02-a through S02-f4 integrated",
@@ -14257,15 +14291,40 @@
       "Published 1.12.1 rendering configuration maps to the separate mode and technology contract.",
       "Vulkan targets 2.0.0 on Windows and Android. Excluding either platform requires evidence and owner approval.",
       "Owner accepted ANGLE integration and authorized diagnostic Vulkan qualification on Windows and Android.",
-      "Owner accepted the S02-f4 limitations, retained Vulkan for both platforms, and approved early #566 diagnostics and optional Graphite research."
+      "Owner accepted the S02-f4 limitations, retained Vulkan for both platforms, and approved early #566 diagnostics and optional Graphite research.",
+      "Owner approved strategy #573, authorized the independent local Graphite interop build and approved #572 only after its correctness and updated CI review."
     ],
-    "nextTask": "Review the official Ganesh contribution proposal and the independent Graphite evidence. Continue approved early GPU optimization and evaluate independent S02-h and S03 work by issue dependency.",
+    "nextTask": "Advance the three GPU workstreams independently while the Vulkan production gate stays blocked.",
     "durableEvidence": {
       "registry": "performance-benchmarks.json",
       "entry": "s02f4VulkanFeasibility",
       "ownerStorePath": "2.0.0/S02-f4/711fe8a0a43f087e514c91585e9cb7a12425239e",
       "interopOwnerStorePath": "2.0.0/S02-vulkan-interop/40a6705e70299204814b09a460e68eebab941980"
-    }
+    },
+    "workstreams": [
+      {
+        "name": "Official Ganesh Vulkan bindings",
+        "status": "upstream-proposal-published",
+        "issueUrl": "https://github.com/mono/SkiaSharp/issues/5977",
+        "next": "Agree on the native C and managed binding API. Qualify an exact matching build before a production integration."
+      },
+      {
+        "name": "Graphite Vulkan experimental interop",
+        "status": "local-windows-experiment-authorized",
+        "issueNumber": 574,
+        "next": "Build one pinned managed/native stack for Windows x64. Proceed to Android ARM64 only after the Windows presentation and retirement proof."
+      },
+      {
+        "name": "Existing backend optimization",
+        "status": "windows-resize-pr-under-review",
+        "issues": [
+          566,
+          570,
+          571
+        ],
+        "next": "Review #572 against the current development branch. Start #570 after integration. Keep Android EGL memory work in #571."
+      }
+    ]
   },
   "performanceBenchmarkProgram": {
     "policy": "PERFORMANCE-BENCHMARKS.md",

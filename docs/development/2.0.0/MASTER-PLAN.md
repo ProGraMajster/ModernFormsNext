@@ -343,7 +343,11 @@ on both platforms pending a supported SkiaSharp bridge and separate owner approv
 
 ### Independent implementation paths
 
-Review a supported Ganesh contribution upstream and follow the existing Graphite WSI work. The Vulkan requalification precedes separately approved Windows and Android integrations. The proposed Graphite engine requires proof for its own handoff and does not add a required release gate. Retain the current software default.
+- Develop the official Ganesh Vulkan binding proposal upstream as a native C shim with matching managed bindings. [Upstream Ganesh issue](https://github.com/mono/SkiaSharp/issues/5977)
+- Build the Graphite interop candidate locally for Windows x64 first. A matching experimental managed/native pair can qualify the presentation and retirement contract. It does not substitute for a stable SkiaSharp release or production ModernFormsNext qualification. [Graphite scope #574](https://github.com/ProGraMajster/ModernFormsNext/issues/574)
+- Review the Windows resize PR and continue eligible optimization of existing backends. Begin the limited #570 cache and upload investigation after #572 integration. Keep #566 and #571 independent.
+
+Follow the existing Graphite WSI work. The Vulkan requalification precedes separately approved Windows and Android integrations. The proposed Graphite engine requires proof for its own handoff and does not add a required release gate. Retain the current software default.
 
 Early S02-g1 and #566 can run on integrated backends. Begin independent S02-h and S03 PRs after their issue dependencies and owner approval. For S02-h, #438 depends on #436 and #439 on #435, and both require the software baseline. S03 eligibility follows its existing issue graph. Final S02-g1 and S02-g2 qualify the agreed GPU scope, including the accepted Vulkan backends.
 
@@ -365,7 +369,7 @@ Experimental applies at this stage. The owner may change the status when the ful
 
 | Area | Evidence | Related |
 | --- | --- | --- |
-| Rendering i GPU | Software and selected GPU, fallback, Skia/RID, resize, DPI, resume, and surface change | [#46](ISSUES-AUDIT.md#issue-46), [#419](ISSUES-AUDIT.md#issue-419), [#338](ISSUES-AUDIT.md#issue-338), [#538](ISSUES-AUDIT.md#issue-538) |
+| Rendering and GPU | Software and selected GPU, fallback, Skia/RID, resize, DPI, resume, and surface change | [#46](ISSUES-AUDIT.md#issue-46), [#419](ISSUES-AUDIT.md#issue-419), [#338](ISSUES-AUDIT.md#issue-338), [#538](ISSUES-AUDIT.md#issue-538) |
 | Performance, memory, refresh rate | At least two different physical configurations model/GPU/OS. 60 and active 90/120 Hz on appropriate hardware, p50/p95/p99, CPU, PSS, resources, and soak with thermals. Compositor and scanout separately. | [#58](ISSUES-AUDIT.md#issue-58), [#114](ISSUES-AUDIT.md#issue-114), [#454](ISSUES-AUDIT.md#issue-454), [#538](ISSUES-AUDIT.md#issue-538) |
 | Touch, gestures, and scrolling | Physical multi-touch sequences, independent release and cancel. Nested ownership, fling, and virtualization. Separate emulator and injected events. | [#181](ISSUES-AUDIT.md#issue-181), [#449](ISSUES-AUDIT.md#issue-449), [#450](ISSUES-AUDIT.md#issue-450), [#453](ISSUES-AUDIT.md#issue-453), [#454](ISSUES-AUDIT.md#issue-454), [#538](ISSUES-AUDIT.md#issue-538) |
 | IME and both keyboards | Actual Latin and CJK, candidates, focus, composition, and cancel. Occlusion and show/hide, physical keyboard with modifiers, and legacy API with unknown visibility. | [#62](https://github.com/ProGraMajster/ModernFormsNext/issues/62), [#109](ISSUES-AUDIT.md#issue-109), [#131](https://github.com/ProGraMajster/ModernFormsNext/issues/131), [#402](ISSUES-AUDIT.md#issue-402), [#537](ISSUES-AUDIT.md#issue-537) |
