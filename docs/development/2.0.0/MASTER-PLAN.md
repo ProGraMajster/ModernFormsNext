@@ -46,10 +46,18 @@ The hardware qualification requirement in #46 and presentation evidence in #338 
 [S02-e report](MODERNFORMSNEXT-2.0.0-S02-E-REPORT.md) ·
 [Report S02-d](MODERNFORMSNEXT-2.0.0-S02-D-REPORT.md) · [Measurement program](PERFORMANCE-BENCHMARKS.md) · [Report S02-a](MODERNFORMSNEXT-2.0.0-S02-A-REPORT.md) · [Report S02-b](MODERNFORMSNEXT-2.0.0-S02-B-REPORT.md) · [Report S02-c](MODERNFORMSNEXT-2.0.0-S02-C-REPORT.md)
 
-**S02-f4 is in draft review** in [#569](https://github.com/ProGraMajster/ModernFormsNext/pull/569). Windows and Android verified
+**S02-f4 integrated** as `b3c51202191ec6439ce59de8f892c0cf8976ac29` in
+[#569](https://github.com/ProGraMajster/ModernFormsNext/pull/569). Windows and Android verified
 hardware Ganesh output in private Vulkan images and platform surface capabilities.
-The public SkiaSharp 4.158.0 presentation handoff blocks both production integrations.
-See the platform evidence and decision options in the [S02-f4 report](MODERNFORMSNEXT-2.0.0-S02-F4-REPORT.md).
+The owner accepted the production NO-GO. Released 4.158.1 and 4.159.0 retain
+the public Ganesh WSI blocker. An optional Graphite engine has independent
+offscreen evidence. [S02-f4 report](MODERNFORMSNEXT-2.0.0-S02-F4-REPORT.md) ·
+[Vulkan interop strategy](MODERNFORMSNEXT-2.0.0-VULKAN-INTEROP-STRATEGY.md) · [Graphite research](MODERNFORMSNEXT-2.0.0-GRAPHITE-RESEARCH.md)
+
+**S02-g1-a is in draft review.** The independent Windows resize slice
+reduced WGL and ANGLE callback counts in the matched workload. The remaining
+memory attribution and observed ANGLE CPU increase are tracked separately.
+[PR #572](https://github.com/ProGraMajster/ModernFormsNext/pull/572)
 
 ## Architecture status and ordering reasons
 
@@ -65,7 +73,7 @@ Stage identifiers order integration and qualification. In independent streams, e
 | Stage | Topic | Issue | Status |
 | --- | --- | ---: | --- |
 | [S01](#s01) | .NET compatibility and selective validation | 2 | completed |
-| [S02](#s02) | Baseline measurements, software migration, and GPU acceleration | 9 | S02-a through S02-f3 integrated, S02-f4 feasibility under review |
+| [S02](#s02) | Baseline measurements, software migration, and GPU acceleration | 9 | S02-a through S02-f4 integrated, Vulkan feasibility blocked, early GPU diagnostics in review |
 | [S03](#s03) | Contracts for values, data, layout, and platforms | 20 | proposal |
 | [S04](#s04) | Input, scrolling, integrations, and large data | 20 | proposal |
 | [S05](#s05) | Progress model and progress controls | 29 | proposal |
@@ -308,15 +316,16 @@ After each completed PR and stage, fetch the develop state and issue, board, and
 | S02-f1 | Integrated shared GPU contract and opt-in Windows WGL/Ganesh via #565. |
 | S02-f2 | Review Android Experimental EGL/GLES/Ganesh, raster fallback, and separate mode/technology configuration. |
 | S02-f3 | Integrated opt-in ANGLE/D3D11 and preserved the Software/WGL/ANGLE baseline in #568. |
-| S02-f4 | Review verified private-image rendering and WSI capability evidence. Resolve the public SkiaSharp synchronization and image state blocker through `vulkan-feasibility`. [Report](MODERNFORMSNEXT-2.0.0-S02-F4-REPORT.md) |
+| S02-f4 | Integrated private-image evidence and platform surface capabilities. Review the upstream Ganesh proposal, then requalify `vulkan-feasibility` after a supported bridge exists. [Interop strategy](MODERNFORMSNEXT-2.0.0-VULKAN-INTEROP-STRATEGY.md) |
+| Graphite research | Evaluate an optional Graphite engine on the existing rendering path. Start with offscreen Vulkan and require released synchronization, physical presentation and parity before seeking API approval. [Research](MODERNFORMSNEXT-2.0.0-GRAPHITE-RESEARCH.md) |
 | S02-f5 | Integrate opt-in Vulkan for Windows after the S02-f4 gate and owner approval. Own Win32 WSI, resizing, DPI, and HWND lifetime in the Windows backend. |
 | S02-f6 | Integrate opt-in Vulkan for Android after the S02-f4 gate and owner approval. Own Android WSI, native surface replacement, and activity lifecycle in the Android backend. S02-f5 and S02-f6 can be reviewed independently after the shared contract is stable. |
-| S02-g1 | With separate approval, start analysis of integrated backends before Vulkan delivery. Validate the final common optimizations on all accepted Vulkan backends as well. |
+| S02-g1 | Review the approved early #566 Windows diagnostics in [#572](https://github.com/ProGraMajster/ModernFormsNext/pull/572). With separate approval, investigate common caches and texture uploads in #570 and Android EGL surface reuse and memory retention in #571. Validate final shared optimizations on every accepted backend. |
 | S02-g2 | Qualify the release matrix after #566, S02-g1, and the agreed Windows and Android Vulkan integrations. Require evidence for each approved backend and software fallback. |
 
 ### Vulkan feasibility and release scope
 
-Vulkan is a ModernFormsNext 2.0.0 target on Windows and Android. Excluding either platform requires concrete technical evidence and separate owner approval. Direct3D 12 remains a separate candidate for study. Graphite Vulkan is a separate research track and does not gate the initial Ganesh prototype.
+Vulkan is a ModernFormsNext 2.0.0 target on Windows and Android. Excluding either platform requires concrete technical evidence and separate owner approval. Direct3D 12 remains a separate candidate for study. Graphite Vulkan is a separate experimental engine proposal for 2.0.0 alongside Ganesh and Software Raster.
 
 S02-f4 must verify the exact SkiaSharp 4.158.0 Ganesh Vulkan build, including `GRContext.CreateVulkan`, `GRVkBackendContext`, and `GRVkImageInfo`. Evaluate maintained .NET Vulkan bindings, native loader and RID availability, deployment and licensing. Trace ownership from instance and physical-device selection through logical device, graphics and presentation queues, swapchain, and render-target images. Prove image layout transitions and queue ownership, acquire/submit/present semaphore and fence ordering, and safe synchronization across SkiaSharp and Vulkan without unsupported interop workarounds. Exercise available present modes, frame pacing, device loss, swapchain recreation, resize/DPI, in-flight resource lifetime, GPU memory accounting, and software fallback.
 
@@ -324,17 +333,23 @@ Reuse the shared rendering contract, control paint path, and platform-neutral Vu
 
 S02-g2 compares real ModernFormsNext applications with identical workloads. Windows runs Software, OpenGL/WGL, ANGLE/D3D11, and Vulkan. Android runs Software, OpenGL ES, and Vulkan. Record startup, CPU/GPU, RAM/VRAM, managed allocations, animations, scrolling, High DPI, frame pacing, and reliable presentation evidence where available. Record unavailable metrics and avoid an assumed performance ranking. Keep [#46](https://github.com/ProGraMajster/ModernFormsNext/issues/46) open through backend qualification and [#338](https://github.com/ProGraMajster/ModernFormsNext/issues/338) open for presentation and VSync evidence.
 
-The formal `vulkan-feasibility` gate requires integrated S02-f3 and the owner-approved
-GPU selection. The owner reviews each platform's eligibility before its production
+The formal `vulkan-feasibility` gate requires integrated S02-f3 and S02-f4 and
+owner-approved GPU selection. The owner reviews each platform's eligibility before its production
 integration. Passing requires hardware-backed Skia output, correct presented pixels,
 safe acquire through present, swapchain generation and resource retirement, validation
 evidence, deployable dependencies, and a feasible fallback. The current gate is blocked
 on both platforms pending a supported SkiaSharp bridge and separate owner approval.
 [Gate data](implementation-plan.json) · [Decision options](MODERNFORMSNEXT-2.0.0-S02-F4-REPORT.md#gate-decision)
 
+### Independent implementation paths
+
+Review a supported Ganesh contribution upstream and follow the existing Graphite WSI work. The Vulkan requalification precedes separately approved Windows and Android integrations. The proposed Graphite engine requires proof for its own handoff and does not add a required release gate. Retain the current software default.
+
+Early S02-g1 and #566 can run on integrated backends. Begin independent S02-h and S03 PRs after their issue dependencies and owner approval. For S02-h, #438 depends on #436 and #439 on #435, and both require the software baseline. S03 eligibility follows its existing issue graph. Final S02-g1 and S02-g2 qualify the agreed GPU scope, including the accepted Vulkan backends.
+
 ### Shared GPU optimization hypotheses
 
-Use #566 to measure WGL initialization, per-window context overhead, resize paints, and native memory. Across WGL, ANGLE, and Android EGL, attribute CPU work to full-surface paint, control caches, bitmap uploads, Ganesh flush/submit, and swap separately. Compare the same invalidation sequence with surface generation counts and native callbacks. Contrast CPU-backed cache hit, miss, and upload costs before evaluating GPU-backed alternatives. Measure allocation and lifetime of Ganesh resources, backing surfaces, and textures across resize and window close. Validate pixel parity and popup/native-view stacking before changing reuse or damage behavior. Investigate Android EGL surface replacement and GL/presentation synchronization as its own workload, with physical device, thermal conditions, and compositor evidence. Measure steady-state, resize peaks, and post-idle retirement with frame and generation IDs before classifying high Private Bytes as a leak. Capture separate traces for accepted Vulkan backends before completing S02-g1. #566 remains mandatory before S02-g2. [Proposed issue scopes](MODERNFORMSNEXT-2.0.0-S02-F4-REPORT.md#shared-gpu-investigation-proposals)
+Use #566 to measure WGL initialization, per-window context overhead, resize paints, and native memory. Across WGL, ANGLE, and Android EGL, attribute CPU work to full-surface paint, control caches, bitmap uploads, Ganesh flush/submit, and swap separately. Compare the same invalidation sequence with surface generation counts and native callbacks. Contrast CPU-backed cache hit, miss, and upload costs before evaluating GPU-backed alternatives. Measure allocation and lifetime of Ganesh resources, backing surfaces, and textures across resize and window close. Validate pixel parity and popup/native-view stacking before changing reuse or damage behavior. Investigate Android EGL surface replacement and GL/presentation synchronization as its own workload, with physical device, thermal conditions, and compositor evidence. Measure steady-state, resize peaks, and post-idle retirement with frame and generation IDs before classifying high Private Bytes as a leak. Capture separate traces for accepted Vulkan backends before completing S02-g1. #566 remains mandatory before S02-g2. [Windows resize #566](https://github.com/ProGraMajster/ModernFormsNext/issues/566) · [Shared cache and uploads #570](https://github.com/ProGraMajster/ModernFormsNext/issues/570) · [Android EGL retention #571](https://github.com/ProGraMajster/ModernFormsNext/issues/571)
 
 ## Stages of #16
 

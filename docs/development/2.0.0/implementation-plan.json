@@ -196,10 +196,11 @@
     "waveId": "S02-f4",
     "issueNumbers": [
       46,
-      338
+      338,
+      566
     ],
-    "action": "Review the platform results and approve a supported SkiaSharp synchronization strategy before any Vulkan integration.",
-    "status": "owner-review-pending"
+    "action": "Review the official Ganesh contribution proposal and the independent Graphite evidence. Continue approved early GPU optimization and evaluate independent S02-h and S03 work by issue dependency.",
+    "status": "parallel-review"
   },
   "lastCompletedStage": "S01",
   "activeImplementationStage": "S02",
@@ -248,7 +249,7 @@
       "resultingArchitecture": "Repeatable harness, supported software and fallback, common presentation contract, selected GPU adapters, and explicit capabilities and reasons for fallback.",
       "acceptance": "3.x/4.x software comparisons, prototypes, and backend decisions, separate implementations of selected paths, and measurement and stability on Windows/Android hardware.",
       "exitCriteriaAndBlockers": "Baseline measurement precedes #419. After 4.x, GPU prototypes and #338 measurement can be developed in parallel. Integration occurs after owner selection. Release requires qualification of an accepted GPU scope or a technically justified exception approved by the owner.",
-      "parallelization": "Based on 4.x, backends and pacing can be investigated independently on a common scenario. Integrate UI thread, surface, and fallback contracts sequentially.",
+      "parallelization": "Investigate approved work on existing GPU paths in parallel with Vulkan interop and optional Graphite research. Keep integration and release gates on their actual issue and platform dependencies.",
       "waves": [
         {
           "waveId": "S02-a",
@@ -360,7 +361,7 @@
             {
               "waveId": "S02-f4",
               "title": "Vulkan feasibility audit and shared prototype",
-              "status": "draft-review-technical-blocker",
+              "status": "integrated",
               "dependsOn": [
                 "S02-f3"
               ],
@@ -373,7 +374,12 @@
               ],
               "pullRequest": 569,
               "implementationCommit": "711fe8a0a43f087e514c91585e9cb7a12425239e",
-              "report": "MODERNFORMSNEXT-2.0.0-S02-F4-REPORT.md"
+              "report": "MODERNFORMSNEXT-2.0.0-S02-F4-REPORT.md",
+              "mergeCommit": "b3c51202191ec6439ce59de8f892c0cf8976ac29",
+              "approvedHead": "5c927712734860d3e3c689c06c4f204415a3afc3",
+              "requiredCheck": "https://github.com/ProGraMajster/ModernFormsNext/actions/runs/46732264768/job/142950024777",
+              "interopInvestigationReport": "MODERNFORMSNEXT-2.0.0-VULKAN-INTEROP-STRATEGY.md",
+              "ownerDecision": "Accepted hardware prototypes and NO-GO for production Vulkan with released bindings. Requalify supported interop before integration."
             },
             {
               "waveId": "S02-f5",
@@ -437,12 +443,21 @@
               ],
               "ownerApprovalRequired": true,
               "acceptance": "Measure full redraw, cache hits and transfers, native memory, per-window contexts, Ganesh resources, surface reuse, duplicate native paints, and presentation CPU work on affected backends. Apply and validate shared changes on every accepted Vulkan backend before closing this substep.",
-              "earlyAnalysis": "After S02-f3 and separate owner approval, investigate costs on integrated WGL, ANGLE and EGL while Vulkan feasibility and WSI integration proceed.",
+              "earlyAnalysis": "Owner authorized #566 diagnostics on Windows after S02-f3. Review the S02-g1-a fix independently. Attribute shared caches/uploads in #570 and Android retention in #571 after their own approvals.",
               "completionDependencies": [
                 "S02-f5",
                 "S02-f6"
               ],
-              "dependencyException": "A documented owner-approved platform exclusion can replace the corresponding integration requirement."
+              "dependencyException": "A documented owner-approved platform exclusion can replace the corresponding integration requirement.",
+              "earlyWork": {
+                "waveId": "S02-g1-a",
+                "status": "draft-review",
+                "issues": [
+                  566
+                ],
+                "pullRequest": 572,
+                "report": "MODERNFORMSNEXT-2.0.0-S02-G1-A-REPORT.md"
+              }
             },
             {
               "waveId": "S02-g2",
@@ -468,7 +483,8 @@
           "issues": [
             438,
             439
-          ]
+          ],
+          "startCondition": "Evaluate #438 and #439 separately after their issue dependencies and baseline-perf, with owner approval. Vulkan qualification is independent."
         }
       ],
       "issueNumbers": [
@@ -1360,7 +1376,8 @@
         "gpu-selection"
       ],
       "requiredIntegratedWaves": [
-        "S02-f3"
+        "S02-f3",
+        "S02-f4"
       ],
       "evidenceWave": "S02-f4",
       "issueOwners": [
@@ -1368,7 +1385,7 @@
         338
       ],
       "status": "blocked-technical-owner-decision-pending",
-      "latestEvidence": "MODERNFORMSNEXT-2.0.0-S02-F4-REPORT.md",
+      "latestEvidence": "MODERNFORMSNEXT-2.0.0-VULKAN-INTEROP-STRATEGY.md",
       "acceptance": "For each approved platform, demonstrate hardware-backed Skia output, correct presented pixels, safe acquire/render/submit/present synchronization and queue/image ownership, resize and swapchain generations, validation without critical violations, deterministic resource retirement and fallback, practical distribution and an approved implementation cost.",
       "evidenceRequirements": [
         "Physical Win32 and Android driver/WSI records and public SkiaSharp API and native export audit",
@@ -1381,21 +1398,21 @@
           "hardwareGanesh": "passed-offscreen",
           "wsi": "surface-capabilities-verified",
           "presentCycle": "not-executed",
-          "blocker": "SkiaSharp 4.158.0 public Ganesh bindings lack supported Vulkan semaphore and final image layout/queue ownership handoff for a presentable image."
+          "blocker": "Released SkiaSharp 4.158.0, 4.158.1, and 4.159.0 lack the public Ganesh semaphore and image state handoff. Released Graphite also lacks the extended insert descriptor needed for WSI."
         },
         "android": {
           "status": "blocked",
           "hardwareGanesh": "passed-offscreen",
           "wsi": "surface-capabilities-and-activity-recreation-verified",
           "presentCycle": "not-executed",
-          "blocker": "SkiaSharp 4.158.0 public Ganesh bindings lack supported Vulkan semaphore and final image layout/queue ownership handoff for a presentable image."
+          "blocker": "Released SkiaSharp 4.158.0, 4.158.1, and 4.159.0 lack the public Ganesh semaphore and image state handoff. Released Graphite also lacks the extended insert descriptor needed for WSI."
         }
       },
       "recommendation": "NO-GO — TECHNICAL BLOCKERS",
       "ownerDecision": {
         "required": true,
         "status": "pending",
-        "scope": "Approve the supported synchronization strategy and evidence for each platform before S02-f5/S02-f6. Excluding either platform from 2.0.0 requires concrete evidence and separate owner approval."
+        "scope": "The owner accepted the production NO-GO. Approve an implementation strategy and physical presentation evidence for each platform before S02-f5/S02-f6. Excluding either platform requires separate approval."
       }
     },
     {
@@ -2330,8 +2347,8 @@
       "assessment": "A portion of the scope is present in code or qualification evidence; remaining acceptance criteria are open",
       "proposedDisposition": "split",
       "estimatedComplexity": "XL",
-      "implementationEvidence": "#170/#171 established the rendering lease and software path. #563 retained prototype evidence. #565 integrated WGL, #567 Android EGL/GLES, and #568 ANGLE/D3D11. S02-f4 verifies hardware Ganesh and Vulkan WSI capabilities on both platforms.",
-      "remainingWorkAndCompatibility": "Vulkan targets 2.0.0 on Windows and Android. Resolve the public SkiaSharp presentation interop gap through the vulkan-feasibility gate before integration. Finish #566 before S02-g2 and validate shared optimizations on all accepted backends. #338 remains open for presentation and VSync. Graphite and Direct3D 12 are separate research paths.",
+      "implementationEvidence": "#170/#171 established the rendering lease and software path. #563 retained prototype evidence. #565 integrated WGL, #567 Android EGL/GLES, and #568 ANGLE/D3D11. S02-f4 verifies hardware Ganesh and Vulkan WSI capabilities on both platforms. #569 integrated the S02-f4 evidence and blocker.",
+      "remainingWorkAndCompatibility": "Vulkan targets 2.0.0 on Windows and Android. Resolve the public SkiaSharp presentation interop gap through the vulkan-feasibility gate before integration. Finish #566 before S02-g2 and validate shared optimizations on all accepted backends. #338 remains open for presentation and VSync. Graphite and Direct3D 12 are separate research paths. S02-g1-a can proceed on integrated Windows GPU backends. Graphite is an optional engine proposal with offscreen evidence and an independent presentation prerequisite.",
       "hardDependencies": [
         419
       ],
@@ -2392,7 +2409,9 @@
         "ModernFormsNext/Diagnostics/PerformanceProfiler.cs",
         "ModernFormsNext/NativeViewHost.cs",
         "global.json",
-        "docs/development/2.0.0/MODERNFORMSNEXT-2.0.0-S02-F4-REPORT.md"
+        "docs/development/2.0.0/MODERNFORMSNEXT-2.0.0-S02-F4-REPORT.md",
+        "docs/development/2.0.0/MODERNFORMSNEXT-2.0.0-VULKAN-INTEROP-STRATEGY.md",
+        "docs/development/2.0.0/MODERNFORMSNEXT-2.0.0-GRAPHITE-RESEARCH.md"
       ],
       "confirmedHistoricalPullRequests": [
         171
@@ -13811,6 +13830,12 @@
       "analysisCommit": "777b528978285209e086f9812c53d20b9b8d8289",
       "change": "Integrated ANGLE/D3D11. Added the formal Vulkan feasibility gate and recorded the hardware proof and public presentation interop blocker on both platforms.",
       "approval": "S02-f4 qualification authorized. S02-f5, S02-f6 and any decision to exclude a platform require separate owner approval."
+    },
+    {
+      "snapshotDate": "2026-12-03",
+      "analysisCommit": "b3c51202191ec6439ce59de8f892c0cf8976ac29",
+      "change": "Integrated S02-f4 feasibility and established the upstream contribution path. Recorded early Windows resize evidence and optional Graphite Vulkan research.",
+      "approval": "Owner accepted S02-f4 and its technical blocker and approved #566 diagnostics and Graphite offscreen research. Contribution publication and production integrations require separate acceptance."
     }
   ],
   "verificationHistory": [
@@ -13880,6 +13905,15 @@
       "approvedHead": "f8194ec7f91ae26a30c5c0d62e0dcbf9edf6ac4b",
       "mergeCommit": "777b528978285209e086f9812c53d20b9b8d8289",
       "requiredCheck": "https://github.com/ProGraMajster/ModernFormsNext/actions/runs/46708563699/job/142861504367",
+      "result": "success"
+    },
+    {
+      "stageId": "S02",
+      "waveId": "S02-f4",
+      "implementationPullRequest": "https://github.com/ProGraMajster/ModernFormsNext/pull/569",
+      "approvedHead": "5c927712734860d3e3c689c06c4f204415a3afc3",
+      "mergeCommit": "b3c51202191ec6439ce59de8f892c0cf8976ac29",
+      "requiredCheck": "https://github.com/ProGraMajster/ModernFormsNext/actions/runs/46732264768/job/142950024777",
       "result": "success"
     }
   ],
@@ -14044,10 +14078,10 @@
   ],
   "approval": {
     "plan": "merged",
-    "nextScope": "Review the S02-f4 technical blocker, hardware proof and supported binding options in draft #569.",
-    "implementationMerge": "S02-c integrated in #560 as e366302dd27ba160f44d208c64e858cdd15fe516, with conditional development acceptance and #561 open. S02-d integrated in #562 as e2f3040d7c626e6afb6988624fd255c6a80b467e after exact-head build. UI-thread policy and existing scheduling retained. Repository policy #564 and S02-e #563 integrated after required builds on their exact heads. S02-f1 #565 integrated as 9d9d98ed9ea8f1dde5b8c373d10d88c7c54fb06a. S02-f2 #567 integrated as 2f71b08774596144aaea9160574bd43283c7cd10 after the required build on its approved head. S02-f3 #568 integrated as 777b528978285209e086f9812c53d20b9b8d8289 after the required build on its approved head.",
-    "scopeSource": "Owner approved opt-in WGL, Android EGL/OpenGL ES, and separate rendering mode and hardware technology. Owner approved S02-f3 and set Vulkan as a 2.0.0 target on Windows and Android. Owner approved ANGLE integration and S02-f4 qualification.",
-    "nextWaveApproval": "Review S02-f4 and obtain separate owner approval before changing the binding strategy or starting S02-f5, S02-f6, or S02-g."
+    "nextScope": "Review the official Ganesh contribution proposal and the independent Graphite evidence. Continue approved early GPU optimization and evaluate independent S02-h and S03 work by issue dependency.",
+    "implementationMerge": "S02-c integrated in #560 as e366302dd27ba160f44d208c64e858cdd15fe516, with conditional development acceptance and #561 open. S02-d integrated in #562 as e2f3040d7c626e6afb6988624fd255c6a80b467e after exact-head build. UI-thread policy and existing scheduling retained. Repository policy #564 and S02-e #563 integrated after required builds on their exact heads. S02-f1 #565 integrated as 9d9d98ed9ea8f1dde5b8c373d10d88c7c54fb06a. S02-f2 #567 integrated as 2f71b08774596144aaea9160574bd43283c7cd10 after the required build on its approved head. S02-f3 #568 integrated as 777b528978285209e086f9812c53d20b9b8d8289 after the required build on its approved head. S02-f4 #569 integrated as b3c51202191ec6439ce59de8f892c0cf8976ac29 after the required build on its approved head.",
+    "scopeSource": "Owner approved opt-in WGL, Android EGL/OpenGL ES, and separate rendering mode and hardware technology. Owner approved S02-f3 and set Vulkan as a 2.0.0 target on Windows and Android. Owner approved ANGLE integration and S02-f4 qualification. Owner approved S02-f4 integration, early Windows GPU diagnostics and Graphite research.",
+    "nextWaveApproval": "Obtain owner approval before publishing external contributions, adopting a binding strategy or starting a production Vulkan or Graphite implementation."
   },
   "workstreams": {
     "gpu": [
@@ -14073,7 +14107,7 @@
       },
       {
         "waveId": "S02-g",
-        "goal": "Investigate shared GPU costs on integrated backends when approved. Finish #566 and validate optimization across accepted Vulkan backends before S02-g2."
+        "goal": "Review #566 independently. Track #570 shared cache and #571 Android EGL retention. Verify common optimizations across all accepted backends before S02-g2."
       }
     ],
     "charts": [
@@ -14155,27 +14189,45 @@
           538
         ]
       }
+    ],
+    "graphite": [
+      {
+        "waveId": "S02-f4",
+        "status": "proposed-experimental-engine",
+        "report": "MODERNFORMSNEXT-2.0.0-GRAPHITE-RESEARCH.md",
+        "goal": "Evaluate optional Graphite on the shared renderer pipeline, initially Vulkan on Windows and Android.",
+        "dependsOn": [
+          "S02-f4"
+        ],
+        "nextDecision": "Select a supported public interop release and qualify physical WSI and parity before seeking public API acceptance.",
+        "separateResearch": [
+          "Linux Vulkan",
+          "Apple Metal",
+          "Dawn and WebGPU",
+          "Independent worker recording"
+        ]
+      }
     ]
   },
   "currentCheckpoint": {
     "stageId": "S02",
     "waveId": "S02-f4",
-    "status": "draft-review-technical-blocker",
+    "status": "integrated-interop-blocked",
     "lastIntegrated": {
-      "waveId": "S02-f3",
-      "pullRequest": 568,
-      "mergeCommit": "777b528978285209e086f9812c53d20b9b8d8289"
+      "waveId": "S02-f4",
+      "pullRequest": 569,
+      "mergeCommit": "b3c51202191ec6439ce59de8f892c0cf8976ac29"
     },
     "foundationPolicy": {
       "pullRequest": 564,
       "mergeCommit": "dccddd7ccfbac2572a0c9565a11986590b45550b"
     },
-    "implementationCommit": "711fe8a0a43f087e514c91585e9cb7a12425239e",
-    "developmentBranch": "work/2.0-stage-s02-f4-vulkan-prototypes",
-    "integrationBase": "777b528978285209e086f9812c53d20b9b8d8289",
-    "report": "MODERNFORMSNEXT-2.0.0-S02-F4-REPORT.md",
+    "implementationCommit": "40a6705e70299204814b09a460e68eebab941980",
+    "developmentBranch": "work/2.0-vulkan-interop-strategy",
+    "integrationBase": "b3c51202191ec6439ce59de8f892c0cf8976ac29",
+    "report": "MODERNFORMSNEXT-2.0.0-VULKAN-INTEROP-STRATEGY.md",
     "openPullRequests": [
-      "https://github.com/ProGraMajster/ModernFormsNext/pull/569"
+      "https://github.com/ProGraMajster/ModernFormsNext/pull/572"
     ],
     "openIssues": [
       46,
@@ -14183,31 +14235,36 @@
       419,
       561,
       566,
+      570,
+      571,
       114,
       58
     ],
     "satisfiedDependencies": [
-      "S01 and S02-a through S02-f3 integrated",
-      "Owner authorized S02-f4 qualification",
-      "Hardware Ganesh proof and separate WSI capabilities verified on both platforms"
+      "S01 and S02-a through S02-f4 integrated",
+      "Hardware Ganesh proof and separate WSI capabilities verified on both platforms",
+      "Released Graphite Vulkan executed offscreen in the isolated fixture on both platforms",
+      "Early Windows GPU resize diagnostics complete and under independent review"
     ],
     "remainingBlockers": [
-      "SkiaSharp 4.158.0 public Ganesh bindings lack supported Vulkan semaphore and final image layout/queue ownership handoff for a presentable image.",
-      "Owner review of S02-f4 and separate integration approvals",
-      "WGL performance investigation #566 before S02-g2 and full optimization against accepted Vulkan backends"
+      "Released SkiaSharp 4.158.0, 4.158.1, and 4.159.0 lack the public Ganesh semaphore and image state handoff. Released Graphite also lacks the extended insert descriptor needed for WSI.",
+      "Supported binding and physical presentation proof before S02-f5/S02-f6",
+      "#566 and complete accepted backend scope before final shared GPU qualification"
     ],
     "ownerDecisions": [
       "Software remains the default and supported fallback. GPU requires explicit Hardware mode.",
       "Windows WGL and Android Experimental EGL/OpenGL ES are the initial hardware candidates.",
       "Published 1.12.1 rendering configuration maps to the separate mode and technology contract.",
       "Vulkan targets 2.0.0 on Windows and Android. Excluding either platform requires evidence and owner approval.",
-      "Owner accepted ANGLE integration and authorized diagnostic Vulkan qualification on Windows and Android."
+      "Owner accepted ANGLE integration and authorized diagnostic Vulkan qualification on Windows and Android.",
+      "Owner accepted the S02-f4 limitations, retained Vulkan for both platforms, and approved early #566 diagnostics and optional Graphite research."
     ],
-    "nextTask": "Review the platform results and approve a supported SkiaSharp synchronization strategy before any Vulkan integration.",
+    "nextTask": "Review the official Ganesh contribution proposal and the independent Graphite evidence. Continue approved early GPU optimization and evaluate independent S02-h and S03 work by issue dependency.",
     "durableEvidence": {
       "registry": "performance-benchmarks.json",
       "entry": "s02f4VulkanFeasibility",
-      "ownerStorePath": "2.0.0/S02-f4/711fe8a0a43f087e514c91585e9cb7a12425239e"
+      "ownerStorePath": "2.0.0/S02-f4/711fe8a0a43f087e514c91585e9cb7a12425239e",
+      "interopOwnerStorePath": "2.0.0/S02-vulkan-interop/40a6705e70299204814b09a460e68eebab941980"
     }
   },
   "performanceBenchmarkProgram": {
