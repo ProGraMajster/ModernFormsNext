@@ -101,6 +101,15 @@ Production support requires public Vulkan synchronization, image-provider and
 capture compatibility, bounded per-engine resources and an explicit fallback.
 [Graphite experiments and API proposal](MODERNFORMSNEXT-2.0.0-GRAPHITE-RESEARCH.md)
 
+The local Graphite control fixture implements the existing internal frame lease
+and exercises real control bitmap composition. Maintain the existing rendering
+backend and render-surface interfaces. A production adapter would retain a
+context below those seams and issue recorder-owned frames on the UI thread.
+Use a neutral content revision and scaled resource generation for cache
+invalidation. Texture ownership stays with the context and engine that created it.
+Presentation and graphics retirement are independent.
+[Experimental presentation](MODERNFORMSNEXT-2.0.0-GRAPHITE-PRESENTATION.md) · [Cache results](MODERNFORMSNEXT-2.0.0-GPU-DIAGNOSTICS-FOLLOWUP.md)
+
 ## D04. Value rules and selector resolution
 
 - **Status.** `ControlStyle` works with CLR setters, scoped `DynamicResource`, base styles, style states, and presentation transition. ADR ThemeManager specifies priority of explicit scope over default manager resources. It does not imply the full order for every property.
