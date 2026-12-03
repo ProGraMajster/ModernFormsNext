@@ -3728,5 +3728,309 @@
       "These offscreen diagnostics do not replace the earlier production baseline.",
       "GPU execution, VRAM and compositor/scanout timing are unavailable."
     ]
+  },
+  "windowsGpuResizeStudy": {
+    "stage": "S02-g1-a",
+    "baselineCommit": "b3c51202191ec6439ce59de8f892c0cf8976ac29",
+    "candidateCommit": "3921ce9f764373d013e2de2ef56b797f0a4f8e15",
+    "workloadVersion": "s02d-ui-thread-pacing-resize-v1",
+    "environment": "Windows 26300, RTX 5090 (621.47), 96 DPI, 144 Hz, Balanced, .NET 10.0.15, SkiaSharp 4.158.0",
+    "trials": [
+      {
+        "id": "baseline-software-1",
+        "recordedAtUtc": "2026-12-03T18:01:49.5201935+00:00",
+        "nativePaints": 96,
+        "nativePaintWallMs": {
+          "samples": 96,
+          "p50": 3.0587,
+          "p95": 3.5039,
+          "p99": 5.3899
+        },
+        "processCpuMs": 500,
+        "endPrivateBytes": 30220288,
+        "endWorkingSetBytes": 75497472,
+        "managedAllocatedBytes": 2377944,
+        "firstPaintEstimateMs": 567.7726
+      },
+      {
+        "id": "baseline-software-2",
+        "recordedAtUtc": "2026-12-03T18:02:36.0704089+00:00",
+        "nativePaints": 96,
+        "nativePaintWallMs": {
+          "samples": 96,
+          "p50": 3.0435,
+          "p95": 3.9439,
+          "p99": 5.4782
+        },
+        "processCpuMs": 1250,
+        "endPrivateBytes": 31854592,
+        "endWorkingSetBytes": 76161024,
+        "managedAllocatedBytes": 2321248,
+        "firstPaintEstimateMs": 242.54129999999998
+      },
+      {
+        "id": "baseline-software-3",
+        "recordedAtUtc": "2026-12-03T18:02:39.7435525+00:00",
+        "nativePaints": 96,
+        "nativePaintWallMs": {
+          "samples": 96,
+          "p50": 3.1355,
+          "p95": 3.5507,
+          "p99": 5.0156
+        },
+        "processCpuMs": 1140.625,
+        "endPrivateBytes": 30801920,
+        "endWorkingSetBytes": 75747328,
+        "managedAllocatedBytes": 2328000,
+        "firstPaintEstimateMs": 240.97055
+      },
+      {
+        "id": "candidate-software-1",
+        "recordedAtUtc": "2026-12-03T18:01:53.908677+00:00",
+        "nativePaints": 96,
+        "nativePaintWallMs": {
+          "samples": 96,
+          "p50": 3.1324,
+          "p95": 3.7869,
+          "p99": 5.1987
+        },
+        "processCpuMs": 828.125,
+        "endPrivateBytes": 30375936,
+        "endWorkingSetBytes": 76251136,
+        "managedAllocatedBytes": 2358824,
+        "firstPaintEstimateMs": 542.9964
+      },
+      {
+        "id": "candidate-software-2",
+        "recordedAtUtc": "2026-12-03T18:02:32.396412+00:00",
+        "nativePaints": 96,
+        "nativePaintWallMs": {
+          "samples": 96,
+          "p50": 2.9952,
+          "p95": 3.4242,
+          "p99": 5.2672
+        },
+        "processCpuMs": 656.25,
+        "endPrivateBytes": 30756864,
+        "endWorkingSetBytes": 75726848,
+        "managedAllocatedBytes": 2337856,
+        "firstPaintEstimateMs": 236.12030000000001
+      },
+      {
+        "id": "candidate-software-3",
+        "recordedAtUtc": "2026-12-03T18:02:43.326228+00:00",
+        "nativePaints": 96,
+        "nativePaintWallMs": {
+          "samples": 96,
+          "p50": 3.0471,
+          "p95": 4.1988,
+          "p99": 7.0851
+        },
+        "processCpuMs": 1296.875,
+        "endPrivateBytes": 31002624,
+        "endWorkingSetBytes": 76099584,
+        "managedAllocatedBytes": 2323840,
+        "firstPaintEstimateMs": 242.47935
+      },
+      {
+        "id": "baseline-opengl-1",
+        "recordedAtUtc": "2026-12-03T18:01:57.7938759+00:00",
+        "nativePaints": 192,
+        "nativePaintWallMs": {
+          "samples": 192,
+          "p50": 4.1381,
+          "p95": 6.7293,
+          "p99": 6.9364
+        },
+        "processCpuMs": 1640.625,
+        "endPrivateBytes": 202518528,
+        "endWorkingSetBytes": 143761408,
+        "managedAllocatedBytes": 2382272,
+        "firstPaintEstimateMs": 382.86214999999993
+      },
+      {
+        "id": "baseline-opengl-2",
+        "recordedAtUtc": "2026-12-03T18:02:28.7149394+00:00",
+        "nativePaints": 192,
+        "nativePaintWallMs": {
+          "samples": 192,
+          "p50": 4.1456,
+          "p95": 6.6365,
+          "p99": 6.9659
+        },
+        "processCpuMs": 1703.125,
+        "endPrivateBytes": 203743232,
+        "endWorkingSetBytes": 143630336,
+        "managedAllocatedBytes": 2402000,
+        "firstPaintEstimateMs": 352.7057
+      },
+      {
+        "id": "baseline-opengl-3",
+        "recordedAtUtc": "2026-12-03T18:02:47.0817466+00:00",
+        "nativePaints": 192,
+        "nativePaintWallMs": {
+          "samples": 192,
+          "p50": 4.0969,
+          "p95": 6.2533,
+          "p99": 6.7997
+        },
+        "processCpuMs": 1609.375,
+        "endPrivateBytes": 203509760,
+        "endWorkingSetBytes": 143466496,
+        "managedAllocatedBytes": 2380048,
+        "firstPaintEstimateMs": 350.65365
+      },
+      {
+        "id": "candidate-opengl-1",
+        "recordedAtUtc": "2026-12-03T18:02:02.2686917+00:00",
+        "nativePaints": 96,
+        "nativePaintWallMs": {
+          "samples": 96,
+          "p50": 4.0523,
+          "p95": 5.1394,
+          "p99": 6.7906
+        },
+        "processCpuMs": 1453.125,
+        "endPrivateBytes": 197210112,
+        "endWorkingSetBytes": 138874880,
+        "managedAllocatedBytes": 2217584,
+        "firstPaintEstimateMs": 360.97525
+      },
+      {
+        "id": "candidate-opengl-2",
+        "recordedAtUtc": "2026-12-03T18:02:24.8585561+00:00",
+        "nativePaints": 96,
+        "nativePaintWallMs": {
+          "samples": 96,
+          "p50": 4.5285,
+          "p95": 6.1567,
+          "p99": 9.3945
+        },
+        "processCpuMs": 1625,
+        "endPrivateBytes": 200351744,
+        "endWorkingSetBytes": 139042816,
+        "managedAllocatedBytes": 2229216,
+        "firstPaintEstimateMs": 611.34275
+      },
+      {
+        "id": "candidate-opengl-3",
+        "recordedAtUtc": "2026-12-03T18:02:50.9796561+00:00",
+        "nativePaints": 96,
+        "nativePaintWallMs": {
+          "samples": 96,
+          "p50": 4.0689,
+          "p95": 5.6037,
+          "p99": 6.7329
+        },
+        "processCpuMs": 1484.375,
+        "endPrivateBytes": 214949888,
+        "endWorkingSetBytes": 139706368,
+        "managedAllocatedBytes": 2237696,
+        "firstPaintEstimateMs": 364.73285
+      },
+      {
+        "id": "baseline-angle-1",
+        "recordedAtUtc": "2026-12-03T18:02:06.0712906+00:00",
+        "nativePaints": 192,
+        "nativePaintWallMs": {
+          "samples": 192,
+          "p50": 3.73,
+          "p95": 7.154,
+          "p99": 7.8627
+        },
+        "processCpuMs": 812.5,
+        "endPrivateBytes": 352571392,
+        "endWorkingSetBytes": 162770944,
+        "managedAllocatedBytes": 2391984,
+        "firstPaintEstimateMs": 474.227
+      },
+      {
+        "id": "baseline-angle-2",
+        "recordedAtUtc": "2026-12-03T18:02:20.060357+00:00",
+        "nativePaints": 192,
+        "nativePaintWallMs": {
+          "samples": 192,
+          "p50": 4.7519,
+          "p95": 7.3524,
+          "p99": 15.4359
+        },
+        "processCpuMs": 937.5,
+        "endPrivateBytes": 277876736,
+        "endWorkingSetBytes": 156098560,
+        "managedAllocatedBytes": 2395568,
+        "firstPaintEstimateMs": 433.42705
+      },
+      {
+        "id": "baseline-angle-3",
+        "recordedAtUtc": "2026-12-03T18:02:54.734375+00:00",
+        "nativePaints": 192,
+        "nativePaintWallMs": {
+          "samples": 192,
+          "p50": 3.9148,
+          "p95": 7.043,
+          "p99": 7.5664
+        },
+        "processCpuMs": 1171.875,
+        "endPrivateBytes": 314621952,
+        "endWorkingSetBytes": 150425600,
+        "managedAllocatedBytes": 2406424,
+        "firstPaintEstimateMs": 424.0896
+      },
+      {
+        "id": "candidate-angle-1",
+        "recordedAtUtc": "2026-12-03T18:02:10.0445888+00:00",
+        "nativePaints": 96,
+        "nativePaintWallMs": {
+          "samples": 96,
+          "p50": 3.9746,
+          "p95": 4.8546,
+          "p99": 6.2628
+        },
+        "processCpuMs": 1265.625,
+        "endPrivateBytes": 261812224,
+        "endWorkingSetBytes": 141910016,
+        "managedAllocatedBytes": 2230640,
+        "firstPaintEstimateMs": 458.83875
+      },
+      {
+        "id": "candidate-angle-2",
+        "recordedAtUtc": "2026-12-03T18:02:14.2603252+00:00",
+        "nativePaints": 96,
+        "nativePaintWallMs": {
+          "samples": 96,
+          "p50": 4.1535,
+          "p95": 5.257,
+          "p99": 6.1739
+        },
+        "processCpuMs": 1343.75,
+        "endPrivateBytes": 302505984,
+        "endWorkingSetBytes": 150687744,
+        "managedAllocatedBytes": 2219968,
+        "firstPaintEstimateMs": 434.03835
+      },
+      {
+        "id": "candidate-angle-3",
+        "recordedAtUtc": "2026-12-03T18:02:58.8450597+00:00",
+        "nativePaints": 96,
+        "nativePaintWallMs": {
+          "samples": 96,
+          "p50": 4.2579,
+          "p95": 5.5621,
+          "p99": 8.6336
+        },
+        "processCpuMs": 1234.375,
+        "endPrivateBytes": 271400960,
+        "endWorkingSetBytes": 142897152,
+        "managedAllocatedBytes": 2220032,
+        "firstPaintEstimateMs": 433.49315
+      }
+    ],
+    "evidence": {
+      "ownerStorePath": "2.0.0/S02-g1-a/3921ce9f764373d013e2de2ef56b797f0a4f8e15",
+      "manifestName": "SHA256SUMS",
+      "verifiedFileCount": 121,
+      "manifestSha256": "8393251c4ea9f06287ffcb26df77f8193e8956f73e38914d71b688bd7f830c7e"
+    },
+    "report": "MODERNFORMSNEXT-2.0.0-S02-G1-A-REPORT.md"
   }
 }

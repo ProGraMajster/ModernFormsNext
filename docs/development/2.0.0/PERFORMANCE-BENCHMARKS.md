@@ -100,6 +100,11 @@ performance comparisons for work that passes the complete synchronization gate.
 Keep the S02-f3 measurements as the recorded production Windows baseline.
 [Feasibility evidence](MODERNFORMSNEXT-2.0.0-S02-F4-REPORT.md) · [Registry](performance-benchmarks.json)
 
+## S02-g1-a — Windows resize investigation
+
+The unchanged 96-operation resize workload ran in three matched trials per backend and revision. WGL and ANGLE each fell from 192 native paint callbacks to 96. Software remained at 96. ANGLE process CPU increased in the sampled trials. The registry preserves every matched trial and the evidence receipt covers the separate Ganesh cache and process-memory probes.
+[Resize report](MODERNFORMSNEXT-2.0.0-S02-G1-A-REPORT.md) · [Registry](performance-benchmarks.json)
+
 ### Planned GPU comparison
 
 After the approved platform integrations and shared optimization, S02-g2
