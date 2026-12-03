@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <IsPackable>false</IsPackable>
+    <AuditSkiaVersion Condition="'$(AuditSkiaVersion)' == ''">4.159.0</AuditSkiaVersion>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="SkiaSharp" Version="[$(AuditSkiaVersion)]" />
+  </ItemGroup>
+</Project>

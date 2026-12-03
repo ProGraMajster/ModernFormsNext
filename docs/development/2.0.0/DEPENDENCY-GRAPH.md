@@ -44,22 +44,35 @@ The chart pertains to the qualification of entire stages. Independent PRs may be
 ```mermaid
 flowchart LR
   F3["S02-f3 · Windows ANGLE/D3D11 integrated"]
-  F4["S02-f4 · Vulkan feasibility and shared prototype"]
+  F4["S02-f4 · Integrated prototypes and blocker"]
+  Interop["Supported Vulkan interop review and requalification"]
+  GR["Proposed Graphite engine · offscreen and compatibility"]
   Gate["vulkan-feasibility · blocked pending supported interop and owner decision"]
   F5["S02-f5 · Windows Vulkan"]
   F6["S02-f6 · Android Vulkan"]
-  WGL["#566 · WGL performance investigation"]
-  G1["S02-g1 · Approved early analysis"]
+  Windows["#566 · WGL and ANGLE diagnostics"]
+  Followups["#570 and #571 · Shared caches and Android retention"]
+  G1["S02-g1 · Early optimization on integrated backends"]
+  HReq["#435 or #436 plus baseline-perf, as applicable"]
+  H["S02-h · Independent PRs"]
+  S3Req["S01 and specific issue prerequisites"]
+  S3["S03 · Independent PRs"]
   G1Done["S02-g1 · Final validation on all accepted backends"]
   G2["S02-g2 · Hardware qualification and compatibility"]
-  F3 --> F4 --> Gate
+  F3 --> F4 --> Interop --> Gate
+  F4 --> GR
+  GR -.->|Possible future release evidence| Interop
   Gate --> F5 --> G1Done
   Gate --> F6 --> G1Done
+  F3 --> Windows --> G1
   F3 --> G1 --> G1Done --> G2
-  WGL --> G2
+  G1 -.->|Related investigations| Followups
+  Windows --> G2
+  HReq --> H
+  S3Req --> S3
 ```
 
-S02-f5 and S02-f6 each require a passing platform decision from `vulkan-feasibility`. S02-g1 may investigate integrated backends with separate approval while Vulkan work is pending. S02-g2 requires #566, the approved integrations, and validated common optimizations on every accepted backend. Removing Vulkan from either platform requires technical evidence and separate owner approval. [GPU delivery](MASTER-PLAN.md#gpu-delivery-in-s02)
+S02-f5 and S02-f6 each require a passing platform decision from `vulkan-feasibility`. Early S02-g1, S02-h and S03 can follow their own issue dependencies and owner approvals in parallel. The Graphite proposal is an independent research branch and a possible interop option. S02-g2 requires #566, the approved integrations, and validated common optimizations on every accepted backend. Removing Vulkan from either platform requires technical evidence and separate owner approval. [GPU delivery](MASTER-PLAN.md#gpu-delivery-in-s02) · [Vulkan interop](MODERNFORMSNEXT-2.0.0-VULKAN-INTEROP-STRATEGY.md) · [Graphite research](MODERNFORMSNEXT-2.0.0-GRAPHITE-RESEARCH.md)
 
 ## Technical critical paths
 

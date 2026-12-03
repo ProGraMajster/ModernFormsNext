@@ -6,8 +6,11 @@
     <Nullable>enable</Nullable>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <IsPackable>false</IsPackable>
+    <QualificationSkiaVersion Condition="'$(QualificationSkiaVersion)' == ''">4.158.0</QualificationSkiaVersion>
     <ApplicationId>com.modernformsnext.vulkanqualification</ApplicationId>
     <ApplicationTitle>ModernFormsNext Vulkan Qualification</ApplicationTitle>
+    <ApplicationId Condition="'$(QualificationGraphite)' == 'true'">com.modernformsnext.graphitequalification</ApplicationId>
+    <ApplicationTitle Condition="'$(QualificationGraphite)' == 'true'">ModernFormsNext Graphite Qualification</ApplicationTitle>
     <SupportedOSPlatformVersion>24.0</SupportedOSPlatformVersion>
     <RuntimeIdentifier>android-arm64</RuntimeIdentifier>
     <EmbedAssembliesIntoApk>true</EmbedAssembliesIntoApk>
@@ -17,7 +20,9 @@
   <ItemGroup>
     <Compile Include="../Shared/*.cs" Link="%(Filename)%(Extension)" />
     <Compile Include="../../Shared/QualificationScene.cs" Link="QualificationScene.cs" />
-    <PackageReference Include="SkiaSharp" Version="[4.158.0]" />
+    <PackageReference Include="SkiaSharp" Version="[$(QualificationSkiaVersion)]" />
+    <PackageReference Include="SkiaSharp.HarfBuzz" Version="[$(QualificationSkiaVersion)]" />
+    <PackageReference Include="Topten.RichTextKit" Version="[0.6.175]" />
     <PackageReference Include="Silk.NET.Vulkan" Version="[2.23.0]" />
     <PackageReference Include="Silk.NET.Vulkan.Extensions.KHR" Version="[2.23.0]" />
   </ItemGroup>

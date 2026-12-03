@@ -14,7 +14,8 @@ namespace ModernFormsNext.GpuQualification;
 [Activity(Name = "com.modernformsnext.vulkanqualification.ProbeActivity", Exported = true)]
 public sealed class ProbeActivity : Activity, ISurfaceHolderCallback
 {
-    private const string LogTag = "MfnVulkanProbe";
+    private string LogTag => IsGraphiteProbe ? "MfnGraphiteProbe" : "MfnVulkanProbe";
+    private bool IsGraphiteProbe => Intent?.GetBooleanExtra("graphite", false) == true;
     private ISurfaceHolder? holder;
     private static int nextGeneration;
     private int generation;
@@ -57,7 +58,11 @@ public sealed class ProbeActivity : Activity, ISurfaceHolderCallback
             var evidence = VulkanProbe.Run("VK_KHR_android_surface", CreateSurface, png => {
                 using var output = File.Create(Path.Combine(CacheDir!.AbsolutePath, $"ganesh-{epoch}.png"));
                 png.SaveTo(output);
-            }, validation: Intent?.GetBooleanExtra("validation", false) == true);
+            }, validation: Intent?.GetBooleanExtra("validation", false) == true,
+                saveGraphite: IsGraphiteProbe ? (name, png) => {
+                    using var output = File.Create(Path.Combine(CacheDir!.AbsolutePath, $"{name}-{epoch}.png"));
+                    png.SaveTo(output);
+                } : null);
             Android.Util.Log.Info(LogTag, JsonSerializer.Serialize(new { epoch, width, height, evidence }));
         }
         catch (Exception error) { Android.Util.Log.Error(LogTag, error.ToString()); }
