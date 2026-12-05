@@ -83,6 +83,33 @@ either platform. Preserve the existing paint lease, window and activity
 ownership, and explicit software fallback. Graphite is a separate evaluation.
 [Platform evidence and contract](MODERNFORMSNEXT-2.0.0-S02-F4-REPORT.md)
 
+### Proposed Ganesh interop and Graphite engine selection
+
+Prefer additive official Ganesh bindings for borrowed semaphores, checked
+flush/submit outcomes, and explicit image state. S02-f4 evidence is integrated
+and its presentation gate is blocked. Require release packages and independent
+Windows and Android synchronization evidence before a production backend.
+Follow the existing Graphite upstream work for its corresponding boundary.
+[Vulkan interop strategy](MODERNFORMSNEXT-2.0.0-VULKAN-INTEROP-STRATEGY.md)
+
+Graphite is an optional engine proposal alongside Ganesh and Software Raster.
+The proposed engine choice is independent of hardware technology and fallback.
+Continue using the existing frame lease, one canvas, and the same control
+paint path. UI-thread canvas ownership remains the starting point. Any future
+worker recording begins with immutable data and separately owned recorders.
+Production support requires public Vulkan synchronization, image-provider and
+capture compatibility, bounded per-engine resources and an explicit fallback.
+[Graphite experiments and API proposal](MODERNFORMSNEXT-2.0.0-GRAPHITE-RESEARCH.md)
+
+The local Graphite control fixture implements the existing internal frame lease
+and exercises real control bitmap composition. Maintain the existing rendering
+backend and render-surface interfaces. A production adapter would retain a
+context below those seams and issue recorder-owned frames on the UI thread.
+Use a neutral content revision and scaled resource generation for cache
+invalidation. Texture ownership stays with the context and engine that created it.
+Presentation and graphics retirement are independent.
+[Experimental presentation](MODERNFORMSNEXT-2.0.0-GRAPHITE-PRESENTATION.md) · [Cache results](MODERNFORMSNEXT-2.0.0-GPU-DIAGNOSTICS-FOLLOWUP.md)
+
 ## D04. Value rules and selector resolution
 
 - **Status.** `ControlStyle` works with CLR setters, scoped `DynamicResource`, base styles, style states, and presentation transition. ADR ThemeManager specifies priority of explicit scope over default manager resources. It does not imply the full order for every property.

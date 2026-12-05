@@ -10,8 +10,9 @@ internal static class Program
     [STAThread]
     private static unsafe int Main(string[] args)
     {
-        if (args.Length is < 1 or > 2 || (args.Length == 2 && args[1] != "--validation"))
-            throw new ArgumentException("Usage: VulkanQualification.Windows <new output directory> [--validation]");
+        if (args.Length is < 1 or > 3 || args.Skip(1).Any(arg => arg is not ("--validation" or "--graphite")))
+            throw new ArgumentException("Usage: VulkanQualification.Windows <new output directory> [--validation] [--graphite]");
+        bool graphite = args.Skip(1).Contains("--graphite");
         if (Directory.Exists(args[0])) throw new IOException("Choose a new results directory.");
         Directory.CreateDirectory(args[0]);
         nint module = GetModuleHandle(null);
@@ -22,7 +23,10 @@ internal static class Program
             var observation = VulkanProbe.Run("VK_KHR_win32_surface", CreateSurface, png => {
                 using var file = File.Create(Path.Combine(args[0], "ganesh.png"));
                 png.SaveTo(file);
-            }, args.Length == 2);
+            }, args.Skip(1).Contains("--validation"), graphite ? (name, png) => {
+                using var file = File.Create(Path.Combine(args[0], $"{name}.png"));
+                png.SaveTo(file);
+            } : null);
             var json = JsonSerializer.Serialize(observation, new JsonSerializerOptions { WriteIndented = true });
             File.WriteAllText(Path.Combine(args[0], "result.json"), json);
             Console.WriteLine(json);
