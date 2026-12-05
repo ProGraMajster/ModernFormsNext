@@ -48,7 +48,10 @@ flowchart LR
   Interop["Supported Vulkan interop review and requalification"]
   Ganesh["Official Ganesh interop · SkiaSharp #5977"]
   GR["Proposed Graphite engine · #574"]
-  Local["Pinned local presentation experiment · #575"]
+  Local["Pinned local presentation evidence · #575 integrated"]
+  Framework["Windows native form and shared Graphite frame lease"]
+  AndroidLife["Android SurfaceView lifecycle · #576"]
+  GraphiteCache["Graphite provider and content revision diagnostics"]
   Gate["vulkan-feasibility · blocked pending supported interop and owner decision"]
   F5["S02-f5 · Windows Vulkan"]
   F6["S02-f6 · Android Vulkan"]
@@ -65,7 +68,11 @@ flowchart LR
   G2["S02-g2 · Hardware qualification and compatibility"]
   F3 --> F4 --> Ganesh --> Interop --> Gate
   F4 --> GR --> Local
-  Local -.->|Evidence for a supported path| Interop
+  Local --> Framework
+  Local --> AndroidLife
+  Framework -.->|Evidence for a supported path| Interop
+  AndroidLife -.->|Lifecycle evidence| Interop
+  Framework --> GraphiteCache
   Gate --> F5 --> G1Done
   Gate --> F6 --> G1Done
   F3 --> Windows --> G1
@@ -77,7 +84,7 @@ flowchart LR
   S3Req --> S3
 ```
 
-S02-f5 and S02-f6 each require a passing platform decision from `vulkan-feasibility`. Early S02-g1, S02-h and S03 can follow their own issue dependencies and owner approvals in parallel. The local Graphite experiment contains physical presentation evidence and leaves the production Vulkan gate blocked. #570 starts after the Windows resize fix integrates. [Experimental presentation](MODERNFORMSNEXT-2.0.0-GRAPHITE-PRESENTATION.md) S02-g2 requires #566, the approved integrations, and validated common optimizations on every accepted backend. Removing Vulkan from either platform requires technical evidence and separate owner approval. [GPU delivery](MASTER-PLAN.md#gpu-delivery-in-s02) · [Vulkan interop](MODERNFORMSNEXT-2.0.0-VULKAN-INTEROP-STRATEGY.md) · [Graphite research](MODERNFORMSNEXT-2.0.0-GRAPHITE-RESEARCH.md)
+S02-f5 and S02-f6 each require a passing platform decision from `vulkan-feasibility`. Early S02-g1, S02-h and S03 can follow their own issue dependencies and owner approvals in parallel. The local Graphite experiments cover an actual Windows form and the separate Android SurfaceView lifecycle. The production Vulkan gate stays blocked. Graphite image-provider diagnostics can proceed independently. Record the exact resize revision for production #570 comparisons. [Experimental framework integration](MODERNFORMSNEXT-2.0.0-GRAPHITE-FRAMEWORK.md) S02-g2 requires #566, the approved integrations, and validated common optimizations on every accepted backend. Removing Vulkan from either platform requires technical evidence and separate owner approval. [GPU delivery](MASTER-PLAN.md#gpu-delivery-in-s02) · [Vulkan interop](MODERNFORMSNEXT-2.0.0-VULKAN-INTEROP-STRATEGY.md) · [Graphite research](MODERNFORMSNEXT-2.0.0-GRAPHITE-RESEARCH.md)
 
 ## Technical critical paths
 

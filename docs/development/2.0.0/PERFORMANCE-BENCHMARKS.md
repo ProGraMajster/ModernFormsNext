@@ -110,8 +110,8 @@ The unchanged 96-operation resize workload ran in three matched trials per backe
 The experimental Graphite registry entry records the paired build, native
 presentation and retirements, control image-provider counts and the card-scene
 diagnostic. These are correctness observations. Use matched production workloads
-for any later claim about frame time, CPU, GPU or memory improvement. The final
-fixture replay on Android completed its first generation only.
+for any later claim about frame time, CPU, GPU or memory improvement. The first
+Android acquisition-fence replay completed one generation. A subsequent controlled run completed three generations, including surface recreation. Two Windows runs rendered the actual framework window. [Android follow-up](https://github.com/ProGraMajster/ModernFormsNext/pull/576) · [Framework evidence](MODERNFORMSNEXT-2.0.0-GRAPHITE-FRAMEWORK.md)
 [Graphite presentation](MODERNFORMSNEXT-2.0.0-GRAPHITE-PRESENTATION.md) · [Control cache](MODERNFORMSNEXT-2.0.0-GPU-DIAGNOSTICS-FOLLOWUP.md)
 
 The original WGL and ANGLE resize runs remain historical samples. The resize

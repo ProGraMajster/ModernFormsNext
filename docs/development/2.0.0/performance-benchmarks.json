@@ -3729,6 +3729,72 @@
       "GPU execution, VRAM and compositor/scanout timing are unavailable."
     ]
   },
+  "graphiteFrameworkWindows": {
+    "source": "bc97b8c90f583fd558fb6648bb71450e239423b8",
+    "device": "NVIDIA GeForce RTX 5090",
+    "runs": 2,
+    "framesPerRun": 7,
+    "generations": [
+      [
+        500,
+        368,
+        1
+      ],
+      [
+        560,
+        410,
+        1
+      ],
+      [
+        560,
+        410,
+        1.5
+      ]
+    ],
+    "validationErrors": 0,
+    "capture": "Exact composed control samples",
+    "evidenceType": "Correctness",
+    "receipt": {
+      "ownerStorePath": "2.0.0/S02-graphite-framework/bc97b8c90f583fd558fb6648bb71450e239423b8",
+      "manifestName": "SHA256SUMS",
+      "verifiedFileCount": 10,
+      "manifestSha256": "1d5feafd599aa8ea5cf8b7107986f2abe8c09ac240e2cadc40d872567cc04050"
+    },
+    "report": "MODERNFORMSNEXT-2.0.0-GRAPHITE-FRAMEWORK.md"
+  },
+  "graphiteAndroidLifecycle": {
+    "source": "514acbfd1c2afcb8767ddd359c34e7b76249312c",
+    "device": "NX769J / Adreno 750",
+    "android": 16,
+    "vulkan": "1.3",
+    "presentedFrames": 18,
+    "validationErrors": 0,
+    "nativeSurfaces": 2,
+    "swapchainGenerations": 3,
+    "extents": [
+      [
+        480,
+        400
+      ],
+      [
+        560,
+        440
+      ],
+      [
+        560,
+        440
+      ]
+    ],
+    "capture": "Exact composed pixels after launch, actual resize, and resume",
+    "evidenceType": "Correctness",
+    "receipt": {
+      "ownerStorePath": "2.0.0/S02-graphite-android-lifecycle/514acbfd1c2afcb8767ddd359c34e7b76249312c",
+      "manifestName": "SHA256SUMS",
+      "verifiedFileCount": 10,
+      "manifestSha256": "3fa32ca6da3b388f8dbe23ce9a0171630a65430c6353e76c53c9894c71b21f1a"
+    },
+    "pullRequest": "https://github.com/ProGraMajster/ModernFormsNext/pull/576"
+  },
   "graphiteExperimentalPresentation": {
     "stage": "S02",
     "diagnosticOnly": true,

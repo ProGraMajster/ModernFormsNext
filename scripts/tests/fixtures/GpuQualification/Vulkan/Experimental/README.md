@@ -46,6 +46,24 @@ dotnet build Controls/GraphiteControlQualification.csproj -c Release -m:1 -p:Use
 dotnet Controls/bin/Release/net10.0-windows/ModernFormsNext.Tests.dll controls.json
 ```
 
+## Windows framework qualification
+
+Build the Windows target of the framework into an isolated output directory.
+Reference that output and the verified local Skia pair from the qualification
+project. Start the resulting non-packable app only on the interactive test
+desktop. The app opens its own visible form and closes it after the trial.
+
+```powershell
+dotnet build ModernFormsNext/ModernFormsNext.csproj -f net10.0-windows -c Release -m:1 -p:UseSharedCompilation=false -p:GeneratePackageOnBuild=false -o $framework
+dotnet build scripts/tests/fixtures/GpuQualification/Vulkan/Experimental/Framework/GraphiteFrameworkQualification.csproj -c Release -m:1 -p:UseSharedCompilation=false "-p:ExperimentalSkiaPair=$pair" "-p:FrameworkOutput=$framework" -o $fixture
+& "$fixture/ModernFormsNext.Tests.exe" $resultsPath
+```
+
+Set `VK_LAYER_PATH` to the verified Windows validation layer directory before
+running. The fixture checks composed pixels, the framework input path, layout
+and scrolling, resize, a synthetic DPI change, and normal teardown. Retain the
+results outside Git. [Framework evidence](../../../../../../docs/development/2.0.0/MODERNFORMSNEXT-2.0.0-GRAPHITE-FRAMEWORK.md)
+
 ## Android ARM64
 
 Build `Android/GraphitePresentQualification.Android.csproj` with the Android
@@ -63,8 +81,8 @@ adb logcat -s MfnGraphitePresent:V DOTNET:I skia:W
 Each log entry reports surface dimensions, screen coordinates, frame indices
 and retirement. Verify the actual composed pixel at `(x + 8, y + 8)` on the
 foreground fixture. The first generation marker is RGB (238, 70, 32).
-After the timed native resize it changes to RGB (38, 208, 120).
-The activity then removes the native surface. Keep captures on the test host.
+Choose **Resize surface** (or send KEYCODE_R while the fixture is focused). The marker changes to RGB (38, 208, 120).
+Press Home, relaunch the same task and verify a new native surface and another 560 × 440 generation. Choose **Finish trial** (or send KEYCODE_F) and verify native window release, surface destruction and Activity destruction. Capture the fixture only while its Activity is resumed and focused. Keep captures on the test host.
 
 [Build provenance](../../../../../../docs/development/2.0.0/MODERNFORMSNEXT-2.0.0-GRAPHITE-EXPERIMENTAL-BUILD.md) ·
 [Hardware qualification](../../../../../../docs/development/2.0.0/MODERNFORMSNEXT-2.0.0-GRAPHITE-PRESENTATION.md)
