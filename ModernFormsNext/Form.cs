@@ -1,4 +1,4 @@
-﻿using ModernFormsNext.WindowKit;
+using ModernFormsNext.WindowKit;
 using ModernFormsNext.WindowKit.Backend;
 using ModernFormsNext.WindowKit.Controls;
 using ModernFormsNext.WindowKit.Input;
@@ -42,7 +42,16 @@ namespace ModernFormsNext
         {
         }
 
-        internal Form(IWindowBaseImpl window) : base(window)
+        // Qualification tools can select an isolated renderer for this native form only.
+        internal Form(Rendering.IRenderingBackend renderingBackend) : this(CreateWindowImpl(), renderingBackend)
+        {
+        }
+
+        internal Form(IWindowBaseImpl window) : this(window, null)
+        {
+        }
+
+        private Form(IWindowBaseImpl window, Rendering.IRenderingBackend? renderingBackend) : base(window, renderingBackend)
         {
             // The client area must be an internal root child, not the public
             // Controls collection. Dock layout processes children from the back,

@@ -683,6 +683,7 @@ namespace ModernFormsNext.WindowKit.Backend.Windows.Win32
 
                 case WindowsMessage.WM_PAINT:
                     {
+                        _gpuTarget?.PrepareDrawableForPaint();
                         if (BeginPaint(hWnd, out PAINTSTRUCT ps) is var paintDc && paintDc != IntPtr.Zero)
                         {
                             _gpuTarget?.ClearPresentation();

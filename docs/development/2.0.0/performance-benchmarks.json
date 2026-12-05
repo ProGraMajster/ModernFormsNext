@@ -3729,6 +3729,72 @@
       "GPU execution, VRAM and compositor/scanout timing are unavailable."
     ]
   },
+  "graphiteFrameworkWindows": {
+    "source": "bc97b8c90f583fd558fb6648bb71450e239423b8",
+    "device": "NVIDIA GeForce RTX 5090",
+    "runs": 2,
+    "framesPerRun": 7,
+    "generations": [
+      [
+        500,
+        368,
+        1
+      ],
+      [
+        560,
+        410,
+        1
+      ],
+      [
+        560,
+        410,
+        1.5
+      ]
+    ],
+    "validationErrors": 0,
+    "capture": "Exact composed control samples",
+    "evidenceType": "Correctness",
+    "receipt": {
+      "ownerStorePath": "2.0.0/S02-graphite-framework/bc97b8c90f583fd558fb6648bb71450e239423b8",
+      "manifestName": "SHA256SUMS",
+      "verifiedFileCount": 10,
+      "manifestSha256": "1d5feafd599aa8ea5cf8b7107986f2abe8c09ac240e2cadc40d872567cc04050"
+    },
+    "report": "MODERNFORMSNEXT-2.0.0-GRAPHITE-FRAMEWORK.md"
+  },
+  "graphiteAndroidLifecycle": {
+    "source": "514acbfd1c2afcb8767ddd359c34e7b76249312c",
+    "device": "NX769J / Adreno 750",
+    "android": 16,
+    "vulkan": "1.3",
+    "presentedFrames": 18,
+    "validationErrors": 0,
+    "nativeSurfaces": 2,
+    "swapchainGenerations": 3,
+    "extents": [
+      [
+        480,
+        400
+      ],
+      [
+        560,
+        440
+      ],
+      [
+        560,
+        440
+      ]
+    ],
+    "capture": "Exact composed pixels after launch, actual resize, and resume",
+    "evidenceType": "Correctness",
+    "receipt": {
+      "ownerStorePath": "2.0.0/S02-graphite-android-lifecycle/514acbfd1c2afcb8767ddd359c34e7b76249312c",
+      "manifestName": "SHA256SUMS",
+      "verifiedFileCount": 10,
+      "manifestSha256": "3fa32ca6da3b388f8dbe23ce9a0171630a65430c6353e76c53c9894c71b21f1a"
+    },
+    "pullRequest": "https://github.com/ProGraMajster/ModernFormsNext/pull/576"
+  },
   "graphiteExperimentalPresentation": {
     "stage": "S02",
     "diagnosticOnly": true,
@@ -3939,5 +4005,582 @@
       ]
     },
     "report": "MODERNFORMSNEXT-2.0.0-INTEROP-INTEGRATION.md"
+  },
+  "windowsGpuResizeStudy": {
+    "stage": "S02-g1-a",
+    "baselineCommit": "b3c51202191ec6439ce59de8f892c0cf8976ac29",
+    "candidateCommit": "3921ce9f764373d013e2de2ef56b797f0a4f8e15",
+    "workloadVersion": "s02d-ui-thread-pacing-resize-v1",
+    "environment": "Windows 26300, RTX 5090 (621.47), 96 DPI, 144 Hz, Balanced, .NET 10.0.15, SkiaSharp 4.158.0",
+    "trials": [
+      {
+        "id": "baseline-software-1",
+        "recordedAtUtc": "2026-12-03T18:01:49.5201935+00:00",
+        "nativePaints": 96,
+        "nativePaintWallMs": {
+          "samples": 96,
+          "p50": 3.0587,
+          "p95": 3.5039,
+          "p99": 5.3899
+        },
+        "processCpuMs": 500,
+        "endPrivateBytes": 30220288,
+        "endWorkingSetBytes": 75497472,
+        "managedAllocatedBytes": 2377944,
+        "firstPaintEstimateMs": 567.7726
+      },
+      {
+        "id": "baseline-software-2",
+        "recordedAtUtc": "2026-12-03T18:02:36.0704089+00:00",
+        "nativePaints": 96,
+        "nativePaintWallMs": {
+          "samples": 96,
+          "p50": 3.0435,
+          "p95": 3.9439,
+          "p99": 5.4782
+        },
+        "processCpuMs": 1250,
+        "endPrivateBytes": 31854592,
+        "endWorkingSetBytes": 76161024,
+        "managedAllocatedBytes": 2321248,
+        "firstPaintEstimateMs": 242.54129999999998
+      },
+      {
+        "id": "baseline-software-3",
+        "recordedAtUtc": "2026-12-03T18:02:39.7435525+00:00",
+        "nativePaints": 96,
+        "nativePaintWallMs": {
+          "samples": 96,
+          "p50": 3.1355,
+          "p95": 3.5507,
+          "p99": 5.0156
+        },
+        "processCpuMs": 1140.625,
+        "endPrivateBytes": 30801920,
+        "endWorkingSetBytes": 75747328,
+        "managedAllocatedBytes": 2328000,
+        "firstPaintEstimateMs": 240.97055
+      },
+      {
+        "id": "candidate-software-1",
+        "recordedAtUtc": "2026-12-03T18:01:53.908677+00:00",
+        "nativePaints": 96,
+        "nativePaintWallMs": {
+          "samples": 96,
+          "p50": 3.1324,
+          "p95": 3.7869,
+          "p99": 5.1987
+        },
+        "processCpuMs": 828.125,
+        "endPrivateBytes": 30375936,
+        "endWorkingSetBytes": 76251136,
+        "managedAllocatedBytes": 2358824,
+        "firstPaintEstimateMs": 542.9964
+      },
+      {
+        "id": "candidate-software-2",
+        "recordedAtUtc": "2026-12-03T18:02:32.396412+00:00",
+        "nativePaints": 96,
+        "nativePaintWallMs": {
+          "samples": 96,
+          "p50": 2.9952,
+          "p95": 3.4242,
+          "p99": 5.2672
+        },
+        "processCpuMs": 656.25,
+        "endPrivateBytes": 30756864,
+        "endWorkingSetBytes": 75726848,
+        "managedAllocatedBytes": 2337856,
+        "firstPaintEstimateMs": 236.12030000000001
+      },
+      {
+        "id": "candidate-software-3",
+        "recordedAtUtc": "2026-12-03T18:02:43.326228+00:00",
+        "nativePaints": 96,
+        "nativePaintWallMs": {
+          "samples": 96,
+          "p50": 3.0471,
+          "p95": 4.1988,
+          "p99": 7.0851
+        },
+        "processCpuMs": 1296.875,
+        "endPrivateBytes": 31002624,
+        "endWorkingSetBytes": 76099584,
+        "managedAllocatedBytes": 2323840,
+        "firstPaintEstimateMs": 242.47935
+      },
+      {
+        "id": "baseline-opengl-1",
+        "recordedAtUtc": "2026-12-03T18:01:57.7938759+00:00",
+        "nativePaints": 192,
+        "nativePaintWallMs": {
+          "samples": 192,
+          "p50": 4.1381,
+          "p95": 6.7293,
+          "p99": 6.9364
+        },
+        "processCpuMs": 1640.625,
+        "endPrivateBytes": 202518528,
+        "endWorkingSetBytes": 143761408,
+        "managedAllocatedBytes": 2382272,
+        "firstPaintEstimateMs": 382.86214999999993
+      },
+      {
+        "id": "baseline-opengl-2",
+        "recordedAtUtc": "2026-12-03T18:02:28.7149394+00:00",
+        "nativePaints": 192,
+        "nativePaintWallMs": {
+          "samples": 192,
+          "p50": 4.1456,
+          "p95": 6.6365,
+          "p99": 6.9659
+        },
+        "processCpuMs": 1703.125,
+        "endPrivateBytes": 203743232,
+        "endWorkingSetBytes": 143630336,
+        "managedAllocatedBytes": 2402000,
+        "firstPaintEstimateMs": 352.7057
+      },
+      {
+        "id": "baseline-opengl-3",
+        "recordedAtUtc": "2026-12-03T18:02:47.0817466+00:00",
+        "nativePaints": 192,
+        "nativePaintWallMs": {
+          "samples": 192,
+          "p50": 4.0969,
+          "p95": 6.2533,
+          "p99": 6.7997
+        },
+        "processCpuMs": 1609.375,
+        "endPrivateBytes": 203509760,
+        "endWorkingSetBytes": 143466496,
+        "managedAllocatedBytes": 2380048,
+        "firstPaintEstimateMs": 350.65365
+      },
+      {
+        "id": "candidate-opengl-1",
+        "recordedAtUtc": "2026-12-03T18:02:02.2686917+00:00",
+        "nativePaints": 96,
+        "nativePaintWallMs": {
+          "samples": 96,
+          "p50": 4.0523,
+          "p95": 5.1394,
+          "p99": 6.7906
+        },
+        "processCpuMs": 1453.125,
+        "endPrivateBytes": 197210112,
+        "endWorkingSetBytes": 138874880,
+        "managedAllocatedBytes": 2217584,
+        "firstPaintEstimateMs": 360.97525
+      },
+      {
+        "id": "candidate-opengl-2",
+        "recordedAtUtc": "2026-12-03T18:02:24.8585561+00:00",
+        "nativePaints": 96,
+        "nativePaintWallMs": {
+          "samples": 96,
+          "p50": 4.5285,
+          "p95": 6.1567,
+          "p99": 9.3945
+        },
+        "processCpuMs": 1625,
+        "endPrivateBytes": 200351744,
+        "endWorkingSetBytes": 139042816,
+        "managedAllocatedBytes": 2229216,
+        "firstPaintEstimateMs": 611.34275
+      },
+      {
+        "id": "candidate-opengl-3",
+        "recordedAtUtc": "2026-12-03T18:02:50.9796561+00:00",
+        "nativePaints": 96,
+        "nativePaintWallMs": {
+          "samples": 96,
+          "p50": 4.0689,
+          "p95": 5.6037,
+          "p99": 6.7329
+        },
+        "processCpuMs": 1484.375,
+        "endPrivateBytes": 214949888,
+        "endWorkingSetBytes": 139706368,
+        "managedAllocatedBytes": 2237696,
+        "firstPaintEstimateMs": 364.73285
+      },
+      {
+        "id": "baseline-angle-1",
+        "recordedAtUtc": "2026-12-03T18:02:06.0712906+00:00",
+        "nativePaints": 192,
+        "nativePaintWallMs": {
+          "samples": 192,
+          "p50": 3.73,
+          "p95": 7.154,
+          "p99": 7.8627
+        },
+        "processCpuMs": 812.5,
+        "endPrivateBytes": 352571392,
+        "endWorkingSetBytes": 162770944,
+        "managedAllocatedBytes": 2391984,
+        "firstPaintEstimateMs": 474.227
+      },
+      {
+        "id": "baseline-angle-2",
+        "recordedAtUtc": "2026-12-03T18:02:20.060357+00:00",
+        "nativePaints": 192,
+        "nativePaintWallMs": {
+          "samples": 192,
+          "p50": 4.7519,
+          "p95": 7.3524,
+          "p99": 15.4359
+        },
+        "processCpuMs": 937.5,
+        "endPrivateBytes": 277876736,
+        "endWorkingSetBytes": 156098560,
+        "managedAllocatedBytes": 2395568,
+        "firstPaintEstimateMs": 433.42705
+      },
+      {
+        "id": "baseline-angle-3",
+        "recordedAtUtc": "2026-12-03T18:02:54.734375+00:00",
+        "nativePaints": 192,
+        "nativePaintWallMs": {
+          "samples": 192,
+          "p50": 3.9148,
+          "p95": 7.043,
+          "p99": 7.5664
+        },
+        "processCpuMs": 1171.875,
+        "endPrivateBytes": 314621952,
+        "endWorkingSetBytes": 150425600,
+        "managedAllocatedBytes": 2406424,
+        "firstPaintEstimateMs": 424.0896
+      },
+      {
+        "id": "candidate-angle-1",
+        "recordedAtUtc": "2026-12-03T18:02:10.0445888+00:00",
+        "nativePaints": 96,
+        "nativePaintWallMs": {
+          "samples": 96,
+          "p50": 3.9746,
+          "p95": 4.8546,
+          "p99": 6.2628
+        },
+        "processCpuMs": 1265.625,
+        "endPrivateBytes": 261812224,
+        "endWorkingSetBytes": 141910016,
+        "managedAllocatedBytes": 2230640,
+        "firstPaintEstimateMs": 458.83875
+      },
+      {
+        "id": "candidate-angle-2",
+        "recordedAtUtc": "2026-12-03T18:02:14.2603252+00:00",
+        "nativePaints": 96,
+        "nativePaintWallMs": {
+          "samples": 96,
+          "p50": 4.1535,
+          "p95": 5.257,
+          "p99": 6.1739
+        },
+        "processCpuMs": 1343.75,
+        "endPrivateBytes": 302505984,
+        "endWorkingSetBytes": 150687744,
+        "managedAllocatedBytes": 2219968,
+        "firstPaintEstimateMs": 434.03835
+      },
+      {
+        "id": "candidate-angle-3",
+        "recordedAtUtc": "2026-12-03T18:02:58.8450597+00:00",
+        "nativePaints": 96,
+        "nativePaintWallMs": {
+          "samples": 96,
+          "p50": 4.2579,
+          "p95": 5.5621,
+          "p99": 8.6336
+        },
+        "processCpuMs": 1234.375,
+        "endPrivateBytes": 271400960,
+        "endWorkingSetBytes": 142897152,
+        "managedAllocatedBytes": 2220032,
+        "firstPaintEstimateMs": 433.49315
+      }
+    ],
+    "evidence": {
+      "ownerStorePath": "2.0.0/S02-g1-a/3921ce9f764373d013e2de2ef56b797f0a4f8e15",
+      "manifestName": "SHA256SUMS",
+      "verifiedFileCount": 121,
+      "manifestSha256": "8393251c4ea9f06287ffcb26df77f8193e8956f73e38914d71b688bd7f830c7e"
+    },
+    "report": "MODERNFORMSNEXT-2.0.0-S02-G1-A-REPORT.md"
+  },
+  "windowsGpuResizeRequalification": {
+    "source": {
+      "baseline": "b3c51202191ec6439ce59de8f892c0cf8976ac29",
+      "candidate": "3caf35d7ca5953ed3ccc2bacf01edc4baae455bc"
+    },
+    "workloadVersion": "s02d-ui-thread-pacing-resize-v1",
+    "method": "Three fresh processes per backend and revision in alternating blocks with two background CPU samples at or below 12 percent.",
+    "environment": {
+      "windows": "Microsoft Windows 10.0.26300",
+      "runtime": ".NET 10.0.15",
+      "processor": "Intel(R) Core(TM) i9-14900K",
+      "gpu": "NVIDIA GeForce RTX 5090",
+      "nvidiaDriver": "621.47",
+      "powerPlan": "Balanced",
+      "refreshHz": 144,
+      "dpi": 96,
+      "managedSkia": "4.158.0+release-4.158.0.c332e46b6d5e127cc78a03807bd96300c3b6344e.c332e46b6d5e127cc78a03807bd96300c3b6344e",
+      "nativeSkia": "158.0"
+    },
+    "trials": [
+      {
+        "backend": "WGL",
+        "revision": "baseline",
+        "trial": 1,
+        "source": "b3c51202191ec6439ce59de8f892c0cf8976ac29",
+        "workloadUpdates": 96,
+        "paintCallbacks": 192,
+        "processCpuMs": 1500,
+        "nativePaintP95Ms": 6.63,
+        "nativePaintP99Ms": 7.29,
+        "backgroundCpuPercent": [
+          4.61,
+          2.67
+        ],
+        "resultSha256": "f69b4ae5be25f382e45df2595313cccd3e6abb326b07d2a643d0da3b399fc992"
+      },
+      {
+        "backend": "WGL",
+        "revision": "candidate",
+        "trial": 1,
+        "source": "3caf35d7ca5953ed3ccc2bacf01edc4baae455bc",
+        "workloadUpdates": 96,
+        "paintCallbacks": 96,
+        "processCpuMs": 609.38,
+        "nativePaintP95Ms": 6.15,
+        "nativePaintP99Ms": 6.76,
+        "backgroundCpuPercent": [
+          8.96,
+          8.32
+        ],
+        "resultSha256": "b8bfaeb08433e03ecb5574e16755faefa2c824d6e7b3b0e4b14d17b37168bc7d"
+      },
+      {
+        "backend": "ANGLE",
+        "revision": "baseline",
+        "trial": 1,
+        "source": "b3c51202191ec6439ce59de8f892c0cf8976ac29",
+        "workloadUpdates": 96,
+        "paintCallbacks": 192,
+        "processCpuMs": 1171.88,
+        "nativePaintP95Ms": 7.12,
+        "nativePaintP99Ms": 7.87,
+        "backgroundCpuPercent": [
+          7.58,
+          3.26
+        ],
+        "resultSha256": "201c54344e1da4a4af82a3569e03acd06773b0bbf461debcfd9ef09ac2b0f180"
+      },
+      {
+        "backend": "ANGLE",
+        "revision": "candidate",
+        "trial": 1,
+        "source": "3caf35d7ca5953ed3ccc2bacf01edc4baae455bc",
+        "workloadUpdates": 96,
+        "paintCallbacks": 96,
+        "processCpuMs": 750,
+        "nativePaintP95Ms": 4.82,
+        "nativePaintP99Ms": 9.3,
+        "backgroundCpuPercent": [
+          3.06,
+          5.65
+        ],
+        "resultSha256": "932bc9a03f0e1afe25091c14c64a852107bc56776c5e3dabfbf1a5302ee93898"
+      },
+      {
+        "backend": "ANGLE",
+        "revision": "candidate",
+        "trial": 2,
+        "source": "3caf35d7ca5953ed3ccc2bacf01edc4baae455bc",
+        "workloadUpdates": 96,
+        "paintCallbacks": 96,
+        "processCpuMs": 843.75,
+        "nativePaintP95Ms": 5.71,
+        "nativePaintP99Ms": 11.14,
+        "backgroundCpuPercent": [
+          6.71,
+          5.52
+        ],
+        "resultSha256": "5cf23075cd14e7fd8971254c96d462b8b56d766ec169a8e240103ac5002dc8bc"
+      },
+      {
+        "backend": "ANGLE",
+        "revision": "baseline",
+        "trial": 2,
+        "source": "b3c51202191ec6439ce59de8f892c0cf8976ac29",
+        "workloadUpdates": 96,
+        "paintCallbacks": 192,
+        "processCpuMs": 875,
+        "nativePaintP95Ms": 7.08,
+        "nativePaintP99Ms": 7.88,
+        "backgroundCpuPercent": [
+          3.75,
+          2.39
+        ],
+        "resultSha256": "701094c97e52b69dd2e26ef8c77f74fb5f82eda304c07e4e6840a123fe955466"
+      },
+      {
+        "backend": "WGL",
+        "revision": "candidate",
+        "trial": 2,
+        "source": "3caf35d7ca5953ed3ccc2bacf01edc4baae455bc",
+        "workloadUpdates": 96,
+        "paintCallbacks": 96,
+        "processCpuMs": 1859.38,
+        "nativePaintP95Ms": 4.96,
+        "nativePaintP99Ms": 6.34,
+        "backgroundCpuPercent": [
+          6.58,
+          3.23
+        ],
+        "resultSha256": "91becc79a25bf3bcf09826d838b0ac592090ef1a87f4e63b4a92fbe5d78b5107"
+      },
+      {
+        "backend": "WGL",
+        "revision": "baseline",
+        "trial": 2,
+        "source": "b3c51202191ec6439ce59de8f892c0cf8976ac29",
+        "workloadUpdates": 96,
+        "paintCallbacks": 192,
+        "processCpuMs": 2406.25,
+        "nativePaintP95Ms": 6.75,
+        "nativePaintP99Ms": 6.98,
+        "backgroundCpuPercent": [
+          5.29,
+          5.67
+        ],
+        "resultSha256": "70820ca3c04af3167b7440baf04a971463c27306c30db29e9c3278905fef463d"
+      },
+      {
+        "backend": "WGL",
+        "revision": "baseline",
+        "trial": 3,
+        "source": "b3c51202191ec6439ce59de8f892c0cf8976ac29",
+        "workloadUpdates": 96,
+        "paintCallbacks": 192,
+        "processCpuMs": 1093.75,
+        "nativePaintP95Ms": 6.71,
+        "nativePaintP99Ms": 7.29,
+        "backgroundCpuPercent": [
+          4.84,
+          3.94
+        ],
+        "resultSha256": "205fe16abce3fa88c66aa53d1529597466c21ae3cfb6b1cd31a29d7712932d56"
+      },
+      {
+        "backend": "WGL",
+        "revision": "candidate",
+        "trial": 3,
+        "source": "3caf35d7ca5953ed3ccc2bacf01edc4baae455bc",
+        "workloadUpdates": 96,
+        "paintCallbacks": 96,
+        "processCpuMs": 1062.5,
+        "nativePaintP95Ms": 4.8,
+        "nativePaintP99Ms": 7.03,
+        "backgroundCpuPercent": [
+          2.61,
+          2.81
+        ],
+        "resultSha256": "3470ac905fba2611bb51034e8056e09ce2d589d562fbc0309075bfd6489abae9"
+      },
+      {
+        "backend": "ANGLE",
+        "revision": "baseline",
+        "trial": 3,
+        "source": "b3c51202191ec6439ce59de8f892c0cf8976ac29",
+        "workloadUpdates": 96,
+        "paintCallbacks": 192,
+        "processCpuMs": 1531.25,
+        "nativePaintP95Ms": 7.2,
+        "nativePaintP99Ms": 7.9,
+        "backgroundCpuPercent": [
+          4.42,
+          3.4
+        ],
+        "resultSha256": "e2b097444d53f9059a2d18297515a2b130c3699c8c3e93a29408e5f1851737c3"
+      },
+      {
+        "backend": "ANGLE",
+        "revision": "candidate",
+        "trial": 3,
+        "source": "3caf35d7ca5953ed3ccc2bacf01edc4baae455bc",
+        "workloadUpdates": 96,
+        "paintCallbacks": 96,
+        "processCpuMs": 1312.5,
+        "nativePaintP95Ms": 4.67,
+        "nativePaintP99Ms": 6.81,
+        "backgroundCpuPercent": [
+          3.46,
+          5.18
+        ],
+        "resultSha256": "1b86652ae6344c79258a2fc4af9829508d6ba8667564a5353a6e9356bcca01c7"
+      }
+    ],
+    "statistics": [
+      {
+        "backend": "WGL",
+        "revision": "baseline",
+        "paintCallbacks": 192,
+        "medianProcessCpuMs": 1500,
+        "minProcessCpuMs": 1093.75,
+        "maxProcessCpuMs": 2406.25,
+        "medianNativePaintP95Ms": 6.71,
+        "medianNativePaintP99Ms": 7.29
+      },
+      {
+        "backend": "WGL",
+        "revision": "candidate",
+        "paintCallbacks": 96,
+        "medianProcessCpuMs": 1062.5,
+        "minProcessCpuMs": 609.38,
+        "maxProcessCpuMs": 1859.38,
+        "medianNativePaintP95Ms": 4.96,
+        "medianNativePaintP99Ms": 6.76
+      },
+      {
+        "backend": "ANGLE",
+        "revision": "baseline",
+        "paintCallbacks": 192,
+        "medianProcessCpuMs": 1171.88,
+        "minProcessCpuMs": 875,
+        "maxProcessCpuMs": 1531.25,
+        "medianNativePaintP95Ms": 7.12,
+        "medianNativePaintP99Ms": 7.88
+      },
+      {
+        "backend": "ANGLE",
+        "revision": "candidate",
+        "paintCallbacks": 96,
+        "medianProcessCpuMs": 843.75,
+        "minProcessCpuMs": 750,
+        "maxProcessCpuMs": 1312.5,
+        "medianNativePaintP95Ms": 4.82,
+        "medianNativePaintP99Ms": 9.3
+      }
+    ],
+    "correctness": {
+      "lateChildInvalidation": [
+        "WGL",
+        "ANGLE"
+      ],
+      "drawableLossDuringPaint": [
+        "WGL",
+        "ANGLE"
+      ]
+    },
+    "receipt": {
+      "ownerStorePath": "2.0.0/S02-g1-a-correctness/3caf35d7ca5953ed3ccc2bacf01edc4baae455bc",
+      "manifestName": "SHA256SUMS",
+      "verifiedFileCount": 44,
+      "manifestSha256": "a643636057d1ca21df96106fff33d02b7ca79367cff503069046ffd3c1f49803"
+    },
+    "report": "MODERNFORMSNEXT-2.0.0-WINDOWS-RESIZE-CORRECTNESS.md"
   }
 }

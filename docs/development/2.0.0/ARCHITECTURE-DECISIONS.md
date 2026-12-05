@@ -101,7 +101,7 @@ Production support requires public Vulkan synchronization, image-provider and
 capture compatibility, bounded per-engine resources and an explicit fallback.
 [Graphite experiments and API proposal](MODERNFORMSNEXT-2.0.0-GRAPHITE-RESEARCH.md)
 
-The local Graphite control fixture implements the existing internal frame lease
+The first local Graphite control fixture implements the existing internal frame lease
 and exercises real control bitmap composition. Maintain the existing rendering
 backend and render-surface interfaces. A production adapter would retain a
 context below those seams and issue recorder-owned frames on the UI thread.
@@ -109,6 +109,10 @@ Use a neutral content revision and scaled resource generation for cache
 invalidation. Texture ownership stays with the context and engine that created it.
 Presentation and graphics retirement are independent.
 [Experimental presentation](MODERNFORMSNEXT-2.0.0-GRAPHITE-PRESENTATION.md) · [Cache results](MODERNFORMSNEXT-2.0.0-GPU-DIAGNOSTICS-FOLLOWUP.md)
+
+### Experimental Graphite form integration
+
+The Windows experiment selects an engine and a GPU technology independently of rendering mode and fallback. An internal, window-scoped provider feeds the common GPU adapter. The platform owns its Vulkan drawable and swapchain, and Graphite owns its recorder, surface wrapper and recording. The implementation lives outside supported dependency and packaging flows. Keep production Ganesh and Software selection on their existing path. [Adapter and retirement contract](MODERNFORMSNEXT-2.0.0-GRAPHITE-FRAMEWORK.md)
 
 ## D04. Value rules and selector resolution
 

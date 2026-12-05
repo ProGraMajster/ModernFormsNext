@@ -23,7 +23,7 @@ internal sealed class WindowsGlRenderTarget(nint parent, GpuTechnology technolog
     private GRBackendRenderTarget? backing;
     private SKSurface? surface;
     private string? vendor, device, version;
-    private PixelSize size;
+    private PixelSize size, drawableSize;
     private double scale;
     private long generation;
     private int saveCount, stencilBits, samples;
@@ -52,8 +52,7 @@ internal sealed class WindowsGlRenderTarget(nint parent, GpuTechnology technolog
         try {
             if (child == 0) CreateDrawable(requested);
             if (!IsWindow(child)) throw DrawableLost("The Windows graphics drawable was destroyed.");
-            if (requested != size && !SetWindowPos(child, WindowPosZOrder.HWND_BOTTOM, 0, 0,
-                    requested.Width, requested.Height, SetWindowPosFlags.SWP_NOACTIVATE))
+            if (requested != drawableSize && !TryResizeDrawable(requested))
                 throw DrawableLost("Could not resize the Windows graphics drawable.");
 
             var native = driver!;
@@ -129,6 +128,27 @@ internal sealed class WindowsGlRenderTarget(nint parent, GpuTechnology technolog
         }
     }
 
+    internal void PrepareDrawableForPaint()
+    {
+        if (leased || child == 0 || !shown || !IsWindow(child) || WglNative.IsIconic(parent)) return;
+        if (!GetClientRect(parent, out var rect) || rect.right <= 0 || rect.bottom <= 0) return;
+        PixelSize requested = new(rect.right, rect.bottom);
+        if (requested == drawableSize || !TryResizeDrawable(requested)) return;
+
+        // Forward the resize exposure and any already pending child damage through the
+        // regular child WM_PAINT before BeginPaint captures the parent's update region.
+        // Damage queued by user painting below that boundary remains independent.
+        UpdateWindow(child);
+    }
+
+    private bool TryResizeDrawable(PixelSize requested)
+    {
+        if (!SetWindowPos(child, WindowPosZOrder.HWND_BOTTOM, 0, 0, requested.Width, requested.Height,
+                SetWindowPosFlags.SWP_NOACTIVATE)) return false;
+        drawableSize = requested;
+        return true;
+    }
+
     internal void Suspend()
     {
         if (shown && child != 0) ShowWindow(child, ShowWindowCommand.Hide);
@@ -142,6 +162,7 @@ internal sealed class WindowsGlRenderTarget(nint parent, GpuTechnology technolog
         child = CreateWindowEx(0, angle ? angleClass.Value : wglClass.Value, null, (uint)styles, 0, 0,
             requested.Width, requested.Height, parent, 0, GetModuleHandle(null), 0);
         if (child == 0) throw new Win32Exception();
+        drawableSize = requested;
         driver = angle ? new AngleWindowContext(child) : new WglWindowContext(child);
     }
 
@@ -253,6 +274,8 @@ internal sealed class WindowsGlRenderTarget(nint parent, GpuTechnology technolog
             default: return DefWindowProc(window, message, wParam, lParam);
         }
     }
+
+    [DllImport("user32.dll")] private static extern bool UpdateWindow(nint window);
 
     [UnmanagedFunctionPointer(CallingConvention.Winapi)]
     private delegate void ReadInteger(uint name, out int value);

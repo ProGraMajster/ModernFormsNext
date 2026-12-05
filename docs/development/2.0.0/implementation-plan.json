@@ -202,35 +202,37 @@
       571,
       574
     ],
-    "action": "Review the experimental Graphite evidence, follow the official Ganesh API proposal, and resolve the independent Windows resize correctness hold.",
-    "status": "parallel-experiment-review",
+    "action": "Review the independent Graphite and resize candidates. Qualify bounded Graphite retirement and follow the official Ganesh proposal.",
+    "status": "parallel-implementation-review",
     "pullRequests": [
       "https://github.com/ProGraMajster/ModernFormsNext/pull/572",
-      "https://github.com/ProGraMajster/ModernFormsNext/pull/575"
+      "https://github.com/ProGraMajster/ModernFormsNext/pull/576"
     ],
     "workstreams": [
       {
         "name": "Official Ganesh Vulkan bindings",
         "status": "upstream-proposal-published",
         "issueUrl": "https://github.com/mono/SkiaSharp/issues/5977",
-        "next": "Review the public Ganesh API with maintainers and prepare matching native and managed changes."
+        "next": "Review maintainer feedback when it arrives. Retain the coordinated native and managed proposal."
       },
       {
         "name": "Graphite Vulkan experimental interop",
-        "status": "bounded-hardware-evidence",
+        "status": "experimental-framework-and-lifecycle-evidence",
         "issueNumber": 574,
-        "next": "Review the pinned experiment. Complete the final Android replay, device-loss and production-host evidence after a supported binding decision.",
-        "pullRequest": 575
+        "next": "Qualify bounded in-flight retirement and failures, extension-free availability, and production parity after stable binding acceptance.",
+        "pullRequest": 575,
+        "androidLifecyclePullRequest": 576,
+        "implementationBranch": "work/2.0-stage-s02-graphite-framework"
       },
       {
         "name": "Existing backend optimization",
-        "status": "resize-correctness-hold",
+        "status": "resize-locally-requalified",
         "issues": [
           566,
           570,
           571
         ],
-        "next": "Preserve the independent invalidation and requalify #572. Start #570 after #572 integrates."
+        "next": "Review exact-head required CI for #572. Scope Graphite provider work independently and identify the resize revision for production #570 comparisons."
       }
     ]
   },
@@ -481,7 +483,7 @@
               ],
               "ownerApprovalRequired": true,
               "acceptance": "Measure full redraw, cache hits and transfers, native memory, per-window contexts, Ganesh resources, surface reuse, duplicate native paints, and presentation CPU work on affected backends. Apply and validate shared changes on every accepted Vulkan backend before closing this substep.",
-              "earlyAnalysis": "The #572 resize review found an independent invalidation issue. Preserve #566 diagnostics. Begin #570 after a corrected #572 integrates. Track #571 separately.",
+              "earlyAnalysis": "The corrected #572 passed local WGL and ANGLE resize correctness. Preserve the historical observations, identify the resize revision for production #570 comparisons, and track #571 separately.",
               "completionDependencies": [
                 "S02-f5",
                 "S02-f6"
@@ -13887,6 +13889,12 @@
       "analysisCommit": "834a69d6d5f02e4826bb5fb53692b7016ef3419f",
       "change": "Recorded strategy integration, published Ganesh and Graphite issues, the #572 correctness hold and local paired Graphite presentation evidence.",
       "approval": "The controlled interop build is authorized. Production and any new implementation merge require separate review."
+    },
+    {
+      "snapshotDate": "2026-12-05",
+      "analysisCommit": "bc97b8c90f583fd558fb6648bb71450e239423b8",
+      "change": "Recorded #575 integration, the Windows Graphite framework experiment, Android lifecycle qualification and corrected Windows resize.",
+      "approval": "Owner approved the independent experiments and #575 integration. New implementation PRs require separate review."
     }
   ],
   "verificationHistory": [
@@ -14138,10 +14146,10 @@
   ],
   "approval": {
     "plan": "merged",
-    "nextScope": "Review the experimental Graphite evidence, follow the official Ganesh API proposal, and resolve the independent Windows resize correctness hold.",
-    "implementationMerge": "S02-c integrated in #560 as e366302dd27ba160f44d208c64e858cdd15fe516, with conditional development acceptance and #561 open. S02-d integrated in #562 as e2f3040d7c626e6afb6988624fd255c6a80b467e after exact-head build. UI-thread policy and existing scheduling retained. Repository policy #564 and S02-e #563 integrated after required builds on their exact heads. S02-f1 #565 integrated as 9d9d98ed9ea8f1dde5b8c373d10d88c7c54fb06a. S02-f2 #567 integrated as 2f71b08774596144aaea9160574bd43283c7cd10 after the required build on its approved head. S02-f3 #568 integrated as 777b528978285209e086f9812c53d20b9b8d8289 after the required build on its approved head. S02-f4 #569 integrated as b3c51202191ec6439ce59de8f892c0cf8976ac29 after the required build on its approved head. Strategy #573 integrated as 834a69d6d5f02e4826bb5fb53692b7016ef3419f.",
+    "nextScope": "Review the independent Graphite and resize candidates. Qualify bounded Graphite retirement and follow the official Ganesh proposal.",
+    "implementationMerge": "S02-c integrated in #560 as e366302dd27ba160f44d208c64e858cdd15fe516, with conditional development acceptance and #561 open. S02-d integrated in #562 as e2f3040d7c626e6afb6988624fd255c6a80b467e after exact-head build. UI-thread policy and existing scheduling retained. Repository policy #564 and S02-e #563 integrated after required builds on their exact heads. S02-f1 #565 integrated as 9d9d98ed9ea8f1dde5b8c373d10d88c7c54fb06a. S02-f2 #567 integrated as 2f71b08774596144aaea9160574bd43283c7cd10 after the required build on its approved head. S02-f3 #568 integrated as 777b528978285209e086f9812c53d20b9b8d8289 after the required build on its approved head. S02-f4 #569 integrated as b3c51202191ec6439ce59de8f892c0cf8976ac29 after the required build on its approved head. Strategy #573 integrated as 834a69d6d5f02e4826bb5fb53692b7016ef3419f. Experimental presentation #575 integrated as 9484e603949d3892b0411ad7574f1af5d106bb6f.",
     "scopeSource": "Owner approved opt-in WGL, Android EGL/OpenGL ES, and separate rendering mode and hardware technology. Owner approved S02-f3 and set Vulkan as a 2.0.0 target on Windows and Android. Owner approved ANGLE integration and S02-f4 qualification. Owner approved S02-f4 integration, early Windows GPU diagnostics and Graphite research.",
-    "nextWaveApproval": "The experimental build and upstream Ganesh issue are authorized. Review any new implementation PR and production Vulkan or Graphite integration separately."
+    "nextWaveApproval": "The internal Graphite adapter, Android lifecycle replay and Windows resize correction are authorized. New implementation PRs and production Vulkan integration require separate approval."
   },
   "workstreams": {
     "gpu": [
@@ -14167,7 +14175,7 @@
       },
       {
         "waveId": "S02-g",
-        "goal": "Resolve the #572 correctness hold before the #570 measurement slice. #566 retains Windows CPU and memory follow-up. #571 remains independent."
+        "goal": "Review #572 after its targeted correctness replay. Record the exact resize revision for production #570 comparisons. Keep #566 Windows CPU and memory and independent #571 Android EGL work open."
       }
     ],
     "charts": [
@@ -14253,13 +14261,13 @@
     "graphite": [
       {
         "waveId": "S02-f4",
-        "status": "experimental-presentation-evidence",
+        "status": "experimental-framework-and-lifecycle-evidence",
         "report": "MODERNFORMSNEXT-2.0.0-GRAPHITE-RESEARCH.md",
         "goal": "Evaluate optional Graphite on the shared renderer pipeline, initially Vulkan on Windows and Android.",
         "dependsOn": [
           "S02-f4"
         ],
-        "nextDecision": "Select a supported public interop release and qualify physical WSI and parity before seeking public API acceptance.",
+        "nextDecision": "Qualify bounded retirement, explicit failure and fallback, and stable binding acceptance before public API review.",
         "separateResearch": [
           "Linux Vulkan",
           "Apple Metal",
@@ -14270,7 +14278,10 @@
         "pullRequest": 575,
         "presentationReport": "MODERNFORMSNEXT-2.0.0-GRAPHITE-PRESENTATION.md",
         "productionStatus": "blocked",
-        "resumeCondition": "Complete the final Android replay, obtain a supported binding and qualify production host, device loss and fallback."
+        "resumeCondition": "Obtain a supported binding and qualify production host, bounded in-flight frames, device loss and fallback.",
+        "frameworkReport": "MODERNFORMSNEXT-2.0.0-GRAPHITE-FRAMEWORK.md",
+        "androidLifecyclePullRequest": 576,
+        "implementationBranch": "work/2.0-stage-s02-graphite-framework"
       }
     ]
   },
@@ -14280,20 +14291,20 @@
     "status": "experimental-evidence-production-interop-blocked",
     "lastIntegrated": {
       "waveId": "S02-f4",
-      "pullRequest": 573,
-      "mergeCommit": "834a69d6d5f02e4826bb5fb53692b7016ef3419f"
+      "pullRequest": 575,
+      "mergeCommit": "9484e603949d3892b0411ad7574f1af5d106bb6f"
     },
     "foundationPolicy": {
       "pullRequest": 564,
       "mergeCommit": "dccddd7ccfbac2572a0c9565a11986590b45550b"
     },
-    "implementationCommit": "ec47a91b1080234e9b09f3206d0eb9ae2f84cecf",
-    "developmentBranch": "work/2.0-stage-s02-graphite-interop",
-    "integrationBase": "834a69d6d5f02e4826bb5fb53692b7016ef3419f",
-    "report": "MODERNFORMSNEXT-2.0.0-GRAPHITE-PRESENTATION.md",
+    "implementationCommit": "bc97b8c90f583fd558fb6648bb71450e239423b8",
+    "developmentBranch": "work/2.0-stage-s02-graphite-framework",
+    "integrationBase": "9484e603949d3892b0411ad7574f1af5d106bb6f",
+    "report": "MODERNFORMSNEXT-2.0.0-GRAPHITE-FRAMEWORK.md",
     "openPullRequests": [
       "https://github.com/ProGraMajster/ModernFormsNext/pull/572",
-      "https://github.com/ProGraMajster/ModernFormsNext/pull/575"
+      "https://github.com/ProGraMajster/ModernFormsNext/pull/576"
     ],
     "openIssues": [
       46,
@@ -14314,12 +14325,15 @@
       "Early Windows GPU resize diagnostics complete and under independent review",
       "Strategy #573 integrated after its exact required build",
       "Experimental paired Windows and Android native builds verified",
-      "Two physical swapchain generations presented on each approved target in bounded experiments"
+      "Two physical swapchain generations presented on each approved target in bounded experiments",
+      "PR #575 integrated with required CI against its verified head",
+      "Windows native form Graphite and final Android resize/resume evidence recorded",
+      "WGL and ANGLE preserved independent invalidation in the corrected resize candidate"
     ],
     "remainingBlockers": [
       "Stable public Vulkan synchronization and final image state are still required for production integration.",
-      "The final Android presentation fixture has one observed generation. The earlier paired-build fixture covered two.",
-      "#572 must preserve an independent invalidation before integration. #570 starts after integration.",
+      "Graphite requires bounded resources, device-loss and fallback qualification, and broader platform parity before public support.",
+      "The revised #572 needs required CI and separate integration review. Production #570 comparisons must identify the exact resize revision.",
       "#566 and the accepted backend scope remain prerequisites for final GPU qualification."
     ],
     "ownerDecisions": [
@@ -14329,9 +14343,10 @@
       "Vulkan targets 2.0.0 on Windows and Android. Excluding either platform requires evidence and owner approval.",
       "Owner accepted ANGLE integration and authorized diagnostic Vulkan qualification on Windows and Android.",
       "Owner accepted the S02-f4 limitations, retained Vulkan for both platforms, and approved early #566 diagnostics and optional Graphite research.",
-      "Owner approved strategy #573, authorized the independent local Graphite interop build and approved #572 only after its correctness and updated CI review."
+      "Owner approved strategy #573, authorized the independent local Graphite interop build and approved #572 only after its correctness and updated CI review.",
+      "Owner accepted #575 and approved isolated internal Graphite window integration and Android lifecycle qualification. New implementation PRs require separate integration review."
     ],
-    "nextTask": "Review the experimental Graphite evidence, follow the official Ganesh API proposal, and resolve the independent Windows resize correctness hold.",
+    "nextTask": "Review the independent Graphite and resize candidates. Qualify bounded Graphite retirement and follow the official Ganesh proposal.",
     "durableEvidence": {
       "registry": "performance-benchmarks.json",
       "entry": "s02f4VulkanFeasibility",
@@ -14342,6 +14357,18 @@
         "manifestName": "SHA256SUMS",
         "verifiedFileCount": 69,
         "manifestSha256": "6f4154aa6bcb58015c18fc76153b0e040a36db425efd39b8873ffb3c04ba818c"
+      },
+      "graphiteFrameworkWindows": {
+        "ownerStorePath": "2.0.0/S02-graphite-framework/bc97b8c90f583fd558fb6648bb71450e239423b8",
+        "manifestName": "SHA256SUMS",
+        "verifiedFileCount": 10,
+        "manifestSha256": "1d5feafd599aa8ea5cf8b7107986f2abe8c09ac240e2cadc40d872567cc04050"
+      },
+      "graphiteAndroidLifecycle": {
+        "ownerStorePath": "2.0.0/S02-graphite-android-lifecycle/514acbfd1c2afcb8767ddd359c34e7b76249312c",
+        "manifestName": "SHA256SUMS",
+        "verifiedFileCount": 10,
+        "manifestSha256": "3fa32ca6da3b388f8dbe23ce9a0171630a65430c6353e76c53c9894c71b21f1a"
       }
     },
     "workstreams": [
@@ -14349,24 +14376,26 @@
         "name": "Official Ganesh Vulkan bindings",
         "status": "upstream-proposal-published",
         "issueUrl": "https://github.com/mono/SkiaSharp/issues/5977",
-        "next": "Review the public Ganesh API with maintainers and prepare matching native and managed changes."
+        "next": "Review maintainer feedback when it arrives. Retain the coordinated native and managed proposal."
       },
       {
         "name": "Graphite Vulkan experimental interop",
-        "status": "bounded-hardware-evidence",
+        "status": "experimental-framework-and-lifecycle-evidence",
         "issueNumber": 574,
-        "next": "Review the pinned experiment. Complete the final Android replay, device-loss and production-host evidence after a supported binding decision.",
-        "pullRequest": 575
+        "next": "Qualify bounded in-flight retirement and failures, extension-free availability, and production parity after stable binding acceptance.",
+        "pullRequest": 575,
+        "androidLifecyclePullRequest": 576,
+        "implementationBranch": "work/2.0-stage-s02-graphite-framework"
       },
       {
         "name": "Existing backend optimization",
-        "status": "resize-correctness-hold",
+        "status": "resize-locally-requalified",
         "issues": [
           566,
           570,
           571
         ],
-        "next": "Preserve the independent invalidation and requalify #572. Start #570 after #572 integrates."
+        "next": "Review exact-head required CI for #572. Scope Graphite provider work independently and identify the resize revision for production #570 comparisons."
       }
     ]
   },
