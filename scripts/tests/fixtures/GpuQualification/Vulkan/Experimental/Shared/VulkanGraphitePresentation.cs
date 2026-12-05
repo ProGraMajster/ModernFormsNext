@@ -304,7 +304,7 @@ internal static unsafe partial class VulkanProbe
             private Fence acquisition, presented;
             private SKGraphiteBackendTexture? texture;
             private uint index;
-            private bool imageAcquired, mayHaveGpuWork, retired, disposed;
+            private bool imageAcquired, mayHaveGpuWork, mayHavePresentWork, retired, disposed;
 
             internal SKSurface Target { get; private set; } = null!;
 
@@ -379,6 +379,8 @@ internal static unsafe partial class VulkanProbe
                     PWaitSemaphores = &renderedHandle, SwapchainCount = 1, PSwapchains = &swapchain, PImageIndices = &imageIndex
                 };
                 var queued = owner.swapchainApi.QueuePresent(owner.queue, &present);
+                // A WSI rejection such as surface loss can still enqueue the semaphore wait.
+                mayHavePresentWork = queued is not (VkResult.ErrorOutOfHostMemory or VkResult.ErrorOutOfDeviceMemory or VkResult.ErrorDeviceLost);
                 if (queued != VkResult.SuboptimalKhr) Check(queued, "vkQueuePresentKHR");
                 Check(owner.vk.WaitForFences(owner.device, 1, &presentFenceHandle, true, PresentTimeout), "vkWaitForFences(presentation)");
                 long started = Stopwatch.GetTimestamp();
@@ -401,15 +403,11 @@ internal static unsafe partial class VulkanProbe
                 var vk = owner.vk;
                 var device = owner.device;
                 if (imageAcquired && !retired) {
-                    var acquireFence = acquisition;
                     // Acquisition is a WSI signal even if the recording never reached the queue.
-                    var acquiredResult = vk.WaitForFences(device, 1, &acquireFence, true, PresentTimeout);
-                    if (acquiredResult is not (VkResult.Success or VkResult.ErrorDeviceLost)) {
-                        // This standalone qualification process cannot safely free unresolved WSI work.
-                        Environment.FailFast($"Could not retire the borrowed Graphite image: {acquiredResult}.");
-                    }
-                    // Terminal submission failure only. The normal presentation path uses fences.
-                    if (mayHaveGpuWork) vk.DeviceWaitIdle(device);
+                    WaitForTerminalFence(acquisition, "acquisition");
+                    // Waiting for graphics idle does not prove that the presentation wait has retired.
+                    if (mayHavePresentWork) WaitForTerminalFence(presented, "presentation");
+                    if (mayHaveGpuWork) RequireTerminalResult(vk.DeviceWaitIdle(device), "graphics");
                 }
                 Target?.Dispose();
                 texture?.Dispose();
@@ -418,6 +416,16 @@ internal static unsafe partial class VulkanProbe
                 if (presented.Handle != 0) vk.DestroyFence(device, presented, null);
                 if (rendered.Handle != 0) vk.DestroySemaphore(device, rendered, null);
                 if (acquired.Handle != 0) vk.DestroySemaphore(device, acquired, null);
+            }
+
+            private void WaitForTerminalFence(Fence fence, string scope) =>
+                RequireTerminalResult(owner.vk.WaitForFences(owner.device, 1, &fence, true, PresentTimeout), scope);
+
+            private static void RequireTerminalResult(VkResult result, string scope)
+            {
+                if (result is VkResult.Success or VkResult.ErrorDeviceLost) return;
+                // The standalone fixture must stop before freeing unresolved borrowed work.
+                Environment.FailFast($"Could not retire Graphite {scope} during terminal cleanup: {result}.");
             }
         }
     }
