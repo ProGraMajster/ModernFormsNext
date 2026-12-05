@@ -100,6 +100,11 @@ performance comparisons for work that passes the complete synchronization gate.
 Keep the S02-f3 measurements as the recorded production Windows baseline.
 [Feasibility evidence](MODERNFORMSNEXT-2.0.0-S02-F4-REPORT.md) · [Registry](performance-benchmarks.json)
 
+## S02-g1-a — Windows resize investigation
+
+The unchanged 96-operation resize workload ran in three matched trials per backend and revision. WGL and ANGLE each fell from 192 native paint callbacks to 96. Software remained at 96. ANGLE process CPU increased in the sampled trials. The registry preserves every matched trial and the evidence receipt covers the separate Ganesh cache and process-memory probes.
+[Resize report](MODERNFORMSNEXT-2.0.0-S02-G1-A-REPORT.md) · [Registry](performance-benchmarks.json)
+
 ## S02 experimental Graphite presentation and Windows resize review
 
 The experimental Graphite registry entry records the paired build, native
@@ -113,6 +118,8 @@ The original WGL and ANGLE resize runs remain historical samples. The resize
 review found a correctness blocker while preserving the original native paint,
 CPU and Private Bytes values in the registry.
 [Resize review](MODERNFORMSNEXT-2.0.0-INTEROP-INTEGRATION.md) · [Registry](performance-benchmarks.json)
+
+The repaired Windows resize candidate passed a focused native correctness test. Its new matched comparison held 96 paints per 96 changes for WGL and ANGLE, with separate CPU and paint-tail results. [Resize requalification](MODERNFORMSNEXT-2.0.0-WINDOWS-RESIZE-CORRECTNESS.md) · [Registry](performance-benchmarks.json)
 
 ### Planned GPU comparison
 
