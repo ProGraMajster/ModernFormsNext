@@ -81,8 +81,8 @@ adb logcat -s MfnGraphitePresent:V DOTNET:I skia:W
 Each log entry reports surface dimensions, screen coordinates, frame indices
 and retirement. Verify the actual composed pixel at `(x + 8, y + 8)` on the
 foreground fixture. The first generation marker is RGB (238, 70, 32).
-After the timed native resize it changes to RGB (38, 208, 120).
-The activity then removes the native surface. Keep captures on the test host.
+Choose **Resize surface** (or send KEYCODE_R while the fixture is focused). The marker changes to RGB (38, 208, 120).
+Press Home, relaunch the same task and verify a new native surface and another 560 × 440 generation. Choose **Finish trial** (or send KEYCODE_F) and verify native window release, surface destruction and Activity destruction. Capture the fixture only while its Activity is resumed and focused. Keep captures on the test host.
 
 [Build provenance](../../../../../../docs/development/2.0.0/MODERNFORMSNEXT-2.0.0-GRAPHITE-EXPERIMENTAL-BUILD.md) ·
 [Hardware qualification](../../../../../../docs/development/2.0.0/MODERNFORMSNEXT-2.0.0-GRAPHITE-PRESENTATION.md)
