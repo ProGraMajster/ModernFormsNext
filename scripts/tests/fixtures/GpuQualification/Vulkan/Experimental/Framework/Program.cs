@@ -110,7 +110,11 @@ internal static class Program
                 markerColor = secondColor;
                 Invalidate();
             };
-            Shown += (_, _) => { time.Start(); timer.Start(); };
+            Shown += (_, _) => {
+                Require(SetWindowPos(Hwnd, -1, 0, 0, 0, 0, 0x0013), "Could not make the fixture visible above other windows.");
+                time.Start();
+                timer.Start();
+            };
             Closed += (_, _) => { timer.Stop(); ClosedNormally = Passed; };
             timer.Tick += (_, _) => {
                 try { Advance(); }
@@ -129,7 +133,7 @@ internal static class Program
         private void Advance()
         {
             Require(time.Elapsed < TimeSpan.FromSeconds(16),
-                $"Qualification timed out at step {phase}, frames {frames.Count}, diagnostics {ExperimentalRenderingDiagnostics}.");
+                $"Qualification timed out at step {phase}, frames {frames.Count}, diagnostics {ExperimentalRenderingDiagnostics}, image 0x{CenterPixel(picture):X8}.");
             if (ExperimentalRenderingDiagnostics is { FailureReason: not RenderingFailureReason.None } failure)
                 throw new InvalidOperationException($"Graphite activation failed: {failure}");
             if (frames.Count <= previousFrame || !OwnsScreenPoint(PointToScreen(new(8, 8)))) return;
@@ -142,9 +146,8 @@ internal static class Program
                         RequestedTechnology: GpuTechnology.Vulkan, ActiveTechnology: GpuTechnology.Vulkan
                     }, "The window did not activate Graphite Vulkan.");
                     Device = RenderingDiagnostics.DeviceName;
-                    Require(CenterPixel(picture) == ColorValue(imageColor), "The PictureBox did not present its image.");
-                    Require(ReadPixel(panel.PointToScreen(new(panel.ScaledWidth - 6, 12))) == ColorValue(panel.BackColor),
-                        "The Panel background did not reach the composed window.");
+                    if (!OwnsScreenPoint(Center(picture)) || CenterPixel(picture) != ColorValue(imageColor)) return;
+                    if (ReadPixel(panel.PointToScreen(new(panel.ScaledWidth - 6, 12))) != ColorValue(panel.BackColor)) return;
                     originalLabel = LabelPixels();
                     scrollStart = collection.RealizedRange.StartIndex;
                     Require(collection.RealizedRange.Count > 0 && collection.RealizedRange.Count < entries.Count,
@@ -195,8 +198,8 @@ internal static class Program
                     break;
                 case 4:
                     if (frames[^1].Generation <= beforeResize.Generation || !MarkerVisible(secondColor)) return;
-                    Require(frames[^1].Scale == expectedDpi && CenterPixel(picture) == ColorValue(imageColor),
-                        "A synthetic native DPI transition did not present a scaled control frame.");
+                    Require(frames[^1].Scale == expectedDpi, "The synthetic DPI scale was not applied.");
+                    if (!OwnsScreenPoint(Center(picture)) || CenterPixel(picture) != ColorValue(imageColor)) return;
                     Require(frames.All(f => f.ValidationErrors == 0), "Vulkan synchronization validation reported an error.");
                     checks.Add("Native synthetic DPI transition presented the correct marker and PictureBox colors.");
                     Passed = true;
@@ -280,6 +283,8 @@ internal static class Program
         }
     }
 
+    [DllImport("user32.dll")] private static extern bool SetWindowPos(nint window, nint after,
+        int x, int y, int width, int height, uint flags);
     [DllImport("user32.dll")] private static extern bool ScreenToClient(nint window, ref Point point);
     [DllImport("user32.dll")] private static extern nint WindowFromPoint(Point point);
     [DllImport("user32.dll")] private static extern nint GetAncestor(nint window, uint flags);
