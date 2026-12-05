@@ -18,6 +18,7 @@
   <PropertyGroup Condition="'$(UnifiedVulkanQualification)' == 'true'">
     <ApplicationId>com.modernformsnext.unifiedvulkan</ApplicationId>
     <ApplicationTitle>ModernFormsNext Unified Vulkan Qualification</ApplicationTitle>
+    <AndroidStoreUncompressedFileExtensions>.so;$(AndroidStoreUncompressedFileExtensions)</AndroidStoreUncompressedFileExtensions>
     <DefineConstants>$(DefineConstants);UNIFIED_VULKAN_QUALIFICATION</DefineConstants>
   </PropertyGroup>
   <ItemGroup Condition="'$(UnifiedVulkanQualification)' == 'true'">
