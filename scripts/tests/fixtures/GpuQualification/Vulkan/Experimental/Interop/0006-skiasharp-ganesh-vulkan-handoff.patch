@@ -1,0 +1,113 @@
+diff --git a/binding/SkiaSharp/GaneshPresentationInterop.cs b/binding/SkiaSharp/GaneshPresentationInterop.cs
+index 92b0a4f..348dcd8 100644
+--- a/binding/SkiaSharp/GaneshPresentationInterop.cs
++++ b/binding/SkiaSharp/GaneshPresentationInterop.cs
+@@ -19 +19 @@ namespace SkiaSharp
+-		/// <remarks>The experimental overload supplies no signal semaphores. This value is independent of flush success.</remarks>
++		/// <remarks>This value is independent of flush success and does not indicate GPU completion.</remarks>
+@@ -29,0 +30,7 @@ namespace SkiaSharp
++		{
++			VerifyLivePresentationSurface (surface);
++
++			return new GRPresentationFlushResult (SkiaApi.gr_direct_context_flush_surface_for_present (Handle, surface.Handle));
++		}
++
++		private void VerifyLivePresentationSurface (SKSurface surface)
+@@ -37,2 +43,0 @@ namespace SkiaSharp
+-
+-			return new GRPresentationFlushResult (SkiaApi.gr_direct_context_flush_surface_for_present (Handle, surface.Handle));
+diff --git a/binding/SkiaSharp/GaneshVulkanInterop.cs b/binding/SkiaSharp/GaneshVulkanInterop.cs
+new file mode 100644
+index 0000000..65ba0dd
+--- /dev/null
++++ b/binding/SkiaSharp/GaneshVulkanInterop.cs
+@@ -0,0 +1,89 @@
++using System;
++using System.Runtime.InteropServices;
++
++namespace SkiaSharp
++{
++	public unsafe partial class GRContext
++	{
++		/// <summary>Requests a GPU wait on a borrowed Vulkan binary semaphore before subsequent Ganesh work.</summary>
++		/// <param name="semaphore">A live non-dispatchable VkSemaphore handle from the context device.</param>
++		/// <returns>Whether native Ganesh accepted the wait request.</returns>
++		/// <remarks>Use the context thread. Keep the semaphore alive until the consuming submission retires.
++		/// Ganesh does not own it. The caller must supply a valid semaphore and synchronize its producer.</remarks>
++		public bool TryWaitForVulkanSemaphore (ulong semaphore)
++		{
++			if (Handle == IntPtr.Zero)
++				throw new ObjectDisposedException (nameof (GRContext));
++
++			return SkiaApi.gr_direct_context_wait_vulkan_semaphore (Handle, semaphore) != 0;
++		}
++
++		/// <summary>Flushes a Vulkan surface for presentation and requests a borrowed semaphore signal.</summary>
++		/// <param name="surface">A live Vulkan surface owned by this context.</param>
++		/// <param name="signalSemaphore">An unsignaled binary VkSemaphore from the context device.</param>
++		/// <returns>The independent flush and semaphore scheduling results.</returns>
++		/// <remarks>Use the context thread. Call checked submit before presenting. The caller owns the semaphore
++		/// and must prove graphics and presentation consumers have retired before reusing or destroying it.</remarks>
++		public GRPresentationFlushResult FlushForPresent (SKSurface surface, ulong signalSemaphore)
++		{
++			VerifyLivePresentationSurface (surface);
++
++			return new GRPresentationFlushResult (
++				SkiaApi.gr_direct_context_flush_surface_for_vulkan_present (Handle, surface.Handle, signalSemaphore));
++		}
++
++		/// <summary>Flushes a Vulkan surface to an explicitly requested image state and schedules a borrowed signal.</summary>
++		/// <param name="surface">A live Vulkan surface owned by this context.</param>
++		/// <param name="signalSemaphore">An unsignaled binary VkSemaphore from the context device.</param>
++		/// <param name="layout">The native VkImageLayout value.</param>
++		/// <param name="queueFamily">The requested native queue family index.</param>
++		/// <returns>The independent flush and semaphore scheduling results.</returns>
++		/// <remarks>Use the context thread. The caller is responsible for a valid layout, queue ownership and
++		/// synchronization with Vulkan consumers. Checked submit and safe retirement remain separate operations.</remarks>
++		public GRPresentationFlushResult FlushToVulkanImageState (SKSurface surface, ulong signalSemaphore,
++			uint layout, uint queueFamily)
++		{
++			VerifyLivePresentationSurface (surface);
++
++			return new GRPresentationFlushResult (SkiaApi.gr_direct_context_flush_surface_to_vulkan_image_state (
++				Handle, surface.Handle, signalSemaphore, layout, queueFamily));
++		}
++	}
++
++	public unsafe partial class GRBackendRenderTarget
++	{
++		/// <summary>Reads the image layout and queue family tracked by Ganesh for a Vulkan render target.</summary>
++		/// <param name="layout">The tracked VkImageLayout value on success.</param>
++		/// <param name="queueFamily">The tracked Vulkan queue family index on success.</param>
++		/// <returns>Whether a tracked Vulkan image state was available.</returns>
++		/// <remarks>Read on the context thread. Pending transitions may still await GPU submission or completion.</remarks>
++		public bool TryGetVulkanImageState (out uint layout, out uint queueFamily)
++		{
++			uint trackedLayout = 0;
++			uint trackedQueueFamily = 0;
++			bool found = Handle != IntPtr.Zero && SkiaApi.gr_backendrendertarget_try_get_vulkan_image_state (
++				Handle, &trackedLayout, &trackedQueueFamily) != 0;
++			layout = trackedLayout;
++			queueFamily = trackedQueueFamily;
++			return found;
++		}
++	}
++
++	internal static unsafe partial class SkiaApi
++	{
++		[DllImport (SKIA, CallingConvention = CallingConvention.Cdecl)]
++		internal static extern byte gr_direct_context_wait_vulkan_semaphore (IntPtr context, ulong semaphore);
++
++		[DllImport (SKIA, CallingConvention = CallingConvention.Cdecl)]
++		internal static extern uint gr_direct_context_flush_surface_for_vulkan_present (
++			IntPtr context, IntPtr surface, ulong semaphore);
++
++		[DllImport (SKIA, CallingConvention = CallingConvention.Cdecl)]
++		internal static extern uint gr_direct_context_flush_surface_to_vulkan_image_state (
++			IntPtr context, IntPtr surface, ulong semaphore, uint layout, uint queueFamily);
++
++		[DllImport (SKIA, CallingConvention = CallingConvention.Cdecl)]
++		internal static extern byte gr_backendrendertarget_try_get_vulkan_image_state (
++			IntPtr target, uint* layout, uint* queueFamily);
++	}
++}

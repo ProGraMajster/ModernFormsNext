@@ -17,8 +17,8 @@ internal sealed unsafe class WindowsGraphiteTarget(ITopLevelImpl window, nint hw
     private static readonly WindowProc windowProc = DrawableWindowProc;
     private static readonly Lazy<ushort> drawableClass = new(RegisterDrawable);
     private nint drawable;
-    private VulkanProbe.GraphiteSession? session;
-    private VulkanProbe.GraphiteSession.Frame? frame;
+    private VulkanProbe.PresentationSession? session;
+    private VulkanProbe.PresentationSession.Frame? frame;
     private bool hasSwapchain;
     private long generation;
     private int width, height;

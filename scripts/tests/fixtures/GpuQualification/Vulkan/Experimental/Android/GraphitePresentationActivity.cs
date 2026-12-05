@@ -10,10 +10,18 @@ using Silk.NET.Vulkan.Extensions.KHR;
 
 namespace ModernFormsNext.GpuQualification;
 
+#if UNIFIED_VULKAN_QUALIFICATION
+[Activity(Name = "com.modernformsnext.unifiedvulkan.VulkanPresentationActivity", Exported = true)]
+#else
 [Activity(Name = "com.modernformsnext.graphitepresentation.GraphitePresentationActivity", Exported = true)]
+#endif
 public sealed class GraphitePresentationActivity : Activity, ISurfaceHolderCallback
 {
+#if UNIFIED_VULKAN_QUALIFICATION
+    private const string Tag = "MfnUnifiedPresent";
+#else
     private const string Tag = "MfnGraphitePresent";
+#endif
     private FrameLayout? root;
     private SurfaceView? view;
     private int generation;
@@ -125,7 +133,14 @@ public sealed class GraphitePresentationActivity : Activity, ISurfaceHolderCallb
             return;
         }
         try {
+#if UNIFIED_VULKAN_QUALIFICATION
+            bool ganesh = Intent?.GetStringExtra("renderer") != "graphite";
+            object observation = ganesh
+                ? VulkanProbe.RunGaneshPresentation("VK_KHR_android_surface", CreateSurface, epoch)
+                : VulkanProbe.RunGraphitePresentation("VK_KHR_android_surface", CreateSurface, epoch);
+#else
             var observation = VulkanProbe.RunGraphitePresentation("VK_KHR_android_surface", CreateSurface, epoch);
+#endif
             var position = new int[2];
             view!.GetLocationOnScreen(position);
             Android.Util.Log.Info(Tag, JsonSerializer.Serialize(new { epoch, instanceId, surfaceGeneration, width, height, x = position[0], y = position[1], observation }));

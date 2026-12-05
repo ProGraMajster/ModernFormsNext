@@ -24,13 +24,13 @@ internal static unsafe partial class VulkanProbe
         Action? show = null, Action? resize = null, Action? close = null, Func<byte, byte, byte, bool>? verifyMarker = null,
         Action<SKGraphiteContext>? offscreen = null)
     {
-        using var session = new GraphiteSession(platformExtension, createSurface);
+        using var session = new PresentationSession(platformExtension, createSurface);
         var observations = new List<PresentedGeneration>();
         string status = "Not exercised";
         if (preflight) {
             var capabilities = session.GetCapabilities();
             Console.WriteLine($"Preflight: {session.DeviceName}, family {session.QueueFamily}, present fences available, usages {capabilities.SupportedUsageFlags}.");
-            offscreen?.Invoke(session.Context);
+            offscreen?.Invoke(session.GraphiteContext);
         } else {
             show?.Invoke();
             observations.Add(PresentGeneration(initialGeneration));
@@ -70,9 +70,40 @@ internal static unsafe partial class VulkanProbe
         }
     }
 
+    internal sealed record PresentationDevice(Vk Vk, Instance Instance, PhysicalDevice PhysicalDevice, Device Device, Queue Queue,
+        uint QueueFamily, uint ApiVersion, string[] InstanceExtensions, string[] DeviceExtensions)
+    {
+        internal nint Resolve(string symbol, nint instanceHandle, nint deviceHandle) => deviceHandle != 0
+            ? Vk.GetDeviceProcAddr(new Device(deviceHandle), symbol)
+            : Vk.GetInstanceProcAddr(new Instance(instanceHandle), symbol);
+    }
+
+    internal readonly record struct PresentationImageInfo(Image Image, ImageLayout InitialLayout, uint Family,
+        Format Format, Extent2D Extent, ImageUsageFlags Usage, ulong AcquireSemaphore, ulong RenderSemaphore);
+
+    internal readonly record struct TrackedImageState(uint Layout, uint QueueFamily);
+
+    internal interface IPresentationBackend : IDisposable
+    {
+        ImageUsageFlags RequiredUsage { get; }
+        void BeginGeneration();
+        void EndGeneration();
+        IPresentationImage Wrap(PresentationImageInfo info);
+    }
+
+    internal interface IPresentationImage : IDisposable
+    {
+        SKSurface Target { get; }
+        TrackedImageState? StartState { get; }
+        TrackedImageState? EndState { get; }
+        void WaitForAcquire();
+        void Submit(bool explicitState);
+        void CheckGraphicsCompletion();
+    }
+
     // One UI-thread-owned queue and one borrowed swapchain image at a time. Both the
     // platform smoke fixture and the real framework target use this ownership boundary.
-    internal sealed class GraphiteSession : IDisposable
+    internal sealed class PresentationSession : IDisposable
     {
         private readonly Vk vk = new(new SystemLoader());
         private Instance instance;
@@ -92,24 +123,23 @@ internal static unsafe partial class VulkanProbe
         private ImageUsageFlags usage;
         private Image[] images = [];
         private bool[] initialized = [];
-        private SKGraphiteImageCache? cache;
-        private SKGraphiteRecorder? recorder;
-        private SKGraphiteVkBackendContext? backend;
+        private IPresentationBackend? backend;
         private int validationErrors;
         private bool disposed;
 
         internal string DeviceName { get; private set; } = "";
         internal uint QueueFamily => family;
-        internal SKGraphiteContext Context { get; private set; } = null!;
+        internal SKGraphiteContext GraphiteContext => ((GraphitePresenter)backend!).Context;
         internal Extent2D Extent => extent;
         internal Format ImageFormat => format;
         internal int ImageCount => images.Length;
         internal int ValidationErrors => Volatile.Read(ref validationErrors);
 
-        internal GraphiteSession(string platformExtension, Func<Vk, Instance, SurfaceKHR> createSurface)
+        internal PresentationSession(string platformExtension, Func<Vk, Instance, SurfaceKHR> createSurface,
+            Func<PresentationDevice, IPresentationBackend>? createBackend = null)
         {
             try {
-                Initialize(platformExtension, createSurface);
+                Initialize(platformExtension, createSurface, createBackend);
             }
             catch {
                 Dispose();
@@ -117,7 +147,8 @@ internal static unsafe partial class VulkanProbe
             }
         }
 
-        private void Initialize(string platformExtension, Func<Vk, Instance, SurfaceKHR> createSurface)
+        private void Initialize(string platformExtension, Func<Vk, Instance, SurfaceKHR> createSurface,
+            Func<PresentationDevice, IPresentationBackend>? createBackend)
         {
             // Android's newer format probes require a Vulkan 1.3 application contract.
             apiVersion = OperatingSystem.IsAndroid() ? Vk.Version13 : Vk.Version11;
@@ -173,7 +204,8 @@ internal static unsafe partial class VulkanProbe
             vk.GetPhysicalDeviceFeatures2(physical, &deviceFeatures);
             if (!maintenance.SwapchainMaintenance1)
                 throw new InvalidOperationException("Physical device lacks swapchainMaintenance1 present fences.");
-            names = SilkMarshal.StringArrayToPtr(["VK_KHR_swapchain", "VK_EXT_swapchain_maintenance1"]);
+            string[] deviceExtensions = ["VK_KHR_swapchain", "VK_EXT_swapchain_maintenance1"];
+            names = SilkMarshal.StringArrayToPtr(deviceExtensions);
             try {
                 var create = new DeviceCreateInfo {
                     SType = StructureType.DeviceCreateInfo, PNext = &maintenance, PQueueCreateInfos = &queueInfo,
@@ -188,17 +220,9 @@ internal static unsafe partial class VulkanProbe
             vk.GetDeviceQueue(device, family, 0, out queue);
             if (!vk.TryGetDeviceExtension(instance, device, out swapchainApi))
                 throw new InvalidOperationException("VK_KHR_swapchain could not be loaded.");
-            backend = new SKGraphiteVkBackendContext {
-                VkInstance = instance.Handle, VkPhysicalDevice = physical.Handle, VkDevice = device.Handle,
-                VkQueue = queue.Handle, GraphicsQueueIndex = family, MaxApiVersion = apiVersion,
-                GetProcedureAddress = Resolve
-            };
-            Context = SKGraphiteContext.CreateVulkan(backend)
-                ?? throw new InvalidOperationException("Could not create an experimental Graphite Vulkan context.");
-
-            nint Resolve(string symbol, nint instanceHandle, nint deviceHandle) => deviceHandle != 0
-                ? vk.GetDeviceProcAddr(new Device(deviceHandle), symbol)
-                : vk.GetInstanceProcAddr(new Instance(instanceHandle), symbol);
+            var presentationDevice = new PresentationDevice(vk, instance, physical, device, queue,
+                family, apiVersion, extensions, deviceExtensions);
+            backend = createBackend is null ? new GraphitePresenter(presentationDevice) : createBackend(presentationDevice);
         }
 
         private uint DebugMessage(DebugUtilsMessageSeverityFlagsEXT severity, DebugUtilsMessageTypeFlagsEXT types,
@@ -238,9 +262,9 @@ internal static unsafe partial class VulkanProbe
                 ? CompositeAlphaFlagsKHR.OpaqueBitKhr : CompositeAlphaFlagsKHR.InheritBitKhr;
             if ((caps.SupportedCompositeAlpha & alpha) == 0)
                 throw new InvalidOperationException("The native surface lacks a supported opaque composition mode.");
-            usage = ImageUsageFlags.ColorAttachmentBit | ImageUsageFlags.InputAttachmentBit | ImageUsageFlags.SampledBit;
+            usage = backend!.RequiredUsage;
             if ((caps.SupportedUsageFlags & usage) != usage)
-                throw new InvalidOperationException($"Swapchain usages required by Graphite are missing: {caps.SupportedUsageFlags}.");
+                throw new InvalidOperationException($"Required swapchain image usages are missing: {caps.SupportedUsageFlags}.");
             extent = caps.CurrentExtent;
             if (extent.Width is 0 or uint.MaxValue || extent.Height is 0 or uint.MaxValue)
                 throw new InvalidOperationException("The native surface did not report a usable extent.");
@@ -259,10 +283,7 @@ internal static unsafe partial class VulkanProbe
             fixed (Image* values = images)
                 Check(swapchainApi.GetSwapchainImages(device, swapchain, &count, values), "vkGetSwapchainImagesKHR");
             initialized = new bool[count];
-            cache = new SKGraphiteImageCache();
-            recorder = Context.CreateRecorder(32 * 1024 * 1024, cache.FindOrCreate, cache.Dispose)
-                ?? throw new InvalidOperationException("Could not create the Graphite recorder.");
-
+            backend!.BeginGeneration();
         }
 
         internal Frame AcquireFrame() => new(this);
@@ -270,10 +291,7 @@ internal static unsafe partial class VulkanProbe
         internal void ReleaseSwapchain()
         {
             // Each normally submitted frame waits for graphics and presentation independently.
-            recorder?.Dispose();
-            recorder = null;
-            cache?.Dispose();
-            cache = null;
+            backend?.EndGeneration();
             if (swapchain.Handle == 0) return;
             swapchainApi.DestroySwapchain(device, swapchain, null);
             swapchain = default;
@@ -284,7 +302,6 @@ internal static unsafe partial class VulkanProbe
             if (disposed) return;
             disposed = true;
             ReleaseSwapchain();
-            Context?.Dispose();
             backend?.Dispose();
             swapchainApi?.Dispose();
             if (device.Handle != 0) vk.DestroyDevice(device, null);
@@ -299,16 +316,18 @@ internal static unsafe partial class VulkanProbe
 
         internal sealed class Frame : IDisposable
         {
-            private readonly GraphiteSession owner;
+            private readonly PresentationSession owner;
             private Silk.NET.Vulkan.Semaphore acquired, rendered;
-            private Fence acquisition, presented;
-            private SKGraphiteBackendTexture? texture;
+            private Fence acquisition, graphics, presented;
+            private IPresentationImage? image;
             private uint index;
-            private bool imageAcquired, mayHaveGpuWork, mayHavePresentWork, retired, disposed;
+            private bool imageAcquired, mayHaveGpuWork, mayHavePresentWork, retired, discard, disposed;
 
-            internal SKSurface Target { get; private set; } = null!;
+            internal SKSurface Target => image!.Target;
+            internal TrackedImageState? StartState => image!.StartState;
+            internal TrackedImageState? EndState => image!.EndState;
 
-            internal Frame(GraphiteSession owner)
+            internal Frame(PresentationSession owner)
             {
                 this.owner = owner;
                 try {
@@ -329,6 +348,7 @@ internal static unsafe partial class VulkanProbe
                 Check(vk.CreateSemaphore(device, &sem, null, out acquired), "vkCreateSemaphore(acquire)");
                 Check(vk.CreateSemaphore(device, &sem, null, out rendered), "vkCreateSemaphore(render)");
                 Check(vk.CreateFence(device, &fenceInfo, null, out acquisition), "vkCreateFence(acquisition)");
+                Check(vk.CreateFence(device, &fenceInfo, null, out graphics), "vkCreateFence(graphics)");
                 Check(vk.CreateFence(device, &fenceInfo, null, out presented), "vkCreateFence(present)");
                 uint acquiredIndex;
                 var result = owner.swapchainApi.AcquireNextImage(device, owner.swapchain, PresentTimeout, acquired, acquisition, &acquiredIndex);
@@ -336,40 +356,19 @@ internal static unsafe partial class VulkanProbe
                 if (result != VkResult.SuboptimalKhr) Check(result, "vkAcquireNextImageKHR");
                 index = acquiredIndex;
                 var layout = owner.initialized[index] ? ImageLayout.PresentSrcKhr : ImageLayout.Undefined;
-                var textureInfo = new SKGraphiteVkTextureInfo {
-                    SampleCount = 1, Format = (int)owner.format, ImageTiling = (int)ImageTiling.Optimal,
-                    ImageUsageFlags = (uint)owner.usage, SharingMode = (int)SharingMode.Exclusive, AspectMask = (uint)ImageAspectFlags.ColorBit
-                };
-                texture = SKGraphiteBackendTexture.CreateVulkan(new SKSizeI((int)owner.extent.Width, (int)owner.extent.Height),
-                    textureInfo, (int)layout, owner.family, owner.images[index].Handle)
-                    ?? throw new InvalidOperationException("Could not wrap the acquired swapchain image.");
-                var colorType = owner.format == Format.B8G8R8A8Unorm ? SKColorType.Bgra8888 : SKColorType.Rgba8888;
-                Target = SKSurface.Create(owner.recorder!, texture, colorType)
-                    ?? throw new InvalidOperationException("Could not create a Graphite surface over the acquired image.");
-
+                image = owner.backend!.Wrap(new(owner.images[index], layout, owner.family, owner.format,
+                    owner.extent, owner.usage, acquired.Handle, rendered.Handle));
+                // Ganesh accepts the borrowed acquire dependency before the canvas records any draw.
+                image.WaitForAcquire();
             }
 
-            internal uint SubmitAndPresent()
+            internal uint SubmitAndPresent(bool explicitState = false)
             {
-                using var recording = owner.recorder!.Snap() ?? throw new InvalidOperationException("Recorder.Snap failed.");
-                using var wait = SKGraphiteBackendSemaphore.CreateVulkan(acquired.Handle)
-                    ?? throw new InvalidOperationException("Could not wrap the acquire semaphore.");
-                using var signal = SKGraphiteBackendSemaphore.CreateVulkan(rendered.Handle)
-                    ?? throw new InvalidOperationException("Could not wrap the render semaphore.");
-                using var state = SKGraphiteMutableTextureState.CreateVulkan((int)ImageLayout.PresentSrcKhr, owner.family)
-                    ?? throw new InvalidOperationException("Could not create the Vulkan final state descriptor.");
+                SubmitGraphics(explicitState);
                 var renderedHandle = rendered;
                 var presentFenceHandle = presented;
                 var swapchain = owner.swapchain;
                 var imageIndex = index;
-                int complete = 0;
-                var inserted = owner.Context.InsertRecording(recording, new SKGraphiteInsertRecordingOptions {
-                    TargetSurface = Target, TargetTextureState = state, WaitSemaphores = [wait],
-                    SignalSemaphores = [signal], Finished = result => Volatile.Write(ref complete, result ? 1 : -1)
-                });
-                mayHaveGpuWork = true;
-                if (inserted != SKGraphiteInsertStatus.Success || !owner.Context.Submit(new SKGraphiteSubmitInfo { Sync = false }))
-                    throw new InvalidOperationException($"Graphite could not submit the native frame: {inserted}.");
                 owner.initialized[index] = true;
                 var presentFence = new SwapchainPresentFenceInfoEXT {
                     SType = StructureType.SwapchainPresentFenceInfoExt, SwapchainCount = 1, PFences = &presentFenceHandle
@@ -383,17 +382,35 @@ internal static unsafe partial class VulkanProbe
                 mayHavePresentWork = queued is not (VkResult.ErrorOutOfHostMemory or VkResult.ErrorOutOfDeviceMemory or VkResult.ErrorDeviceLost);
                 if (queued != VkResult.SuboptimalKhr) Check(queued, "vkQueuePresentKHR");
                 Check(owner.vk.WaitForFences(owner.device, 1, &presentFenceHandle, true, PresentTimeout), "vkWaitForFences(presentation)");
-                long started = Stopwatch.GetTimestamp();
-                while (Volatile.Read(ref complete) == 0 && Stopwatch.GetElapsedTime(started) < TimeSpan.FromSeconds(5)) {
-                    owner.Context.CheckAsyncWorkCompletion();
-                    if (Volatile.Read(ref complete) == 0) Thread.Sleep(1);
-                }
-                if (Volatile.Read(ref complete) != 1)
-                    throw new InvalidOperationException("Graphite did not report successful graphics retirement.");
-
+                RetireGraphics();
                 retired = true;
                 owner.CheckValidation();
                 return index;
+            }
+
+            internal void SubmitAndRetireWithoutPresent()
+            {
+                SubmitGraphics(explicitState: true);
+                RetireGraphics();
+                discard = true;
+                retired = true;
+                owner.CheckValidation();
+            }
+
+            private void SubmitGraphics(bool explicitState)
+            {
+                mayHaveGpuWork = true;
+                image!.Submit(explicitState);
+                var submit = new SubmitInfo { SType = StructureType.SubmitInfo };
+                // The fence names this queue's already accepted Ganesh/Graphite work. Presentation has its own fence.
+                Check(owner.vk.QueueSubmit(owner.queue, 1, &submit, graphics), "vkQueueSubmit(graphics fence)");
+            }
+
+            private void RetireGraphics()
+            {
+                var graphicsFenceHandle = graphics;
+                Check(owner.vk.WaitForFences(owner.device, 1, &graphicsFenceHandle, true, PresentTimeout), "vkWaitForFences(graphics)");
+                image!.CheckGraphicsCompletion();
             }
 
             public void Dispose()
@@ -409,10 +426,18 @@ internal static unsafe partial class VulkanProbe
                     if (mayHavePresentWork) WaitForTerminalFence(presented, "presentation");
                     if (mayHaveGpuWork) RequireTerminalResult(vk.DeviceWaitIdle(device), "graphics");
                 }
-                Target?.Dispose();
-                texture?.Dispose();
-                if (imageAcquired && !retired) owner.ReleaseSwapchain();
+                image?.Dispose();
+                if (imageAcquired && !retired) {
+                    // Destroy any native recording that can still reference the borrowed handles
+                    // before returning them to Vulkan. An aborted session is never reused.
+                    owner.backend?.Dispose();
+                    owner.backend = null;
+                    owner.ReleaseSwapchain();
+                } else if (discard) {
+                    owner.ReleaseSwapchain();
+                }
                 if (acquisition.Handle != 0) vk.DestroyFence(device, acquisition, null);
+                if (graphics.Handle != 0) vk.DestroyFence(device, graphics, null);
                 if (presented.Handle != 0) vk.DestroyFence(device, presented, null);
                 if (rendered.Handle != 0) vk.DestroySemaphore(device, rendered, null);
                 if (acquired.Handle != 0) vk.DestroySemaphore(device, acquired, null);
@@ -425,7 +450,127 @@ internal static unsafe partial class VulkanProbe
             {
                 if (result is VkResult.Success or VkResult.ErrorDeviceLost) return;
                 // The standalone fixture must stop before freeing unresolved borrowed work.
-                Environment.FailFast($"Could not retire Graphite {scope} during terminal cleanup: {result}.");
+                Environment.FailFast($"Could not retire Vulkan {scope} during terminal cleanup: {result}.");
+            }
+        }
+    }
+
+    private sealed class GraphitePresenter : IPresentationBackend
+    {
+        private readonly SKGraphiteVkBackendContext backend;
+        private SKGraphiteImageCache? cache;
+        private SKGraphiteRecorder? recorder;
+
+        internal GraphitePresenter(PresentationDevice device)
+        {
+            backend = new SKGraphiteVkBackendContext {
+                VkInstance = device.Instance.Handle, VkPhysicalDevice = device.PhysicalDevice.Handle,
+                VkDevice = device.Device.Handle, VkQueue = device.Queue.Handle, GraphicsQueueIndex = device.QueueFamily,
+                MaxApiVersion = device.ApiVersion, GetProcedureAddress = device.Resolve
+            };
+            try {
+                Context = SKGraphiteContext.CreateVulkan(backend)
+                    ?? throw new InvalidOperationException("Could not create an experimental Graphite Vulkan context.");
+            }
+            catch {
+                backend.Dispose();
+                throw;
+            }
+        }
+
+        internal SKGraphiteContext Context { get; }
+        public ImageUsageFlags RequiredUsage => ImageUsageFlags.ColorAttachmentBit | ImageUsageFlags.InputAttachmentBit | ImageUsageFlags.SampledBit;
+
+        public void BeginGeneration()
+        {
+            cache = new SKGraphiteImageCache();
+            recorder = Context.CreateRecorder(32 * 1024 * 1024, cache.FindOrCreate, cache.Dispose)
+                ?? throw new InvalidOperationException("Could not create the Graphite recorder.");
+        }
+
+        public void EndGeneration()
+        {
+            recorder?.Dispose();
+            recorder = null;
+            cache?.Dispose();
+            cache = null;
+        }
+
+        public IPresentationImage Wrap(PresentationImageInfo info) => new GraphiteImage(this, info);
+
+        public void Dispose()
+        {
+            EndGeneration();
+            Context.Dispose();
+            backend.Dispose();
+        }
+
+        private sealed class GraphiteImage : IPresentationImage
+        {
+            private readonly GraphitePresenter owner;
+            private readonly PresentationImageInfo info;
+            private readonly SKGraphiteBackendTexture texture;
+            private int complete;
+
+            internal GraphiteImage(GraphitePresenter owner, PresentationImageInfo info)
+            {
+                this.owner = owner;
+                this.info = info;
+                var textureInfo = new SKGraphiteVkTextureInfo {
+                    SampleCount = 1, Format = (int)info.Format, ImageTiling = (int)ImageTiling.Optimal,
+                    ImageUsageFlags = (uint)info.Usage, SharingMode = (int)SharingMode.Exclusive, AspectMask = (uint)ImageAspectFlags.ColorBit
+                };
+                texture = SKGraphiteBackendTexture.CreateVulkan(new SKSizeI((int)info.Extent.Width, (int)info.Extent.Height),
+                    textureInfo, (int)info.InitialLayout, info.Family, info.Image.Handle)
+                    ?? throw new InvalidOperationException("Could not wrap the acquired swapchain image.");
+                var colorType = info.Format == Format.B8G8R8A8Unorm ? SKColorType.Bgra8888 : SKColorType.Rgba8888;
+                try {
+                    Target = SKSurface.Create(owner.recorder!, texture, colorType)
+                        ?? throw new InvalidOperationException("Could not create a Graphite surface over the acquired image.");
+                }
+                catch {
+                    texture.Dispose();
+                    throw;
+                }
+            }
+
+            public SKSurface Target { get; }
+            public TrackedImageState? StartState => null;
+            public TrackedImageState? EndState => null;
+            public void WaitForAcquire() { } // Graphite attaches the dependency when inserting the finished recording.
+
+            public void Submit(bool explicitState)
+            {
+                using var recording = owner.recorder!.Snap() ?? throw new InvalidOperationException("Recorder.Snap failed.");
+                using var wait = SKGraphiteBackendSemaphore.CreateVulkan(info.AcquireSemaphore)
+                    ?? throw new InvalidOperationException("Could not wrap the acquire semaphore.");
+                using var signal = SKGraphiteBackendSemaphore.CreateVulkan(info.RenderSemaphore)
+                    ?? throw new InvalidOperationException("Could not wrap the render semaphore.");
+                using var state = SKGraphiteMutableTextureState.CreateVulkan((int)ImageLayout.PresentSrcKhr, info.Family)
+                    ?? throw new InvalidOperationException("Could not create the Vulkan final state descriptor.");
+                var inserted = owner.Context.InsertRecording(recording, new SKGraphiteInsertRecordingOptions {
+                    TargetSurface = Target, TargetTextureState = state, WaitSemaphores = [wait],
+                    SignalSemaphores = [signal], Finished = result => Volatile.Write(ref complete, result ? 1 : -1)
+                });
+                if (inserted != SKGraphiteInsertStatus.Success || !owner.Context.Submit(new SKGraphiteSubmitInfo { Sync = false }))
+                    throw new InvalidOperationException($"Graphite could not submit the native frame: {inserted}.");
+            }
+
+            public void CheckGraphicsCompletion()
+            {
+                long started = Stopwatch.GetTimestamp();
+                while (Volatile.Read(ref complete) == 0 && Stopwatch.GetElapsedTime(started) < TimeSpan.FromSeconds(5)) {
+                    owner.Context.CheckAsyncWorkCompletion();
+                    if (Volatile.Read(ref complete) == 0) Thread.Sleep(1);
+                }
+                if (Volatile.Read(ref complete) != 1)
+                    throw new InvalidOperationException("Graphite did not report successful graphics retirement.");
+            }
+
+            public void Dispose()
+            {
+                Target.Dispose();
+                texture.Dispose();
             }
         }
     }
