@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <IsPackable>false</IsPackable>
+    <VulkanFixture>../..</VulkanFixture>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../Shared/VulkanGraphitePresentation.cs" Link="VulkanGraphitePresentation.cs" />
+    <Compile Include="$(VulkanFixture)/Shared/*.cs" Link="%(Filename)%(Extension)" />
+    <Compile Include="$(VulkanFixture)/../Shared/QualificationScene.cs" Link="QualificationScene.cs" />
+    <Reference Include="SkiaSharp" HintPath="$(ExperimentalSkiaPair)/SkiaSharp.dll" />
+    <Reference Include="SkiaSharp.HarfBuzz" HintPath="$(ExperimentalSkiaPair)/SkiaSharp.HarfBuzz.dll" />
+    <Reference Include="HarfBuzzSharp" HintPath="$(ExperimentalSkiaPair)/HarfBuzzSharp.dll" />
+    <Reference Include="Topten.RichTextKit" HintPath="$(ExperimentalSkiaPair)/Topten.RichTextKit.dll" />
+    <None Include="$(ExperimentalSkiaPair)/runtimes/win-x64/native/libSkiaSharp.dll" Link="libSkiaSharp.dll" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="$(ExperimentalSkiaPair)/runtimes/win-x64/native/libHarfBuzzSharp.dll" Link="libHarfBuzzSharp.dll" CopyToOutputDirectory="PreserveNewest" />
+    <PackageReference Include="Silk.NET.Vulkan" Version="[2.23.0]" />
+    <PackageReference Include="Silk.NET.Vulkan.Extensions.KHR" Version="[2.23.0]" />
+    <PackageReference Include="Silk.NET.Vulkan.Extensions.EXT" Version="[2.23.0]" />
+  </ItemGroup>
+</Project>

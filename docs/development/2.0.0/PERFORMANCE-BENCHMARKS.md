@@ -100,6 +100,20 @@ performance comparisons for work that passes the complete synchronization gate.
 Keep the S02-f3 measurements as the recorded production Windows baseline.
 [Feasibility evidence](MODERNFORMSNEXT-2.0.0-S02-F4-REPORT.md) · [Registry](performance-benchmarks.json)
 
+## S02 experimental Graphite presentation and Windows resize review
+
+The experimental Graphite registry entry records the paired build, native
+presentation and retirements, control image-provider counts and the card-scene
+diagnostic. These are correctness observations. Use matched production workloads
+for any later claim about frame time, CPU, GPU or memory improvement. The final
+fixture replay on Android completed its first generation only.
+[Graphite presentation](MODERNFORMSNEXT-2.0.0-GRAPHITE-PRESENTATION.md) · [Control cache](MODERNFORMSNEXT-2.0.0-GPU-DIAGNOSTICS-FOLLOWUP.md)
+
+The original WGL and ANGLE resize runs remain historical samples. The resize
+review found a correctness blocker while preserving the original native paint,
+CPU and Private Bytes values in the registry.
+[Resize review](MODERNFORMSNEXT-2.0.0-INTEROP-INTEGRATION.md) · [Registry](performance-benchmarks.json)
+
 ### Planned GPU comparison
 
 After the approved platform integrations and shared optimization, S02-g2

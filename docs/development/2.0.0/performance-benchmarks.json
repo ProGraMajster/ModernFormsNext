@@ -3728,5 +3728,216 @@
       "These offscreen diagnostics do not replace the earlier production baseline.",
       "GPU execution, VRAM and compositor/scanout timing are unavailable."
     ]
+  },
+  "graphiteExperimentalPresentation": {
+    "stage": "S02",
+    "diagnosticOnly": true,
+    "fixtureCommit": "ec47a91b1080234e9b09f3206d0eb9ae2f84cecf",
+    "baselineCommit": "834a69d6d5f02e4826bb5fb53692b7016ef3419f",
+    "managedRevision": "58b5ae4d17cc995b35a4596d8e99bd920baeb41c",
+    "nativeRevision": "324024938fc25799c3eb57f9665106c1d96a1a6f",
+    "windows": {
+      "device": "NVIDIA GeForce RTX 5090",
+      "generations": [
+        {
+          "Width": 464,
+          "Height": 391,
+          "Format": "B8G8R8A8Unorm",
+          "AcquiredImages": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "FinishedCallbacks": true,
+          "PresentFences": true,
+          "ComposedMarker": true
+        },
+        {
+          "Width": 544,
+          "Height": 431,
+          "Format": "B8G8R8A8Unorm",
+          "AcquiredImages": [
+            0,
+            1,
+            0,
+            2
+          ],
+          "FinishedCallbacks": true,
+          "PresentFences": true,
+          "ComposedMarker": true
+        }
+      ],
+      "validationErrors": 0,
+      "surfaceStatusAfterClose": "ErrorSurfaceLostKhr"
+    },
+    "android": {
+      "device": "Adreno (TM) 750",
+      "apiVersion": "1.3",
+      "validationErrors": 0,
+      "twoGenerationTrial": [
+        {
+          "Width": 480,
+          "Height": 400,
+          "Format": "R8G8B8A8Unorm",
+          "AcquiredImages": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            0
+          ],
+          "FinishedCallbacks": true,
+          "PresentFences": true,
+          "ComposedMarker": null
+        },
+        {
+          "Width": 560,
+          "Height": 440,
+          "Format": "R8G8B8A8Unorm",
+          "AcquiredImages": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            0
+          ],
+          "FinishedCallbacks": true,
+          "PresentFences": true,
+          "ComposedMarker": null
+        }
+      ],
+      "composedMarkerRgb": [
+        [
+          238,
+          70,
+          32
+        ],
+        [
+          38,
+          208,
+          120
+        ]
+      ],
+      "nativeSurfaceDestroyed": true,
+      "finalFixture": [
+        {
+          "Width": 480,
+          "Height": 400,
+          "Format": "R8G8B8A8Unorm",
+          "AcquiredImages": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            0
+          ],
+          "FinishedCallbacks": true,
+          "PresentFences": true,
+          "ComposedMarker": null
+        }
+      ],
+      "finalFixtureStatus": "first-generation-only"
+    },
+    "controlCache": {
+      "frames": [
+        {
+          "Frame": 0,
+          "ReusedCpuBitmap": false,
+          "ImageProviderRequests": 2,
+          "RepeatedInputIds": 0,
+          "PixelsDifferingOver16": 0,
+          "MaxDifference": 0,
+          "ContextBudgetedBytes": 586252
+        },
+        {
+          "Frame": 1,
+          "ReusedCpuBitmap": true,
+          "ImageProviderRequests": 2,
+          "RepeatedInputIds": 0,
+          "PixelsDifferingOver16": 0,
+          "MaxDifference": 0,
+          "ContextBudgetedBytes": 586252
+        },
+        {
+          "Frame": 2,
+          "ReusedCpuBitmap": true,
+          "ImageProviderRequests": 2,
+          "RepeatedInputIds": 0,
+          "PixelsDifferingOver16": 0,
+          "MaxDifference": 0,
+          "ContextBudgetedBytes": 586252
+        },
+        {
+          "Frame": 3,
+          "ReusedCpuBitmap": false,
+          "ImageProviderRequests": 2,
+          "RepeatedInputIds": 0,
+          "PixelsDifferingOver16": 0,
+          "MaxDifference": 0,
+          "ContextBudgetedBytes": 586252
+        }
+      ],
+      "contentChanged": true,
+      "resizedBuffer": true,
+      "budgetAfterCleanupBytes": 6572
+    },
+    "cardDifferenceDiagnostic": {
+      "comparison": "Released SkiaSharp 4.159.0 Windows captures",
+      "channelThreshold": 16,
+      "originalPixels": 512,
+      "withoutOverlayPathPixels": 288,
+      "squareCardPixels": 256,
+      "originalPixelsPreservedByBothAblations": 0,
+      "newPixelsWithoutOverlay": 32
+    },
+    "evidence": {
+      "ownerStorePath": "2.0.0/S02-graphite-presentation/ec47a91b1080234e9b09f3206d0eb9ae2f84cecf",
+      "manifestName": "SHA256SUMS",
+      "verifiedFileCount": 69,
+      "manifestSha256": "6f4154aa6bcb58015c18fc76153b0e040a36db425efd39b8873ffb3c04ba818c"
+    },
+    "report": "MODERNFORMSNEXT-2.0.0-GRAPHITE-PRESENTATION.md",
+    "pullRequest": "https://github.com/ProGraMajster/ModernFormsNext/pull/575",
+    "limitations": [
+      "Correctness and retirement observations only. Timing, CPU/GPU speedup and VRAM are unmeasured.",
+      "The final Android replay stopped after one generation. The preceding paired Vulkan 1.3 run verified two composed markers.",
+      "Production compatibility and the supported public Vulkan interop gate remain open."
+    ]
+  },
+  "windowsGpuResizeCorrectnessReview": {
+    "issueNumber": 566,
+    "pullRequest": 572,
+    "candidateCommit": "442ee09443b27ce9f111b1e1db67ccf2f46d53ce",
+    "status": "held-independent-invalidation",
+    "comparison": "Historical matched 96-operation resize trials",
+    "wgl": {
+      "paintCallbacks": [
+        192,
+        96
+      ],
+      "medianProcessCpuMs": [
+        1640.62,
+        1484.38
+      ]
+    },
+    "angle": {
+      "paintCallbacks": [
+        192,
+        96
+      ],
+      "medianProcessCpuMs": [
+        937.5,
+        1265.62
+      ],
+      "medianEndPrivateMiB": [
+        300.05,
+        258.83
+      ]
+    },
+    "report": "MODERNFORMSNEXT-2.0.0-INTEROP-INTEGRATION.md"
   }
 }
