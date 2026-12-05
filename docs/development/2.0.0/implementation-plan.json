@@ -205,7 +205,9 @@
     ],
     "action": "Review the local Ganesh DXGI proof and upstream issue draft. Continue the four GPU paths under their independent gates.",
     "status": "parallel-gpu-workstreams",
-    "pullRequests": [],
+    "pullRequests": [
+      "https://github.com/ProGraMajster/ModernFormsNext/pull/581"
+    ],
     "workstreams": [
       {
         "name": "A. Ganesh Vulkan",
@@ -14263,7 +14265,7 @@
     "nextScope": "Review the isolated D3D12 proof and stable patch. Continue independent Vulkan and GPU diagnostics.",
     "implementationMerge": "S02-c integrated in #560 as e366302dd27ba160f44d208c64e858cdd15fe516, with conditional development acceptance and #561 open. S02-d integrated in #562 as e2f3040d7c626e6afb6988624fd255c6a80b467e after exact-head build. UI-thread policy and existing scheduling retained. Repository policy #564 and S02-e #563 integrated after required builds on their exact heads. S02-f1 #565 integrated as 9d9d98ed9ea8f1dde5b8c373d10d88c7c54fb06a. S02-f2 #567 integrated as 2f71b08774596144aaea9160574bd43283c7cd10 after the required build on its approved head. S02-f3 #568 integrated as 777b528978285209e086f9812c53d20b9b8d8289 after the required build on its approved head. S02-f4 #569 integrated as b3c51202191ec6439ce59de8f892c0cf8976ac29 after the required build on its approved head. Strategy #573 integrated as 834a69d6d5f02e4826bb5fb53692b7016ef3419f. Experimental presentation #575 integrated as 9484e603949d3892b0411ad7574f1af5d106bb6f. #576 integrated as eb7711090f0b75f39aa7dea59db3cda1224f5e61, #577 as de4a49336e9219d27cc1b1135952ba4f9c0bb462 and #572 as fe6b0c2faf6acf8e36794054b0ed4db7881423b0.",
     "scopeSource": "Owner approved opt-in WGL, Android EGL/OpenGL ES, and separate rendering mode and hardware technology. Owner approved S02-f3 and set Vulkan as a 2.0.0 target on Windows and Android. Owner approved ANGLE integration and S02-f4 qualification. Owner approved S02-f4 integration, early Windows GPU diagnostics and Graphite research.",
-    "nextWaveApproval": "The owner approved the bounded Direct3D 12 prototype and stable package qualification PR. Integration of the stable update and production Direct3D 12 require separate review."
+    "nextWaveApproval": "The owner approved integration of #579 and synchronized #580 after the required builds, and authorized the bounded local Ganesh experiment. Framework integration and external publication require separate approval."
   },
   "workstreams": {
     "gpu": [
@@ -14438,7 +14440,9 @@
     "developmentBranch": "work/2.0-stage-s02-ganesh-presentation-interop",
     "integrationBase": "9092d54cc727ff1e7bfbf86188d271b9e01c1fbe",
     "report": "MODERNFORMSNEXT-2.0.0-DIRECT3D12-PRESENTATION.md",
-    "openPullRequests": [],
+    "openPullRequests": [
+      "https://github.com/ProGraMajster/ModernFormsNext/pull/581"
+    ],
     "openIssues": [
       46,
       58,
