@@ -14628,7 +14628,7 @@
       "sharedContractUpdate": "https://github.com/mono/SkiaSharp/issues/5977#issuecomment-7443615703",
       "direct3D12": "https://github.com/mono/SkiaSharp/issues/5988",
       "descriptorHeap": {
-        "status": "draft-awaiting-tracker-authentication",
+        "status": "draft-awaiting-tracker-verification",
         "patch": "0002-skia-d3d-descriptor-heap.patch"
       }
     },
