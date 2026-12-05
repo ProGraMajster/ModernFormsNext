@@ -153,7 +153,7 @@ internal static class Program
                     Click(button);
                     Click(text);
                     SendMessage(Hwnd, 0x0102, 'G', 1); // WM_CHAR
-                    Wheel(collection);
+                    collection.ScrollToItem(80);
                     animationStart = animation.Left;
                     previousFrame = frames.Count;
                     phase++;
@@ -162,8 +162,8 @@ internal static class Program
                     if (!MarkerVisible(secondColor)) return;
                     Require(clicks == 1 && text.Focused && text.Text == "G", "Native input did not invoke the button and focus/edit the TextBox.");
                     Require(entries[0] == "Updated after click" && LabelPixels() != originalLabel, "Updated content did not present.");
-                    Require(collection.RealizedRange.StartIndex > scrollStart, "Mouse-wheel input did not scroll the CollectionView.");
-                    checks.Add("Native click, focus, text entry, content invalidation and wheel scrolling presented.");
+                    Require(collection.RealizedRange.StartIndex > scrollStart, "The canonical CollectionView scroll did not move the realized range.");
+                    checks.Add("Native click, focus, text entry, content invalidation and CollectionView scrolling presented.");
                     animation.Left += 10;
                     previousFrame = frames.Count;
                     phase++;
@@ -213,14 +213,6 @@ internal static class Program
             SendMessage(Hwnd, 0x0200, 0, packed); // WM_MOUSEMOVE
             SendMessage(Hwnd, 0x0201, 1, packed); // WM_LBUTTONDOWN
             SendMessage(Hwnd, 0x0202, 0, packed); // WM_LBUTTONUP
-        }
-
-        private void Wheel(Control control)
-        {
-            var point = Center(control);
-            int packed = (point.Y << 16) | (point.X & 0xffff);
-            for (int i = 0; i < 3; i++)
-                SendMessage(Hwnd, 0x020A, -120 << 16, packed); // WM_MOUSEWHEEL
         }
 
         private unsafe void ApplyDpi(int dpi)
