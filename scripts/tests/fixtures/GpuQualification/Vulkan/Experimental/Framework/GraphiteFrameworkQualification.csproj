@@ -15,6 +15,7 @@
     <Compile Include="../Shared/VulkanGraphitePresentation.cs" Link="%(Filename)%(Extension)" />
     <Compile Include="$(VulkanFixture)/Shared/*.cs" Link="%(Filename)%(Extension)" />
     <Compile Include="$(VulkanFixture)/../Shared/QualificationScene.cs" Link="QualificationScene.cs" />
+    <Compile Include="$(VulkanFixture)/../WindowsFrameworkShared/FrameworkQualificationForm.cs" Link="FrameworkQualificationForm.cs" />
     <Reference Include="$(FrameworkOutput)/ModernFormsNext.dll;$(FrameworkOutput)/ModernFormsNext.WindowKit.dll;$(FrameworkOutput)/ModernFormsNext.WindowKit.Backend.dll;$(FrameworkOutput)/ModernFormsNext.WindowKit.Backend.Windows.dll" />
     <Reference Include="SkiaSharp" HintPath="$(ExperimentalSkiaPair)/SkiaSharp.dll" />
     <Reference Include="SkiaSharp.HarfBuzz" HintPath="$(ExperimentalSkiaPair)/SkiaSharp.HarfBuzz.dll" />

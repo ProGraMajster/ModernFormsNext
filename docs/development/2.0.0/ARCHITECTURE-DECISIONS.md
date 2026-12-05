@@ -120,6 +120,8 @@ S02-f7 uses a signed stable SkiaSharp/Vortice pair to prove native Ganesh drawin
 
 Use a shared, additive Ganesh flush for native present access and a checked submit. Preserve native flush success and semaphore scheduling as independent results. The DXGI host owns backbuffer fences and uses the tracked D3D state. The Vulkan host must separately prove semaphore ownership, mutable layout and queue family, and WSI retirement. Graphite continues with its own recorder and submission lifecycle. The local DXGI proof uses a matching app-local pair. An actual framework form and adoption of a supported binding remain separate review decisions. [Interop contract](MODERNFORMSNEXT-2.0.0-GANESH-PRESENTATION-INTEROP.md) · [DXGI proof](MODERNFORMSNEXT-2.0.0-DIRECT3D12-PRESENTATION.md)
 
+S02-f8 uses the window-scoped experimental Ganesh selection on a stock Form. The adapter owns the child drawable, DXGI queue and swapchain, per-buffer fences and tracked Ganesh state. The existing surface and frame contracts retain painting and input, and the shared GPU policy retains responsibility for bounded recovery and Software fallback. Real Form validation passed on the pinned app-local pair. [Form qualification](MODERNFORMSNEXT-2.0.0-DIRECT3D12-FRAMEWORK.md) · [Distribution proposal](MODERNFORMSNEXT-2.0.0-SKIASHARP-EXPERIMENTAL-DISTRIBUTION.md)
+
 ## D04. Value rules and selector resolution
 
 - **Status.** `ControlStyle` works with CLR setters, scoped `DynamicResource`, base styles, style states, and presentation transition. ADR ThemeManager specifies priority of explicit scope over default manager resources. It does not imply the full order for every property.

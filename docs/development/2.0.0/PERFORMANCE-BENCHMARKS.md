@@ -147,6 +147,42 @@ establish lifetime after window close. Use native transfer and residency capture
 alongside the framework counters for the next #570 measurement. The sample
 count supports instrumentation validation only. [Registry](performance-benchmarks.json)
 
+### Next #570 controlled cache comparison
+
+Reuse the stable 4.158.1 WGL and ANGLE runners and then apply the same cases to
+Android EGL and any qualified Vulkan backend. Keep the image dimensions,
+materials, content and frame schedule versioned. Compare pixel parity and
+redraw bounds before interpreting costs.
+
+| Workload case | Control and comparison |
+| --- | --- |
+| Unchanged content | Repeat paint with the same control and image pixels. Compare stable snapshot identity and actual cache reuse against a cold first paint. |
+| Changing content | Mutate identical-size pixels on each scheduled revision and contrast capture and transfer with the unchanged case. |
+| Move without pixel edit | Change only position, recover the old and new damage, and track whether the cache retains the same content revision. |
+| DPI transition | Run two known scales and observe new pixel dimensions, old resource retirement and returns after idle. |
+| CollectionView recycling | Reuse a bounded item view with fixed content changes and realized range, and observe revision churn and both live and retired resources. |
+| Animation and partial damage | Alternate content edits and translation with an identical frame schedule. Record actual damage and include a full redraw control. |
+
+Time CPU-backed bitmap rebuild and `SKImage` creation separately from draw,
+flush, submit and present. Record identity, revision and byte size for CPU
+allocations and cache reuse. For native transfer evidence, capture the
+backend's actual image allocation/update and copy commands and their extents or
+resource sizes. Use one scope per engine/context generation. Attribute
+released resources after fence retirement and idle. An ETW or driver allocation
+counter measures allocation or residency when that is all its provider reports.
+Use explicit unavailable fields if no native command or byte observation is
+available. Neither framework repaint counts nor estimates establish physical
+transfer counts. Compare several controlled trials before changing the cache
+contract. [Shared cache issue](https://github.com/ProGraMajster/ModernFormsNext/issues/570)
+
+### S02-f8 framework correctness
+
+The pinned Windows x64 Direct3D 12 Form showed nine successful presents per
+normal mode on RTX 5090 and composed Software pixels after injected failure.
+These results establish control and lifecycle correctness for the experiment.
+A matched comparative workload and supported distribution remain prerequisites
+for a performance claim. [Form qualification](MODERNFORMSNEXT-2.0.0-DIRECT3D12-FRAMEWORK.md) · [Registry](performance-benchmarks.json)
+
 ### Planned GPU comparison
 
 After the approved platform integrations and shared optimization, S02-g2

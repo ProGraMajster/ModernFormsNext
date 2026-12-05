@@ -35,11 +35,46 @@ The two new C exports use fixed-width flush bits and a narrow D3D state query. T
 
 [Native Vulkan image handoff](https://github.com/mono/skia/blob/324024938fc25799c3eb57f9665106c1d96a1a6f/src/gpu/ganesh/vk/GrVkImage.cpp) · [Existing Vulkan strategy](MODERNFORMSNEXT-2.0.0-VULKAN-INTEROP-STRATEGY.md)
 
+## S02-f4b Vulkan binding candidate
+
+Scope the first implementation to Vulkan WSI with one graphics/present queue
+family, one externally owned binary semaphore for acquire, and one externally
+owned binary semaphore for render completion. Add the following operations on
+top of the shared checked submit and flush result. Keep the existing API
+overloads and the graph of production packages intact.
+
+| Proposed managed operation | Pinned native operation and result |
+| --- | --- |
+| `GRContext.TryWaitForVulkanSemaphore(ulong semaphore)` | Wrap with `GrBackendSemaphores::MakeVk`, reject null handles and a mismatched backend, call `GrDirectContext::wait(1, ..., false)`, forward acceptance. The caller retains semaphore ownership after acceptance or rejection. |
+| `GRContext.FlushForPresent(SKSurface, ulong signalSemaphore)` | Verify context ownership, wrap one pre-created signal semaphore, set `GrFlushInfo.fNumSemaphores` and `fSignalSemaphores`, flush with `kPresent` and return both native results. Verify the signal is scheduled and `TrySubmit` succeeds before calling WSI. |
+| `GRBackendRenderTarget.TryGetVulkanImageState(out uint layout, out uint queueFamily)` | Read a `GrBackendRenderTargets::GetVkImageInfo` snapshot. Expose its native image layout and current queue family. This reports Ganesh tracking at the handoff boundary, without waiting for GPU completion. |
+| `GRContext.FlushToVulkanImageState(SKSurface, ulong signalSemaphore, uint layout, uint queueFamily)` | Use the native mutable-state surface flush overload and `skgpu::MutableTextureStates::MakeVulkan`. Return both flush results. Verify legal transitions and accepted family policy before broadening to separate graphics and presentation families. |
+
+At the C boundary, carry borrowed non-dispatchable handles as explicit
+`uint64_t` and layouts/family indices as `uint32_t`. Convert using the pinned
+Vulkan handle ABI. Keep the fixed-width flush bits and use the exact checked C
+submit path. Implement ABI and lifetime tests for zero handles, wrong backend
+and owner, wait rejection, a successful flush without a scheduled signal,
+failed submit and teardown with work pending. Check initial undefined layout
+and acquired/presented images separately. The owner releases each semaphore
+only after its consumer retires. A graphics fence alone cannot authorize
+reuse of a semaphore consumed by presentation.
+
+The first hardware proof must use actual acquire, render, submit, present,
+composition or platform presentation evidence, and retirement on Windows x64.
+Then repeat with the physical Android surface lifecycle. Test extension-free
+retirement independently. Add separate-family support only after confirming the
+binding and Skia ownership rules for that path. The stable Vulkan gate requires
+a supported distribution and platform decisions. This candidate specifies the
+next binding implementation and does not change the qualified D3D pair.
+
 ## Upstream review
+
+The Direct3D API proposal is now [SkiaSharp #5988](https://github.com/mono/SkiaSharp/issues/5988). The shared flush and submit findings are posted on the [existing Vulkan proposal](https://github.com/mono/SkiaSharp/issues/5977#issuecomment-7443615703). The original draft text below records the starting point for that upstream discussion.
 
 A GitHub search on 2026-12-05 across mono/SkiaSharp and mono/skia covered Direct3D 12 swapchain, resource state, present flush, checked submit, and the descriptor-heap diagnostic. It found the open Vulkan proposal and the earlier Windows Direct3D enablement. No equivalent DXGI handoff issue or PR was found in that search. Coordinate the shared contract in the existing Vulkan proposal before filing the following draft. [SkiaSharp #5977](https://github.com/mono/SkiaSharp/issues/5977) · [SkiaSharp #2823](https://github.com/mono/SkiaSharp/pull/2823)
 
-### Unpublished issue draft
+### Original issue draft
 
 **Title** · Expose a checked Ganesh presentation handoff for Direct3D 12 swapchains
 

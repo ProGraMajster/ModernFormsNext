@@ -47,7 +47,7 @@ flowchart LR
   F4["S02-f4 · Integrated prototypes and blocker"]
   Interop["Supported Vulkan interop review and requalification"]
   Shared["Additive Ganesh flush and checked submit"]
-  Ganesh["A · Ganesh Vulkan WSI · SkiaSharp #5977"]
+  Ganesh["A · S02-f4b · Ganesh Vulkan WSI and bindings · SkiaSharp #5977"]
   GR["B · Graphite Vulkan · #574"]
   Local["Pinned local presentation evidence · #575 integrated"]
   Framework["Windows native form and shared Graphite frame lease"]
@@ -55,7 +55,8 @@ flowchart LR
   E["S02-e · Integrated GPU prototypes"]
   D3DProof["C · S02-f7 · Native Ganesh Direct3D 12 offscreen"]
   D3DPresent["Local DXGI HWND and debug evidence"]
-  D3DIntegration["S02-f8 · Native D3D12 integration"]
+  D3DIntegration["S02-f8 · Experimental Form and Software recovery proof"]
+  D3DRelease["Supported binding and distribution · SkiaSharp #5988"]
   D3DMatrix["S02-g3 · Native D3D12 hardware qualification"]
   AndroidLife["Android SurfaceView lifecycle · #576"]
   GraphiteCache["Graphite provider and content revision diagnostics"]
@@ -86,7 +87,8 @@ flowchart LR
   AndroidLife --> GraphiteNext
   E --> D3DProof --> D3DPresent
   Shared --> D3DPresent
-  D3DPresent -->|Supported binding and owner approval| D3DIntegration --> D3DMatrix
+  D3DPresent -->|Owner-approved local pair| D3DIntegration --> D3DMatrix
+  D3DRelease --> D3DMatrix
   Gate --> F5 --> G1Done
   Gate --> F6 --> G1Done
   F3 --> Windows --> G1

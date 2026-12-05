@@ -45,11 +45,12 @@ Baseline measurements, software migration and GPU acceleration.
 | --- | --- | --- |
 | S02-f4 | Integrated in #569 | Physical Ganesh rendering and WSI capability verified. Public presentation remains blocked on released interop. |
 | Graphite experiment | Independent local experiment in [#574](https://github.com/ProGraMajster/ModernFormsNext/issues/574) | Native Windows `Form` passed. The separate Android fixture presented after resize and surface recreation. Production remains blocked. [Windows evidence](MODERNFORMSNEXT-2.0.0-GRAPHITE-FRAMEWORK.md) · [Android evidence](https://github.com/ProGraMajster/ModernFormsNext/pull/576) |
+| S02-f4b | S02-f4 and SkiaSharp #5977 | Implement the bounded borrowed acquire/wait, signal and mutable image state bindings. Verify per-platform WSI retirement before reconsidering the gate. |
 | S02-f5 | S02-f4 gate and owner approval | Windows Vulkan, WSI, hardware and fallback qualification |
 | S02-f6 | S02-f4 gate and owner approval | Android Vulkan, native surface lifecycle, hardware and fallback qualification |
 | S02-g1-a | S02-f3 and owner approval for #566 | [#572](https://github.com/ProGraMajster/ModernFormsNext/pull/572) integrated after focused WGL and ANGLE invalidation and loss/recovery qualification. The original variants and CI allocation failure remain historical. |
 | S02-f7 | [#579](https://github.com/ProGraMajster/ModernFormsNext/pull/579) and [#580](https://github.com/ProGraMajster/ModernFormsNext/pull/580) integrated | Released offscreen proof passed on .NET 10/11. Local DXGI passed standard, Debug Layer and GPU-based validation on RTX 5090. A supported release handoff remains open under [#578](https://github.com/ProGraMajster/ModernFormsNext/issues/578). [Presentation](MODERNFORMSNEXT-2.0.0-DIRECT3D12-PRESENTATION.md) |
-| S02-f8 | S02-f7 present-aware handoff, debug validation and owner review | Proposed Windows D3D12 backend. |
+| S02-f8 | #581 integrated and owner authorized the Form experiment | RTX 5090 passed standard, Debug Layer, GPU-based validation, lifecycle and Software fallback faults. [Form report](MODERNFORMSNEXT-2.0.0-DIRECT3D12-FRAMEWORK.md) |
 | S02-f9 | Integrated experimental Graphite frame lease and Android lifecycle evidence | Proposed bounded in-flight, recovery and host qualification. |
 | S02-g3 | Accepted S02-f8 integration | Proposed matched hardware and compatibility qualification. |
 | S02-g1 | Approved analysis on integrated backends and final requirements on all accepted backends | #570 and #571 track follow-ups. Complete after measured validation on the accepted Vulkan and existing backends. |
@@ -59,7 +60,7 @@ Baseline measurements, software migration and GPU acceleration.
 | --- | --- | --- |
 | A. Ganesh Vulkan | Existing upstream proposal, shared flush candidate audited | Acquire wait, render-complete signal, layout and ownership, separate graphics and present retirement. [Interop](MODERNFORMSNEXT-2.0.0-GANESH-PRESENTATION-INTEROP.md) |
 | B. Graphite Vulkan | Experimental proof integrated | S02-f9 bounded lifecycle, recovery, devices without swapchain maintenance and actual Android host. |
-| C. Native Ganesh Direct3D 12 | Local HWND fixture passed | Owner review for actual Windows framework window, supported binding and broader correctness matrix. |
+| C. Native Ganesh Direct3D 12 | Experimental Form passed on current pinned pair | Supported binding via [#5988](https://github.com/mono/SkiaSharp/issues/5988), actual device removal, broader Windows compatibility and distribution review. |
 | D. Shared GPU performance optimization | #570 initial stable WGL and ANGLE observations recorded | Instrument transfer counts and bytes, residency and retirement. Keep #566 and #571 independent. |
 
 [Technical dependencies](DEPENDENCY-GRAPH.md#proposed-gpu-substeps)

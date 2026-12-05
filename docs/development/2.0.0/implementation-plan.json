@@ -193,7 +193,7 @@
   },
   "nextAction": {
     "stageId": "S02",
-    "waveId": "S02-f7",
+    "waveId": "S02-f8",
     "issueNumbers": [
       46,
       338,
@@ -203,17 +203,17 @@
       574,
       578
     ],
-    "action": "Review the local Ganesh DXGI proof and upstream issue draft. Continue the four GPU paths under their independent gates.",
+    "action": "Review the qualified Direct3D 12 Form experiment and distribution proposal. Continue the separate Ganesh Vulkan binding, Graphite lifecycle, and stable cache diagnostics paths.",
     "status": "parallel-gpu-workstreams",
     "pullRequests": [
-      "https://github.com/ProGraMajster/ModernFormsNext/pull/581"
+      "https://github.com/ProGraMajster/ModernFormsNext/pull/582"
     ],
     "workstreams": [
       {
         "name": "A. Ganesh Vulkan",
-        "status": "awaiting-supported-wsi-interop",
+        "status": "bounded-vulkan-contract-proposed",
         "issueUrl": "https://github.com/mono/SkiaSharp/issues/5977",
-        "next": "Review shared present flush and checked submit. Prove explicit semaphore, mutable image state and graphics and presentation retirement on each platform.",
+        "next": "S02-f4b implements and qualifies borrowed wait, checked render-complete signal, mutable layout and queue ownership before Vulkan feasibility review.",
         "report": "MODERNFORMSNEXT-2.0.0-GANESH-PRESENTATION-INTEROP.md"
       },
       {
@@ -224,20 +224,21 @@
       },
       {
         "name": "C. Native Ganesh Direct3D 12",
-        "status": "experimental-presentation-pass-stable-blocked",
+        "status": "experimental-form-pass-stable-blocked",
         "issueNumber": 578,
-        "next": "Seek approval for an actual Windows framework form. Obtain supported binding distribution and qualify device loss, DRED and fallback before production.",
-        "report": "MODERNFORMSNEXT-2.0.0-DIRECT3D12-PRESENTATION.md"
+        "next": "Review a supported interop and distribution plan. Qualify actual removal and DRED, physical DPI and additional hardware in S02-g3.",
+        "report": "MODERNFORMSNEXT-2.0.0-DIRECT3D12-FRAMEWORK.md",
+        "upstreamIssue": "https://github.com/mono/SkiaSharp/issues/5988"
       },
       {
         "name": "D. Shared GPU performance optimization",
-        "status": "initial-stable-cache-counters-recorded",
+        "status": "controlled-cache-comparison-planned",
         "issues": [
           566,
           570,
           571
         ],
-        "next": "Continue #570 with native upload, residency and retirement evidence. Keep #566 Windows CPU and memory and #571 Android EGL independent.",
+        "next": "Capture six versioned cache and invalidation cases on stable WGL and ANGLE, and attribute CPU buffers, SKImage, native transfers, residency and retirement with explicit unavailable fields.",
         "report": "PERFORMANCE-BENCHMARKS.md"
       }
     ]
@@ -428,6 +429,17 @@
               }
             },
             {
+              "waveId": "S02-f4b",
+              "title": "Ganesh Vulkan presentation binding and WSI proof",
+              "status": "contract-proposed",
+              "dependsOn": [
+                "S02-f4"
+              ],
+              "upstreamIssue": "https://github.com/mono/SkiaSharp/issues/5977",
+              "report": "MODERNFORMSNEXT-2.0.0-GANESH-PRESENTATION-INTEROP.md",
+              "acceptance": "Build a separate candidate for borrowed wait, checked render-complete signaling, image layout and queue family. Requalify WSI, ownership, teardown and fallback separately on Windows and Android before reviewing the existing Vulkan-feasibility gate."
+            },
+            {
               "waveId": "S02-f5",
               "title": "Windows Vulkan backend integration",
               "status": "proposed",
@@ -469,13 +481,16 @@
             {
               "waveId": "S02-f8",
               "title": "Native Direct3D 12 framework integration",
-              "status": "proposed",
+              "status": "experimental-form-pass",
               "dependsOn": [
                 "S02-f7"
               ],
               "issueNumber": 578,
               "ownerApprovalRequired": true,
-              "acceptance": "Require debug-layer present and resize evidence, bounded swapchain resources, DRED and explicit Software fallback before widening the supported matrix."
+              "acceptance": "Require debug-layer present and resize evidence, bounded swapchain resources, DRED and explicit Software fallback before widening the supported matrix.",
+              "report": "MODERNFORMSNEXT-2.0.0-DIRECT3D12-FRAMEWORK.md",
+              "implementationCommit": "19a6b881929ed5b73e26acd4573cac6e8f2d3601",
+              "upstreamIssue": "https://github.com/mono/SkiaSharp/issues/5988"
             },
             {
               "waveId": "S02-f9",
@@ -13984,6 +13999,12 @@
       "analysisCommit": "9092d54cc727ff1e7bfbf86188d271b9e01c1fbe",
       "change": "Recorded stable patch and Direct3D feasibility integrations, local Ganesh DXGI qualification, and four independent GPU paths.",
       "approval": "The owner approved the bounded local pair and requires separate review for upstream publication and new implementation PRs."
+    },
+    {
+      "snapshotDate": "2026-12-05",
+      "analysisCommit": "19a6b881929ed5b73e26acd4573cac6e8f2d3601",
+      "change": "Recorded the native Direct3D Form qualification, upstream issues, m159 distribution proposal and next Vulkan and cache diagnostics scope.",
+      "approval": "The owner approved the bounded Form experiment and authorized the published upstream issue and comment. Production eligibility and integration of this draft require further review."
     }
   ],
   "verificationHistory": [
@@ -14265,7 +14286,7 @@
     "nextScope": "Review the isolated D3D12 proof and stable patch. Continue independent Vulkan and GPU diagnostics.",
     "implementationMerge": "S02-c integrated in #560 as e366302dd27ba160f44d208c64e858cdd15fe516, with conditional development acceptance and #561 open. S02-d integrated in #562 as e2f3040d7c626e6afb6988624fd255c6a80b467e after exact-head build. UI-thread policy and existing scheduling retained. Repository policy #564 and S02-e #563 integrated after required builds on their exact heads. S02-f1 #565 integrated as 9d9d98ed9ea8f1dde5b8c373d10d88c7c54fb06a. S02-f2 #567 integrated as 2f71b08774596144aaea9160574bd43283c7cd10 after the required build on its approved head. S02-f3 #568 integrated as 777b528978285209e086f9812c53d20b9b8d8289 after the required build on its approved head. S02-f4 #569 integrated as b3c51202191ec6439ce59de8f892c0cf8976ac29 after the required build on its approved head. Strategy #573 integrated as 834a69d6d5f02e4826bb5fb53692b7016ef3419f. Experimental presentation #575 integrated as 9484e603949d3892b0411ad7574f1af5d106bb6f. #576 integrated as eb7711090f0b75f39aa7dea59db3cda1224f5e61, #577 as de4a49336e9219d27cc1b1135952ba4f9c0bb462 and #572 as fe6b0c2faf6acf8e36794054b0ed4db7881423b0.",
     "scopeSource": "Owner approved opt-in WGL, Android EGL/OpenGL ES, and separate rendering mode and hardware technology. Owner approved S02-f3 and set Vulkan as a 2.0.0 target on Windows and Android. Owner approved ANGLE integration and S02-f4 qualification. Owner approved S02-f4 integration, early Windows GPU diagnostics and Graphite research.",
-    "nextWaveApproval": "The owner approved integration of #579 and synchronized #580 after the required builds, and authorized the bounded local Ganesh experiment. Framework integration and external publication require separate approval."
+    "nextWaveApproval": "The owner approved #581 exact-head integration, the bounded Direct3D Form experiment and upstream issue publication. New merge, Gerrit implementation submission and experimental distribution require separate review."
   },
   "workstreams": {
     "gpu": [
@@ -14414,7 +14435,10 @@
       {
         "waveId": "S02-f8",
         "issueNumber": 578,
-        "status": "proposed"
+        "status": "experimental-form-pass",
+        "report": "MODERNFORMSNEXT-2.0.0-DIRECT3D12-FRAMEWORK.md",
+        "implementationCommit": "19a6b881929ed5b73e26acd4573cac6e8f2d3601",
+        "upstreamIssue": "https://github.com/mono/SkiaSharp/issues/5988"
       },
       {
         "waveId": "S02-g3",
@@ -14425,23 +14449,23 @@
   },
   "currentCheckpoint": {
     "stageId": "S02",
-    "waveId": "S02-f7",
+    "waveId": "S02-f8",
     "status": "parallel-gpu-workstreams",
     "lastIntegrated": {
       "waveId": "S02-f7",
-      "pullRequest": 580,
-      "mergeCommit": "9092d54cc727ff1e7bfbf86188d271b9e01c1fbe"
+      "pullRequest": 581,
+      "mergeCommit": "90cb99a6ce7aebb97dd8ba30e01c56dad669fe53"
     },
     "foundationPolicy": {
       "pullRequest": 564,
       "mergeCommit": "dccddd7ccfbac2572a0c9565a11986590b45550b"
     },
-    "implementationCommit": "e9c5704f381b472b9c9586a3ade592a8c83537c0",
-    "developmentBranch": "work/2.0-stage-s02-ganesh-presentation-interop",
-    "integrationBase": "9092d54cc727ff1e7bfbf86188d271b9e01c1fbe",
-    "report": "MODERNFORMSNEXT-2.0.0-DIRECT3D12-PRESENTATION.md",
+    "implementationCommit": "19a6b881929ed5b73e26acd4573cac6e8f2d3601",
+    "developmentBranch": "work/2.0-stage-s02-f8-direct3d12-framework",
+    "integrationBase": "90cb99a6ce7aebb97dd8ba30e01c56dad669fe53",
+    "report": "MODERNFORMSNEXT-2.0.0-DIRECT3D12-FRAMEWORK.md",
     "openPullRequests": [
-      "https://github.com/ProGraMajster/ModernFormsNext/pull/581"
+      "https://github.com/ProGraMajster/ModernFormsNext/pull/582"
     ],
     "openIssues": [
       46,
@@ -14473,13 +14497,16 @@
       "Stable SkiaSharp 4.158.1 and HarfBuzzSharp 15.0.0.1 integrated in #579",
       "Released Direct3D 12 offscreen fixture integrated in #580 with exact synced CI",
       "Patched Windows x64 Ganesh m159 presented with composed pixels at both extents in three modes",
-      "Initial #570 stable WGL and ANGLE framework cache counters recorded"
+      "Initial #570 stable WGL and ANGLE framework cache counters recorded",
+      "PR #581 integrated after exact required build",
+      "RTX 5090 Form passed standard, Debug Layer, GPU-based validation and checked composed pixels",
+      "Software fallback qualified after five injected-failure scenarios and close qualified during an active lease"
     ],
     "remainingBlockers": [
-      "Production Vulkan requires supported acquire and present synchronization and per-platform WSI evidence.",
-      "Graphite requires bounded in-flight and recovery evidence, broader host parity and a distribution decision.",
-      "Production Direct3D 12 requires a supported binding, an actual framework window, a broader driver matrix, DRED and fallback.",
-      "#570 needs texture transfer, residency and post-idle retirement evidence. #566 remains mandatory for final GPU hardware qualification."
+      "Production Ganesh Vulkan requires S02-f4b or supported equivalent interop and independent per-platform WSI proof.",
+      "Experimental Graphite requires S02-f9 lifecycle, budget, recovery, Android host and extension-free evidence.",
+      "Production Direct3D 12 requires a supported binding, distribution decision and broader Windows hardware, actual device-loss, DPI and compatibility qualification.",
+      "#570 needs comparable native transfer, cache resilience and post-idle retirement evidence. #566 and #571 remain independent."
     ],
     "ownerDecisions": [
       "Software remains the default and supported fallback. GPU requires explicit Hardware mode.",
@@ -14490,9 +14517,10 @@
       "Owner accepted the S02-f4 limitations, retained Vulkan for both platforms, and approved early #566 diagnostics and optional Graphite research.",
       "Owner approved strategy #573, authorized the independent local Graphite interop build and approved #572 only after its correctness and updated CI review.",
       "Owner accepted #575 and approved isolated internal Graphite window integration and Android lifecycle qualification. New implementation PRs require separate integration review.",
-      "The owner approved #579 and synchronized #580 after the required build and authorized a local Windows x64 Ganesh interop experiment. New integration and external publication require separate approval."
+      "The owner approved #579 and synchronized #580 after the required build and authorized a local Windows x64 Ganesh interop experiment. New integration and external publication require separate approval.",
+      "The owner approved exact #581 integration, the Form experiment and the upstream issue and comment. A Gerrit patch submission, distribution, and integration of the new PR require review."
     ],
-    "nextTask": "Review the local Ganesh DXGI proof and upstream issue draft. Continue the four GPU paths under their independent gates.",
+    "nextTask": "Review the qualified Direct3D 12 Form experiment and distribution proposal. Continue the separate Ganesh Vulkan binding, Graphite lifecycle, and stable cache diagnostics paths.",
     "durableEvidence": {
       "registry": "performance-benchmarks.json",
       "entry": "s02f4VulkanFeasibility",
@@ -14533,14 +14561,20 @@
         "manifestName": "SHA256SUMS",
         "verifiedFileCount": 20,
         "manifestSha256": "7c3e1503fe5c503c37e366c50d9876f3b1c8f33f2d524c966a90ef22a2da3c21"
+      },
+      "direct3D12Framework": {
+        "ownerStorePath": "2.0.0/S02-f8-direct3d12-framework/19a6b881929ed5b73e26acd4573cac6e8f2d3601",
+        "manifestName": "SHA256SUMS",
+        "verifiedFileCount": 14,
+        "manifestSha256": "48657fabd880ec3d5b2059e3b30d4fa18e734d3a5b307f9b494fb0a47ce93c63"
       }
     },
     "workstreams": [
       {
         "name": "A. Ganesh Vulkan",
-        "status": "awaiting-supported-wsi-interop",
+        "status": "bounded-vulkan-contract-proposed",
         "issueUrl": "https://github.com/mono/SkiaSharp/issues/5977",
-        "next": "Review shared present flush and checked submit. Prove explicit semaphore, mutable image state and graphics and presentation retirement on each platform.",
+        "next": "S02-f4b implements and qualifies borrowed wait, checked render-complete signal, mutable layout and queue ownership before Vulkan feasibility review.",
         "report": "MODERNFORMSNEXT-2.0.0-GANESH-PRESENTATION-INTEROP.md"
       },
       {
@@ -14551,20 +14585,21 @@
       },
       {
         "name": "C. Native Ganesh Direct3D 12",
-        "status": "experimental-presentation-pass-stable-blocked",
+        "status": "experimental-form-pass-stable-blocked",
         "issueNumber": 578,
-        "next": "Seek approval for an actual Windows framework form. Obtain supported binding distribution and qualify device loss, DRED and fallback before production.",
-        "report": "MODERNFORMSNEXT-2.0.0-DIRECT3D12-PRESENTATION.md"
+        "next": "Review a supported interop and distribution plan. Qualify actual removal and DRED, physical DPI and additional hardware in S02-g3.",
+        "report": "MODERNFORMSNEXT-2.0.0-DIRECT3D12-FRAMEWORK.md",
+        "upstreamIssue": "https://github.com/mono/SkiaSharp/issues/5988"
       },
       {
         "name": "D. Shared GPU performance optimization",
-        "status": "initial-stable-cache-counters-recorded",
+        "status": "controlled-cache-comparison-planned",
         "issues": [
           566,
           570,
           571
         ],
-        "next": "Continue #570 with native upload, residency and retirement evidence. Keep #566 Windows CPU and memory and #571 Android EGL independent.",
+        "next": "Capture six versioned cache and invalidation cases on stable WGL and ANGLE, and attribute CPU buffers, SKImage, native transfers, residency and retirement with explicit unavailable fields.",
         "report": "PERFORMANCE-BENCHMARKS.md"
       }
     ],
@@ -14580,8 +14615,24 @@
         "head": "bc26e258e48d4c95fd0db03fff00e798adea3b72",
         "mergeCommit": "9092d54cc727ff1e7bfbf86188d271b9e01c1fbe",
         "requiredCheck": "https://github.com/ProGraMajster/ModernFormsNext/actions/runs/47549657060/job/145766182927"
+      },
+      {
+        "pullRequest": 581,
+        "head": "4119e98cd1e614b150c891041e6da31382aaca88",
+        "mergeCommit": "90cb99a6ce7aebb97dd8ba30e01c56dad669fe53",
+        "requiredCheck": "https://github.com/ProGraMajster/ModernFormsNext/actions/runs/47552111541/job/145773990882"
       }
-    ]
+    ],
+    "upstream": {
+      "ganeshVulkan": "https://github.com/mono/SkiaSharp/issues/5977",
+      "sharedContractUpdate": "https://github.com/mono/SkiaSharp/issues/5977#issuecomment-7443615703",
+      "direct3D12": "https://github.com/mono/SkiaSharp/issues/5988",
+      "descriptorHeap": {
+        "status": "draft-awaiting-tracker-verification",
+        "patch": "0002-skia-d3d-descriptor-heap.patch"
+      }
+    },
+    "experimentalDistributionProposal": "MODERNFORMSNEXT-2.0.0-SKIASHARP-EXPERIMENTAL-DISTRIBUTION.md"
   },
   "performanceBenchmarkProgram": {
     "policy": "PERFORMANCE-BENCHMARKS.md",
