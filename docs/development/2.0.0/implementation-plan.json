@@ -205,7 +205,9 @@
     ],
     "action": "Review the qualified Direct3D 12 Form experiment and distribution proposal. Continue the separate Ganesh Vulkan binding, Graphite lifecycle, and stable cache diagnostics paths.",
     "status": "parallel-gpu-workstreams",
-    "pullRequests": [],
+    "pullRequests": [
+      "https://github.com/ProGraMajster/ModernFormsNext/pull/582"
+    ],
     "workstreams": [
       {
         "name": "A. Ganesh Vulkan",
@@ -14462,7 +14464,9 @@
     "developmentBranch": "work/2.0-stage-s02-f8-direct3d12-framework",
     "integrationBase": "90cb99a6ce7aebb97dd8ba30e01c56dad669fe53",
     "report": "MODERNFORMSNEXT-2.0.0-DIRECT3D12-FRAMEWORK.md",
-    "openPullRequests": [],
+    "openPullRequests": [
+      "https://github.com/ProGraMajster/ModernFormsNext/pull/582"
+    ],
     "openIssues": [
       46,
       58,
