@@ -35,7 +35,7 @@ internal static class WglScenario
         }
     }
 
-    private static void Check(Form first, HardwareRenderingBackend backend, bool requireHardware)
+    private static void Check(MarkerForm first, HardwareRenderingBackend backend, bool requireHardware)
     {
         bool angle = backend == HardwareRenderingBackend.AngleD3D11;
         string name = angle ? "ANGLE" : "WGL";
@@ -72,10 +72,40 @@ internal static class WglScenario
         var resized = RequireFrame(profiler, backend);
         Require(resized.PixelWidth > original.PixelWidth && resized.BackingGeneration > original.BackingGeneration,
             "The resized framebuffer did not change size and generation.");
+        Require(!GetUpdateRect(child, 0, false),
+            "The completed resized GPU frame left the child repaint queued.");
+        Require(InvalidateRect(child, 0, false) && UpdateWindow(child) && GetUpdateRect(hwnd, 0, false),
+            "An independent child exposure did not request a parent repaint.");
+        Paint(first);
+        Require(RequireFrame(profiler, backend).BackingGeneration == resized.BackingGeneration,
+            "An independent exposure replaced unchanged GPU backing.");
+        // Pending child damage before the next resize can join that full parent frame.
+        // Fresh native damage from the resized paint itself must request another frame.
+        Require(InvalidateRect(child, 0, false), "Could not queue child damage ahead of resize.");
+        bool injected = false;
+        first.AfterPaint = e => {
+            if (e.Info.Width <= resized.PixelWidth) return;
+            injected = true;
+            first.AfterPaint = null;
+            Require(InvalidateRect(child, 0, false) && GetUpdateRect(child, 0, false),
+                "The child did not receive new damage during the resized callback.");
+        };
+        first.ClientSize = new(420, 230);
+        Paint(first);
+        Require(injected, "The resized frame did not execute the independent invalidation probe.");
+        if (GetUpdateRect(child, 0, false)) Require(UpdateWindow(child), "Could not dispatch the late child paint.");
+        Require(GetUpdateRect(hwnd, 0, false), "The late child damage did not schedule a successor parent paint.");
+        long beforeSuccessor = profiler.Capture().LatestFrame!.Value.Sequence;
+        Require(UpdateWindow(hwnd) && profiler.Capture().LatestFrame!.Value.Sequence > beforeSuccessor,
+            "The successor did not paint without an additional invalidation.");
+        var successor = RequireFrame(profiler, backend);
+        Require(successor.BackingGeneration > resized.BackingGeneration,
+            "The successor did not use the resized framebuffer.");
+        if (requireHardware) RequireMarker(first, "late child damage after resize");
         ApplyDpi(hwnd, 216);
         Paint(first);
         var scaled = RequireFrame(profiler, backend);
-        Require(scaled.Scale == 2.25 && scaled.BackingGeneration > resized.BackingGeneration,
+        Require(scaled.Scale == 2.25 && scaled.BackingGeneration > successor.BackingGeneration,
             "The graphics framebuffer did not follow the synthetic 225% native DPI transition.");
 
         first.Hide();
@@ -117,7 +147,13 @@ internal static class WglScenario
 
         Paint(first);
         if (requireHardware) RequireMarker(first, "hardware paint after resize and restore");
-        Require(DestroyWindow(child), "Could not retire the first graphics drawable.");
+        bool drawableDestroyed = false;
+        first.AfterPaint = _ => {
+            first.AfterPaint = null;
+            drawableDestroyed = DestroyWindow(child);
+        };
+        Paint(first);
+        Require(drawableDestroyed, "The drawable loss did not occur during an active paint.");
         Paint(first);
         Paint(first);
         nint replacement = Child(hwnd);
@@ -134,7 +170,7 @@ internal static class WglScenario
         if (requireHardware) RequireMarker(first, "software fallback paint");
         Console.WriteLine($"{name}:PASS:Hardware:" + JsonSerializer.Serialize(new {
             initial.DeviceName, initial.DriverVersion, resized.PixelWidth, DpiScale = scaled.Scale,
-            Replacement = true, GdiFallback = true, MarkerVerified = requireHardware
+            LateChildDamage = true, LossDuringPaint = true, Replacement = true, GdiFallback = true, MarkerVerified = requireHardware
         }));
     }
 
@@ -209,9 +245,13 @@ internal static class WglScenario
     private sealed class MarkerForm : Form
     {
         private readonly SKPaint marker = new() { Color = new SKColor(0xeb, 0x62, 0x39) };
-        protected override void OnPaint(PaintEventArgs e) => e.Canvas.DrawRect(
-            e.LogicalToDeviceUnits(35), e.LogicalToDeviceUnits(60),
-            e.LogicalToDeviceUnits(30), e.LogicalToDeviceUnits(30), marker);
+        internal Action<PaintEventArgs>? AfterPaint { get; set; }
+        protected override void OnPaint(PaintEventArgs e)
+        {
+            e.Canvas.DrawRect(e.LogicalToDeviceUnits(35), e.LogicalToDeviceUnits(60),
+                e.LogicalToDeviceUnits(30), e.LogicalToDeviceUnits(30), marker);
+            AfterPaint?.Invoke(e);
+        }
         protected override void Dispose(bool disposing)
         {
             if (disposing) marker.Dispose();
@@ -225,6 +265,7 @@ internal static class WglScenario
     [DllImport("user32.dll")] private static extern bool DestroyWindow(nint window);
     [DllImport("user32.dll")] private static extern bool InvalidateRect(nint window, nint rectangle, bool erase);
     [DllImport("user32.dll")] private static extern bool UpdateWindow(nint window);
+    [DllImport("user32.dll")] private static extern bool GetUpdateRect(nint window, nint rectangle, bool erase);
     [DllImport("user32.dll")] private static extern bool IsWindow(nint window);
     [DllImport("user32.dll")] private static extern bool IsWindowVisible(nint window);
     [DllImport("user32.dll")] private static extern bool IsIconic(nint window);
