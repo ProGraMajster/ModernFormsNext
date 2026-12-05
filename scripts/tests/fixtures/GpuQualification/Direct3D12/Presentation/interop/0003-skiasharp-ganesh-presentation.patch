@@ -1,0 +1,97 @@
+diff --git a/binding/SkiaSharp/GRBackendRenderTarget.cs b/binding/SkiaSharp/GRBackendRenderTarget.cs
+index c0b3ca1..8525b00 100644
+--- a/binding/SkiaSharp/GRBackendRenderTarget.cs
++++ b/binding/SkiaSharp/GRBackendRenderTarget.cs
+@@ -21 +21 @@ namespace SkiaSharp
+-	public unsafe class GRBackendRenderTarget : SKObject, ISKSkipObjectRegistration
++	public unsafe partial class GRBackendRenderTarget : SKObject, ISKSkipObjectRegistration
+diff --git a/binding/SkiaSharp/GRContext.cs b/binding/SkiaSharp/GRContext.cs
+index b3022d8..c56ac2d 100644
+--- a/binding/SkiaSharp/GRContext.cs
++++ b/binding/SkiaSharp/GRContext.cs
+@@ -10 +10 @@ namespace SkiaSharp
+-	public unsafe class GRContext : GRRecordingContext
++	public unsafe partial class GRContext : GRRecordingContext
+diff --git a/binding/SkiaSharp/GaneshPresentationInterop.cs b/binding/SkiaSharp/GaneshPresentationInterop.cs
+new file mode 100644
+index 0000000..92b0a4f
+--- /dev/null
++++ b/binding/SkiaSharp/GaneshPresentationInterop.cs
+@@ -0,0 +1,77 @@
++using System;
++using System.Runtime.InteropServices;
++
++namespace SkiaSharp
++{
++	/// <summary>Reports the independent flush and semaphore outcomes of a Ganesh presentation handoff.</summary>
++	public readonly struct GRPresentationFlushResult
++	{
++		internal GRPresentationFlushResult (uint flags)
++		{
++			Succeeded = (flags & 1u) != 0;
++			SemaphoresScheduled = (flags & 2u) != 0;
++		}
++
++		/// <summary>Gets whether native Ganesh successfully flushed the surface for presentation.</summary>
++		public bool Succeeded { get; }
++
++		/// <summary>Gets whether Ganesh scheduled semaphore signals for a subsequent submit.</summary>
++		/// <remarks>The experimental overload supplies no signal semaphores. This value is independent of flush success.</remarks>
++		public bool SemaphoresScheduled { get; }
++	}
++
++	public unsafe partial class GRContext
++	{
++		/// <summary>Flushes a surface from this context with native Ganesh presentation access.</summary>
++		/// <param name="surface">A live surface owned by this Direct3D or Vulkan context.</param>
++		/// <returns>The native flush result. The host must submit and perform platform presentation separately.</returns>
++		/// <remarks>Call on the context thread. This overload supplies no Vulkan semaphore or explicit mutable state.</remarks>
++		public GRPresentationFlushResult FlushForPresent (SKSurface surface)
++		{
++			if (surface == null)
++				throw new ArgumentNullException (nameof (surface));
++			if (surface.Handle == IntPtr.Zero)
++				throw new ObjectDisposedException (nameof (surface));
++			if (Handle == IntPtr.Zero)
++				throw new ObjectDisposedException (nameof (GRContext));
++
++			return new GRPresentationFlushResult (SkiaApi.gr_direct_context_flush_surface_for_present (Handle, surface.Handle));
++		}
++
++		/// <summary>Submits previously flushed GPU work and returns whether native Ganesh accepted submission.</summary>
++		/// <param name="synchronous">Whether to wait for submitted work on the CPU.</param>
++		/// <remarks>Call on the context thread. A successful asynchronous submit does not imply completion.</remarks>
++		public bool TrySubmit (bool synchronous = false)
++		{
++			if (Handle == IntPtr.Zero)
++				throw new ObjectDisposedException (nameof (GRContext));
++
++			return SkiaApi.gr_direct_context_submit (Handle, synchronous);
++		}
++	}
++
++	public unsafe partial class GRBackendRenderTarget
++	{
++		/// <summary>Reads the resource state tracked by Ganesh for a Direct3D render target.</summary>
++		/// <param name="state">The tracked D3D12_RESOURCE_STATES value on success.</param>
++		/// <returns>Whether a tracked Direct3D resource state was available.</returns>
++		/// <remarks>Call on the owning context thread. This is a snapshot of Ganesh state and does not wait for GPU completion.</remarks>
++		public bool TryGetDirect3DResourceState (out uint state)
++		{
++			state = 0;
++			uint tracked = 0;
++			bool found = Handle != IntPtr.Zero && SkiaApi.gr_backendrendertarget_try_get_d3d_resource_state (Handle, &tracked) != 0;
++			state = tracked;
++			return found;
++		}
++	}
++
++	internal static unsafe partial class SkiaApi
++	{
++		[DllImport (SKIA, CallingConvention = CallingConvention.Cdecl)]
++		internal static extern uint gr_direct_context_flush_surface_for_present (IntPtr context, IntPtr surface);
++
++		[DllImport (SKIA, CallingConvention = CallingConvention.Cdecl)]
++		internal static extern byte gr_backendrendertarget_try_get_d3d_resource_state (IntPtr target, uint* state);
++	}
++}

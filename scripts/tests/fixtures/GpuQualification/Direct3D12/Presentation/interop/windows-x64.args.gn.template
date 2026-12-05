@@ -1,0 +1,30 @@
+# Replace the toolchain paths with the existing Windows x64 sysroot.
+target_os = "win"
+target_cpu = "x64"
+is_official_build = true
+is_debug = false
+win_vc = "<sysroot>/VC"
+win_toolchain_version = "14.52"
+win_sdk = "<sysroot>/Windows Kits/10"
+win_sdk_version = "10.0.28000"
+skia_enable_graphite = true
+skia_use_vulkan = true
+skia_use_direct3d = true
+skia_enable_fontmgr_win = true
+skia_enable_fontmgr_win_gdi = false
+skia_use_harfbuzz = false
+skia_use_icu = false
+skia_use_partition_alloc = false
+skia_use_system_expat = false
+skia_use_system_freetype2 = false
+skia_use_system_libjpeg_turbo = false
+skia_use_system_libpng = false
+skia_use_system_libwebp = false
+skia_use_system_zlib = false
+skia_use_dng_sdk = false
+skia_use_piex = false
+skia_enable_tools = false
+skia_enable_skottie = true
+skia_use_freetype = false
+skia_enable_fontmgr_custom_empty = false
+extra_cflags = [ "-DSKIA_C_DLL", "-DSK_AVOID_SLOW_RASTER_PIPELINE_BLURS", "-DSK_ENABLE_LEGACY_SHADERCONTEXT", "/MT", "/EHsc", "-D_HAS_AUTO_PTR_ETC=1" ]
