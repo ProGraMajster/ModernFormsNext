@@ -46,6 +46,24 @@ dotnet build Controls/GraphiteControlQualification.csproj -c Release -m:1 -p:Use
 dotnet Controls/bin/Release/net10.0-windows/ModernFormsNext.Tests.dll controls.json
 ```
 
+## Windows framework qualification
+
+Build the Windows target of the framework into an isolated output directory.
+Reference that output and the verified local Skia pair from the qualification
+project. Start the resulting non-packable app only on the interactive test
+desktop. The app opens its own visible form and closes it after the trial.
+
+```powershell
+dotnet build ModernFormsNext/ModernFormsNext.csproj -f net10.0-windows -c Release -m:1 -p:UseSharedCompilation=false -p:GeneratePackageOnBuild=false -o $framework
+dotnet build scripts/tests/fixtures/GpuQualification/Vulkan/Experimental/Framework/GraphiteFrameworkQualification.csproj -c Release -m:1 -p:UseSharedCompilation=false "-p:ExperimentalSkiaPair=$pair" "-p:FrameworkOutput=$framework" -o $fixture
+& "$fixture/ModernFormsNext.Tests.exe" $resultsPath
+```
+
+Set `VK_LAYER_PATH` to the verified Windows validation layer directory before
+running. The fixture checks composed pixels, the framework input path, layout
+and scrolling, resize, a synthetic DPI change, and normal teardown. Retain the
+results outside Git. [Framework evidence](../../../../../../docs/development/2.0.0/MODERNFORMSNEXT-2.0.0-GRAPHITE-FRAMEWORK.md)
+
 ## Android ARM64
 
 Build `Android/GraphitePresentQualification.Android.csproj` with the Android
