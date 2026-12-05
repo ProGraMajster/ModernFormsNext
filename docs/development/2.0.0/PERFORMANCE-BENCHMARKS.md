@@ -121,6 +121,10 @@ CPU and Private Bytes values in the registry.
 
 The repaired Windows resize candidate passed a focused native correctness test. Its new matched comparison held 96 paints per 96 changes for WGL and ANGLE, with separate CPU and paint-tail results. [Resize requalification](MODERNFORMSNEXT-2.0.0-WINDOWS-RESIZE-CORRECTNESS.md) · [Registry](performance-benchmarks.json)
 
+### Native Direct3D 12 feasibility
+
+The first RTX 5090 Ganesh fixture verified a private GPU-backed render target and readback on .NET 10 and 11. The post-sync Android Graphite replay reproduced all three diagnostic generations. These are correctness records. Use matched full application workloads for the production backend comparison after safe Direct3D presentation and recovery have been qualified. [Native D3D12 report](MODERNFORMSNEXT-2.0.0-DIRECT3D12-FEASIBILITY.md) · [Results registry](performance-benchmarks.json)
+
 ### Planned GPU comparison
 
 After the approved platform integrations and shared optimization, S02-g2
