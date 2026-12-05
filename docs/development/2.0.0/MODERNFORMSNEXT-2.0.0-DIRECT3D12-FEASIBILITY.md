@@ -32,6 +32,8 @@ On Windows x64, NVIDIA RTX 5090 and driver 621.47, DXGI selected a hardware adap
 
 The separate Debug Layer and GPU-based validation attempts returned `0x887A002D` from `D3D12GetDebugInterface`. Neither mode ran on this host. A machine with Graphics Tools available remains a prerequisite for that validation. Native HWND creation, DXGI presentation, screen pixels, resize and device removal were outside the completed proof because the stable handoff contract below is blocked.
 
+A later probe found Debug Layer available. Replay with the signed release reproduced a descriptor-heap diagnostic while preserving the original offscreen readback. The app-local m159 pair subsequently passed the separate DXGI experiment after the native correction. [Follow-up qualification](MODERNFORMSNEXT-2.0.0-DIRECT3D12-PRESENTATION.md)
+
 The owner evidence store `2.0.0/S02-f7-direct3d12/b3166f8366df480cf6f93cc4adf56cdcacfe4450` contains 11 verified files. `SHA256SUMS` SHA-256 is `9e938f56bbee3c87edc1ec5f81933acbcd111e63e6042072e62065220b279ac3`.
 
 ## DXGI presentation blocker

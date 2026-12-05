@@ -1,0 +1,11 @@
+diff --git a/src/gpu/ganesh/d3d/GrD3DDescriptorHeap.cpp b/src/gpu/ganesh/d3d/GrD3DDescriptorHeap.cpp
+index 0a88a29..5968af4 100644
+--- a/src/gpu/ganesh/d3d/GrD3DDescriptorHeap.cpp
++++ b/src/gpu/ganesh/d3d/GrD3DDescriptorHeap.cpp
+@@ -43 +43,5 @@ GrD3DDescriptorHeap::GrD3DDescriptorHeap(const gr_cp<ID3D12DescriptorHeap>& heap
+-    fGPUHeapStart = fHeap->GetGPUDescriptorHandleForHeapStart();
++    // CPU-only descriptor heaps have no GPU descriptor handle.
++    fGPUHeapStart = {};
++    if (fHeap->GetDesc().Flags & D3D12_DESCRIPTOR_HEAP_FLAG_SHADER_VISIBLE) {
++        fGPUHeapStart = fHeap->GetGPUDescriptorHandleForHeapStart();
++    }

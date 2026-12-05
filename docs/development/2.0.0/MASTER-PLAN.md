@@ -65,9 +65,11 @@ as `fe6b0c2`. WGL and ANGLE preserved independent damage during paint
 and recorded 96 callbacks per 96 changes in the matched candidate trials. Windows
 CPU and memory attribution remain open under #566. [Resize evidence](MODERNFORMSNEXT-2.0.0-WINDOWS-RESIZE-CORRECTNESS.md)
 
-**S02-f7 began the native Direct3D 12 track.** The isolated Ganesh fixture drew and
-read back a private hardware texture. The released presentation binding is blocked.
-The dependency patch is tracked separately in [#579](https://github.com/ProGraMajster/ModernFormsNext/pull/579). [D3D12 feasibility](MODERNFORMSNEXT-2.0.0-DIRECT3D12-FEASIBILITY.md)
+**S02-f7 and the stable dependency patch are integrated.** [#579](https://github.com/ProGraMajster/ModernFormsNext/pull/579)
+updated SkiaSharp to 4.158.1 and HarfBuzzSharp to 15.0.0.1. [#580](https://github.com/ProGraMajster/ModernFormsNext/pull/580)
+recorded the released Direct3D 12 offscreen proof. A local Ganesh m159 pair then
+passed the RTX 5090 DXGI fixture with resize, composed pixels, Debug Layer and
+GPU-based validation. Released bindings still lack the handoff. [Presentation](MODERNFORMSNEXT-2.0.0-DIRECT3D12-PRESENTATION.md)
 
 ## Architecture status and ordering reasons
 
@@ -330,7 +332,7 @@ After each completed PR and stage, fetch the develop state and issue, board, and
 | Graphite experiment | #574 tracks the optional engine. The local pair rendered a native framework form on Windows. The separate Android fixture passed surface recreation. Stable interop, device-loss recovery and production parity remain open. [Framework experiment](MODERNFORMSNEXT-2.0.0-GRAPHITE-FRAMEWORK.md) |
 | S02-f5 | Integrate opt-in Vulkan for Windows after the S02-f4 gate and owner approval. Own Win32 WSI, resizing, DPI, and HWND lifetime in the Windows backend. |
 | S02-f6 | Integrate opt-in Vulkan for Android after the S02-f4 gate and owner approval. Own Android WSI, native surface replacement, and activity lifecycle in the Android backend. S02-f5 and S02-f6 can be reviewed independently after the shared contract is stable. |
-| S02-f7 | Native Direct3D 12 feasibility under #578. Private Ganesh texture proof passed. The stable DXGI state handoff is blocked. [Report](MODERNFORMSNEXT-2.0.0-DIRECT3D12-FEASIBILITY.md) |
+| S02-f7 | #580 integrated the released offscreen proof. The app-local Ganesh pair passed experimental DXGI presentation. The stable binding remains blocked. [Feasibility](MODERNFORMSNEXT-2.0.0-DIRECT3D12-FEASIBILITY.md) · [Presentation](MODERNFORMSNEXT-2.0.0-DIRECT3D12-PRESENTATION.md) |
 | S02-f8 | Proposed Windows D3D12 integration after present-aware interop, debug validation and owner review. |
 | S02-f9 | Separate experimental Graphite Vulkan retirement and host qualification. |
 | S02-g1 | #572 resize correction is integrated. Continue #570 cache/upload measurements using the exact resize revision. Keep #566 CPU/memory and #571 EGL separate. |
@@ -357,10 +359,10 @@ on both platforms pending a supported SkiaSharp bridge and separate owner approv
 
 ### Independent implementation paths
 
-- **A. Ganesh Vulkan upstream.** Retain the native and managed binding proposal pending maintainer review. [SkiaSharp #5977](https://github.com/mono/SkiaSharp/issues/5977)
-- **B. Graphite Vulkan experimental integration.** S02-f9 qualifies two bounded in-flight frames and acquisition slots, separate graphics and presentation retirement, semaphore reuse, swapchain generation budgeting, repeated resize, loss/fallback, and extension-free devices. Qualify the Android framework host, NativeViewHost, popups and DPI separately. Future distribution of the modified pair requires an owner decision. [Experimental frame contract](MODERNFORMSNEXT-2.0.0-GRAPHITE-FRAMEWORK.md)
-- **C. Existing-backend performance.** Continue #570 from the integrated resize revision and keep #566 and #571 independent. The neutral cache contract uses content revision, immutable snapshots, DPI, dimensions, context generation, engine ownership, sampling requirements, bounded memory, eviction and deferred retirement. [Resize evidence](MODERNFORMSNEXT-2.0.0-WINDOWS-RESIZE-CORRECTNESS.md)
-- **D. Native Direct3D 12.** Track S02-f7, S02-f8 and S02-g3 independently of the Vulkan gate. Review the stable DXGI state handoff and debug-layer evidence before production approval. [Feasibility](MODERNFORMSNEXT-2.0.0-DIRECT3D12-FEASIBILITY.md) · [#578](https://github.com/ProGraMajster/ModernFormsNext/issues/578)
+- **A. Ganesh Vulkan.** Coordinate a common present flush and checked submit with the existing proposal. Prove acquire and render-complete semaphores, layout, queue ownership and presentation retirement on each platform before the Vulkan gate changes. [SkiaSharp #5977](https://github.com/mono/SkiaSharp/issues/5977) · [Interop audit](MODERNFORMSNEXT-2.0.0-GANESH-PRESENTATION-INTEROP.md)
+- **B. Graphite Vulkan.** S02-f9 qualifies two bounded in-flight frames and acquisition slots, separate graphics and presentation retirement, semaphore reuse, generation budgets, device loss, fallback and devices without swapchain maintenance. Qualify the Android framework host, NativeViewHost, popups and DPI separately. Distribution needs owner approval. [Experimental frame contract](MODERNFORMSNEXT-2.0.0-GRAPHITE-FRAMEWORK.md)
+- **C. Native Ganesh Direct3D 12.** S02-f7 has a local DXGI proof and a separately recorded released-binding limitation. Seek approval for an actual Windows form in S02-f8. Require a supported binding and device-loss and fallback evidence before production qualification in S02-g3. Dawn remains separate research. [Presentation](MODERNFORMSNEXT-2.0.0-DIRECT3D12-PRESENTATION.md) · [#578](https://github.com/ProGraMajster/ModernFormsNext/issues/578)
+- **D. Shared GPU performance optimization.** #570 began with stable 4.158.1 Windows cache-counter captures on the integrated resize code. Measure uploads and retirement before proposing an optimization. Keep #566 and #571 independent. The shared cache contract uses content revision, immutable snapshots, DPI, dimensions, context generation, engine ownership, sampling requirements, bounded memory, eviction and deferred retirement. [Cache diagnostics](PERFORMANCE-BENCHMARKS.md#s02-g1-shared-gpu-cache-diagnostics)
 
 Early S02-g1 and #566 can run on integrated backends. Begin independent S02-h and S03 PRs after their issue dependencies and owner approval. For S02-h, #438 depends on #436 and #439 on #435, and both require the software baseline. S03 eligibility follows its existing issue graph. Final S02-g1 and S02-g2 qualify the agreed GPU scope, including the accepted Vulkan backends.
 

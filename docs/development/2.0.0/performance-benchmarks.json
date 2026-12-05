@@ -4650,5 +4650,112 @@
       "manifestSha256": "9e938f56bbee3c87edc1ec5f81933acbcd111e63e6042072e62065220b279ac3"
     },
     "report": "MODERNFORMSNEXT-2.0.0-DIRECT3D12-FEASIBILITY.md"
+  },
+  "ganeshDirect3D12Presentation": {
+    "evidenceType": "Correctness",
+    "integrationBase": "9092d54cc727ff1e7bfbf86188d271b9e01c1fbe",
+    "nativeRevision": "ed0e77d69fa1feb2672f5776085f4e7f2f37d1a4",
+    "managedRevision": "2902fc0708df6ea9fa88e4d735233f6229caf6dd",
+    "nativeSha256": "8e47413425d46eb3207ff6c75a46e4aa012c7faa93bc554da4f6421e052ab112",
+    "managedSha256": "ac85ce96b323c18ec5c5b93a909d27bc0051e5511550bdfd2f1c72edb49180d3",
+    "adapter": "NVIDIA GeForce RTX 5090",
+    "driver": "621.47",
+    "runtime": ".NET 10.0.15",
+    "extents": [
+      [
+        448,
+        336
+      ],
+      [
+        560,
+        400
+      ]
+    ],
+    "submittedAndPresentedPerExtent": 4,
+    "composedMarkersPerExtent": 2,
+    "maxBufferSlots": 2,
+    "runs": [
+      {
+        "mode": "standard",
+        "exitCode": 0,
+        "sha256": "96d79ef11530bb81ce7cfae28ad07eb8338fe7de23f2f5c4c275080223780535"
+      },
+      {
+        "mode": "debug",
+        "exitCode": 0,
+        "errors": 0,
+        "warnings": 1,
+        "sha256": "b89a8633a28e1cc6e45091d3e9f4785bf4aeaf8ec1c3f8a23749f446e10416d3"
+      },
+      {
+        "mode": "gpu-validation",
+        "exitCode": 0,
+        "errors": 0,
+        "warnings": 1,
+        "sha256": "3d5175a05963788a07b22935c28111559e3dfa79f05dd5357c6ec1812e4d47ea"
+      }
+    ],
+    "releasedM158OffscreenDebug": {
+      "errorsPerDebugRun": 4,
+      "diagnostic": "DescriptorHeapNotShaderVisible"
+    },
+    "receipt": {
+      "ownerStorePath": "2.0.0/S02-ganesh-presentation/ed0e77d69fa1feb2672f5776085f4e7f2f37d1a4",
+      "manifestName": "SHA256SUMS",
+      "verifiedFileCount": 20,
+      "manifestSha256": "7c3e1503fe5c503c37e366c50d9876f3b1c8f33f2d524c966a90ef22a2da3c21"
+    },
+    "report": "MODERNFORMSNEXT-2.0.0-DIRECT3D12-PRESENTATION.md"
+  },
+  "stableGpuCacheDiagnostics": {
+    "evidenceType": "Instrumentation diagnostic",
+    "issueNumber": 570,
+    "revision": "bc26e258e48d4c95fd0db03fff00e798adea3b72",
+    "managedSkia": "4.158.1",
+    "nativeSkia": "158.0",
+    "adapter": "NVIDIA GeForce RTX 5090",
+    "driver": "621.47",
+    "windowsBuild": 26300,
+    "runtime": ".NET 10.0.15",
+    "windowDpi": 96,
+    "reportedRefreshHz": 144,
+    "backends": [
+      "WGL",
+      "ANGLE/D3D11"
+    ],
+    "runsPerBackendPerWorkload": 1,
+    "workloads": [
+      {
+        "id": "s02d-ui-thread-pacing-resize-v1",
+        "frames": 96,
+        "droppedFrames": 0,
+        "compositions": 576,
+        "repaints": 576,
+        "cacheHits": 0,
+        "surfaceAllocations": 288,
+        "surfaceReleases": 288
+      },
+      {
+        "id": "collection-100k-fixed-56px-v1",
+        "frames": 120,
+        "droppedFrames": 0,
+        "compositions": 3360,
+        "repaints": 3240,
+        "cacheHits": 120,
+        "surfaceAllocations": 238,
+        "surfaceReleases": 0
+      }
+    ],
+    "textureUploadCount": null,
+    "textureUploadBytes": null,
+    "gpuCacheResidency": null,
+    "postIdleRetirement": null,
+    "receipt": {
+      "ownerStorePath": "2.0.0/S02-ganesh-presentation/ed0e77d69fa1feb2672f5776085f4e7f2f37d1a4",
+      "manifestName": "SHA256SUMS",
+      "verifiedFileCount": 20,
+      "manifestSha256": "7c3e1503fe5c503c37e366c50d9876f3b1c8f33f2d524c966a90ef22a2da3c21"
+    },
+    "report": "PERFORMANCE-BENCHMARKS.md"
   }
 }

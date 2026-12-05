@@ -1,0 +1,61 @@
+diff --git a/include/c/gr_context.h b/include/c/gr_context.h
+index 38dfbcb..5538a1e 100644
+--- a/include/c/gr_context.h
++++ b/include/c/gr_context.h
+@@ -48,0 +49,3 @@ SK_C_API void gr_direct_context_flush_surface(gr_direct_context_t* context, sk_s
++// Bit 0 reports native flush success. Bit 1 reports semaphore submission preparation.
++SK_C_API uint32_t gr_direct_context_flush_surface_for_present(gr_direct_context_t* context,
++                                                             sk_surface_t* surface);
+@@ -98,0 +102,2 @@ SK_C_API gr_backendrendertarget_t* gr_backendrendertarget_new_direct3d(int width
++SK_C_API bool gr_backendrendertarget_try_get_d3d_resource_state(
++        const gr_backendrendertarget_t* rendertarget, uint32_t* state);
+diff --git a/src/c/gr_context.cpp b/src/c/gr_context.cpp
+index ecbc161..a342efd 100644
+--- a/src/c/gr_context.cpp
++++ b/src/c/gr_context.cpp
+@@ -194,0 +195,23 @@ void gr_direct_context_flush_surface(gr_direct_context_t* context, sk_surface_t*
++uint32_t gr_direct_context_flush_surface_for_present(gr_direct_context_t* context, sk_surface_t* surface) {
++#if defined(SK_GANESH)
++    if (!context || !surface) {
++        return 0;
++    }
++    auto* direct = AsGrDirectContext(context);
++    const auto backend = direct->backend();
++    if (backend != GrBackendApi::kDirect3D && backend != GrBackendApi::kVulkan) {
++        return 0;
++    }
++    auto* skSurface = AsSurface(surface);
++    if (skSurface->recordingContext() != direct) {
++        return 0;
++    }
++    const auto result = direct->flush(skSurface, SkSurfaces::BackendSurfaceAccess::kPresent,
++                                      GrFlushInfo{});
++    return (result.fSuccess ? 1u : 0u) |
++           (result.fSubmitted == GrSemaphoresSubmitted::kYes ? 2u : 0u);
++#else
++    return 0;
++#endif
++}
++
+@@ -374,0 +398,21 @@ bool gr_backendrendertarget_get_gl_framebufferinfo(const gr_backendrendertarget_
++
++bool gr_backendrendertarget_try_get_d3d_resource_state(const gr_backendrendertarget_t* rendertarget,
++                                                     uint32_t* state) {
++#if SK_DIRECT3D
++    if (!rendertarget || !state) {
++        return false;
++    }
++    const auto* target = AsGrBackendRenderTarget(rendertarget);
++    if (!target->isValid() || target->backend() != GrBackendApi::kDirect3D) {
++        return false;
++    }
++    const auto info = GrBackendRenderTargets::GetD3DTextureResourceInfo(*target);
++    if (!info.fResource) {
++        return false;
++    }
++    *state = static_cast<uint32_t>(info.fResourceState);
++    return true;
++#else
++    return false;
++#endif
++}

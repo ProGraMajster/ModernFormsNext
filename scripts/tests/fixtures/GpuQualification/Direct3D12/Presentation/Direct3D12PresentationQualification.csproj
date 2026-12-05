@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <PlatformTarget>x64</PlatformTarget>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <IsPackable>false</IsPackable>
+    <IsPublishable>false</IsPublishable>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Vortice.Direct3D12" Version="[3.5.0]" />
+    <PackageReference Include="Vortice.DXGI" Version="[3.5.0]" />
+    <Reference Include="SkiaSharp" HintPath="$(ExperimentalGaneshPair)/SkiaSharp.dll" />
+    <None Include="$(ExperimentalGaneshPair)/libSkiaSharp.dll" CopyToOutputDirectory="PreserveNewest"
+          Link="libSkiaSharp.dll" />
+    <Compile Include="../../Shared/QualificationScene.cs" Link="QualificationScene.cs" />
+  </ItemGroup>
+  <Target Name="RequireExperimentalGaneshPair" BeforeTargets="PrepareForBuild">
+    <Error Condition="'$(ExperimentalGaneshPair)' == '' Or !Exists('$(ExperimentalGaneshPair)/SkiaSharp.dll') Or !Exists('$(ExperimentalGaneshPair)/libSkiaSharp.dll')"
+           Text="Supply an absolute ExperimentalGaneshPair path containing the matching Windows x64 assemblies." />
+  </Target>
+</Project>

@@ -118,6 +118,8 @@ The Windows experiment selects an engine and a GPU technology independently of r
 
 S02-f7 uses a signed stable SkiaSharp/Vortice pair to prove native Ganesh drawing on a private GPU render target. Native Skia has a present-state transition, and its shipped C/managed facade supplies no equivalent handoff. A production candidate requires a supported, validated handoff before adopting DXGI flip presentation. Own D3D12 resources in the Windows target and reuse the common frame contracts. Keep Ganesh context ownership distinct from Graphite recorder ownership. Reuse the shared cache contract and keep the public mode, engine, technology and fallback choices independent. [Decision and qualification](MODERNFORMSNEXT-2.0.0-DIRECT3D12-FEASIBILITY.md)
 
+Use a shared, additive Ganesh flush for native present access and a checked submit. Preserve native flush success and semaphore scheduling as independent results. The DXGI host owns backbuffer fences and uses the tracked D3D state. The Vulkan host must separately prove semaphore ownership, mutable layout and queue family, and WSI retirement. Graphite continues with its own recorder and submission lifecycle. The local DXGI proof uses a matching app-local pair. An actual framework form and adoption of a supported binding remain separate review decisions. [Interop contract](MODERNFORMSNEXT-2.0.0-GANESH-PRESENTATION-INTEROP.md) · [DXGI proof](MODERNFORMSNEXT-2.0.0-DIRECT3D12-PRESENTATION.md)
+
 ## D04. Value rules and selector resolution
 
 - **Status.** `ControlStyle` works with CLR setters, scoped `DynamicResource`, base styles, style states, and presentation transition. ADR ThemeManager specifies priority of explicit scope over default manager resources. It does not imply the full order for every property.
