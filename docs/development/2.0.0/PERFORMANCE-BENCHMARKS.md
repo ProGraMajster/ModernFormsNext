@@ -119,6 +119,8 @@ review found a correctness blocker while preserving the original native paint,
 CPU and Private Bytes values in the registry.
 [Resize review](MODERNFORMSNEXT-2.0.0-INTEROP-INTEGRATION.md) · [Registry](performance-benchmarks.json)
 
+The repaired Windows resize candidate passed a focused native correctness test. Its new matched comparison held 96 paints per 96 changes for WGL and ANGLE, with separate CPU and paint-tail results. [Resize requalification](MODERNFORMSNEXT-2.0.0-WINDOWS-RESIZE-CORRECTNESS.md) · [Registry](performance-benchmarks.json)
+
 ### Planned GPU comparison
 
 After the approved platform integrations and shared optimization, S02-g2

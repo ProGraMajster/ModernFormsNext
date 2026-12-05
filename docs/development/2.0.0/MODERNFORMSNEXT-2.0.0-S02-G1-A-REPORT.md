@@ -1,5 +1,7 @@
 # ModernFormsNext 2.0.0 — S02-g1-a Windows GPU resize
 
+This report preserves the historical #572 candidate and its measurements. The candidate failed a later correctness review. [Replacement and new qualification](MODERNFORMSNEXT-2.0.0-WINDOWS-RESIZE-CORRECTNESS.md)
+
 [S02-f3](MODERNFORMSNEXT-2.0.0-S02-F3-REPORT.md) observed 96 Software paints versus 192 each for WGL and ANGLE during 96 resizes. [#566](https://github.com/ProGraMajster/ModernFormsNext/issues/566) tracks the Windows resize investigation. This slice resolves the duplicated paint in the measured workload. It identifies separable Ganesh and native release behavior and leaves residual process memory attribution open.
 
 ## Cause and change
