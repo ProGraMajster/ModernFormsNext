@@ -205,7 +205,9 @@
     ],
     "action": "Review the unified experimental proof and maintain blocked production eligibility. Decide the scope of separate S02-f5 and S02-f6 implementation PRs.",
     "status": "parallel-gpu-workstreams",
-    "pullRequests": [],
+    "pullRequests": [
+      "https://github.com/ProGraMajster/ModernFormsNext/pull/583"
+    ],
     "workstreams": [
       {
         "name": "A. Ganesh Vulkan",
@@ -14471,7 +14473,9 @@
     "developmentBranch": "work/2.0-stage-s02-f4b-ganesh-vulkan",
     "integrationBase": "790ba7dc8e46febc38eb30976294114e3c2d95d6",
     "report": "MODERNFORMSNEXT-2.0.0-GANESH-VULKAN-PRESENTATION.md",
-    "openPullRequests": [],
+    "openPullRequests": [
+      "https://github.com/ProGraMajster/ModernFormsNext/pull/583"
+    ],
     "openIssues": [
       46,
       58,
