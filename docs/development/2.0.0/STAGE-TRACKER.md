@@ -45,7 +45,7 @@ Baseline measurements, software migration and GPU acceleration.
 | --- | --- | --- |
 | S02-f4 | Integrated in #569 | Physical Ganesh rendering and WSI capability verified. Public presentation remains blocked on released interop. |
 | Graphite experiment | Independent local experiment in [#574](https://github.com/ProGraMajster/ModernFormsNext/issues/574) | Native Windows `Form` passed. The separate Android fixture presented after resize and surface recreation. Production remains blocked. [Windows evidence](MODERNFORMSNEXT-2.0.0-GRAPHITE-FRAMEWORK.md) · [Android evidence](https://github.com/ProGraMajster/ModernFormsNext/pull/576) |
-| S02-f4b | S02-f4 and SkiaSharp #5977 | Implement the bounded borrowed acquire/wait, signal and mutable image state bindings. Verify per-platform WSI retirement before reconsidering the gate. |
+| S02-f4b | S02-f4 and SkiaSharp #5977 | Windows RTX 5090 and Android Adreno 750 passed isolated Ganesh presentation and unified asset smoke qualification. Supported production adoption remains blocked. [Report](MODERNFORMSNEXT-2.0.0-GANESH-VULKAN-PRESENTATION.md) |
 | S02-f5 | S02-f4 gate and owner approval | Windows Vulkan, WSI, hardware and fallback qualification |
 | S02-f6 | S02-f4 gate and owner approval | Android Vulkan, native surface lifecycle, hardware and fallback qualification |
 | S02-g1-a | S02-f3 and owner approval for #566 | [#572](https://github.com/ProGraMajster/ModernFormsNext/pull/572) integrated after focused WGL and ANGLE invalidation and loss/recovery qualification. The original variants and CI allocation failure remain historical. |

@@ -183,6 +183,14 @@ These results establish control and lifecycle correctness for the experiment.
 A matched comparative workload and supported distribution remain prerequisites
 for a performance claim. [Form qualification](MODERNFORMSNEXT-2.0.0-DIRECT3D12-FRAMEWORK.md) · [Registry](performance-benchmarks.json)
 
+### S02-f4b unified renderer smoke
+
+The same experimental source pins passed the Windows and Android renderer
+smoke matrix. Ganesh Vulkan presented eight checked frames on Windows and
+18 on Android, with composed pixels and no synchronization validation errors.
+These are correctness and startup diagnostics. Record comparative workload
+data separately after the supported integration. [Vulkan WSI qualification](MODERNFORMSNEXT-2.0.0-GANESH-VULKAN-PRESENTATION.md)
+
 ### Planned GPU comparison
 
 After the approved platform integrations and shared optimization, S02-g2

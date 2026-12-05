@@ -122,6 +122,13 @@ Use a shared, additive Ganesh flush for native present access and a checked subm
 
 S02-f8 uses the window-scoped experimental Ganesh selection on a stock Form. The adapter owns the child drawable, DXGI queue and swapchain, per-buffer fences and tracked Ganesh state. The existing surface and frame contracts retain painting and input, and the shared GPU policy retains responsibility for bounded recovery and Software fallback. Real Form validation passed on the pinned app-local pair. [Form qualification](MODERNFORMSNEXT-2.0.0-DIRECT3D12-FRAMEWORK.md) · [Distribution proposal](MODERNFORMSNEXT-2.0.0-SKIASHARP-EXPERIMENTAL-DISTRIBUTION.md)
 
+S02-f4b verifies a shared Ganesh flush/submit contract on the initial Windows
+and Android Vulkan WSI paths. Borrowed acquire waits explicitly include the
+first layout transition. Check graphics and presentation retirement independently
+before destroying or reusing dependencies. Graphite uses the same diagnostic WSI
+host with a separate recorder. Keep backend selection and lifecycle in their
+existing platform ownership boundaries. [Qualification and limits](MODERNFORMSNEXT-2.0.0-GANESH-VULKAN-PRESENTATION.md)
+
 ## D04. Value rules and selector resolution
 
 - **Status.** `ControlStyle` works with CLR setters, scoped `DynamicResource`, base styles, style states, and presentation transition. ADR ThemeManager specifies priority of explicit scope over default manager resources. It does not imply the full order for every property.
