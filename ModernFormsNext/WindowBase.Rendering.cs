@@ -9,6 +9,9 @@ public abstract partial class WindowBase
     /// <remarks>Read on the UI thread. The property does not create a graphics context or render a frame.</remarks>
     public RenderingDiagnostics RenderingDiagnostics => renderSurface.Diagnostics;
 
+    internal ExperimentalGpuDiagnostics? ExperimentalRenderingDiagnostics =>
+        (renderSurface as GpuRenderingBackend.WindowSurface)?.ExperimentalDiagnostics;
+
     /// <summary>Gets availability of a rendering mode without initializing a renderer.</summary>
     /// <param name="mode">The requested software, hardware, or automatic mode.</param>
     /// <returns>The known availability for this window on its UI thread.</returns>
