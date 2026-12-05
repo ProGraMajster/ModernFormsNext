@@ -48,12 +48,19 @@ Baseline measurements, software migration and GPU acceleration.
 | S02-f5 | S02-f4 gate and owner approval | Windows Vulkan, WSI, hardware and fallback qualification |
 | S02-f6 | S02-f4 gate and owner approval | Android Vulkan, native surface lifecycle, hardware and fallback qualification |
 | S02-g1-a | S02-f3 and owner approval for #566 | [#572](https://github.com/ProGraMajster/ModernFormsNext/pull/572) integrated after focused WGL and ANGLE invalidation and loss/recovery qualification. The original variants and CI allocation failure remain historical. |
-| S02-f7 | Existing GPU contract from S02-e; [#578](https://github.com/ProGraMajster/ModernFormsNext/issues/578) | Native RTX 5090 offscreen proof passed on .NET 10/11. DXGI presentation is blocked on the shipped state handoff. [Report](MODERNFORMSNEXT-2.0.0-DIRECT3D12-FEASIBILITY.md) |
+| S02-f7 | [#579](https://github.com/ProGraMajster/ModernFormsNext/pull/579) and [#580](https://github.com/ProGraMajster/ModernFormsNext/pull/580) integrated | Released offscreen proof passed on .NET 10/11. Local DXGI passed standard, Debug Layer and GPU-based validation on RTX 5090. A supported release handoff remains open under [#578](https://github.com/ProGraMajster/ModernFormsNext/issues/578). [Presentation](MODERNFORMSNEXT-2.0.0-DIRECT3D12-PRESENTATION.md) |
 | S02-f8 | S02-f7 present-aware handoff, debug validation and owner review | Proposed Windows D3D12 backend. |
 | S02-f9 | Integrated experimental Graphite frame lease and Android lifecycle evidence | Proposed bounded in-flight, recovery and host qualification. |
 | S02-g3 | Accepted S02-f8 integration | Proposed matched hardware and compatibility qualification. |
 | S02-g1 | Approved analysis on integrated backends and final requirements on all accepted backends | #570 and #571 track follow-ups. Complete after measured validation on the accepted Vulkan and existing backends. |
 | S02-g2 | #566, S02-g1, and agreed Vulkan/other backend integrations | Cross-hardware compatibility and comparative evidence including software fallback. |
+
+| Path | Current checkpoint | Next evidence |
+| --- | --- | --- |
+| A. Ganesh Vulkan | Existing upstream proposal, shared flush candidate audited | Acquire wait, render-complete signal, layout and ownership, separate graphics and present retirement. [Interop](MODERNFORMSNEXT-2.0.0-GANESH-PRESENTATION-INTEROP.md) |
+| B. Graphite Vulkan | Experimental proof integrated | S02-f9 bounded lifecycle, recovery, devices without swapchain maintenance and actual Android host. |
+| C. Native Ganesh Direct3D 12 | Local HWND fixture passed | Owner review for actual Windows framework window, supported binding and broader correctness matrix. |
+| D. Shared GPU performance optimization | #570 initial stable WGL and ANGLE observations recorded | Instrument transfer counts and bytes, residency and retirement. Keep #566 and #571 independent. |
 
 [Technical dependencies](DEPENDENCY-GRAPH.md#proposed-gpu-substeps)
 

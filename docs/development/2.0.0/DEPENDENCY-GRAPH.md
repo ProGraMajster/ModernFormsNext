@@ -46,13 +46,15 @@ flowchart LR
   F3["S02-f3 · Windows ANGLE/D3D11 integrated"]
   F4["S02-f4 · Integrated prototypes and blocker"]
   Interop["Supported Vulkan interop review and requalification"]
-  Ganesh["Official Ganesh interop · SkiaSharp #5977"]
-  GR["Proposed Graphite engine · #574"]
+  Shared["Additive Ganesh flush and checked submit"]
+  Ganesh["A · Ganesh Vulkan WSI · SkiaSharp #5977"]
+  GR["B · Graphite Vulkan · #574"]
   Local["Pinned local presentation evidence · #575 integrated"]
   Framework["Windows native form and shared Graphite frame lease"]
   GraphiteNext["S02-f9 · Graphite retirement and host qualification"]
   E["S02-e · Integrated GPU prototypes"]
-  D3DProof["S02-f7 · Native D3D12 feasibility"]
+  D3DProof["C · S02-f7 · Native Ganesh Direct3D 12 offscreen"]
+  D3DPresent["Local DXGI HWND and debug evidence"]
   D3DIntegration["S02-f8 · Native D3D12 integration"]
   D3DMatrix["S02-g3 · Native D3D12 hardware qualification"]
   AndroidLife["Android SurfaceView lifecycle · #576"]
@@ -62,7 +64,8 @@ flowchart LR
   F6["S02-f6 · Android Vulkan"]
   Windows["#566 · WGL and ANGLE diagnostics"]
   Resize["#572 · Resize correction integrated"]
-  Cache["#570 · Shared caches and uploads"]
+  Stable["#579 · Stable SkiaSharp 4.158.1"]
+  Cache["D · #570 · Shared caches and uploads"]
   Egl["#571 · Android surface and retention"]
   G1["S02-g1 · Early optimization on integrated backends"]
   HReq["#435 or #436 plus baseline-perf, as applicable"]
@@ -72,6 +75,7 @@ flowchart LR
   G1Done["S02-g1 · Final validation on all accepted backends"]
   G2["S02-g2 · Hardware qualification and compatibility"]
   F3 --> F4 --> Ganesh --> Interop --> Gate
+  Shared -.->|Common operations| Ganesh
   F4 --> GR --> Local
   Local --> Framework
   Local --> AndroidLife
@@ -80,12 +84,15 @@ flowchart LR
   Framework --> GraphiteCache
   Framework --> GraphiteNext
   AndroidLife --> GraphiteNext
-  E --> D3DProof -->|Present-aware interop and owner approval| D3DIntegration --> D3DMatrix
+  E --> D3DProof --> D3DPresent
+  Shared --> D3DPresent
+  D3DPresent -->|Supported binding and owner approval| D3DIntegration --> D3DMatrix
   Gate --> F5 --> G1Done
   Gate --> F6 --> G1Done
   F3 --> Windows --> G1
   F3 --> G1 --> G1Done --> G2
   Windows --> Resize --> Cache
+  Stable --> Cache
   G1 -.->|Independent follow-up| Egl
   Windows --> G2
   HReq --> H
@@ -94,7 +101,7 @@ flowchart LR
 
 S02-f5 and S02-f6 each require a passing platform decision from `vulkan-feasibility`. Early S02-g1, S02-h and S03 can follow their own issue dependencies and owner approvals in parallel. The local Graphite experiments cover an actual Windows form and the separate Android SurfaceView lifecycle. The production Vulkan gate stays blocked. Graphite image-provider diagnostics can proceed independently. Record the exact resize revision for production #570 comparisons. [Experimental framework integration](MODERNFORMSNEXT-2.0.0-GRAPHITE-FRAMEWORK.md) S02-g2 requires #566, the approved integrations, and validated common optimizations on every accepted backend. Removing Vulkan from either platform requires technical evidence and separate owner approval. [GPU delivery](MASTER-PLAN.md#gpu-delivery-in-s02) · [Vulkan interop](MODERNFORMSNEXT-2.0.0-VULKAN-INTEROP-STRATEGY.md) · [Graphite research](MODERNFORMSNEXT-2.0.0-GRAPHITE-RESEARCH.md)
 
-The D3D12 track opens from S02-e. Its presentation and owner-review gate is independent of Vulkan. S02-f9 is limited to the experimental Graphite path. [Native D3D12 feasibility](MODERNFORMSNEXT-2.0.0-DIRECT3D12-FEASIBILITY.md)
+The Ganesh tracks share the candidate flush and submit operations. Vulkan release synchronization and DXGI retirement have separate proof requirements. S02-f9 covers Graphite. #570 initial stable Windows diagnostics are independent of new backend integration. [Ganesh interop](MODERNFORMSNEXT-2.0.0-GANESH-PRESENTATION-INTEROP.md) · [DXGI presentation](MODERNFORMSNEXT-2.0.0-DIRECT3D12-PRESENTATION.md)
 
 ## Technical critical paths
 

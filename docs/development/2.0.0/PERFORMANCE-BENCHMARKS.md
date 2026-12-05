@@ -125,6 +125,28 @@ The repaired Windows resize candidate passed a focused native correctness test. 
 
 The first RTX 5090 Ganesh fixture verified a private GPU-backed render target and readback on .NET 10 and 11. The post-sync Android Graphite replay reproduced all three diagnostic generations. These are correctness records. Use matched full application workloads for the production backend comparison after safe Direct3D presentation and recovery have been qualified. [Native D3D12 report](MODERNFORMSNEXT-2.0.0-DIRECT3D12-FEASIBILITY.md) · [Results registry](performance-benchmarks.json)
 
+The isolated patched Ganesh m159 Windows x64 pair also passed the real HWND DXGI fixture. This is a correctness checkpoint at two window sizes with Debug Layer and GPU-based validation. Use the supported release pair and matched framework workloads for performance claims. [Presentation proof](MODERNFORMSNEXT-2.0.0-DIRECT3D12-PRESENTATION.md)
+
+## S02-g1 shared GPU cache diagnostics
+
+The initial #570 inspection used one run per WGL/ANGLE workload on the same
+RTX 5090, driver 621.47, Windows build 26300, 96 window DPI and 144 Hz mode.
+The lab code was `bc26e258e48d4c95fd0db03fff00e798adea3b72`, which includes the resize correction
+and stable SkiaSharp 4.158.1. The counters below sum only the recorded measured
+frame sequences. WGL and ANGLE reported the same counts for each workload.
+
+| Workload | Frames per backend | Compositions | Repaints | Cache hits | Surface allocation/release counts |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| `s02d-ui-thread-pacing-resize-v1` | 96 | 576 | 576 | 0 | 288 / 288 |
+| `collection-100k-fixed-56px-v1` | 120 | 3360 | 3240 | 120 | 238 / 0 |
+
+These are framework counters inside each measurement interval. Texture upload
+counts and bytes, GPU cache residency, post-idle retirement, and an Android replay
+remain outstanding. A zero release count inside the scroll interval cannot
+establish lifetime after window close. Use native transfer and residency capture
+alongside the framework counters for the next #570 measurement. The sample
+count supports instrumentation validation only. [Registry](performance-benchmarks.json)
+
 ### Planned GPU comparison
 
 After the approved platform integrations and shared optimization, S02-g2
