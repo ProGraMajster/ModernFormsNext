@@ -54,16 +54,15 @@ the public Ganesh WSI blocker. An optional Graphite engine has independent
 offscreen evidence. [S02-f4 report](MODERNFORMSNEXT-2.0.0-S02-F4-REPORT.md) ·
 [Vulkan interop strategy](MODERNFORMSNEXT-2.0.0-VULKAN-INTEROP-STRATEGY.md) · [Graphite research](MODERNFORMSNEXT-2.0.0-GRAPHITE-RESEARCH.md)
 
-**Strategy #573 integrated** as `834a69d6d5f02e4826bb5fb53692b7016ef3419f`.
-The official Ganesh contribution request is open. The local Graphite pair
-has recorded physical presentation on Windows and Android. The final Android
-fixture replay is partial, and the production Vulkan gate remains blocked.
-[Integration review](MODERNFORMSNEXT-2.0.0-INTEROP-INTEGRATION.md) · [Graphite presentation](MODERNFORMSNEXT-2.0.0-GRAPHITE-PRESENTATION.md)
+**Strategy #573 and experimental presentation #575 integrated.** The pinned
+pair now has native Windows framework and Android SurfaceView lifecycle
+evidence. The upstream Ganesh proposal is open, and the production Vulkan
+gate stays blocked. [Windows framework experiment](MODERNFORMSNEXT-2.0.0-GRAPHITE-FRAMEWORK.md) · [Android lifecycle PR #576](https://github.com/ProGraMajster/ModernFormsNext/pull/576)
 
-**S02-g1-a is held in draft.** The matched resize workload reduced WGL and
-ANGLE callback counts. A later correctness test exposed a lost independent
-invalidation. Memory attribution and ANGLE CPU remain open in #566.
-[PR #572](https://github.com/ProGraMajster/ModernFormsNext/pull/572)
+**S02-g1-a remains in draft.** The corrected resize candidate preserved
+independent damage during paint on both WGL and ANGLE. Fresh trials kept 96
+paint callbacks per 96 resizes in both backends. CPU and memory attribution
+remain open in #566. [PR #572](https://github.com/ProGraMajster/ModernFormsNext/pull/572)
 
 ## Architecture status and ordering reasons
 
@@ -323,7 +322,7 @@ After each completed PR and stage, fetch the develop state and issue, board, and
 | S02-f2 | Review Android Experimental EGL/GLES/Ganesh, raster fallback, and separate mode/technology configuration. |
 | S02-f3 | Integrated opt-in ANGLE/D3D11 and preserved the Software/WGL/ANGLE baseline in #568. |
 | S02-f4 | Integrated private-image evidence and platform surface capabilities. Review the upstream Ganesh proposal, then requalify `vulkan-feasibility` after a supported bridge exists. [Interop strategy](MODERNFORMSNEXT-2.0.0-VULKAN-INTEROP-STRATEGY.md) |
-| Graphite research | #574 tracks the optional engine. Local paired presentation ran on both platforms. Stable interop, full production lifecycle and parity still gate implementation. [Presentation](MODERNFORMSNEXT-2.0.0-GRAPHITE-PRESENTATION.md) |
+| Graphite experiment | #574 tracks the optional engine. The local pair rendered a native framework form on Windows. The separate Android fixture passed surface recreation. Stable interop, device-loss recovery and production parity remain open. [Framework experiment](MODERNFORMSNEXT-2.0.0-GRAPHITE-FRAMEWORK.md) |
 | S02-f5 | Integrate opt-in Vulkan for Windows after the S02-f4 gate and owner approval. Own Win32 WSI, resizing, DPI, and HWND lifetime in the Windows backend. |
 | S02-f6 | Integrate opt-in Vulkan for Android after the S02-f4 gate and owner approval. Own Android WSI, native surface replacement, and activity lifecycle in the Android backend. S02-f5 and S02-f6 can be reviewed independently after the shared contract is stable. |
 | S02-g1 | Review the approved early #566 Windows diagnostics in [#572](https://github.com/ProGraMajster/ModernFormsNext/pull/572). With separate approval, investigate common caches and texture uploads in #570 and Android EGL surface reuse and memory retention in #571. Validate final shared optimizations on every accepted backend. |
@@ -350,8 +349,8 @@ on both platforms pending a supported SkiaSharp bridge and separate owner approv
 ### Independent implementation paths
 
 - Develop the official Ganesh Vulkan binding proposal upstream as a native C shim with matching managed bindings. [Upstream Ganesh issue](https://github.com/mono/SkiaSharp/issues/5977)
-- Review the local Graphite pair and physical presentation evidence. Keep the final Android replay, stable binding acceptance and production ModernFormsNext qualification as separate checkpoints. [Graphite scope #574](https://github.com/ProGraMajster/ModernFormsNext/issues/574) · [Draft #575](https://github.com/ProGraMajster/ModernFormsNext/pull/575)
-- Resolve the Windows resize correctness hold. Begin the limited #570 cache and upload investigation after #572 integration. Keep #566 and #571 independent.
+- Continue the local Graphite integration through the existing WindowBase pipeline. Windows native-form and Android SurfaceView lifecycle evidence are available. The next steps are bounded retirement, failure/recovery evidence and supported binding acceptance. [Windows framework experiment](MODERNFORMSNEXT-2.0.0-GRAPHITE-FRAMEWORK.md) · [Android lifecycle PR #576](https://github.com/ProGraMajster/ModernFormsNext/pull/576)
+- Review the Windows resize correctness candidate and its matched evidence. The Graphite cache diagnostic can proceed independently. Every production-backend #570 comparison records its resize revision. Keep #566 CPU and memory follow-up and #571 Android EGL independent. [Resize PR #572](https://github.com/ProGraMajster/ModernFormsNext/pull/572)
 
 Follow the existing Graphite WSI work. The Vulkan requalification precedes separately approved Windows and Android integrations. The proposed Graphite engine requires proof for its own handoff and does not add a required release gate. Retain the current software default.
 

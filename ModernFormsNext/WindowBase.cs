@@ -40,10 +40,10 @@ namespace ModernFormsNext
         /// <summary>
         /// Initializes a new instance of the <see cref="WindowBase"/> class for the specified platform window implementation.
         /// </summary>
-        internal WindowBase (IWindowBaseImpl window)
+        internal WindowBase(IWindowBaseImpl window, IRenderingBackend? renderingBackend = null)
         {
             this.window = window;
-            renderSurface = Application.GetRenderingBackend().CreateSurface(window);
+            renderSurface = (renderingBackend ?? Application.GetRenderingBackend()).CreateSurface(window);
             adapter = new ControlAdapter (this);
             adapter.RightToLeftChanged += (_, e) => OnRightToLeftChanged(e);
             geometrySize = Size;
