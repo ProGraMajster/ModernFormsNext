@@ -20,3 +20,7 @@ The unchanged PerformanceLab workload `s02d-ui-thread-pacing-resize-v1` ran 96 r
 The paint callback count was consistent over all 12 trials. The observed process CPU ranges overlap on each backend. ANGLE's median p99 callback wall time rose while its median p95 and process CPU fell. This small sample does not isolate a tail-cost cause. Callback duration is measured separately from display presentation and GPU execution. #566 remains open for further CPU and memory attribution. [Windows GPU issue](https://github.com/ProGraMajster/ModernFormsNext/issues/566) · [Results registry](performance-benchmarks.json)
 
 The owner evidence store `2.0.0/S02-g1-a-correctness/3caf35d7ca5953ed3ccc2bacf01edc4baae455bc` contains 44 files. `SHA256SUMS` SHA-256 is `a643636057d1ca21df96106fff33d02b7ca79367cff503069046ffd3c1f49803`.
+
+## CI observation
+
+On `3815853dd72c90d9b40c27f9c353d0c987238a2f`, the first hosted attempt measured 4520 B in `SharedShadowTests.WarmShadowDrawingDoesNotAllocateAndExplicitDisposalReleasesCache` against a 0 B expectation. Three local runs passed all 17 SharedShadow tests on each of the base and candidate revisions. A second hosted attempt passed on the same head with the original threshold. The cause of the initial observation remains unconfirmed. [First attempt](https://github.com/ProGraMajster/ModernFormsNext/actions/runs/47537536111/attempts/1) · [Successful repeat](https://github.com/ProGraMajster/ModernFormsNext/actions/runs/47537536111/job/145733322132)
