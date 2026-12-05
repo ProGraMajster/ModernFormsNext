@@ -51,7 +51,7 @@ internal sealed class GpuRenderingBackend(RenderingSelection requested, Experime
         GpuTechnology.OpenGL => HardwareRenderingBackend.OpenGL,
         GpuTechnology.OpenGLES => HardwareRenderingBackend.OpenGLES,
         GpuTechnology.AngleD3D11 => HardwareRenderingBackend.AngleD3D11,
-        GpuTechnology.Vulkan => null, // The experimental technology has no public backend value.
+        GpuTechnology.Vulkan or GpuTechnology.Direct3D12 => null, // Experimental technologies have no public backend value.
         _ => throw new ArgumentOutOfRangeException(nameof(technology))
     };
 

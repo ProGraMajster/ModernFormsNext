@@ -12,7 +12,7 @@ internal interface IGpuRenderTargetProvider
     IGpuRenderTarget CreateTarget(GpuTechnology technology);
 }
 
-internal enum GpuTechnology { OpenGL, OpenGLES, AngleD3D11, Vulkan }
+internal enum GpuTechnology { OpenGL, OpenGLES, AngleD3D11, Vulkan, Direct3D12 }
 
 internal interface IGpuRenderTarget : IDisposable
 {

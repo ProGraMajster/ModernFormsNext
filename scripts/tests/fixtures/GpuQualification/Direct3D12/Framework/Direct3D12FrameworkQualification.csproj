@@ -1,0 +1,29 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <AssemblyName>ModernFormsNext.Tests</AssemblyName>
+    <OutputType>Exe</OutputType>
+    <PlatformTarget>x64</PlatformTarget>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <IsPackable>false</IsPackable>
+    <IsPublishable>false</IsPublishable>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../../WindowsFrameworkShared/FrameworkQualificationForm.cs" Link="FrameworkQualificationForm.cs" />
+    <Compile Include="../Presentation/BackBuffer.cs" Link="BackBuffer.cs" />
+    <Reference Include="$(FrameworkOutput)/ModernFormsNext.dll;$(FrameworkOutput)/ModernFormsNext.WindowKit.dll;$(FrameworkOutput)/ModernFormsNext.WindowKit.Backend.dll;$(FrameworkOutput)/ModernFormsNext.WindowKit.Backend.Windows.dll" />
+    <Reference Include="$(FrameworkOutput)/SkiaSharp.HarfBuzz.dll;$(FrameworkOutput)/HarfBuzzSharp.dll;$(FrameworkOutput)/Topten.RichTextKit.dll" />
+    <Reference Include="SkiaSharp" HintPath="$(ExperimentalGaneshPair)/SkiaSharp.dll" />
+    <None Include="$(ExperimentalGaneshPair)/libSkiaSharp.dll" Link="libSkiaSharp.dll" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="$(FrameworkOutput)/runtimes/win-x64/native/libHarfBuzzSharp.dll" Link="libHarfBuzzSharp.dll" CopyToOutputDirectory="PreserveNewest" />
+    <PackageReference Include="Vortice.Direct3D12" Version="[3.5.0]" />
+    <PackageReference Include="Vortice.DXGI" Version="[3.5.0]" />
+  </ItemGroup>
+  <Target Name="CheckLocalQualificationInputs" BeforeTargets="ResolveReferences">
+    <Error Condition="!Exists('$(FrameworkOutput)/ModernFormsNext.dll')" Text="Supply the Windows framework build with FrameworkOutput." />
+    <Error Condition="!Exists('$(ExperimentalGaneshPair)/SkiaSharp.dll') Or !Exists('$(ExperimentalGaneshPair)/libSkiaSharp.dll')"
+           Text="Supply the qualified Windows x64 Ganesh pair with ExperimentalGaneshPair." />
+  </Target>
+</Project>
