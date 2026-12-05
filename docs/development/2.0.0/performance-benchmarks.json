@@ -4582,5 +4582,73 @@
       "manifestSha256": "a643636057d1ca21df96106fff33d02b7ca79367cff503069046ffd3c1f49803"
     },
     "report": "MODERNFORMSNEXT-2.0.0-WINDOWS-RESIZE-CORRECTNESS.md"
+  },
+  "graphiteAndroidPostSync": {
+    "head": "1ac8b465514b9b53441ec604574a4c608e542b7d",
+    "presentedFrames": 18,
+    "swapchainGenerations": 3,
+    "nativeSurfaces": 2,
+    "extents": [
+      [
+        480,
+        400
+      ],
+      [
+        560,
+        440
+      ],
+      [
+        560,
+        440
+      ]
+    ],
+    "validationErrors": 0,
+    "evidenceType": "Correctness",
+    "receipt": {
+      "ownerStorePath": "2.0.0/S02-graphite-android-merged/1ac8b465514b9b53441ec604574a4c608e542b7d",
+      "manifestName": "SHA256SUMS",
+      "verifiedFileCount": 10,
+      "manifestSha256": "eba9bccccea3bfc780de228f8054c28b0c1832950ad66f9b1ee870c30270dbc6"
+    }
+  },
+  "windowsGpuResizeIntegration": {
+    "mergeCommit": "fe6b0c2faf6acf8e36794054b0ed4db7881423b0",
+    "head": "032df8374a23ec9f12118a0bf54854a53029b0a0",
+    "requiredCheck": "https://github.com/ProGraMajster/ModernFormsNext/actions/runs/47543350910/job/145746362528",
+    "priorHead": "3815853dd72c90d9b40c27f9c353d0c987238a2f",
+    "historicalCi": {
+      "test": "SharedShadowTests.WarmShadowDrawingDoesNotAllocateAndExplicitDisposalReleasesCache",
+      "expectedBytes": 0,
+      "observedBytes": 4520,
+      "status": "failed-then-passed-on-the-same-head",
+      "firstAttempt": "https://github.com/ProGraMajster/ModernFormsNext/actions/runs/47537536111/attempts/1",
+      "passingAttempt": "https://github.com/ProGraMajster/ModernFormsNext/actions/runs/47537536111/job/145733322132"
+    }
+  },
+  "nativeDirect3D12Feasibility": {
+    "source": "b3166f8366df480cf6f93cc4adf56cdcacfe4450",
+    "issueNumber": 578,
+    "evidenceType": "Correctness",
+    "adapter": "NVIDIA GeForce RTX 5090",
+    "driver": "621.47",
+    "runtimes": [
+      ".NET 10.0.15",
+      ".NET 11.0.0"
+    ],
+    "extent": [
+      448,
+      336
+    ],
+    "pixelSha256": "dab1e76561a52fa6cc37ffe7baacbceba723f34d35cfa9665197dc230c6a0c2b",
+    "hardwareOffscreen": "passed",
+    "debugLayer": "unavailable-0x887A002D",
+    "dxgiPresentation": "blocked-public-state-handoff",
+    "receipt": {
+      "ownerStorePath": "2.0.0/S02-f7-direct3d12/b3166f8366df480cf6f93cc4adf56cdcacfe4450",
+      "manifestName": "SHA256SUMS",
+      "verifiedFileCount": 11,
+      "manifestSha256": "9e938f56bbee3c87edc1ec5f81933acbcd111e63e6042072e62065220b279ac3"
+    },
+    "report": "MODERNFORMSNEXT-2.0.0-DIRECT3D12-FEASIBILITY.md"
   }
 }
