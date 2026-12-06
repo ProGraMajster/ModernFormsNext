@@ -9,7 +9,7 @@ using SkiaSharp;
 
 namespace ModernFormsNext.GpuQualification;
 
-internal static class Program
+internal static partial class Program
 {
     private const string NativeHash = "e70758f087da790b60cd8ad5778acfcc082df492d48517375d2d2bad544bede9";
     private const string ManagedHash = "efb2b1956a41f4588d74adcc40705083e4530725aeed8e69793729802a6d72f1";
@@ -18,6 +18,7 @@ internal static class Program
     [STAThread]
     private static int Main(string[] args)
     {
+        if (args is ["--retirement", ..]) return RunRetirement(args);
         if (!OperatingSystem.IsWindows() || RuntimeInformation.ProcessArchitecture != Architecture.X64 ||
             args.Length is < 1 or > 3 || !Enum.TryParse(args.Length > 1 ? args[1] : "None", ignoreCase: true, out Fault fault) ||
             !Enum.IsDefined(fault) || (args.Length == 3 && args[2] != "--deny-fallback")) {

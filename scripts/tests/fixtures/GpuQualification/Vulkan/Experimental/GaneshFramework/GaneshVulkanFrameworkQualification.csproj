@@ -11,7 +11,7 @@
     <IsPublishable>false</IsPublishable>
   </PropertyGroup>
   <ItemGroup>
-    <Compile Include="../Framework/WindowsVulkanTarget.cs" Link="WindowsVulkanTarget.cs" />
+    <Compile Include="../Framework/WindowsVulkan*.cs" Link="%(Filename)%(Extension)" />
     <Compile Include="../Shared/Vulkan*Presentation.cs" Link="%(Filename)%(Extension)" />
     <Compile Include="../../Shared/*.cs" Link="%(Filename)%(Extension)" />
     <Compile Include="../../../Shared/QualificationScene.cs" Link="QualificationScene.cs" />

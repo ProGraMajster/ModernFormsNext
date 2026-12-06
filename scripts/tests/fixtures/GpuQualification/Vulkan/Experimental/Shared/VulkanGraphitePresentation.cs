@@ -98,7 +98,7 @@ internal static unsafe partial class VulkanProbe
         TrackedImageState? EndState { get; }
         void WaitForAcquire();
         void Submit(bool explicitState);
-        void CheckGraphicsCompletion();
+        bool PollGraphicsCompletion();
     }
 
     internal enum PresentationStep { Recreate, Acquire, Submit, Present }
@@ -117,8 +117,8 @@ internal static unsafe partial class VulkanProbe
     internal sealed class RetirementUnprovenException(VkResult result, string scope)
         : InvalidOperationException($"Vulkan {scope} retirement is unproven: {result}.");
 
-    // One UI-thread-owned queue and one borrowed swapchain image at a time. Both the
-    // platform smoke fixture and the real framework target use this ownership boundary.
+    // One UI-thread-owned queue and one Canvas recorder. The synchronous probes
+    // retire each image immediately. The optional target bounds deferred image leases.
     internal sealed class PresentationSession : IDisposable
     {
         private readonly Vk vk = new(new SystemLoader());
@@ -146,6 +146,12 @@ internal static unsafe partial class VulkanProbe
         private readonly Func<bool>? reportSuboptimal;
         private readonly bool retainUnprovenRetirement;
         private Frame? unresolvedFrame;
+        private readonly Stack<FrameSynchronization> pooledSynchronization = new(2);
+
+        private readonly record struct FrameSynchronization(Silk.NET.Vulkan.Semaphore Acquired,
+            Silk.NET.Vulkan.Semaphore Rendered, Fence AcquireFence, Fence GraphicsFence, Fence PresentFence);
+
+        internal int SynchronizationReuses { get; private set; }
 
         internal bool HasUnresolvedRetirement => unresolvedFrame is not null;
         internal uint DriverVersion { get; private set; }
@@ -325,11 +331,30 @@ internal static unsafe partial class VulkanProbe
         }
 
         internal Frame AcquireFrame() => !HasUnresolvedRetirement
-            ? new(this) : throw new InvalidOperationException("The Vulkan session owns unresolved work.");
+            ? new(this, PresentTimeout, pooled: false) : throw new InvalidOperationException("The Vulkan session owns unresolved work.");
+
+        internal Frame? TryAcquireFrame()
+        {
+            if (HasUnresolvedRetirement) throw new InvalidOperationException("The Vulkan session owns unresolved work.");
+            var frame = new Frame(this, timeout: 0, pooled: true);
+            if (frame.HasImage) return frame;
+            frame.Dispose();
+            return null;
+        }
+
+        private void DestroySynchronization(FrameSynchronization sync)
+        {
+            if (sync.AcquireFence.Handle != 0) vk.DestroyFence(device, sync.AcquireFence, null);
+            if (sync.GraphicsFence.Handle != 0) vk.DestroyFence(device, sync.GraphicsFence, null);
+            if (sync.PresentFence.Handle != 0) vk.DestroyFence(device, sync.PresentFence, null);
+            if (sync.Rendered.Handle != 0) vk.DestroySemaphore(device, sync.Rendered, null);
+            if (sync.Acquired.Handle != 0) vk.DestroySemaphore(device, sync.Acquired, null);
+        }
 
         internal void ReleaseSwapchain()
         {
-            // Each normally submitted frame waits for graphics and presentation independently.
+            // The caller establishes the graphics and presentation proofs for
+            // all accepted leases before releasing this generation.
             backend?.EndGeneration();
             if (swapchain.Handle == 0) return;
             swapchainApi.DestroySwapchain(device, swapchain, null);
@@ -343,6 +368,7 @@ internal static unsafe partial class VulkanProbe
             disposed = true;
             ReleaseSwapchain();
             backend?.Dispose();
+            while (pooledSynchronization.TryPop(out var sync)) DestroySynchronization(sync);
             swapchainApi?.Dispose();
             if (device.Handle != 0) vk.DestroyDevice(device, null);
             if (surface.Handle != 0) surfaceApi.DestroySurface(instance, surface, null);
@@ -357,23 +383,27 @@ internal static unsafe partial class VulkanProbe
         internal sealed class Frame : IDisposable
         {
             private readonly PresentationSession owner;
+            private readonly bool pooled;
             private Silk.NET.Vulkan.Semaphore acquired, rendered;
             private Fence acquisition, graphics, presented;
             private IPresentationImage? image;
             private uint index;
-            private bool imageAcquired, mayHaveGpuWork, graphicsFenceQueued, mayHavePresentWork, retired, discard, disposed;
+            private bool imageAcquired, acquireUnavailable, mayHaveGpuWork, graphicsFenceQueued, graphicsRetired;
+            private bool mayHavePresentWork, presentAccepted, retired, discard, disposed;
 
             internal bool Suboptimal { get; private set; }
+            internal bool HasImage => imageAcquired;
 
             internal SKSurface Target => image!.Target;
             internal TrackedImageState? StartState => image!.StartState;
             internal TrackedImageState? EndState => image!.EndState;
 
-            internal Frame(PresentationSession owner)
+            internal Frame(PresentationSession owner, ulong timeout, bool pooled)
             {
                 this.owner = owner;
+                this.pooled = pooled;
                 try {
-                    Acquire();
+                    Acquire(timeout);
                 }
                 catch {
                     Dispose();
@@ -381,20 +411,16 @@ internal static unsafe partial class VulkanProbe
                 }
             }
 
-            private void Acquire()
+            private void Acquire(ulong timeout)
             {
                 var vk = owner.vk;
                 var device = owner.device;
-                var sem = new SemaphoreCreateInfo { SType = StructureType.SemaphoreCreateInfo };
-                var fenceInfo = new FenceCreateInfo { SType = StructureType.FenceCreateInfo };
-                Check(vk.CreateSemaphore(device, &sem, null, out acquired), "vkCreateSemaphore(acquire)");
-                Check(vk.CreateSemaphore(device, &sem, null, out rendered), "vkCreateSemaphore(render)");
-                Check(vk.CreateFence(device, &fenceInfo, null, out acquisition), "vkCreateFence(acquisition)");
-                Check(vk.CreateFence(device, &fenceInfo, null, out graphics), "vkCreateFence(graphics)");
-                Check(vk.CreateFence(device, &fenceInfo, null, out presented), "vkCreateFence(present)");
+                RentSynchronization();
                 owner.beforeOperation?.Invoke(PresentationStep.Acquire);
                 uint acquiredIndex;
-                var result = owner.swapchainApi.AcquireNextImage(device, owner.swapchain, PresentTimeout, acquired, acquisition, &acquiredIndex);
+                var result = owner.swapchainApi.AcquireNextImage(device, owner.swapchain, timeout, acquired, acquisition, &acquiredIndex);
+                acquireUnavailable = result is VkResult.NotReady or VkResult.Timeout;
+                if (pooled && acquireUnavailable) return;
                 imageAcquired = result is VkResult.Success or VkResult.SuboptimalKhr;
                 Suboptimal = result == VkResult.SuboptimalKhr;
                 if (!Suboptimal) PresentationException.Check(result, "vkAcquireNextImageKHR");
@@ -406,7 +432,39 @@ internal static unsafe partial class VulkanProbe
                 image.WaitForAcquire();
             }
 
+            private void RentSynchronization()
+            {
+                var vk = owner.vk;
+                var device = owner.device;
+                if (pooled && owner.pooledSynchronization.TryPop(out var sync))
+                {
+                    (acquired, rendered, acquisition, graphics, presented) = sync;
+                    var fences = stackalloc Fence[3] { acquisition, graphics, presented };
+                    PresentationException.Check(vk.ResetFences(device, 3, fences), "vkResetFences(retired slot)");
+                    owner.SynchronizationReuses++;
+                    return;
+                }
+                var sem = new SemaphoreCreateInfo { SType = StructureType.SemaphoreCreateInfo };
+                var fenceInfo = new FenceCreateInfo { SType = StructureType.FenceCreateInfo };
+                Check(vk.CreateSemaphore(device, &sem, null, out acquired), "vkCreateSemaphore(acquire)");
+                Check(vk.CreateSemaphore(device, &sem, null, out rendered), "vkCreateSemaphore(render)");
+                Check(vk.CreateFence(device, &fenceInfo, null, out acquisition), "vkCreateFence(acquisition)");
+                Check(vk.CreateFence(device, &fenceInfo, null, out graphics), "vkCreateFence(graphics)");
+                Check(vk.CreateFence(device, &fenceInfo, null, out presented), "vkCreateFence(present)");
+            }
+
             internal uint SubmitAndPresent(bool explicitState = false)
+            {
+                uint imageIndex = QueuePresent(explicitState);
+                var presentFence = presented;
+                PresentationException.Check(owner.vk.WaitForFences(owner.device, 1, &presentFence, true, PresentTimeout),
+                    "vkWaitForFences(presentation)");
+                RetireGraphics();
+                CompleteRetirement();
+                return imageIndex;
+            }
+
+            internal uint QueuePresent(bool explicitState)
             {
                 SubmitGraphics(explicitState);
                 var renderedHandle = rendered;
@@ -427,14 +485,38 @@ internal static unsafe partial class VulkanProbe
                 mayHavePresentWork = queued is not (VkResult.ErrorOutOfHostMemory or VkResult.ErrorOutOfDeviceMemory or VkResult.ErrorDeviceLost);
                 Suboptimal |= queued == VkResult.SuboptimalKhr;
                 if (queued != VkResult.SuboptimalKhr) PresentationException.Check(queued, "vkQueuePresentKHR");
-                PresentationException.Check(owner.vk.WaitForFences(owner.device, 1, &presentFenceHandle, true, PresentTimeout), "vkWaitForFences(presentation)");
-                RetireGraphics();
-                retired = true;
-                // The qualification fault marks a completed native present as suboptimal,
-                // preserving the real acquire, signal, and presentation lifetimes.
-                Suboptimal |= owner.reportSuboptimal?.Invoke() == true;
-                owner.CheckValidation();
+                presentAccepted = true;
                 return index;
+            }
+
+            internal void QueueWithoutPresent() => SubmitGraphics(explicitState: true);
+
+            internal bool TryRetire()
+            {
+                if (retired) return true;
+                if (!graphicsRetired) {
+                    if (!FenceSignaled(acquisition, "acquisition") || !FenceSignaled(graphics, "graphics") ||
+                        !image!.PollGraphicsCompletion()) return false;
+                    graphicsRetired = true;
+                }
+                if (mayHavePresentWork && !FenceSignaled(presented, "presentation")) return false;
+                CompleteRetirement();
+                return true;
+            }
+
+            private bool FenceSignaled(Fence fence, string scope)
+            {
+                var result = owner.vk.GetFenceStatus(owner.device, fence);
+                if (result == VkResult.NotReady) return false;
+                if (result != VkResult.Success) throw new PresentationException(result, $"vkGetFenceStatus({scope})");
+                return true;
+            }
+
+            private void CompleteRetirement()
+            {
+                retired = true;
+                if (presentAccepted) Suboptimal |= owner.reportSuboptimal?.Invoke() == true;
+                owner.CheckValidation();
             }
 
             internal void SubmitAndRetireWithoutPresent()
@@ -460,7 +542,13 @@ internal static unsafe partial class VulkanProbe
             {
                 var graphicsFenceHandle = graphics;
                 PresentationException.Check(owner.vk.WaitForFences(owner.device, 1, &graphicsFenceHandle, true, PresentTimeout), "vkWaitForFences(graphics)");
-                image!.CheckGraphicsCompletion();
+                long started = Stopwatch.GetTimestamp();
+                while (!image!.PollGraphicsCompletion()) {
+                    if (Stopwatch.GetElapsedTime(started) >= TimeSpan.FromSeconds(5))
+                        throw new InvalidOperationException("The renderer did not confirm graphics retirement.");
+                    Thread.Sleep(1);
+                }
+                graphicsRetired = true;
             }
 
             public void Dispose()
@@ -469,6 +557,13 @@ internal static unsafe partial class VulkanProbe
                 disposed = true;
                 var vk = owner.vk;
                 var device = owner.device;
+                if (imageAcquired && !retired && pooled) {
+                    // With another queued lease the session cannot discard the
+                    // engine context to resolve a failed recording. Retain the
+                    // entire ownership boundary and stop accepting new frames.
+                    owner.unresolvedFrame ??= this;
+                    throw new RetirementUnprovenException(VkResult.Timeout, "queued frame");
+                }
                 if (imageAcquired && !retired) {
                     // Acquisition is a WSI signal even if the recording never reached the queue.
                     WaitForTerminalFence(acquisition, "acquisition");
@@ -499,11 +594,11 @@ internal static unsafe partial class VulkanProbe
                 } else if (discard) {
                     owner.ReleaseSwapchain();
                 }
-                if (acquisition.Handle != 0) vk.DestroyFence(device, acquisition, null);
-                if (graphics.Handle != 0) vk.DestroyFence(device, graphics, null);
-                if (presented.Handle != 0) vk.DestroyFence(device, presented, null);
-                if (rendered.Handle != 0) vk.DestroySemaphore(device, rendered, null);
-                if (acquired.Handle != 0) vk.DestroySemaphore(device, acquired, null);
+                var sync = new FrameSynchronization(acquired, rendered, acquisition, graphics, presented);
+                // A stale graphics-only frame may leave rendered signaled.
+                // Recycle only when presentation consumed it, or acquire never signaled.
+                if (pooled && (retired && presentAccepted || acquireUnavailable)) owner.pooledSynchronization.Push(sync);
+                else owner.DestroySynchronization(sync);
             }
 
             private void WaitForTerminalFence(Fence fence, string scope) =>
@@ -626,15 +721,12 @@ internal static unsafe partial class VulkanProbe
                     throw new InvalidOperationException($"Graphite could not submit the native frame: {inserted}.");
             }
 
-            public void CheckGraphicsCompletion()
+            public bool PollGraphicsCompletion()
             {
-                long started = Stopwatch.GetTimestamp();
-                while (Volatile.Read(ref complete) == 0 && Stopwatch.GetElapsedTime(started) < TimeSpan.FromSeconds(5)) {
-                    owner.Context.CheckAsyncWorkCompletion();
-                    if (Volatile.Read(ref complete) == 0) Thread.Sleep(1);
-                }
-                if (Volatile.Read(ref complete) != 1)
-                    throw new InvalidOperationException("Graphite did not report successful graphics retirement.");
+                owner.Context.CheckAsyncWorkCompletion();
+                int result = Volatile.Read(ref complete);
+                if (result < 0) throw new InvalidOperationException("Graphite reported failed graphics retirement.");
+                return result == 1;
             }
 
             public void Dispose()
