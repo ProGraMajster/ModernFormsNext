@@ -217,7 +217,7 @@ workload and m159 pair. Use distinct comparison groups for official SkiaSharp
 
 The earlier paired m159 APK presented 26 real Form frames and retired all ten
 swapchains on NX769J. Fourteen separate Software policy and fault processes
-passed. The close-during-draw fix awaits physical replay of the final candidate.
+passed. The final APK replay repeated 26 real Form frames and fourteen fault cases, and the tested host configurations closed during paint.
 This is correctness evidence with an exact historical APK hash. Compare official
 SkiaSharp 4.158.1 and experimental m159 within distinct comparison groups.
 [Android framework evidence](MODERNFORMSNEXT-2.0.0-GANESH-VULKAN-ANDROID-FRAMEWORK.md)

@@ -196,5 +196,5 @@ queue, swapchain, engine handoff and independent fences. A confirmed retirement
 allows release of the native window reference. An unproven retirement keeps one
 session rooted and deactivates experimental Vulkan. Native View teardown after
 draw preserves Android's traversal and releases peers before the presentation
-root. The exact candidate APK still requires physical close replay.
+root. The exact candidate passed physical Form close, whole-host close in Software, EGL and Vulkan, and the fault matrix. The host's terminal container release follows all deferred child releases.
 [Android host and follow-up scope](MODERNFORMSNEXT-2.0.0-GANESH-VULKAN-ANDROID-FRAMEWORK.md)

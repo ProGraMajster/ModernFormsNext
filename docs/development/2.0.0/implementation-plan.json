@@ -203,7 +203,7 @@
       574,
       578
     ],
-    "action": "Review the partial S02-f6 result and replay the exact Android APK on NX769J before integration. Keep the production gate blocked and review the proposed shared Vulkan experiment separately.",
+    "action": "Integrate #585 after the exact required build passes, then begin the limited Windows S02-f10 shared retirement slice.",
     "status": "parallel-gpu-workstreams",
     "pullRequests": [
       "https://github.com/ProGraMajster/ModernFormsNext/pull/585"
@@ -211,9 +211,9 @@
     "workstreams": [
       {
         "name": "A. Ganesh Vulkan",
-        "status": "experimental-android-physical-previous-apk-pass-exact-candidate-pending",
+        "status": "experimental-android-exact-apk-pass-production-blocked",
         "issueUrl": "https://github.com/mono/SkiaSharp/issues/5977",
-        "next": "Complete the physical close replay and fault matrix for the final APK. Review S02-f10 independently of Graphite-specific S02-f9 and production distribution.",
+        "next": "Integrate #585 after the exact required build passes, then begin the limited Windows S02-f10 shared retirement slice.",
         "report": "MODERNFORMSNEXT-2.0.0-GANESH-VULKAN-ANDROID-FRAMEWORK.md"
       },
       {
@@ -475,20 +475,20 @@
             {
               "waveId": "S02-f6",
               "title": "Android Vulkan backend integration",
-              "status": "experimental-android-physical-evidence-final-replay-pending",
+              "status": "experimental-android-final-physical-pass-ci-review",
               "dependsOn": [
                 "S02-f4b",
                 "S02-f5"
               ],
               "ownerApprovalRequired": true,
-              "acceptance": "Use the actual AndroidActivityHost and anchored native siblings. Verify previous physical lifecycle and fault records. Requalify exact candidate close-during-draw and repeat the two Software policies.",
+              "acceptance": "Exact NX769J APK passes Form close in paint, whole-host close in Software, EGL and Vulkan, lifecycle and the fourteen fault/policy processes. Preserve the blocked production gate.",
               "requiresGate": [
                 "vulkan-feasibility"
               ],
               "gateScope": "production-integration",
               "experimentalOwnerApproval": "approved",
               "report": "MODERNFORMSNEXT-2.0.0-GANESH-VULKAN-ANDROID-FRAMEWORK.md",
-              "implementationCommit": "d26678ed37a7232c522c9540e3bd1c5b14386e67"
+              "implementationCommit": "ae28cb1577cb3abc73de2afd6352c69aabb891ea"
             },
             {
               "waveId": "S02-f7",
@@ -1565,8 +1565,8 @@
           "status": "blocked",
           "hardwareGanesh": "passed-offscreen",
           "wsi": "surface-capabilities-and-activity-recreation-verified",
-          "presentCycle": "experimental-host-previous-apk-pass-final-replay-pending",
-          "blocker": "Physical replay of close-during-draw on the final APK, supported distribution, actual device loss, timeout and physical 16 KiB remain open."
+          "presentCycle": "experimental-host-exact-apk-presented-production-blocked",
+          "blocker": "Supported distribution, actual device loss, timeout recovery, wider hardware and physical 16 KiB remain open."
         }
       },
       "recommendation": "NO-GO — TECHNICAL BLOCKERS",
@@ -1591,8 +1591,8 @@
           "wave": "S02-f6",
           "report": "MODERNFORMSNEXT-2.0.0-GANESH-VULKAN-ANDROID-FRAMEWORK.md",
           "previousPhysicalApkSha256": "6a6daa48766a356e603c2ba932bddaddd17a24cd2add7428dc2bbdb6968ac96d",
-          "candidateApkSha256": "35887ddade9841401e5c520915c183a8f94b3d9657fbd17551db14e526514dcc",
-          "result": "previous-host-and-fault-trials-pass-exact-candidate-pending"
+          "candidateApkSha256": "bf97c16214d20f183171be60c73eaa52621a7f75b5bd953382aed7e6c2c7f08c",
+          "result": "exact-apk-physical-lifecycle-faults-host-teardown-pass"
         }
       },
       "previousGraphiteEvidence": {
@@ -14522,7 +14522,7 @@
       "pullRequest": 564,
       "mergeCommit": "dccddd7ccfbac2572a0c9565a11986590b45550b"
     },
-    "implementationCommit": "d26678ed37a7232c522c9540e3bd1c5b14386e67",
+    "implementationCommit": "ae28cb1577cb3abc73de2afd6352c69aabb891ea",
     "developmentBranch": "work/2.0-stage-s02-f6-android-ganesh-vulkan",
     "integrationBase": "110ec2c951e0f70fb13128bbd576bbb74bd488ae",
     "report": "MODERNFORMSNEXT-2.0.0-GANESH-VULKAN-ANDROID-FRAMEWORK.md",
@@ -14570,14 +14570,15 @@
       "RTX 5090 Form passed 15 Ganesh Vulkan presents, eight retired swapchains, Software on/off faults and Graphite WSI smoke",
       "PR #584 integrated after exact required build",
       "The earlier NX769J AndroidActivityHost APK passed 26 presents, normal lifecycle, NativeViewHost and IME, and fourteen fault/policy cases",
-      "Local candidate packaging, rollback, Windows self-contained, trimmed and NativeAOT smoke passed"
+      "Local candidate packaging, rollback, Windows self-contained, trimmed and NativeAOT smoke passed",
+      "Exact NX769J APK passed in-paint close, renderer-specific host teardown, Android lifecycle and fourteen fault cases."
     ],
     "remainingBlockers": [
       "Production Vulkan requires supported binding distribution, broader queue ownership and extension-free retirement evidence, and separate Windows and Android qualification decisions.",
       "Physical Android 16 KiB execution and production Android host remain unqualified.",
       "Graphite S02-f9, Direct3D 12 S02-g3 and diagnostics #566, #570 and #571 remain independent.",
       "Windows S02-f5 remains experimental pending broader hardware, physical DPI, actual loss and bounded timeout recovery. The approved CPU, rendering and cache diagnostics remain independent.",
-      "Replay the final Android APK after the close-during-draw native child retirement fix. Final Android and physical 16 KiB runtime remain unqualified."
+      "S02-f10 implementation follows required #585 CI and integration. S02-f6 remains Experimental."
     ],
     "ownerDecisions": [
       "Software remains the default and supported fallback. GPU requires explicit Hardware mode.",
@@ -14594,7 +14595,7 @@
       "The owner authorized exact #583 integration, its verified upstream update and the bounded Windows Form experiment. S02-f6, supported distribution and production release remain separate decisions.",
       "The owner approved #584 integration, the bounded S02-f6 experiment and local proof of both distribution options. Official SkiaSharp remains preferred. Public identity, distribution, and further stages require separate approval."
     ],
-    "nextTask": "Review the partial S02-f6 result and replay the exact Android APK on NX769J before integration. Keep the production gate blocked and review the proposed shared Vulkan experiment separately.",
+    "nextTask": "Integrate #585 after the exact required build passes, then begin the limited Windows S02-f10 shared retirement slice.",
     "durableEvidence": {
       "registry": "performance-benchmarks.json",
       "entry": "s02f4VulkanFeasibility",
@@ -14659,14 +14660,20 @@
         "manifestName": "SHA256SUMS",
         "verifiedFileCount": 108,
         "manifestSha256": "f5ea229aea1fdcc442aed9d4246ee8fc413d2f66d6dbe6a85eb55dfcd047cd3b"
+      },
+      "ganeshVulkanAndroidFinalQualification": {
+        "ownerStorePath": "2.0.0/S02-f6-final-host-order/ae28cb1577cb3abc73de2afd6352c69aabb891ea",
+        "manifestName": "SHA256SUMS",
+        "verifiedFileCount": 222,
+        "manifestSha256": "917608c08629fe02d523f2cb6f40dbf87f7250cacac238548e20aa8bb7a7c79d"
       }
     },
     "workstreams": [
       {
         "name": "A. Ganesh Vulkan",
-        "status": "experimental-android-physical-previous-apk-pass-exact-candidate-pending",
+        "status": "experimental-android-exact-apk-pass-production-blocked",
         "issueUrl": "https://github.com/mono/SkiaSharp/issues/5977",
-        "next": "Complete the physical close replay and fault matrix for the final APK. Review S02-f10 independently of Graphite-specific S02-f9 and production distribution.",
+        "next": "Integrate #585 after the exact required build passes, then begin the limited Windows S02-f10 shared retirement slice.",
         "report": "MODERNFORMSNEXT-2.0.0-GANESH-VULKAN-ANDROID-FRAMEWORK.md"
       },
       {

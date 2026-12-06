@@ -5000,5 +5000,42 @@
       "verifiedFileCount": 108,
       "manifestSha256": "f5ea229aea1fdcc442aed9d4246ee8fc413d2f66d6dbe6a85eb55dfcd047cd3b"
     }
+  },
+  "ganeshVulkanAndroidFinalQualification": {
+    "stage": "S02-f6",
+    "classification": "experimental-correctness",
+    "report": "MODERNFORMSNEXT-2.0.0-GANESH-VULKAN-ANDROID-FRAMEWORK.md",
+    "implementationCommit": "ae28cb1577cb3abc73de2afd6352c69aabb891ea",
+    "apkSha256": "bf97c16214d20f183171be60c73eaa52621a7f75b5bd953382aed7e6c2c7f08c",
+    "device": "NX769J / Adreno 750",
+    "android": "16",
+    "physicalPageSize": 4096,
+    "physical": {
+      "normalFrames": 26,
+      "sessions": 2,
+      "swapchainsCreated": 10,
+      "swapchainsDestroyed": 10,
+      "abortedFrames": 1,
+      "normalChecks": 43,
+      "faultProcesses": 14,
+      "hostClose": [
+        "software",
+        "gles",
+        "vulkan"
+      ],
+      "hostCloseVulkanAborted": 1,
+      "validationErrors": 0
+    },
+    "selective": {
+      "androidPassed": 66,
+      "nativeViewHostPassed": 19
+    },
+    "performanceComparison": null,
+    "receipt": {
+      "ownerStorePath": "2.0.0/S02-f6-final-host-order/ae28cb1577cb3abc73de2afd6352c69aabb891ea",
+      "manifestName": "SHA256SUMS",
+      "verifiedFileCount": 222,
+      "manifestSha256": "917608c08629fe02d523f2cb6f40dbf87f7250cacac238548e20aa8bb7a7c79d"
+    }
   }
 }
