@@ -1,6 +1,6 @@
 # Windows Ganesh Vulkan framework qualification
 
-S02-f5 · 2026-12-06
+S02-f5 · 2026-12-06 · [Draft PR #584](https://github.com/ProGraMajster/ModernFormsNext/pull/584)
 
 ## Integration and source baseline
 

@@ -205,7 +205,9 @@
     ],
     "action": "Review S02-f5 without clearing the production gate. Select a distribution direction and review the separate Experimental AndroidActivityHost S02-f6 scope.",
     "status": "parallel-gpu-workstreams",
-    "pullRequests": [],
+    "pullRequests": [
+      "https://github.com/ProGraMajster/ModernFormsNext/pull/584"
+    ],
     "workstreams": [
       {
         "name": "A. Ganesh Vulkan",
@@ -14492,7 +14494,9 @@
     "developmentBranch": "work/2.0-stage-s02-f5-ganesh-vulkan-framework",
     "integrationBase": "6c29e7eb94b7925704331296ff2d3596e3b7bab0",
     "report": "MODERNFORMSNEXT-2.0.0-GANESH-VULKAN-FRAMEWORK.md",
-    "openPullRequests": [],
+    "openPullRequests": [
+      "https://github.com/ProGraMajster/ModernFormsNext/pull/584"
+    ],
     "openIssues": [
       46,
       58,
