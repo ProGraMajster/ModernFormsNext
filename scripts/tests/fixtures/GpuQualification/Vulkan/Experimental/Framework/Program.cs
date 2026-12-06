@@ -14,10 +14,10 @@ internal static class Program
             return 2;
         }
         try {
-            var frames = new List<WindowsGraphiteTarget.FrameObservation>();
+            var frames = new List<WindowsVulkanTarget.FrameObservation>();
             var scenario = new List<FrameworkFrameObservation>();
             var selection = new ExperimentalGpuSelection(GpuRenderingEngine.Graphite, GpuTechnology.Vulkan,
-                window => WindowsGraphiteTarget.CreateProvider(window, frame => {
+                window => WindowsVulkanTarget.CreateProvider(window, frame => {
                     frames.Add(frame);
                     scenario.Add(new(frame.Generation, frame.Width, frame.Height, frame.Scale, frame.ValidationErrors));
                 }));

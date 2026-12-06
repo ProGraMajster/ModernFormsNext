@@ -71,3 +71,26 @@ RID builds, signed provenance records and patch review if the matrix grows.
 Keep source pins, patch inventories, qualification scripts and the actual
 framework integration reviewable from the current repository until that
 decision is made.
+
+## Distribution options for 2.0.0
+
+| Decision | A. Official SkiaSharp release | B. Maintained ModernFormsNext distribution |
+| --- | --- | --- |
+| Package and assembly identity | Keep official `SkiaSharp`, `SkiaSharp.NativeAssets.*` and compatible companion packages. Preserve upstream assembly identities and versions under its compatibility policy. | Propose `ModernFormsNext.Experimental.SkiaSharp` and explicit RID companions on an isolated feed for qualification. Before a public decision, preserve the `SkiaSharp` assembly name and public-key token only if signing rights and compatibility are proven. A token or assembly-name change requires rebuilding and qualifying consumers such as SkiaSharp.HarfBuzz and RichTextKit. |
+| Runtime compatibility | Verify each released managed/native combination actually exports and exercises the required handoff. Test existing consumers and third-party packages against the chosen official version. | Resolve one managed/native pair per process. NuGet package IDs alone cannot substitute an assembly or satisfy third-party `SkiaSharp` dependencies. Audit each restore graph and publish output for duplicate assemblies and native libraries. Any supported replacement requires an explicit migration path and third-party compatibility tests. |
+| RIDs and size | Restore and measure actual compressed package, installed and self-contained output sizes for the supported RIDs. Qualify Windows x64, Windows x86/ARM64 and Android native ABIs where the release supports them. | Start from the verified Windows x64 and Android ARM64 manifests. Qualify every additional supported RID, including 16 KiB execution where required. Keep native assets RID-scoped and measure both package and app growth before approval. |
+| Signing and reproducibility | Record upstream NuGet signatures and provenance, source revisions, release asset hashes and exact restore locks. Reproduce the framework restore and workload against those artifacts. | Use approved package signing, assembly-signing policy and attestations. Pin compiler, SDK, NDK, DEPS and GN for each RID. Use two clean runners to verify reproducibility or record the exact deterministic differences. Archive content hashes and provenance. |
+| Licenses and SBOM | Retain official notices and generate a consumer SBOM that incorporates the released native asset and companion dependency versions. | Generate per-RID SBOMs and complete notices from compiled inputs. Review codec, dependencies, redistribution permissions and signing keys before sharing a candidate. |
+| Updates and rollback | Monitor upstream releases and advisories and qualify the updated official pair. Keep the last signed, qualified dependency lock available for a revert. | Assign an owner and review cadence for Skia advisories, patch rebases, toolchain updates and RID qualification. Keep a last-known-good signed manifest. Roll back managed and native assets together. Document revocation and upstream patch retirement. |
+| Installation | Upgrade the regular ModernFormsNext package and restore its supported official dependencies. Select a qualified hardware backend explicitly. | Require an explicit, approved distribution profile and documented restore source, package lock, optional RID assets, compatibility check and rollback instructions. A package reference can coexist with other SkiaSharp-based libraries only after the actual graph has passed the compatibility gate. |
+
+Prefer option A when upstream has shipped and qualified the required handoff.
+Review option B separately when release needs exceed upstream availability and
+the project can own signing, security response, compatibility and support. The
+private package names above are proposals. No production graph or default has
+changed, and no new distribution repository or package has been created.
+
+The Vulkan WSI wait-scope patch `0005` and the Direct3D descriptor heap patch
+`0002` solve independent native problems and can be reviewed and removed
+independently. The submitted update records the verified `0004` through `0006`
+Vulkan handoff. [SkiaSharp #5977 update](https://github.com/mono/SkiaSharp/issues/5977#issuecomment-7460707758)

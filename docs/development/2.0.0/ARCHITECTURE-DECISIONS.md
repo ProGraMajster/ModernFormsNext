@@ -175,3 +175,14 @@ existing platform ownership boundaries. [Qualification and limits](MODERNFORMSNE
 ## D12. Release conditions and plan changes
 
 - **Recommendation.** Critical and public declarations of decisions before implementation, and conclude each experiment with a result record and a decisive decision. #46 requires qualification of accepted backends. Total no-go is an exception requiring evidence and consent. #40 may remain at private qualification, and #44 at the current matrix without unsupported targets. Android remains Experimental until the full physical matrix and owner decision. The full scope of each issue remains visible. [Risks and stop conditions](RISK-REGISTER.md) · [Plan maintenance](MASTER-PLAN.md#plan-maintenance)
+
+### S02-f5 Windows Vulkan window and generation ownership
+
+The pinned experimental Ganesh provider shares Win32 WSI and one live swapchain
+generation with the Graphite fixture. It keeps its own context, surface and
+flush/submit logic. The canonical window surface and frame lease own control
+painting and Software policy. Retire graphics and presentation independently
+before replacing a generation. Qualify a bounded two-slot experiment separately
+and report actual UI wait and compositor evidence before changing the limit.
+The supported Windows and Android gate still requires distribution, hardware,
+lifecycle and fallback approval. [Form and lifecycle evidence](MODERNFORMSNEXT-2.0.0-GANESH-VULKAN-FRAMEWORK.md)

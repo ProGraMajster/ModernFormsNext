@@ -193,7 +193,7 @@
   },
   "nextAction": {
     "stageId": "S02",
-    "waveId": "S02-f4b",
+    "waveId": "S02-f5",
     "issueNumbers": [
       46,
       338,
@@ -203,18 +203,18 @@
       574,
       578
     ],
-    "action": "Review the unified experimental proof and maintain blocked production eligibility. Decide the scope of separate S02-f5 and S02-f6 implementation PRs.",
+    "action": "Review S02-f5 without clearing the production gate. Select a distribution direction and review the separate Experimental AndroidActivityHost S02-f6 scope.",
     "status": "parallel-gpu-workstreams",
     "pullRequests": [
-      "https://github.com/ProGraMajster/ModernFormsNext/pull/583"
+      "https://github.com/ProGraMajster/ModernFormsNext/pull/584"
     ],
     "workstreams": [
       {
         "name": "A. Ganesh Vulkan",
-        "status": "experimental-win-android-pass-stable-blocked",
+        "status": "experimental-windows-form-pass-production-blocked",
         "issueUrl": "https://github.com/mono/SkiaSharp/issues/5977",
-        "next": "Review S02-f5 and S02-f6 separately. Require supported bindings, extension-free retirement and broader ownership and device evidence before the production Vulkan gate changes.",
-        "report": "MODERNFORMSNEXT-2.0.0-GANESH-VULKAN-PRESENTATION.md"
+        "next": "Review S02-f5. Review the separate AndroidActivityHost scope before S02-f6. Require broader retirement and supported distribution before production.",
+        "report": "MODERNFORMSNEXT-2.0.0-GANESH-VULKAN-FRAMEWORK.md"
       },
       {
         "name": "B. Graphite Vulkan",
@@ -431,7 +431,7 @@
             {
               "waveId": "S02-f4b",
               "title": "Ganesh Vulkan presentation binding and WSI proof",
-              "status": "experimental-win-android-pass",
+              "status": "integrated-experimental-win-android-pass",
               "dependsOn": [
                 "S02-f4"
               ],
@@ -440,33 +440,47 @@
               "acceptance": "Build a separate candidate for borrowed wait, checked render-complete signaling, image layout and queue family. Requalify WSI, ownership, teardown and fallback separately on Windows and Android before reviewing the existing Vulkan-feasibility gate.",
               "implementationCommit": "06ab6556401f85e79d74266b13b7f1914cee7bcd",
               "distributionReport": "MODERNFORMSNEXT-2.0.0-SKIASHARP-EXPERIMENTAL-DISTRIBUTION.md",
-              "productionGate": "blocked"
+              "productionGate": "blocked",
+              "integration": {
+                "pullRequest": 583,
+                "head": "965d15eb7414b17f39c2ccdd383f29ddcf36bb6c",
+                "mergeCommit": "6c29e7eb94b7925704331296ff2d3596e3b7bab0",
+                "requiredCheck": "https://github.com/ProGraMajster/ModernFormsNext/actions/runs/47565546457/job/145816394426"
+              },
+              "upstreamUpdate": "https://github.com/mono/SkiaSharp/issues/5977#issuecomment-7460707758"
             },
             {
               "waveId": "S02-f5",
               "title": "Windows Vulkan backend integration",
-              "status": "proposed",
+              "status": "experimental-windows-form-pass-review-pending",
               "dependsOn": [
-                "S02-f4"
+                "S02-f4b"
               ],
+              "ownerApprovalRequired": true,
+              "acceptance": "Use the canonical Form and shared Vulkan WSI with one frame in flight. Qualify real pixel and control input, native resize/zero extent, DPI, hide/restore, independent retirement and Software on/off faults.",
+              "experimentalOwnerApproval": "approved",
+              "report": "MODERNFORMSNEXT-2.0.0-GANESH-VULKAN-FRAMEWORK.md",
+              "implementationCommit": "ee31bc84cd6d8db8fa50c3e2d2d0724d11101706",
               "requiresGate": [
                 "vulkan-feasibility"
               ],
-              "ownerApprovalRequired": true,
-              "acceptance": "Reuse the shared lease and Vulkan infrastructure. Isolate Win32 WSI, window surface, resize, DPI, and lifecycle. Add opt-in Vulkan without changing the default renderer."
+              "gateScope": "production-integration"
             },
             {
               "waveId": "S02-f6",
               "title": "Android Vulkan backend integration",
-              "status": "proposed",
+              "status": "experimental-host-scope-proposed",
               "dependsOn": [
-                "S02-f4"
+                "S02-f4b"
               ],
+              "ownerApprovalRequired": true,
+              "acceptance": "Use the canonical AndroidActivityHost. Qualify ANativeWindow, surface recreation, orientation and lifecycle, controls, input and IME, NativeViewHost and popups, Software policy and independent retirement on physical ARM64.",
+              "experimentalReviewPrerequisite": "S02-f5 owner review and separate S02-f6 approval",
+              "scope": "MODERNFORMSNEXT-2.0.0-GANESH-VULKAN-FRAMEWORK.md#proposed-follow-up",
               "requiresGate": [
                 "vulkan-feasibility"
               ],
-              "ownerApprovalRequired": true,
-              "acceptance": "Reuse the shared lease and Vulkan infrastructure. Isolate Android WSI, native surface recreation, and activity lifecycle. Qualify on physical hardware with software fallback."
+              "gateScope": "production-integration"
             },
             {
               "waveId": "S02-f7",
@@ -1507,13 +1521,13 @@
         "S02-f3",
         "S02-f4"
       ],
-      "evidenceWave": "S02-f4",
+      "evidenceWave": "S02-f5",
       "issueOwners": [
         46,
         338
       ],
       "status": "blocked-technical-owner-decision-pending",
-      "latestEvidence": "MODERNFORMSNEXT-2.0.0-VULKAN-INTEROP-STRATEGY.md",
+      "latestEvidence": "MODERNFORMSNEXT-2.0.0-GANESH-VULKAN-FRAMEWORK.md",
       "acceptance": "For each approved platform, demonstrate hardware-backed Skia output, correct presented pixels, safe acquire/render/submit/present synchronization and queue/image ownership, resize and swapchain generations, validation without critical violations, deterministic resource retirement and fallback, practical distribution and an approved implementation cost.",
       "evidenceRequirements": [
         "Physical Win32 and Android driver/WSI records and public SkiaSharp API and native export audit",
@@ -1525,28 +1539,35 @@
           "status": "blocked",
           "hardwareGanesh": "passed-offscreen",
           "wsi": "surface-capabilities-verified",
-          "presentCycle": "not-executed",
-          "blocker": "Released SkiaSharp 4.158.0, 4.158.1, and 4.159.0 lack the public Ganesh semaphore and image state handoff. Released Graphite also lacks the extended insert descriptor needed for WSI."
+          "presentCycle": "experimental-form-presented-production-blocked",
+          "blocker": "Supported binding and distribution, actual device-loss and timeout handling, extension-free retirement and broader hardware remain open."
         },
         "android": {
           "status": "blocked",
           "hardwareGanesh": "passed-offscreen",
           "wsi": "surface-capabilities-and-activity-recreation-verified",
-          "presentCycle": "not-executed",
-          "blocker": "Released SkiaSharp 4.158.0, 4.158.1, and 4.159.0 lack the public Ganesh semaphore and image state handoff. Released Graphite also lacks the extended insert descriptor needed for WSI."
+          "presentCycle": "experimental-surfaceview-presented-production-blocked",
+          "blocker": "Supported binding and distribution, actual AndroidActivityHost lifecycle, broader hardware and separate physical 16 KiB execution remain open."
         }
       },
       "recommendation": "NO-GO — TECHNICAL BLOCKERS",
       "ownerDecision": {
         "required": true,
         "status": "pending",
-        "scope": "The owner accepted the production NO-GO. Approve an implementation strategy and physical presentation evidence for each platform before S02-f5/S02-f6. Excluding either platform requires separate approval."
+        "scope": "The owner accepted bounded #583 and S02-f5 experiments. Production gate and platform eligibility require separate approval. S02-f6 experimental host integration also requires owner approval."
       },
       "experimentalEvidence": {
         "report": "MODERNFORMSNEXT-2.0.0-GRAPHITE-PRESENTATION.md",
         "windows": "local-paired-build-final-fixture-passed",
         "android": "local-paired-build-presented-final-fixture-partial",
         "scope": "Experimental presentation evidence supplements the blocked release gate."
+      },
+      "experimentalGaneshEvidence": {
+        "foundationPullRequest": 583,
+        "foundationReport": "MODERNFORMSNEXT-2.0.0-GANESH-VULKAN-PRESENTATION.md",
+        "windowsForm": "MODERNFORMSNEXT-2.0.0-GANESH-VULKAN-FRAMEWORK.md",
+        "androidSurfaceView": "MODERNFORMSNEXT-2.0.0-GANESH-VULKAN-PRESENTATION.md",
+        "upstreamUpdate": "https://github.com/mono/SkiaSharp/issues/5977#issuecomment-7460707758"
       }
     },
     {
@@ -14458,23 +14479,23 @@
   },
   "currentCheckpoint": {
     "stageId": "S02",
-    "waveId": "S02-f4b",
+    "waveId": "S02-f5",
     "status": "parallel-gpu-workstreams",
     "lastIntegrated": {
-      "waveId": "S02-f8",
-      "pullRequest": 582,
-      "mergeCommit": "790ba7dc8e46febc38eb30976294114e3c2d95d6"
+      "waveId": "S02-f4b",
+      "pullRequest": 583,
+      "mergeCommit": "6c29e7eb94b7925704331296ff2d3596e3b7bab0"
     },
     "foundationPolicy": {
       "pullRequest": 564,
       "mergeCommit": "dccddd7ccfbac2572a0c9565a11986590b45550b"
     },
-    "implementationCommit": "06ab6556401f85e79d74266b13b7f1914cee7bcd",
-    "developmentBranch": "work/2.0-stage-s02-f4b-ganesh-vulkan",
-    "integrationBase": "790ba7dc8e46febc38eb30976294114e3c2d95d6",
-    "report": "MODERNFORMSNEXT-2.0.0-GANESH-VULKAN-PRESENTATION.md",
+    "implementationCommit": "ee31bc84cd6d8db8fa50c3e2d2d0724d11101706",
+    "developmentBranch": "work/2.0-stage-s02-f5-ganesh-vulkan-framework",
+    "integrationBase": "6c29e7eb94b7925704331296ff2d3596e3b7bab0",
+    "report": "MODERNFORMSNEXT-2.0.0-GANESH-VULKAN-FRAMEWORK.md",
     "openPullRequests": [
-      "https://github.com/ProGraMajster/ModernFormsNext/pull/583"
+      "https://github.com/ProGraMajster/ModernFormsNext/pull/584"
     ],
     "openIssues": [
       46,
@@ -14512,12 +14533,15 @@
       "Software fallback qualified after five injected-failure scenarios and close qualified during an active lease",
       "PR #582 integrated after exact required build",
       "Unified Ganesh Vulkan WSI, composed pixels, resize and retirement passed on RTX 5090 and NX769J",
-      "Six Windows and four Android smoke modes used the same pair on each platform"
+      "Six Windows and four Android smoke modes used the same pair on each platform",
+      "PR #583 integrated after the exact required build and SkiaSharp #5977 received the checked update",
+      "RTX 5090 Form passed 15 Ganesh Vulkan presents, eight retired swapchains, Software on/off faults and Graphite WSI smoke"
     ],
     "remainingBlockers": [
       "Production Vulkan requires supported binding distribution, broader queue ownership and extension-free retirement evidence, and separate Windows and Android qualification decisions.",
       "Physical Android 16 KiB execution and production Android host remain unqualified.",
-      "Graphite S02-f9, Direct3D 12 S02-g3 and diagnostics #566, #570 and #571 remain independent."
+      "Graphite S02-f9, Direct3D 12 S02-g3 and diagnostics #566, #570 and #571 remain independent.",
+      "Windows S02-f5 remains experimental pending broader hardware, physical DPI, actual loss and bounded timeout recovery. The approved CPU, rendering and cache diagnostics remain independent."
     ],
     "ownerDecisions": [
       "Software remains the default and supported fallback. GPU requires explicit Hardware mode.",
@@ -14530,9 +14554,10 @@
       "Owner accepted #575 and approved isolated internal Graphite window integration and Android lifecycle qualification. New implementation PRs require separate integration review.",
       "The owner approved #579 and synchronized #580 after the required build and authorized a local Windows x64 Ganesh interop experiment. New integration and external publication require separate approval.",
       "The owner approved exact #581 integration, the Form experiment and the upstream issue and comment. A Gerrit patch submission, distribution, and integration of the new PR require review.",
-      "The owner approved #582 integration and the unified experimental Ganesh Vulkan implementation. Production gate, public distribution, and further merges require separate review."
+      "The owner approved #582 integration and the unified experimental Ganesh Vulkan implementation. Production gate, public distribution, and further merges require separate review.",
+      "The owner authorized exact #583 integration, its verified upstream update and the bounded Windows Form experiment. S02-f6, supported distribution and production release remain separate decisions."
     ],
-    "nextTask": "Review the unified experimental proof and maintain blocked production eligibility. Decide the scope of separate S02-f5 and S02-f6 implementation PRs.",
+    "nextTask": "Review S02-f5 without clearing the production gate. Select a distribution direction and review the separate Experimental AndroidActivityHost S02-f6 scope.",
     "durableEvidence": {
       "registry": "performance-benchmarks.json",
       "entry": "s02f4VulkanFeasibility",
@@ -14585,15 +14610,21 @@
         "manifestName": "SHA256SUMS",
         "verifiedFileCount": 44,
         "manifestSha256": "153498d31ea4ba26fa14760b8cf26030a59c142ec0f3a4f0cf6f582e850e90f1"
+      },
+      "ganeshVulkanFramework": {
+        "ownerStorePath": "2.0.0/S02-f5-ganesh-vulkan-framework/ee31bc84cd6d8db8fa50c3e2d2d0724d11101706",
+        "manifestName": "SHA256SUMS",
+        "verifiedFileCount": 48,
+        "manifestSha256": "60ef8aec00a91c465e11402f0db0a46718930d0fe18f21abca95b4c88b9050f9"
       }
     },
     "workstreams": [
       {
         "name": "A. Ganesh Vulkan",
-        "status": "experimental-win-android-pass-stable-blocked",
+        "status": "experimental-windows-form-pass-production-blocked",
         "issueUrl": "https://github.com/mono/SkiaSharp/issues/5977",
-        "next": "Review S02-f5 and S02-f6 separately. Require supported bindings, extension-free retirement and broader ownership and device evidence before the production Vulkan gate changes.",
-        "report": "MODERNFORMSNEXT-2.0.0-GANESH-VULKAN-PRESENTATION.md"
+        "next": "Review S02-f5. Review the separate AndroidActivityHost scope before S02-f6. Require broader retirement and supported distribution before production.",
+        "report": "MODERNFORMSNEXT-2.0.0-GANESH-VULKAN-FRAMEWORK.md"
       },
       {
         "name": "B. Graphite Vulkan",
@@ -14645,6 +14676,12 @@
         "head": "5697411cf465a445188755529fe549d5e2aeda7c",
         "mergeCommit": "790ba7dc8e46febc38eb30976294114e3c2d95d6",
         "requiredCheck": "https://github.com/ProGraMajster/ModernFormsNext/actions/runs/47559040173/job/145795826455"
+      },
+      {
+        "pullRequest": 583,
+        "head": "965d15eb7414b17f39c2ccdd383f29ddcf36bb6c",
+        "mergeCommit": "6c29e7eb94b7925704331296ff2d3596e3b7bab0",
+        "requiredCheck": "https://github.com/ProGraMajster/ModernFormsNext/actions/runs/47565546457/job/145816394426"
       }
     ],
     "upstream": {
@@ -14654,7 +14691,8 @@
       "descriptorHeap": {
         "status": "draft-awaiting-tracker-verification",
         "patch": "0002-skia-d3d-descriptor-heap.patch"
-      }
+      },
+      "unifiedVulkanQualificationUpdate": "https://github.com/mono/SkiaSharp/issues/5977#issuecomment-7460707758"
     },
     "experimentalDistributionProposal": "MODERNFORMSNEXT-2.0.0-SKIASHARP-EXPERIMENTAL-DISTRIBUTION.md"
   },

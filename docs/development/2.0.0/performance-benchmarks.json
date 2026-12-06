@@ -4926,5 +4926,38 @@
       "manifestSha256": "153498d31ea4ba26fa14760b8cf26030a59c142ec0f3a4f0cf6f582e850e90f1"
     },
     "report": "MODERNFORMSNEXT-2.0.0-GANESH-VULKAN-PRESENTATION.md"
+  },
+  "ganeshVulkanWindowsFramework": {
+    "stage": "S02-f5",
+    "purpose": "physical-correctness-and-recovery",
+    "implementationCommit": "ee31bc84cd6d8db8fa50c3e2d2d0724d11101706",
+    "report": "MODERNFORMSNEXT-2.0.0-GANESH-VULKAN-FRAMEWORK.md",
+    "device": "NVIDIA GeForce RTX 5090",
+    "driver": "621.47",
+    "windowsBuild": "26300",
+    "runtime": ".NET 10.0.15",
+    "skiaComparisonGroup": "experimental-m159",
+    "windowsArchitecture": "x64",
+    "mainRun": {
+      "presentedFrames": 15,
+      "actualClientResizes": 6,
+      "zeroSizedDrawable": true,
+      "dpi": "synthetic-wm-dpichanged",
+      "swapchainsCreated": 8,
+      "swapchainsRetired": 8,
+      "graphicsOnlyRetirements": 2,
+      "validationErrors": 0
+    },
+    "faultProcesses": 16,
+    "graphiteSmokeFrames": 7,
+    "selectiveCoreTestsPassed": 33,
+    "androidFollowup": "compiled-fixture-only",
+    "performanceComparison": null,
+    "receipt": {
+      "ownerStorePath": "2.0.0/S02-f5-ganesh-vulkan-framework/ee31bc84cd6d8db8fa50c3e2d2d0724d11101706",
+      "manifestName": "SHA256SUMS",
+      "verifiedFileCount": 48,
+      "manifestSha256": "60ef8aec00a91c465e11402f0db0a46718930d0fe18f21abca95b4c88b9050f9"
+    }
   }
 }

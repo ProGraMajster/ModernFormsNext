@@ -142,3 +142,26 @@ with `renderer=software` or `renderer=egl` in the same APK for those smoke
 checks. For Ganesh, capture the initial marker, use the resize action, go to
 Home and resume, and capture the recreated surface and its marker. Finish
 the trial and inspect validation messages and resource release events.
+
+## Windows Ganesh Vulkan framework qualification
+
+Build `GaneshFramework/GaneshVulkanFrameworkQualification.csproj` against a
+Release Windows framework output and the exact unified Windows x64 pair from
+S02-f4b. Supply their directories with `FrameworkOutput` and
+`ExperimentalSkiaPair`. Set `VK_LAYER_PATH` to the qualified local Khronos layer
+directory. The fixture verifies the app-local SkiaSharp asset hashes on startup
+and the native module after use.
+
+```powershell
+dotnet build .\GaneshFramework\GaneshVulkanFrameworkQualification.csproj -c Release -o $output "-p:FrameworkOutput=$framework" "-p:ExperimentalSkiaPair=$pair" -m:1 /p:UseSharedCompilation=false
+dotnet "$output/ModernFormsNext.Tests.dll" "$evidence/normal.json"
+dotnet "$output/ModernFormsNext.Tests.dll" "$evidence/submit-denied.json" Submit --deny-fallback
+```
+
+Run each case with a new JSON path. Supported cases are `None`, `Initialize`,
+`Acquire`, `Submit`, `Present`, `Recreate`, `DeviceLost`, `SurfaceLost`,
+`OutOfDate` and `Suboptimal`. Keep the desktop available for visible composed
+pixel checks. The injected status paths preserve the distinction between
+software policy and actual driver failures. The same Win32 target and WSI
+session are used by the existing Graphite Framework fixture.
+[Windows Ganesh Form report](../../../../../../docs/development/2.0.0/MODERNFORMSNEXT-2.0.0-GANESH-VULKAN-FRAMEWORK.md)
