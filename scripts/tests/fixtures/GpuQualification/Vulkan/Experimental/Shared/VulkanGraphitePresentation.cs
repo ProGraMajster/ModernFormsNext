@@ -101,6 +101,19 @@ internal static unsafe partial class VulkanProbe
         void CheckGraphicsCompletion();
     }
 
+    internal enum PresentationStep { Recreate, Acquire, Submit, Present }
+
+    internal sealed class PresentationException(VkResult result, string operation)
+        : InvalidOperationException($"{operation}: {result}.")
+    {
+        internal VkResult Result { get; } = result;
+
+        internal static void Check(VkResult result, string operation)
+        {
+            if (result != VkResult.Success) throw new PresentationException(result, operation);
+        }
+    }
+
     // One UI-thread-owned queue and one borrowed swapchain image at a time. Both the
     // platform smoke fixture and the real framework target use this ownership boundary.
     internal sealed class PresentationSession : IDisposable
@@ -126,7 +139,11 @@ internal static unsafe partial class VulkanProbe
         private IPresentationBackend? backend;
         private int validationErrors;
         private bool disposed;
+        private readonly Action<PresentationStep>? beforeOperation;
+        private readonly Func<bool>? reportSuboptimal;
 
+        internal int SwapchainsCreated { get; private set; }
+        internal int SwapchainsDestroyed { get; private set; }
         internal string DeviceName { get; private set; } = "";
         internal uint QueueFamily => family;
         internal SKGraphiteContext GraphiteContext => ((GraphitePresenter)backend!).Context;
@@ -136,8 +153,11 @@ internal static unsafe partial class VulkanProbe
         internal int ValidationErrors => Volatile.Read(ref validationErrors);
 
         internal PresentationSession(string platformExtension, Func<Vk, Instance, SurfaceKHR> createSurface,
-            Func<PresentationDevice, IPresentationBackend>? createBackend = null)
+            Func<PresentationDevice, IPresentationBackend>? createBackend = null,
+            Action<PresentationStep>? beforeOperation = null, Func<bool>? reportSuboptimal = null)
         {
+            this.beforeOperation = beforeOperation;
+            this.reportSuboptimal = reportSuboptimal;
             try {
                 Initialize(platformExtension, createSurface, createBackend);
             }
@@ -248,8 +268,9 @@ internal static unsafe partial class VulkanProbe
 
         internal void ReplaceSwapchain()
         {
+            beforeOperation?.Invoke(PresentationStep.Recreate);
             ReleaseSwapchain();
-            Check(surfaceApi.GetPhysicalDeviceSurfaceCapabilities(physical, surface, out var caps), "vkGetPhysicalDeviceSurfaceCapabilitiesKHR");
+            PresentationException.Check(surfaceApi.GetPhysicalDeviceSurfaceCapabilities(physical, surface, out var caps), "vkGetPhysicalDeviceSurfaceCapabilitiesKHR");
             uint count = 0;
             Check(surfaceApi.GetPhysicalDeviceSurfaceFormats(physical, surface, &count, null), "vkGetPhysicalDeviceSurfaceFormatsKHR");
             var formats = new SurfaceFormatKHR[count];
@@ -275,7 +296,8 @@ internal static unsafe partial class VulkanProbe
                 ImageUsage = usage, ImageSharingMode = SharingMode.Exclusive, PreTransform = caps.CurrentTransform,
                 CompositeAlpha = alpha, PresentMode = PresentModeKHR.FifoKhr, Clipped = true
             };
-            Check(swapchainApi.CreateSwapchain(device, &create, null, out swapchain), "vkCreateSwapchainKHR");
+            PresentationException.Check(swapchainApi.CreateSwapchain(device, &create, null, out swapchain), "vkCreateSwapchainKHR");
+            SwapchainsCreated++;
             format = selected.Format;
             count = 0;
             Check(swapchainApi.GetSwapchainImages(device, swapchain, &count, null), "vkGetSwapchainImagesKHR");
@@ -295,6 +317,7 @@ internal static unsafe partial class VulkanProbe
             if (swapchain.Handle == 0) return;
             swapchainApi.DestroySwapchain(device, swapchain, null);
             swapchain = default;
+            SwapchainsDestroyed++;
         }
 
         public void Dispose()
@@ -321,7 +344,9 @@ internal static unsafe partial class VulkanProbe
             private Fence acquisition, graphics, presented;
             private IPresentationImage? image;
             private uint index;
-            private bool imageAcquired, mayHaveGpuWork, mayHavePresentWork, retired, discard, disposed;
+            private bool imageAcquired, mayHaveGpuWork, graphicsFenceQueued, mayHavePresentWork, retired, discard, disposed;
+
+            internal bool Suboptimal { get; private set; }
 
             internal SKSurface Target => image!.Target;
             internal TrackedImageState? StartState => image!.StartState;
@@ -350,10 +375,12 @@ internal static unsafe partial class VulkanProbe
                 Check(vk.CreateFence(device, &fenceInfo, null, out acquisition), "vkCreateFence(acquisition)");
                 Check(vk.CreateFence(device, &fenceInfo, null, out graphics), "vkCreateFence(graphics)");
                 Check(vk.CreateFence(device, &fenceInfo, null, out presented), "vkCreateFence(present)");
+                owner.beforeOperation?.Invoke(PresentationStep.Acquire);
                 uint acquiredIndex;
                 var result = owner.swapchainApi.AcquireNextImage(device, owner.swapchain, PresentTimeout, acquired, acquisition, &acquiredIndex);
                 imageAcquired = result is VkResult.Success or VkResult.SuboptimalKhr;
-                if (result != VkResult.SuboptimalKhr) Check(result, "vkAcquireNextImageKHR");
+                Suboptimal = result == VkResult.SuboptimalKhr;
+                if (!Suboptimal) PresentationException.Check(result, "vkAcquireNextImageKHR");
                 index = acquiredIndex;
                 var layout = owner.initialized[index] ? ImageLayout.PresentSrcKhr : ImageLayout.Undefined;
                 image = owner.backend!.Wrap(new(owner.images[index], layout, owner.family, owner.format,
@@ -377,13 +404,18 @@ internal static unsafe partial class VulkanProbe
                     SType = StructureType.PresentInfoKhr, PNext = &presentFence, WaitSemaphoreCount = 1,
                     PWaitSemaphores = &renderedHandle, SwapchainCount = 1, PSwapchains = &swapchain, PImageIndices = &imageIndex
                 };
+                owner.beforeOperation?.Invoke(PresentationStep.Present);
                 var queued = owner.swapchainApi.QueuePresent(owner.queue, &present);
                 // A WSI rejection such as surface loss can still enqueue the semaphore wait.
                 mayHavePresentWork = queued is not (VkResult.ErrorOutOfHostMemory or VkResult.ErrorOutOfDeviceMemory or VkResult.ErrorDeviceLost);
-                if (queued != VkResult.SuboptimalKhr) Check(queued, "vkQueuePresentKHR");
-                Check(owner.vk.WaitForFences(owner.device, 1, &presentFenceHandle, true, PresentTimeout), "vkWaitForFences(presentation)");
+                Suboptimal |= queued == VkResult.SuboptimalKhr;
+                if (queued != VkResult.SuboptimalKhr) PresentationException.Check(queued, "vkQueuePresentKHR");
+                PresentationException.Check(owner.vk.WaitForFences(owner.device, 1, &presentFenceHandle, true, PresentTimeout), "vkWaitForFences(presentation)");
                 RetireGraphics();
                 retired = true;
+                // The qualification fault marks a completed native present as suboptimal,
+                // preserving the real acquire, signal, and presentation lifetimes.
+                Suboptimal |= owner.reportSuboptimal?.Invoke() == true;
                 owner.CheckValidation();
                 return index;
             }
@@ -403,13 +435,14 @@ internal static unsafe partial class VulkanProbe
                 image!.Submit(explicitState);
                 var submit = new SubmitInfo { SType = StructureType.SubmitInfo };
                 // The fence names this queue's already accepted Ganesh/Graphite work. Presentation has its own fence.
-                Check(owner.vk.QueueSubmit(owner.queue, 1, &submit, graphics), "vkQueueSubmit(graphics fence)");
+                PresentationException.Check(owner.vk.QueueSubmit(owner.queue, 1, &submit, graphics), "vkQueueSubmit(graphics fence)");
+                graphicsFenceQueued = true;
             }
 
             private void RetireGraphics()
             {
                 var graphicsFenceHandle = graphics;
-                Check(owner.vk.WaitForFences(owner.device, 1, &graphicsFenceHandle, true, PresentTimeout), "vkWaitForFences(graphics)");
+                PresentationException.Check(owner.vk.WaitForFences(owner.device, 1, &graphicsFenceHandle, true, PresentTimeout), "vkWaitForFences(graphics)");
                 image!.CheckGraphicsCompletion();
             }
 
@@ -424,7 +457,8 @@ internal static unsafe partial class VulkanProbe
                     WaitForTerminalFence(acquisition, "acquisition");
                     // Waiting for graphics idle does not prove that the presentation wait has retired.
                     if (mayHavePresentWork) WaitForTerminalFence(presented, "presentation");
-                    if (mayHaveGpuWork) RequireTerminalResult(vk.DeviceWaitIdle(device), "graphics");
+                    if (graphicsFenceQueued) WaitForTerminalFence(graphics, "graphics");
+                    else if (mayHaveGpuWork) RequireTerminalResult(vk.DeviceWaitIdle(device), "graphics");
                 }
                 image?.Dispose();
                 if (imageAcquired && !retired) {

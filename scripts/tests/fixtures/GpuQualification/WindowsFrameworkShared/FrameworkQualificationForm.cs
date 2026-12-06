@@ -30,7 +30,10 @@ internal sealed class FrameworkQualificationForm : Form
     private int framesWhileSuspended;
     private readonly bool expectInitialFallback;
     private readonly bool closeWhilePainting;
-    private bool closeOnPaint;
+    private readonly bool rejectFallback;
+    private readonly int resizePasses;
+    private int completedResizes, framesBeforeFault;
+    private bool closeOnPaint, resizeOnPaint;
     private readonly List<string> transitionFailures = [];
     private readonly ObservableCollection<string> entries = new(Enumerable.Range(0, 1000).Select(i => $"Entry {i:D4}"));
     private readonly Button button;
@@ -42,6 +45,7 @@ internal sealed class FrameworkQualificationForm : Form
     private readonly Panel panel;
     private int phase, clicks, previousFrame, scrollStart, animationStart;
     private double expectedDpi;
+    private NativeRect extentBeforeZero;
     private FrameworkFrameObservation beforeResize;
     private ulong originalLabel;
     private SKColor markerColor = firstColor;
@@ -57,7 +61,7 @@ internal sealed class FrameworkQualificationForm : Form
     internal FrameworkQualificationForm(IRenderingBackend backend, List<FrameworkFrameObservation> frames,
         GpuRenderingEngine engine, GpuTechnology technology, bool exerciseLifecycle = false,
         Action<FrameworkQualificationForm>? injectFault = null, bool expectInitialFallback = false,
-        bool closeWhilePainting = false)
+        bool closeWhilePainting = false, bool rejectFallback = false, int resizePasses = 1)
         : base(backend)
     {
         this.frames = frames;
@@ -67,6 +71,8 @@ internal sealed class FrameworkQualificationForm : Form
         this.injectFault = injectFault;
         this.expectInitialFallback = expectInitialFallback;
         this.closeWhilePainting = closeWhilePainting;
+        this.rejectFallback = rejectFallback;
+        this.resizePasses = resizePasses;
         Text = $"ModernFormsNext {engine} {technology} qualification";
         UseSystemDecorations = true;
         ClientSize = new(500, 368);
@@ -112,6 +118,10 @@ internal sealed class FrameworkQualificationForm : Form
         e.Canvas.DrawRect(e.LogicalToDeviceUnits(4), e.LogicalToDeviceUnits(4),
             e.LogicalToDeviceUnits(12), e.LogicalToDeviceUnits(12), marker);
         base.OnPaint(e);
+        if (resizeOnPaint) {
+            resizeOnPaint = false;
+            ClientSize = new(560, 410);
+        }
         if (!closeOnPaint) return;
         closeOnPaint = false;
         checks.Add("Closed the native Form while its GPU frame lease was still active.");
@@ -130,6 +140,16 @@ internal sealed class FrameworkQualificationForm : Form
         if (ExperimentalRenderingDiagnostics is { FailureReason: not RenderingFailureReason.None } failure)
             throw new InvalidOperationException($"Experimental rendering failed: {failure}");
 
+        if (phase == 11) {
+            Require(frames.Count == framesWhileSuspended && GetClientRect(Hwnd, out var zero) &&
+                (zero.Right == 0 || zero.Bottom == 0), "A frame was presented at zero native client extent.");
+            Require(SetWindowPos(Hwnd, 0, 0, 0, extentBeforeZero.Right - extentBeforeZero.Left,
+                extentBeforeZero.Bottom - extentBeforeZero.Top, 0x0016), "Could not restore the native client extent.");
+            markerColor = firstColor;
+            Invalidate();
+            phase = 12;
+            return;
+        }
         if (phase is 5 or 7) {
             Require(frames.Count == framesWhileSuspended, "A GPU frame was presented while the window was suspended.");
             if (phase == 5) {
@@ -190,7 +210,12 @@ internal sealed class FrameworkQualificationForm : Form
                 }
                 checks.Add("Three animation steps invalidated and presented at new positions.");
                 beforeResize = frames[^1];
-                ClientSize = new(560, 410);
+                if (resizePasses > 1) {
+                    resizeOnPaint = true;
+                    Invalidate();
+                } else {
+                    ClientSize = new(560, 410);
+                }
                 previousFrame = frames.Count;
                 phase++;
                 break;
@@ -198,7 +223,13 @@ internal sealed class FrameworkQualificationForm : Form
                 if (frames[^1].Generation <= beforeResize.Generation || !MarkerVisible(secondColor)) return;
                 Require(frames[^1].Width != beforeResize.Width && frames[^1].Height != beforeResize.Height,
                     "The GPU target did not present at the resized client extent.");
-                checks.Add("Actual native client resize recreated the swapchain.");
+                if (++completedResizes < resizePasses) {
+                    beforeResize = frames[^1];
+                    ClientSize = new(560 + completedResizes * 10, 410 + completedResizes * 6);
+                    previousFrame = frames.Count;
+                    return;
+                }
+                checks.Add($"Actual native client resize recreated the swapchain {completedResizes} time(s).");
                 beforeResize = frames[^1];
                 int dpi = beforeResize.Scale == 1.5 ? 192 : 144;
                 expectedDpi = dpi / 96.0;
@@ -230,23 +261,42 @@ internal sealed class FrameworkQualificationForm : Form
             case 8:
                 if (!MarkerVisible(secondColor) || CenterPixel(picture) != ColorValue(imageColor)) return;
                 checks.Add("Native hide and show suspended presentation and replayed the visible UI.");
-                if (injectFault is null) {
-                    if (closeWhilePainting) {
-                        closeOnPaint = true;
-                        phase = 10;
-                        Invalidate();
-                    } else {
-                        Complete();
-                    }
+                if (resizePasses > 1) {
+                    Require(GetWindowRect(Hwnd, out extentBeforeZero), "Could not read the normal native extent.");
+                    framesWhileSuspended = previousFrame = frames.Count;
+                    phase = 11;
+                    Require(SetWindowPos(Hwnd, 0, 0, 0, 0, 0, 0x0016), "Could not request an empty native drawable.");
                     break;
                 }
-                preFallbackMarker = secondColor;
-                markerColor = firstColor;
-                phase = 9;
-                injectFault(this);
-                Invalidate();
+                FinishLifecycle();
+                break;
+            case 12:
+                if (!MarkerVisible(firstColor) || CenterPixel(picture) != ColorValue(imageColor)) return;
+                checks.Add("A zero-sized native client did not present and the restored client replayed visible pixels.");
+                FinishLifecycle();
                 break;
         }
+    }
+
+    private void FinishLifecycle()
+    {
+        if (injectFault is null) {
+            if (closeWhilePainting) {
+                closeOnPaint = true;
+                phase = 10;
+                Invalidate();
+            } else {
+                Complete();
+            }
+            return;
+        }
+
+        preFallbackMarker = secondColor;
+        markerColor = firstColor;
+        phase = 9;
+        framesBeforeFault = frames.Count;
+        injectFault(this);
+        Invalidate();
     }
 
     private void Click(Control control)
@@ -328,19 +378,35 @@ internal sealed class FrameworkQualificationForm : Form
         if (ExperimentalRenderingDiagnostics is { FailureReason: not RenderingFailureReason.None } report &&
             report.FailureDetails is { } details && !transitionFailures.Contains(details))
             transitionFailures.Add(details);
+        if (rejectFallback) {
+            Require(RenderingDiagnostics.ActiveMode != RenderingMode.Software && frames.Count == framesBeforeFault,
+                "The target presented after failure while Software fallback was disabled.");
+            if (ExperimentalRenderingDiagnostics is not { ActiveEngine: null, ActiveTechnology: null,
+                FailureReason: not RenderingFailureReason.None }) return;
+            CheckRetainedState();
+            checks.Add("The renderer deactivated without activating Software when fallback was disabled.");
+            Complete();
+            return;
+        }
+
         if (RenderingDiagnostics.ActiveMode != RenderingMode.Software ||
             !OwnsScreenPoint(PointToScreen(new(8, 8))) || !MarkerVisible(markerColor) ||
             !OwnsScreenPoint(Center(picture)) || CenterPixel(picture) != ColorValue(imageColor)) return;
-        if (!expectInitialFallback) {
-            Require(preFallbackMarker != markerColor && clicks == 1 && text.Text == "G",
-                "Software fallback did not preserve the live Form state.");
-        }
+        CheckRetainedState();
         Require(ExperimentalRenderingDiagnostics is { ActiveEngine: null, ActiveTechnology: null,
             FailureReason: not RenderingFailureReason.None }, "The hardware target did not deactivate.");
         checks.Add(expectInitialFallback
             ? "Injected initialization failure selected Software and presented the same Form."
             : "Injected hardware failure switched the live Form to Software with distinct composed pixels.");
         Complete();
+    }
+
+    private void CheckRetainedState()
+    {
+        if (expectInitialFallback) return;
+        Require(preFallbackMarker != markerColor && clicks == 1 && text.Focused && text.Text == "G" &&
+            label.Text == "Updated after click" && entries[0] == "Updated after click",
+            "The renderer transition did not preserve control data and framework focus.");
     }
 
     private void Complete()
@@ -360,6 +426,7 @@ internal sealed class FrameworkQualificationForm : Form
     [DllImport("user32.dll")] private static extern nint GetAncestor(nint window, uint flags);
     [DllImport("user32.dll")] private static extern nint SendMessage(nint window, uint message, nint wParam, nint lParam);
     [DllImport("user32.dll")] private static extern bool GetWindowRect(nint window, out NativeRect bounds);
+    [DllImport("user32.dll")] private static extern bool GetClientRect(nint window, out NativeRect bounds);
     [DllImport("user32.dll")] private static extern nint GetDC(nint window);
     [DllImport("user32.dll")] private static extern int ReleaseDC(nint window, nint dc);
     [DllImport("gdi32.dll")] private static extern uint GetPixel(nint dc, int x, int y);

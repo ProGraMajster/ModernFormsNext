@@ -78,6 +78,9 @@ internal static unsafe partial class VulkanProbe
         }
     }
 
+    internal static IPresentationBackend CreateGaneshPresenter(PresentationDevice device, Action? beforeSubmit = null) =>
+        new GaneshPresenter(device, null, beforeSubmit);
+
     private sealed class GaneshChecks
     {
         internal bool NoSignalFlush { get; set; }
@@ -87,33 +90,19 @@ internal static unsafe partial class VulkanProbe
     {
         private readonly GRContext context;
         private readonly GRVkExtensions extensions;
-        private readonly GaneshChecks checks;
+        private readonly GaneshChecks? checks;
+        private readonly Action? beforeSubmit;
 
-        internal GaneshPresenter(PresentationDevice device, GaneshChecks checks)
+        internal GaneshPresenter(PresentationDevice device, GaneshChecks? checks, Action? beforeSubmit = null)
         {
             this.checks = checks;
+            this.beforeSubmit = beforeSubmit;
             extensions = GRVkExtensions.Create(device.Resolve, device.Instance.Handle, device.PhysicalDevice.Handle,
                 device.InstanceExtensions, device.DeviceExtensions);
             GRContext? primary = null;
-            Silk.NET.Vulkan.Semaphore semaphore = default;
             try {
                 primary = CreateContext();
-                using var other = CreateContext();
-                using var foreign = SKSurface.Create(other, false, new SKImageInfo(16, 16))
-                    ?? throw new InvalidOperationException("Could not create the foreign Vulkan surface.");
-                using var gl = new GRBackendRenderTarget(16, 16, 1, 0,
-                    new GRGlFramebufferInfo(0, 0x8058)); // A description only. No GL commands are issued.
-                var info = new SemaphoreCreateInfo { SType = StructureType.SemaphoreCreateInfo };
-                Check(device.Vk.CreateSemaphore(device.Device, &info, null, out semaphore), "vkCreateSemaphore(ABI)");
-                if (primary.TryWaitForVulkanSemaphore(0) || gl.TryGetVulkanImageState(out _, out _))
-                    throw new InvalidOperationException("Vulkan binding accepted a zero semaphore or a non-Vulkan target.");
-                var wrong = primary.FlushForPresent(foreign, semaphore.Handle);
-                if (wrong.Succeeded || wrong.SemaphoresScheduled)
-                    throw new InvalidOperationException("The present flush accepted a surface from a foreign context.");
-                foreign.Dispose();
-                other.AbandonContext();
-                if (other.TryWaitForVulkanSemaphore(semaphore.Handle) || other.TrySubmit())
-                    throw new InvalidOperationException("An abandoned context accepted a Vulkan wait or submit.");
+                if (checks is not null) VerifyAbi(primary);
                 context = primary;
             }
             catch {
@@ -121,8 +110,31 @@ internal static unsafe partial class VulkanProbe
                 extensions.Dispose();
                 throw;
             }
-            finally {
-                if (semaphore.Handle != 0) device.Vk.DestroySemaphore(device.Device, semaphore, null);
+
+            void VerifyAbi(GRContext current)
+            {
+                using var other = CreateContext();
+                Silk.NET.Vulkan.Semaphore semaphore = default;
+                try {
+                    using var foreign = SKSurface.Create(other, false, new SKImageInfo(16, 16))
+                        ?? throw new InvalidOperationException("Could not create the foreign Vulkan surface.");
+                    using var gl = new GRBackendRenderTarget(16, 16, 1, 0,
+                        new GRGlFramebufferInfo(0, 0x8058)); // A description only. No GL commands are issued.
+                    var info = new SemaphoreCreateInfo { SType = StructureType.SemaphoreCreateInfo };
+                    Check(device.Vk.CreateSemaphore(device.Device, &info, null, out semaphore), "vkCreateSemaphore(ABI)");
+                    if (current.TryWaitForVulkanSemaphore(0) || gl.TryGetVulkanImageState(out _, out _))
+                        throw new InvalidOperationException("Vulkan binding accepted a zero semaphore or a non-Vulkan target.");
+                    var wrong = current.FlushForPresent(foreign, semaphore.Handle);
+                    if (wrong.Succeeded || wrong.SemaphoresScheduled)
+                        throw new InvalidOperationException("The present flush accepted a surface from a foreign context.");
+                    foreign.Dispose();
+                    other.AbandonContext();
+                    if (other.TryWaitForVulkanSemaphore(semaphore.Handle) || other.TrySubmit())
+                        throw new InvalidOperationException("An abandoned context accepted a Vulkan wait or submit.");
+                }
+                finally {
+                    if (semaphore.Handle != 0) device.Vk.DestroySemaphore(device.Device, semaphore, null);
+                }
             }
 
             GRContext CreateContext()
@@ -142,7 +154,7 @@ internal static unsafe partial class VulkanProbe
         public ImageUsageFlags RequiredUsage => ImageUsageFlags.ColorAttachmentBit | ImageUsageFlags.TransferSrcBit | ImageUsageFlags.TransferDstBit;
         public void BeginGeneration() { }
         public void EndGeneration() => context.PurgeResources();
-        public IPresentationImage Wrap(PresentationImageInfo info) => new GaneshImage(context, info, checks);
+        public IPresentationImage Wrap(PresentationImageInfo info) => new GaneshImage(context, info, checks, beforeSubmit);
 
         public void Dispose()
         {
@@ -154,14 +166,16 @@ internal static unsafe partial class VulkanProbe
         {
             private readonly GRContext context;
             private readonly PresentationImageInfo info;
-            private readonly GaneshChecks checks;
+            private readonly GaneshChecks? checks;
             private readonly GRBackendRenderTarget target;
+            private readonly Action? beforeSubmit;
 
-            internal GaneshImage(GRContext context, PresentationImageInfo info, GaneshChecks checks)
+            internal GaneshImage(GRContext context, PresentationImageInfo info, GaneshChecks? checks, Action? beforeSubmit)
             {
                 this.context = context;
                 this.info = info;
                 this.checks = checks;
+                this.beforeSubmit = beforeSubmit;
                 var image = new GRVkImageInfo {
                     Image = info.Image.Handle, ImageTiling = (uint)ImageTiling.Optimal, ImageLayout = (uint)info.InitialLayout,
                     Format = (uint)info.Format, ImageUsageFlags = (uint)info.Usage, SampleCount = 1, LevelCount = 1,
@@ -192,7 +206,7 @@ internal static unsafe partial class VulkanProbe
 
             public void Submit(bool explicitState)
             {
-                if (!checks.NoSignalFlush) {
+                if (checks is { NoSignalFlush: false }) {
                     var zero = context.FlushForPresent(Target, 0);
                     if (zero.Succeeded || zero.SemaphoresScheduled)
                         throw new InvalidOperationException("The Vulkan signal overload accepted a zero handle.");
@@ -208,6 +222,7 @@ internal static unsafe partial class VulkanProbe
                 if (!flush.Succeeded || !flush.SemaphoresScheduled)
                     throw new InvalidOperationException($"Ganesh flush={flush.Succeeded}, scheduled={flush.SemaphoresScheduled}.");
                 EndState = ReadState(ImageLayout.PresentSrcKhr);
+                beforeSubmit?.Invoke();
                 if (!context.TrySubmit()) throw new InvalidOperationException("Ganesh Vulkan submit failed.");
             }
 
