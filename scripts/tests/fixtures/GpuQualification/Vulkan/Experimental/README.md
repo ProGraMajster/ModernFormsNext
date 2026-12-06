@@ -165,3 +165,30 @@ pixel checks. The injected status paths preserve the distinction between
 software policy and actual driver failures. The same Win32 target and WSI
 session are used by the existing Graphite Framework fixture.
 [Windows Ganesh Form report](../../../../../../docs/development/2.0.0/MODERNFORMSNEXT-2.0.0-GANESH-VULKAN-FRAMEWORK.md)
+
+## Android Ganesh Vulkan framework qualification
+
+Build `AndroidFramework/GaneshVulkanAndroidFramework.csproj` with the repository's
+Android workload. Supply a Release output of the real framework through
+`FrameworkOutput`, the official SkiaSharp Views Android assembly through
+`OfficialAndroidViews` and the pinned app-local pair through `ExperimentalSkiaPair`.
+Provide `ExperimentalHarfBuzzNative` and `ValidationLayerPath` for Android ARM64.
+
+Use a separate test installation and target only the agreed physical device.
+The built-in instrumentation runs the actual Form, takes composed screenshots
+for pixel checks and writes an app-scoped receipt. A run uses one process for
+each policy. Use a unique `trial` on every invocation.
+
+```powershell
+$fixturePackage = 'com.modernformsnext.ganeshvulkanframework'
+adb -s $serial install --no-streaming --no-incremental -r $apk
+adb -s $serial shell am instrument -w -e trial lifecycle -e fault None "$fixturePackage/$fixturePackage.Runner"
+adb -s $serial shell am instrument -w -e trial submit-disabled -e fault Submit -e deny true "$fixturePackage/$fixturePackage.Runner"
+```
+
+The fault names are `Initialize`, `Acquire`, `Submit`, `Present`, `Recreate`,
+`SurfaceLost` and `DeviceLost`. Repeat with `deny` false and true. Start a fresh
+fixture process for each trial, retaining its receipt and loaded-module log.
+Surface and device loss are deliberately simulated. The `None` run exercises
+lifecycle and requires retirement when the Form closes inside painting.
+[Android host report](../../../../../../docs/development/2.0.0/MODERNFORMSNEXT-2.0.0-GANESH-VULKAN-ANDROID-FRAMEWORK.md)

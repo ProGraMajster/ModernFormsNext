@@ -186,3 +186,15 @@ before replacing a generation. Qualify a bounded two-slot experiment separately
 and report actual UI wait and compositor evidence before changing the limit.
 The supported Windows and Android gate still requires distribution, hardware,
 lifecycle and fallback approval. [Form and lifecycle evidence](MODERNFORMSNEXT-2.0.0-GANESH-VULKAN-FRAMEWORK.md)
+
+### S02-f6 Android drawable and view retirement
+
+The bounded Android Vulkan experiment uses the real Activity host and an opaque
+TextureView under the existing Skia input view and native peers. The Android WSI
+adapter owns the Surface and ANativeWindow. The shared session owns the Vulkan
+queue, swapchain, engine handoff and independent fences. A confirmed retirement
+allows release of the native window reference. An unproven retirement keeps one
+session rooted and deactivates experimental Vulkan. Native View teardown after
+draw preserves Android's traversal and releases peers before the presentation
+root. The exact candidate passed physical Form close, whole-host close in Software, EGL and Vulkan, and the fault matrix. The host's terminal container release follows all deferred child releases.
+[Android host and follow-up scope](MODERNFORMSNEXT-2.0.0-GANESH-VULKAN-ANDROID-FRAMEWORK.md)

@@ -4959,5 +4959,83 @@
       "verifiedFileCount": 48,
       "manifestSha256": "60ef8aec00a91c465e11402f0db0a46718930d0fe18f21abca95b4c88b9050f9"
     }
+  },
+  "ganeshVulkanAndroidFramework": {
+    "stage": "S02-f6",
+    "purpose": "physical-framework-correctness-and-recovery",
+    "status": "partial-final-apk-physical-replay-pending",
+    "implementationCommit": "d26678ed37a7232c522c9540e3bd1c5b14386e67",
+    "report": "MODERNFORMSNEXT-2.0.0-GANESH-VULKAN-ANDROID-FRAMEWORK.md",
+    "device": "NX769J / REDMAGIC 9 Pro",
+    "gpu": "Adreno 750",
+    "android": "16",
+    "architecture": "arm64-v8a",
+    "driverRaw": "0x802FA02C",
+    "vulkanApi": "1.3.128",
+    "physicalPageSize": 4096,
+    "historicalPhysical": {
+      "apkSha256": "6a6daa48766a356e603c2ba932bddaddd17a24cd2add7428dc2bbdb6968ac96d",
+      "normalFrames": 26,
+      "presentedGenerations": 6,
+      "swapchainsRetired": 10,
+      "sessions": 2,
+      "validationErrors": 0,
+      "faultProcessesPassed": 14,
+      "ime": "keyboard and real InputConnection fixture",
+      "nativeViewHost": "real peer, clipping and popup ordering"
+    },
+    "candidate": {
+      "apkSha256": "35887ddade9841401e5c520915c183a8f94b3d9657fbd17551db14e526514dcc",
+      "elfAlignmentBytes": 16384,
+      "apkAlignmentBytes": 16384,
+      "physicalReplay": false,
+      "androidSelectiveTestsPassed": 62,
+      "nativeViewHostSelectiveTestsPassed": 19
+    },
+    "comparisonGroup": "experimental-m159",
+    "performanceComparison": null,
+    "receipt": {
+      "ownerStorePath": "2.0.0/S02-f6-android-ganesh-vulkan-framework/d26678ed37a7232c522c9540e3bd1c5b14386e67",
+      "manifestName": "SHA256SUMS",
+      "verifiedFileCount": 108,
+      "manifestSha256": "f5ea229aea1fdcc442aed9d4246ee8fc413d2f66d6dbe6a85eb55dfcd047cd3b"
+    }
+  },
+  "ganeshVulkanAndroidFinalQualification": {
+    "stage": "S02-f6",
+    "classification": "experimental-correctness",
+    "report": "MODERNFORMSNEXT-2.0.0-GANESH-VULKAN-ANDROID-FRAMEWORK.md",
+    "implementationCommit": "ae28cb1577cb3abc73de2afd6352c69aabb891ea",
+    "apkSha256": "bf97c16214d20f183171be60c73eaa52621a7f75b5bd953382aed7e6c2c7f08c",
+    "device": "NX769J / Adreno 750",
+    "android": "16",
+    "physicalPageSize": 4096,
+    "physical": {
+      "normalFrames": 26,
+      "sessions": 2,
+      "swapchainsCreated": 10,
+      "swapchainsDestroyed": 10,
+      "abortedFrames": 1,
+      "normalChecks": 43,
+      "faultProcesses": 14,
+      "hostClose": [
+        "software",
+        "gles",
+        "vulkan"
+      ],
+      "hostCloseVulkanAborted": 1,
+      "validationErrors": 0
+    },
+    "selective": {
+      "androidPassed": 66,
+      "nativeViewHostPassed": 19
+    },
+    "performanceComparison": null,
+    "receipt": {
+      "ownerStorePath": "2.0.0/S02-f6-final-host-order/ae28cb1577cb3abc73de2afd6352c69aabb891ea",
+      "manifestName": "SHA256SUMS",
+      "verifiedFileCount": 222,
+      "manifestSha256": "917608c08629fe02d523f2cb6f40dbf87f7250cacac238548e20aa8bb7a7c79d"
+    }
   }
 }

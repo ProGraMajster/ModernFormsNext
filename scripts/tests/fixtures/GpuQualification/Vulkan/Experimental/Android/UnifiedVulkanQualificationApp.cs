@@ -11,7 +11,7 @@ using SkiaSharp;
 namespace ModernFormsNext.GpuQualification;
 
 [Application]
-public sealed class UnifiedVulkanQualificationApp(nint handle, JniHandleOwnership ownership) : Application(handle, ownership)
+public sealed class UnifiedVulkanQualificationApp(nint handle, JniHandleOwnership ownership) : global::Android.App.Application(handle, ownership)
 {
     public override void OnCreate()
     {

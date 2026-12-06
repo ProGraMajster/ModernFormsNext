@@ -5,11 +5,13 @@ using NativeView = Android.Views.View;
 
 namespace ModernFormsNext.WindowKit.Backend.Android;
 
-internal sealed class AndroidPresentationNativeViews(FrameLayout root, NativeView framework, Func<bool> current, Func<bool> visible, Func<bool> enabled)
+internal sealed class AndroidPresentationNativeViews(FrameLayout root, NativeView framework,
+    Func<bool> current, Func<bool> visible, Func<bool> enabled, Action<Action> releaseAfterDraw)
     : INativeViewHostProvider, IDisposable
 {
     private readonly FrameLayout presentationRoot = root;
     private readonly NativeView frameworkView = framework;
+    private readonly Action<Action> releaseNative = releaseAfterDraw;
     private readonly List<Session> sessions = [];
     private bool disposed;
     public NativeViewCapabilities Capabilities => NativeViewCapabilities.Baseline;
@@ -30,7 +32,14 @@ internal sealed class AndroidPresentationNativeViews(FrameLayout root, NativeVie
     {
         if (disposed) return;
         disposed = true;
-        Windowing.AndroidWindowingPlatform.Complete(sessions.ToArray().Select(s => (Action)s.Dispose));
+        releaseNative(() => Windowing.AndroidWindowingPlatform.Complete(
+            sessions.ToArray().Select(session => (Action)(() =>
+            {
+                session.Dispose();
+                // A control may already have scheduled disposal during the draw that
+                // retired this presentation. Release that peer before its root.
+                session.ReleaseNative();
+            }))));
     }
 
     private sealed class Session : INativeViewSession
@@ -43,7 +52,7 @@ internal sealed class AndroidPresentationNativeViews(FrameLayout root, NativeVie
         private ViewTreeObserver? observer;
         private INativeViewPeer? peer;
         private NativeViewPlacement? last;
-        private bool disposed, focusTransaction;
+        private bool disposed, focusTransaction, nativeReleased;
         private readonly Dictionary<NativeView, bool> disabledStates = [];
         private INativeViewSession? lastAbove;
         private bool ordered;
@@ -167,15 +176,22 @@ internal sealed class AndroidPresentationNativeViews(FrameLayout root, NativeVie
         {
             if (disposed) return;
             disposed = true;
-            owner.sessions.Remove(this);
             if (observer?.IsAlive == true) observer.GlobalFocusChange -= Focus;
             observer = null;
+            owner.releaseNative(ReleaseNative);
+        }
+
+        internal void ReleaseNative()
+        {
+            if (nativeReleased) return;
+            nativeReleased = true;
+            owner.sessions.Remove(this);
             var previous = peer; peer = null;
             Windowing.AndroidWindowingPlatform.Complete([
                 () => SetEnabled(container, true),
                 () => disabledStates.Clear(),
                 () => previous?.Dispose(),
-                () => owner.presentationRoot.RemoveView(container),
+                () => { if (container.Parent == owner.presentationRoot) owner.presentationRoot.RemoveView(container); },
                 container.Dispose,
                 parameters.Dispose
             ]);

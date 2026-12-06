@@ -94,3 +94,26 @@ The Vulkan WSI wait-scope patch `0005` and the Direct3D descriptor heap patch
 `0002` solve independent native problems and can be reviewed and removed
 independently. The submitted update records the verified `0004` through `0006`
 Vulkan handoff. [SkiaSharp #5977 update](https://github.com/mono/SkiaSharp/issues/5977#issuecomment-7460707758)
+
+## Local distribution proof of concept
+
+The owner approved developing both options with official SkiaSharp preferred.
+The local trial used the existing unified m159 binaries and a private restore
+source. It also packaged a previously qualified Windows pair under a different
+prerelease version to test rollback. No candidate was sent to a public feed.
+
+| Check | Result and boundary |
+| --- | --- |
+| Local package resolution | The proposed managed and Windows native IDs restored together under a single exact version. Android ARM64 restored the matching `runtimes/android-arm64/native/libSkiaSharp.so`. Android execution of the NuGet PoC remains pending. The separate framework APK used direct verified inputs. |
+| Identity and companions | Experimental `SkiaSharp` assembly version `4.159.0.0` preserves public-key token `0738eb9f132ed756`, also observed on official assembly version `4.158.0.0`. Isolated processes successfully exercised direct SkiaSharp APIs, SkiaSharp.HarfBuzz, HarfBuzzSharp and RichTextKit and loaded the expected app-local native bytes. |
+| Mixed restore | Adding official `SkiaSharp.HarfBuzz 4.158.1` brought in official `SkiaSharp 4.158.1` and its native assets alongside both custom package IDs. The restore resolves both IDs. A distribution profile must enforce a single assembly/native pair before it can support third-party packages. The mixed graph was inspected without launching it. |
+| Deployment | Win-x64 framework-dependent, self-contained, trimmed and NativeAOT consumers ran against the candidate. NativeAOT used .NET 10.0.12 with the known Windows sysroot and produced missing-PDB linker warnings. This tests the isolated SkiaSharp consumer, with Android NativeAOT and framework-wide deployment left for separate qualification. |
+| Rollback and reproducibility | An exact-version restore of the preceding Windows pair loaded both matching managed and native revisions. Two local package assemblies with fixed timestamps and ordered entries reproduced the same package hashes. Native compilation reproducibility remains a separate requirement. |
+| Signing, SBOM and security | NuGet signature verification reported the deliberate unsigned state. The partial CycloneDX inventory records the three candidate package hashes. The local packages carry source license notices. A public release still needs author and package signing approval, complete native dependency notices and SBOM, security update ownership and validated rollback. |
+| Package footprint | Compressed local package sizes were 207,858 bytes managed, 4,731,535 bytes Windows x64 native and 5,069,915 bytes Android ARM64 native. These figures describe the candidate contents only. |
+
+Plan A requires released upstream bindings and platform qualification. Plan B
+requires an explicit consumer restore policy, third-party graph and published
+artifact checks, supported RIDs, provenance and security maintenance approval.
+Keep the production SkiaSharp 4.158.1 and HarfBuzzSharp 15.0.0.1 graph until
+the owner selects a delivery option. [S02-f6 and private evidence receipt](MODERNFORMSNEXT-2.0.0-GANESH-VULKAN-ANDROID-FRAMEWORK.md)
