@@ -192,3 +192,27 @@ fixture process for each trial, retaining its receipt and loaded-module log.
 Surface and device loss are deliberately simulated. The `None` run exercises
 lifecycle and requires retirement when the Form closes inside painting.
 [Android host report](../../../../../../docs/development/2.0.0/MODERNFORMSNEXT-2.0.0-GANESH-VULKAN-ANDROID-FRAMEWORK.md)
+
+
+### Shared Windows Vulkan retirement
+
+Run the deterministic policy checks with `dotnet "$output/ModernFormsNext.Tests.dll" --retirement-policy ./policy.json`. This command opens no windows and uses simulated completion.
+
+The existing Ganesh framework qualification executable also runs Ganesh or
+Graphite with one or two accepted frames using the unified Windows x64 pair.
+The same native session verifies acquisition, engine completion, graphics
+fences and maintenance1 present fences while the normal window dispatcher
+owns Canvas painting. The initial mode uses a single live swapchain.
+
+```powershell
+$env:VK_LAYER_PATH = $validationLayer
+dotnet "$output/ModernFormsNext.Tests.dll" --retirement ./ganesh-one.json ganesh 1 lifecycle
+dotnet "$output/ModernFormsNext.Tests.dll" --retirement ./ganesh-two.json ganesh 2 lifecycle
+dotnet "$output/ModernFormsNext.Tests.dll" --retirement ./graphite-one.json graphite 1 lifecycle
+dotnet "$output/ModernFormsNext.Tests.dll" --retirement ./graphite-two.json graphite 2 lifecycle
+```
+
+Use a fresh JSON path for every process. Run the fixed `burst` workload with
+each limit only after the native lifecycle checks pass. The receipts distinguish
+accepted queue operations and CPU Canvas timing from physical presentation.
+[Shared lifecycle and qualification](../../../../../../docs/development/2.0.0/MODERNFORMSNEXT-2.0.0-VULKAN-SHARED-LIFECYCLE.md)

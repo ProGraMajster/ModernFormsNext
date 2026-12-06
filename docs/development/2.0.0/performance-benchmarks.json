@@ -5037,5 +5037,46 @@
       "verifiedFileCount": 222,
       "manifestSha256": "917608c08629fe02d523f2cb6f40dbf87f7250cacac238548e20aa8bb7a7c79d"
     }
+  },
+  "sharedVulkanWindowsRetirement": {
+    "stage": "S02-f10",
+    "status": "experimental-windows-retirement-policy-pass-hardware-pending",
+    "classification": "experimental-correctness",
+    "report": "MODERNFORMSNEXT-2.0.0-VULKAN-SHARED-LIFECYCLE.md",
+    "implementationCommit": "433e561292467fb59a045c5afbb02f4a97cc3db8",
+    "architecture": "x64",
+    "comparisonGroup": "experimental-m159",
+    "managedSha256": "efb2b1956a41f4588d74adcc40705083e4530725aeed8e69793729802a6d72f1",
+    "nativeSha256": "e70758f087da790b60cd8ad5778acfcc082df492d48517375d2d2bad544bede9",
+    "fixtureSha256": "e7e94fa1dcbad7bb87864421d596106924f3167ef4d623aa03a4a529771e560a",
+    "policy": {
+      "passed": 4,
+      "checks": [
+        "One slot, separate retirement proof and a single coalesced wake",
+        "Two slots, independent retirement and a bounded generation transition",
+        "Acquisition retry, timeout and resetting the retry deadline",
+        "Retirement timeout stops retries and retains unproven ownership"
+      ],
+      "usesSimulatedLeases": true
+    },
+    "nativeCorrectness": {
+      "status": "not-executed",
+      "engines": [
+        "Ganesh",
+        "Graphite"
+      ],
+      "frameLimits": [
+        1,
+        2
+      ]
+    },
+    "performanceComparison": null,
+    "scanoutTiming": null,
+    "receipt": {
+      "ownerStorePath": "2.0.0/S02-f10-windows-vulkan-retirement/433e561292467fb59a045c5afbb02f4a97cc3db8",
+      "manifestName": "SHA256SUMS",
+      "verifiedFileCount": 7,
+      "manifestSha256": "a0469ff1fed09395c964798c86770d875274fbaaca944d65d1a30cd0cb04712e"
+    }
   }
 }

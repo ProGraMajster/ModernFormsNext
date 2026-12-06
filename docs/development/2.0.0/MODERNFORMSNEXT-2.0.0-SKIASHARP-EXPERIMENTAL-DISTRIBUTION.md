@@ -117,3 +117,8 @@ requires an explicit consumer restore policy, third-party graph and published
 artifact checks, supported RIDs, provenance and security maintenance approval.
 Keep the production SkiaSharp 4.158.1 and HarfBuzzSharp 15.0.0.1 graph until
 the owner selects a delivery option. [S02-f6 and private evidence receipt](MODERNFORMSNEXT-2.0.0-GANESH-VULKAN-ANDROID-FRAMEWORK.md)
+
+
+### Mixed-restore work item
+
+Evaluate a single curated NuGet source mapped to the pinned IDs against explicitly rebuilt companion packages for distinct IDs. Require an unambiguous restored graph plus verification of deployed managed and RID-specific native bytes. The next task covers both dependency resolution and the MSBuild restore/publish gate. Plan A retains preference for qualified official artifacts. [Work item and acceptance](MODERNFORMSNEXT-2.0.0-VULKAN-SHARED-LIFECYCLE.md#separate-work-item-for-mixed-restore)

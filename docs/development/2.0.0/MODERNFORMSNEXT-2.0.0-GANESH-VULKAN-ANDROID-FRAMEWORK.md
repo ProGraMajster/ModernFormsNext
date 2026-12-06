@@ -43,9 +43,9 @@ The [fixture instructions](../../../scripts/tests/fixtures/GpuQualification/Vulk
 
 Plan A remains the preferred official dependency once qualified upstream bindings ship. Plan B's local packages used the same managed pin `cfa4c32a895edc253a6c5864a9fefcfc79b40934` and native pin `9528003892307e6234e05b8c38ba99dc0e7bb39d` without a native rebuild. The Windows and Android native inputs matched the recorded stage receipts for each RID. Both upstream reports remain open. The local mixed restore demonstrates why a separate package ID needs an explicit compatibility and import policy. [Local distribution results](MODERNFORMSNEXT-2.0.0-SKIASHARP-EXPERIMENTAL-DISTRIBUTION.md#local-distribution-proof-of-concept) · [SkiaSharp #5977](https://github.com/mono/SkiaSharp/issues/5977) · [SkiaSharp #5988](https://github.com/mono/SkiaSharp/issues/5988)
 
-Review the exact experimental qualification below together with the required #585 build before integration. Keep S02-f9 Graphite-specific work separate. The first S02-f10 slice follows S02-f6 integration.
+[#585](https://github.com/ProGraMajster/ModernFormsNext/pull/585) merged into develop/2.0.0 at `db6d299860a5e521207c57779fa097985dcd03c9` after the [required build](https://github.com/ProGraMajster/ModernFormsNext/actions/runs/47681121324/job/146182183735) passed on `f715793d977a402e2b8b75691d8cc6a11b2ad199`.
 
-Proposed S02-f10 shares retirement and backpressure work between Ganesh and Graphite after S02-f6 review. Start with two bounded slots, a single live Canvas lease, nonblocking UI polling, coalesced invalidation and an at-most-one-retired-generation budget. Track acquisition and graphics fences per slot and the presentation dependency per image. Keep distinct engine retirement callbacks. Prove semaphore reuse, timeout handling, actual loss handling and retirement without maintenance1 where a safe contract is demonstrable. Keep #566, #570 and #571 independent. Plan S02-h and S03 using their own issue and baseline dependencies.
+The first S02-f10 slice covers shared Windows retirement and backpressure. Android continues to use the qualified experimental host and retains the maintenance1 requirement. [Follow-up and compatibility scope](MODERNFORMSNEXT-2.0.0-VULKAN-SHARED-LIFECYCLE.md)
 
 ## Final Android host teardown qualification
 

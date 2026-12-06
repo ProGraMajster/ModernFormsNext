@@ -198,3 +198,9 @@ session rooted and deactivates experimental Vulkan. Native View teardown after
 draw preserves Android's traversal and releases peers before the presentation
 root. The exact candidate passed physical Form close, whole-host close in Software, EGL and Vulkan, and the fault matrix. The host's terminal container release follows all deferred child releases.
 [Android host and follow-up scope](MODERNFORMSNEXT-2.0.0-GANESH-VULKAN-ANDROID-FRAMEWORK.md)
+
+
+### S02-f10 Shared Vulkan retirement
+
+- **Decision.** Share acquisition, slot limits, synchronization reuse and generation ownership across Ganesh and Graphite in the Windows fixture. Use nonblocking fence polls on the owning dispatcher and retain the separate Skia recording and completion contracts. Gate replacement on retirement of the current swapchain. Keep the existing renderer selection and synchronous Android path.
+- **Evidence boundary.** Maintenance present fences establish WSI retirement. Keep the provider gated on this feature until core-only reacquisition, swapchain replacement and terminal shutdown have their own proof. Treat pending presentation ownership separately from device and graphics recovery. [Shared lifecycle decision](MODERNFORMSNEXT-2.0.0-VULKAN-SHARED-LIFECYCLE.md)

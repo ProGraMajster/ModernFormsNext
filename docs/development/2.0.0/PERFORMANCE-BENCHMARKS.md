@@ -221,3 +221,8 @@ passed. The final APK replay repeated 26 real Form frames and fourteen fault cas
 This is correctness evidence with an exact historical APK hash. Compare official
 SkiaSharp 4.158.1 and experimental m159 within distinct comparison groups.
 [Android framework evidence](MODERNFORMSNEXT-2.0.0-GANESH-VULKAN-ANDROID-FRAMEWORK.md)
+
+
+### S02-f10 Windows Vulkan slot limit
+
+The one- and two-slot policy checks passed with simulated completion. The native correctness prerequisite and the comparison are pending. Use the same RTX 5090, validation mode, build, and pinned experimental SkiaSharp pair. Report queue acceptance and CPU Canvas work with raw samples. Track compositor presentation timing and the 1.12.1 release baseline separately. [Workload and evidence](MODERNFORMSNEXT-2.0.0-VULKAN-SHARED-LIFECYCLE.md) · [Registry](performance-benchmarks.json)
