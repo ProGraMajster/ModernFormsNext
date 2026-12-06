@@ -27,7 +27,7 @@ public sealed class AndroidActivityHost : IDisposable, IAndroidWindowHost
     private readonly Func<FrameLayout, AndroidSkiaHostView, Func<bool>, IAndroidGpuDrawable>? createExperimentalVulkan;
     private readonly Dictionary<AndroidWindowImpl, Presentation> presentations = [];
     private long generation;
-    private int drawDepth;
+    private readonly AndroidDrawCleanup nativeCleanup = new(PostNativeCleanup);
     private bool started, resumed, focused, disposed;
     private global::Android.Window.IOnBackInvokedCallback? backCallback;
 
@@ -86,13 +86,13 @@ public sealed class AndroidActivityHost : IDisposable, IAndroidWindowHost
     /// <summary>Forwards Activity.OnStart.</summary>
     public void Start()
     {
-        Verify(); started = true;
+        Verify(); nativeCleanup.DrainUnposted(); started = true;
         foreach (var p in presentations.Values.ToArray()) if (!p.Disposed) { p.View.StartHost(); p.Window.NativeViewHosts.NotifyState(); }
     }
     /// <summary>Forwards Activity.OnResume and reacquires native input confirmation.</summary>
     public void Resume()
     {
-        Verify(); resumed = true;
+        Verify(); nativeCleanup.DrainUnposted(); resumed = true;
         foreach (var p in presentations.Values.ToArray()) if (!p.Disposed) { p.View.ResumeHost(); p.Window.NativeViewHosts.NotifyState(); }
         ActivateTop();
         ConfirmFocus();
@@ -100,7 +100,7 @@ public sealed class AndroidActivityHost : IDisposable, IAndroidWindowHost
     /// <summary>Retires input before Activity.OnPause completes.</summary>
     public void Pause()
     {
-        Verify(); resumed = false;
+        Verify(); nativeCleanup.DrainUnposted(); resumed = false;
         AndroidWindowingPlatform.Complete(presentations.Values.ToArray().Select(p => (Action)(() =>
         {
             if (p.Disposed) return;
@@ -113,7 +113,7 @@ public sealed class AndroidActivityHost : IDisposable, IAndroidWindowHost
     /// <summary>Forwards Activity.OnStop and stops rendering.</summary>
     public void Stop()
     {
-        Verify(); started = resumed = false;
+        Verify(); nativeCleanup.DrainUnposted(); started = resumed = false;
         AndroidWindowingPlatform.Complete(presentations.Values.ToArray().Select(p => (Action)(() =>
         {
             if (!p.Disposed) { p.View.StopHost(); p.Window.NativeViewHosts.NotifyState(); }
@@ -122,7 +122,7 @@ public sealed class AndroidActivityHost : IDisposable, IAndroidWindowHost
     /// <summary>Refreshes density, geometry and insets after an in-place configuration change.</summary>
     public void ConfigurationChanged()
     {
-        Verify();
+        Verify(); nativeCleanup.DrainUnposted();
         foreach (var p in presentations.Values.ToArray())
             if (!p.Disposed) { p.View.RefreshConfiguration(); Layout(p); p.UpdateGeometry(); }
     }
@@ -270,13 +270,19 @@ public sealed class AndroidActivityHost : IDisposable, IAndroidWindowHost
     /// <summary>Detaches native presentations and callbacks, preserving live framework Forms.</summary>
     public void Dispose()
     {
-        if (disposed) return;
         platform.VerifyAccess();
+        if (disposed)
+        {
+            nativeCleanup.DrainUnposted();
+            return;
+        }
+
+        disposed = true;
         // Revoke the presentation generation even when an application observer fails.
         // Every native resource must still be released after a preceding cleanup error.
         AndroidWindowingPlatform.Complete([
             () => platform.Detach(this, generation),
-            () => { disposed = true; container.LayoutChange -= OnLayout; },
+            () => container.LayoutChange -= OnLayout,
             () =>
             {
                 if (OperatingSystem.IsAndroidVersionAtLeast(33) && backCallback is not null)
@@ -284,17 +290,13 @@ public sealed class AndroidActivityHost : IDisposable, IAndroidWindowHost
             },
             () => { var previous = backCallback; backCallback = null; (previous as IDisposable)?.Dispose(); },
             Clear,
-            container.Dispose
+            () => nativeCleanup.ReleaseContainer(container.Dispose)
         ]);
     }
-    private void ReleaseAfterDraw(Action release)
+    private static bool PostNativeCleanup(Action release)
     {
-        if (drawDepth == 0) { release(); return; }
-        // Removing a View or a native peer from its parent during display-list
-        // traversal can invalidate Android's current child index. Revoke the
-        // managed presentation immediately and defer only the hierarchy cleanup.
         using var handler = new Handler(Looper.MainLooper!);
-        handler.Post(release);
+        return handler.Post(release);
     }
 
     private void Verify() { platform.VerifyAccess(); ObjectDisposedException.ThrowIf(disposed, this); }
@@ -312,6 +314,7 @@ public sealed class AndroidActivityHost : IDisposable, IAndroidWindowHost
     private sealed class Presentation : IDisposable
     {
         private readonly AndroidActivityHost host;
+        private readonly Action paintWindow;
         internal readonly AndroidWindowImpl Window;
         internal readonly AndroidSkiaHostView View;
         internal readonly FrameLayout Root;
@@ -325,6 +328,7 @@ public sealed class AndroidActivityHost : IDisposable, IAndroidWindowHost
         internal Presentation(AndroidActivityHost host, AndroidWindowImpl window)
         {
             this.host = host; Window = window;
+            paintWindow = () => Window.Paint?.Invoke(new Rect(Window.ClientSize));
             epoch = window.PresentationEpoch;
             View = new AndroidSkiaHostView(host.activity)
             {
@@ -343,7 +347,7 @@ public sealed class AndroidActivityHost : IDisposable, IAndroidWindowHost
             Root.SetClipChildren(true);
             Root.AddView(View, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.MatchParent));
             NativeViews = new(Root, View, () => Current, () => host.started && host.resumed,
-                () => Window.Enabled, host.ReleaseAfterDraw);
+                () => Window.Enabled, host.nativeCleanup.Release);
             ApplyPopupPresentation(this);
             View.LayoutChange += Geometry;
         }
@@ -415,12 +419,7 @@ public sealed class AndroidActivityHost : IDisposable, IAndroidWindowHost
             Window.PaintCount++;
             return swap;
         }
-        private void PaintFramework()
-        {
-            host.drawDepth++;
-            try { Window.Paint?.Invoke(new Rect(Window.ClientSize)); }
-            finally { host.drawDepth--; }
-        }
+        private void PaintFramework() => host.nativeCleanup.Draw(paintWindow);
 
         private void Pointer(object? sender, AndroidPointerEvent e)
         {
@@ -456,7 +455,7 @@ public sealed class AndroidActivityHost : IDisposable, IAndroidWindowHost
             View.InsetsChanged -= Insets; View.FocusChange -= Focus; View.LayoutChange -= Geometry;
             AndroidWindowingPlatform.Complete([
                 () => Window.ReleaseGpuPresentation(epoch),
-                () => host.ReleaseAfterDraw(ReleaseNativePresentation)
+                () => host.nativeCleanup.Release(ReleaseNativePresentation)
             ]);
         }
 

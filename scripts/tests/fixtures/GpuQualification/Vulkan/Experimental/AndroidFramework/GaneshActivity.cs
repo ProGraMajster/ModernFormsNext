@@ -24,6 +24,7 @@ public sealed class GaneshActivity : Activity
     internal static AndroidVulkanEvidence Evidence { get; private set; } = null!;
     internal static AndroidVulkanFault Fault { get; private set; }
     internal static bool DenyFallback { get; private set; }
+    internal static string Renderer { get; private set; } = "vulkan";
     internal static GaneshForm? Form { get; private set; }
     internal bool Resumed { get; private set; }
     private AndroidActivityHost? host;
@@ -35,6 +36,7 @@ public sealed class GaneshActivity : Activity
             Fault = Enum.TryParse(Intent?.GetStringExtra("fault"), true, out AndroidVulkanFault fault) && Enum.IsDefined(fault)
                 ? fault : AndroidVulkanFault.None;
             DenyFallback = Intent?.GetBooleanExtra("deny", false) == true;
+            Renderer = Intent?.GetStringExtra("renderer") ?? "vulkan";
             Evidence = new(Fault);
             AndroidWindowKit.Initialize(new AndroidWindowKitOptions(this));
         }
@@ -46,10 +48,23 @@ public sealed class GaneshActivity : Activity
         if (!host.BeginStartup()) return;
         var selection = new ExperimentalGpuSelection(GpuRenderingEngine.Ganesh, GpuTechnology.Vulkan,
             window => window.TryGetFeature(typeof(IGpuRenderTargetProvider)) as IGpuRenderTargetProvider);
-        var backend = new GpuRenderingBackend(new RenderingSelection(RenderingMode.Hardware,
-            FallbackPolicy: DenyFallback ? RenderingFallbackPolicy.Disabled : RenderingFallbackPolicy.Software), selection);
+        IRenderingBackend backend = Renderer switch {
+            "software" => new SoftwareRenderingBackend(new RenderingSelection(RenderingMode.Software)),
+            "gles" => new GpuRenderingBackend(new RenderingSelection(RenderingMode.Hardware, HardwareRenderingBackend.OpenGLES)),
+            "vulkan" => new GpuRenderingBackend(new RenderingSelection(RenderingMode.Hardware,
+                FallbackPolicy: DenyFallback ? RenderingFallbackPolicy.Disabled : RenderingFallbackPolicy.Software), selection),
+            _ => throw new ArgumentException("Unknown qualification renderer.")
+        };
         Form = new GaneshForm(backend);
         Mfn.Run(Form);
+    }
+
+    internal void DisposeHostDuringPaint()
+    {
+        var current = host ?? throw new InvalidOperationException("The qualification Activity has no host.");
+        current.Dispose();
+        current.Dispose();
+        host = null;
     }
 
     protected override void OnStart() { base.OnStart(); host?.Start(); }
@@ -90,10 +105,12 @@ internal sealed class GaneshForm : Form
     private readonly SKBitmap tile = new(16, 16);
     private readonly SKPaint marker = new();
     private bool closeInPaint;
+    private Action? beforeCloseInPaint;
     internal bool ClosedInPaint { get; private set; }
 
-    internal void CloseDuringNextPaint()
+    internal void CloseDuringNextPaint(Action? beforeClose = null)
     {
+        beforeCloseInPaint = beforeClose;
         closeInPaint = true;
         Invalidate();
     }
@@ -144,6 +161,9 @@ internal sealed class GaneshForm : Form
         if (!closeInPaint) return;
         closeInPaint = false;
         ClosedInPaint = true;
+        var beforeClose = beforeCloseInPaint;
+        beforeCloseInPaint = null;
+        beforeClose?.Invoke();
         Close();
     }
 
