@@ -205,7 +205,9 @@
     ],
     "action": "Review the partial S02-f6 result and replay the exact Android APK on NX769J before integration. Keep the production gate blocked and review the proposed shared Vulkan experiment separately.",
     "status": "parallel-gpu-workstreams",
-    "pullRequests": [],
+    "pullRequests": [
+      "https://github.com/ProGraMajster/ModernFormsNext/pull/585"
+    ],
     "workstreams": [
       {
         "name": "A. Ganesh Vulkan",
@@ -14524,7 +14526,9 @@
     "developmentBranch": "work/2.0-stage-s02-f6-android-ganesh-vulkan",
     "integrationBase": "110ec2c951e0f70fb13128bbd576bbb74bd488ae",
     "report": "MODERNFORMSNEXT-2.0.0-GANESH-VULKAN-ANDROID-FRAMEWORK.md",
-    "openPullRequests": [],
+    "openPullRequests": [
+      "https://github.com/ProGraMajster/ModernFormsNext/pull/585"
+    ],
     "openIssues": [
       46,
       58,

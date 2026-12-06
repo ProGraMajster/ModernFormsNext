@@ -1,6 +1,6 @@
 # Android Ganesh Vulkan framework qualification
 
-S02-f6 · 2026-12-06
+S02-f6 · 2026-12-06 · [Draft PR #585](https://github.com/ProGraMajster/ModernFormsNext/pull/585)
 
 ## Integration and status
 
