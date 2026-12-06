@@ -45,9 +45,9 @@ The chart pertains to the qualification of entire stages. Independent PRs may be
 flowchart LR
   F3["S02-f3 · Windows ANGLE/D3D11 integrated"]
   F4["S02-f4 · Integrated prototypes and blocker"]
-  Interop["Supported Vulkan interop review and requalification"]
+  Interop["Supported interop, broader retirement and deployment qualification"]
   Shared["Additive Ganesh flush and checked submit"]
-  Ganesh["A · S02-f4b · Ganesh Vulkan WSI and bindings · SkiaSharp #5977"]
+  Ganesh["A · S02-f4b · Windows and Android experimental Ganesh WSI proof"]
   GR["B · Graphite Vulkan · #574"]
   Local["Pinned local presentation evidence · #575 integrated"]
   Framework["Windows native form and shared Graphite frame lease"]

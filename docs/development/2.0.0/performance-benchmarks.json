@@ -4846,5 +4846,85 @@
       "manifestSha256": "48657fabd880ec3d5b2059e3b30d4fa18e734d3a5b307f9b494fb0a47ce93c63"
     },
     "report": "MODERNFORMSNEXT-2.0.0-DIRECT3D12-FRAMEWORK.md"
+  },
+  "ganeshVulkanUnifiedPresentation": {
+    "evidenceType": "Correctness",
+    "integrationBase": "790ba7dc8e46febc38eb30976294114e3c2d95d6",
+    "implementationCommit": "06ab6556401f85e79d74266b13b7f1914cee7bcd",
+    "managedRevision": "cfa4c32a895edc253a6c5864a9fefcfc79b40934",
+    "nativeRevision": "9528003892307e6234e05b8c38ba99dc0e7bb39d",
+    "managedInputSha256": "efb2b1956a41f4588d74adcc40705083e4530725aeed8e69793729802a6d72f1",
+    "windows": {
+      "adapter": "NVIDIA GeForce RTX 5090",
+      "driver": "621.47",
+      "nativeSha256": "e70758f087da790b60cd8ad5778acfcc082df492d48517375d2d2bad544bede9",
+      "presents": 8,
+      "extents": [
+        [
+          464,
+          391
+        ],
+        [
+          544,
+          431
+        ]
+      ],
+      "queueFamily": 0,
+      "validationErrors": 0,
+      "composedMarker": true,
+      "smokePass": [
+        "Software",
+        "Ganesh WGL",
+        "Ganesh ANGLE/D3D11",
+        "Ganesh Direct3D 12",
+        "Ganesh Vulkan",
+        "Graphite Vulkan"
+      ]
+    },
+    "android": {
+      "device": "NX769J",
+      "adapter": "Adreno 750",
+      "osVersion": 16,
+      "physicalPageBytes": 4096,
+      "elfLoadAlignment": 16384,
+      "apkAlignment": 16384,
+      "nativeSha256": "62696b86782cd1f577817c85668f82fbe25c96cf488eda452b56051a82d300d1",
+      "apkSha256": "315a95141de3d11ea59e467d5d6f597390bcaa8e4e269a7b00398090746a11f7",
+      "assemblyStoreSha256": "0a11649d80e3fd0627ffbcc43ef4ecd7bb789b3a95b74c0e8a9d0756e4bfdf04",
+      "presents": 18,
+      "extents": [
+        [
+          480,
+          400
+        ],
+        [
+          560,
+          440
+        ],
+        [
+          560,
+          440
+        ]
+      ],
+      "queueFamily": 0,
+      "validationErrors": 0,
+      "surfaceGenerations": 2,
+      "composedMarker": true,
+      "physical16KiB": false,
+      "smokePass": [
+        "Software",
+        "Ganesh EGL/GLES",
+        "Ganesh Vulkan",
+        "Graphite Vulkan"
+      ]
+    },
+    "productionVulkanGate": "blocked",
+    "receipt": {
+      "ownerStorePath": "2.0.0/S02-f4b-ganesh-vulkan/06ab6556401f85e79d74266b13b7f1914cee7bcd",
+      "manifestName": "SHA256SUMS",
+      "verifiedFileCount": 44,
+      "manifestSha256": "153498d31ea4ba26fa14760b8cf26030a59c142ec0f3a4f0cf6f582e850e90f1"
+    },
+    "report": "MODERNFORMSNEXT-2.0.0-GANESH-VULKAN-PRESENTATION.md"
   }
 }

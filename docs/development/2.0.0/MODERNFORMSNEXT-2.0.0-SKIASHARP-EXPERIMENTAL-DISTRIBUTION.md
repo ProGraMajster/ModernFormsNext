@@ -10,9 +10,12 @@ Use one managed source baseline, one exact native gitlink and one reviewed patch
 | Common native present and D3D state exports | `0001-skia-ganesh-presentation.patch` adds scoped Ganesh present flush results and guarded D3D state read. Keep symbols and result semantics explicit across RID builds. |
 | D3D compiler-guarded bug fix | `0002-skia-d3d-descriptor-heap.patch` gates GPU handle lookup by heap visibility. Submit independently and drop the local patch once an upstream fix reaches the pin. |
 | Common managed API facade | `0003-skiasharp-ganesh-presentation.patch` adds a checked submit and exposes the C exports without changing existing signatures. The managed gitlink pins the exact native revision that was built. |
-| Vulkan-specific candidate | S02-f4b will add the borrowed acquire wait, render-complete signal and explicit image state operations as a separate patch and qualification. Reuse shared present and submit results. [Binding contract](MODERNFORMSNEXT-2.0.0-GANESH-PRESENTATION-INTEROP.md#s02-f4b-vulkan-binding-candidate) |
+| Vulkan handoff | S02-f4b adds native borrowed wait, checked present and state flush, state query, and matching managed bindings. The separate WSI wait-scope correction preserves ordinary Ganesh waits. [Windows and Android qualification](MODERNFORMSNEXT-2.0.0-GANESH-VULKAN-PRESENTATION.md) |
 
-The existing Graphite m159 proof uses the unmodified base pair. The Windows D3D12 Form uses managed `2902fc0708df6ea9fa88e4d735233f6229caf6dd` and native `ed0e77d69fa1feb2672f5776085f4e7f2f37d1a4`. Its source branch descends from the exact Graphite pins. Existing qualification receipts remain attached to their own binaries. Re-run the affected backend and cross-backend smoke tests before accepting a unified asset. [Graphite provenance](MODERNFORMSNEXT-2.0.0-GRAPHITE-EXPERIMENTAL-BUILD.md) · [Ganesh patches](../../../scripts/tests/fixtures/GpuQualification/Direct3D12/Presentation/README.md)
+The existing Graphite m159 proof uses the unmodified base pair. The Windows D3D12 Form uses managed `2902fc0708df6ea9fa88e4d735233f6229caf6dd` and native `ed0e77d69fa1feb2672f5776085f4e7f2f37d1a4`. Its source branch descends from the exact Graphite pins. Existing qualification receipts remain attached to their own binaries. S02-f4b
+built the incremental native line at `9528003892307e6234e05b8c38ba99dc0e7bb39d` with managed gitlink
+`cfa4c32a895edc253a6c5864a9fefcfc79b40934`. The two per-RID assets passed the planned smoke cases in their
+respective environments. [Combined receipt](MODERNFORMSNEXT-2.0.0-GANESH-VULKAN-PRESENTATION.md) [Graphite provenance](MODERNFORMSNEXT-2.0.0-GRAPHITE-EXPERIMENTAL-BUILD.md) · [Ganesh patches](../../../scripts/tests/fixtures/GpuQualification/Direct3D12/Presentation/README.md)
 
 ## Native configuration and qualification
 
@@ -22,7 +25,24 @@ The existing Graphite m159 proof uses the unmodified base pair. The Windows D3D1
 | `android-arm64` | `target_os="android"`, ARM64, Ganesh GLES/EGL, Vulkan and Graphite. Keep Direct3D off. Use the existing NDK r27c, native API 21 for this build profile and 16 KiB ELF load alignment. The runtime Android/Vulkan API level and loader support remain separate platform requirements. | EGL/GLES on physical phones, Vulkan and Graphite on accepted devices, Android lifecycle, 4 KiB and 16 KiB page configurations, packaging and actual APK-extracted native asset hashes. |
 | Other RIDs | Establish targets only after the supported matrix and owner approval. | Native compilation, ABI inspection, startup, fallback and a physical backend proof for each accepted target. |
 
-The pinned GN build enables Ganesh and GL by default. Graphite, Vulkan and Direct3D require explicit feature choices. The Windows Direct3D-qualified config includes Ganesh GL, Vulkan and Graphite at compile time. Runtime qualification of those other backends on the very same binary remains open. [Pinned GN options](https://github.com/mono/skia/blob/324024938fc25799c3eb57f9665106c1d96a1a6f/gn/skia.gni) · [Pinned native GL selection](https://github.com/mono/skia/blob/324024938fc25799c3eb57f9665106c1d96a1a6f/BUILD.gn#L982-L1017)
+The pinned GN build enables Ganesh and GL by default. Graphite, Vulkan and Direct3D require explicit feature choices. The Windows Direct3D-qualified config includes Ganesh GL, Vulkan and Graphite at compile time. The unified successor was exercised for all six Windows configurations on RTX 5090
+and all four Android configurations on Adreno 750. The initial local matrix
+is narrower than the future supported release matrix. [Pinned GN options](https://github.com/mono/skia/blob/324024938fc25799c3eb57f9665106c1d96a1a6f/gn/skia.gni) · [Pinned native GL selection](https://github.com/mono/skia/blob/324024938fc25799c3eb57f9665106c1d96a1a6f/BUILD.gn#L982-L1017)
+
+## Verified initial RID assets
+
+| Input | SHA-256 |
+| --- | --- |
+| Common managed input | `efb2b1956a41f4588d74adcc40705083e4530725aeed8e69793729802a6d72f1` |
+| Windows x64 native | `e70758f087da790b60cd8ad5778acfcc082df492d48517375d2d2bad544bede9` |
+| Android ARM64 native | `62696b86782cd1f577817c85668f82fbe25c96cf488eda452b56051a82d300d1` |
+| Android APK with linked managed store | `315a95141de3d11ea59e467d5d6f597390bcaa8e4e269a7b00398090746a11f7` |
+
+The Windows app-local processes compare the loaded native and managed SHA-256.
+Android records the loaded native module hash and the same source revision
+embedded through its runtime assembly store. Its signed APK, native input,
+stored libraries and driver identity are retained in the owner receipt. The
+APK and ELF validation is separate from the 4 KiB physical Android run.
 
 ## Reproduction, licensing and maintenance
 
@@ -33,3 +53,21 @@ The pinned GN build enables Ganesh and GL by default. Graphite, Vulkan and Direc
 5. Seek owner approval for package identities, signing and provenance, feed and install policy, maintenance responsibility, and compatibility matrix before publishing. Release users should continue receiving the stable supported dependency through the existing pipeline.
 
 [SkiaSharp MIT license](https://github.com/mono/SkiaSharp/blob/58b5ae4d17cc995b35a4596d8e99bd920baeb41c/LICENSE.md) · [Skia license and notices](https://github.com/mono/skia/blob/324024938fc25799c3eb57f9665106c1d96a1a6f/LICENSE)
+
+## Proposed private package identity
+
+If distribution is approved, use a dedicated experimental package identity
+such as `ModernFormsNext.Experimental.SkiaSharp` with RID-specific
+`ModernFormsNext.Experimental.SkiaSharp.NativeAssets.Windows` and
+`ModernFormsNext.Experimental.SkiaSharp.NativeAssets.Android` companions.
+Reserve the identities for one candidate manifest with exact managed and
+native build pins. A consumer chooses one pair for its process. Add a restore
+and package-contents audit that rejects mixed official and experimental Skia
+assets in any consuming experimental fixture. Keep release consumers on their
+existing official package IDs.
+
+A separate private build-infrastructure repository may simplify reproducible
+RID builds, signed provenance records and patch review if the matrix grows.
+Keep source pins, patch inventories, qualification scripts and the actual
+framework integration reviewable from the current repository until that
+decision is made.

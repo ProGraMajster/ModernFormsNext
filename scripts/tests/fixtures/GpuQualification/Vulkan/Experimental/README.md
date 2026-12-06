@@ -86,3 +86,59 @@ Press Home, relaunch the same task and verify a new native surface and another 5
 
 [Build provenance](../../../../../../docs/development/2.0.0/MODERNFORMSNEXT-2.0.0-GRAPHITE-EXPERIMENTAL-BUILD.md) ·
 [Hardware qualification](../../../../../../docs/development/2.0.0/MODERNFORMSNEXT-2.0.0-GRAPHITE-PRESENTATION.md)
+
+## Unified Ganesh and Graphite pair
+
+Apply the [separate Vulkan source patches](Interop/README.md) to the exact
+Ganesh/D3D pair. Rebuild only Windows x64, then Android ARM64 after Windows WSI
+passes. Preserve the previous native and managed assets before refreshing a
+scratch build directory. Use the existing toolchain and a private restore cache.
+The [qualification report](../../../../../../docs/development/2.0.0/MODERNFORMSNEXT-2.0.0-GANESH-VULKAN-PRESENTATION.md)
+records the exact revisions, build inputs, asset hashes and results.
+
+### Windows x64
+
+Supply a local directory with the matching `SkiaSharp.dll` and
+`libSkiaSharp.dll`, plus the existing managed SkiaSharp.HarfBuzz,
+HarfBuzzSharp and RichTextKit companions and a matching native HarfBuzz.
+Set `VK_LAYER_PATH` to a verified validation layer manifest directory and use
+unused output paths on an interactive desktop.
+
+```powershell
+$pair = (Resolve-Path $env:MFN_EXPERIMENTAL_GANESH_PAIR).Path
+$out = (New-Item -ItemType Directory -Force artifacts/s02-f4b-local).FullName
+$project = 'scripts/tests/fixtures/GpuQualification/Vulkan/Experimental/GaneshWindows/GaneshPresentQualification.csproj'
+dotnet build $project -c Release -o "$out/vulkan" "-p:ExperimentalSkiaPair=$pair" -m:1 /p:UseSharedCompilation=false
+$exe = Join-Path $out 'vulkan/GaneshPresentQualification.exe'
+& $exe (Join-Path $out 'ganesh.json')
+& $exe (Join-Path $out 'graphite.json') --graphite
+```
+
+Use the [Direct3D 12 DXGI fixture](../../Direct3D12/Presentation/README.md) with
+the same pair and verify the loaded DLL hashes in its JSON. For WGL, ANGLE and
+Software, build the existing PerformanceLab with `EnableAngleQualification=true`,
+copy its Windows x64 runtime into a dedicated scratch directory and substitute
+only the managed Skia assembly and Windows x64 native Skia file. Run the
+`startup` scenario in a fresh process for each backend. Build
+`WindowsSmoke/WindowsSmokeReceipt.csproj`, set `DOTNET_STARTUP_HOOKS` to its
+output DLL and set `MFN_SMOKE_MODULE_RECEIPT` to a new JSON path per run. Check
+the actual loaded hashes and reset the variables after the run.
+
+### Android ARM64
+
+Build the existing presentation project with
+`-p:UnifiedVulkanQualification=true` to produce the separate
+`com.modernformsnext.unifiedvulkan` APK. Supply `ExperimentalSkiaPair`,
+`ExperimentalSkiaNative`, `ExperimentalHarfBuzzNative` and
+`ValidationLayerPath` from the matched asset directory and verified companion
+locations. This profile stores native libraries and the .NET assembly store
+uncompressed. Check `zipalign -c -P 16 4`, ELF load alignment and the packaged
+`libSkiaSharp.so` hash. On the device, compare the installed APK hash against
+the build and read the module receipt from the `MfnUnifiedInput` log tag.
+
+The Vulkan activity defaults to Ganesh. Use the `renderer=graphite` string
+extra for Graphite. Use the existing `com.modernformsnext.gpuqualification.QualificationActivity`
+with `renderer=software` or `renderer=egl` in the same APK for those smoke
+checks. For Ganesh, capture the initial marker, use the resize action, go to
+Home and resume, and capture the recreated surface and its marker. Finish
+the trial and inspect validation messages and resource release events.

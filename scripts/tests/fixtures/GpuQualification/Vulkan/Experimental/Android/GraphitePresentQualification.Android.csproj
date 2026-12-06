@@ -15,6 +15,17 @@
     <IsPackable>false</IsPackable>
     <VulkanFixture>../..</VulkanFixture>
   </PropertyGroup>
+  <PropertyGroup Condition="'$(UnifiedVulkanQualification)' == 'true'">
+    <ApplicationId>com.modernformsnext.unifiedvulkan</ApplicationId>
+    <ApplicationTitle>ModernFormsNext Unified Vulkan Qualification</ApplicationTitle>
+    <AndroidStoreUncompressedFileExtensions>.so;$(AndroidStoreUncompressedFileExtensions)</AndroidStoreUncompressedFileExtensions>
+    <DefineConstants>$(DefineConstants);UNIFIED_VULKAN_QUALIFICATION</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup Condition="'$(UnifiedVulkanQualification)' == 'true'">
+    <Compile Include="../Shared/VulkanGaneshPresentation.cs" Link="%(Filename)%(Extension)" />
+    <Compile Include="../../../Android/QualificationActivity.cs" Link="QualificationActivity.cs" />
+    <Compile Include="../../../Shared/EglWindowContext.cs;../../../Shared/GlTarget.cs" Link="%(Filename)%(Extension)" />
+  </ItemGroup>
   <ItemGroup>
     <Compile Include="../Shared/VulkanGraphitePresentation.cs" Link="%(Filename)%(Extension)" />
     <Compile Include="$(VulkanFixture)/Shared/*.cs" Link="%(Filename)%(Extension)" />

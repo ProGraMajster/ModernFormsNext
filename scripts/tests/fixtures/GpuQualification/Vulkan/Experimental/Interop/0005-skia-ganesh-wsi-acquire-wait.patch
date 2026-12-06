@@ -1,0 +1,109 @@
+diff --git a/include/gpu/ganesh/vk/GrVkBackendSemaphore.h b/include/gpu/ganesh/vk/GrVkBackendSemaphore.h
+index 5c2ecf4..d9d04ab 100644
+--- a/include/gpu/ganesh/vk/GrVkBackendSemaphore.h
++++ b/include/gpu/ganesh/vk/GrVkBackendSemaphore.h
+@@ -16,0 +17,3 @@ SK_API GrBackendSemaphore MakeVk(VkSemaphore semaphore);
++// Describes the first Vulkan submission scope that must wait on this dependency.
++SK_API GrBackendSemaphore MakeVk(VkSemaphore semaphore, VkPipelineStageFlags waitStages);
++SK_API VkPipelineStageFlags GetVkSemaphoreWaitStages(const GrBackendSemaphore&);
+diff --git a/src/c/gr_context.cpp b/src/c/gr_context.cpp
+index fcca9e2..597b854 100644
+--- a/src/c/gr_context.cpp
++++ b/src/c/gr_context.cpp
+@@ -263 +263,4 @@ bool gr_direct_context_wait_vulkan_semaphore(gr_direct_context_t* context, uint6
+-    auto wait = GrBackendSemaphores::MakeVk(as_vk_semaphore(semaphore));
++    // A WSI acquire protects layout transitions as well as color attachment writes. The
++    // narrower ordinary texture wait can leave the first layout transition unordered.
++    auto wait = GrBackendSemaphores::MakeVk(as_vk_semaphore(semaphore),
++                                           VK_PIPELINE_STAGE_ALL_COMMANDS_BIT);
+diff --git a/src/gpu/ganesh/vk/GrVkBackendSemaphore.cpp b/src/gpu/ganesh/vk/GrVkBackendSemaphore.cpp
+index 2dac909..f59264f 100644
+--- a/src/gpu/ganesh/vk/GrVkBackendSemaphore.cpp
++++ b/src/gpu/ganesh/vk/GrVkBackendSemaphore.cpp
+@@ -16 +16,2 @@ public:
+-    GrVkBackendSemaphoreData(VkSemaphore semaphore) : fSemaphore(semaphore) {}
++    GrVkBackendSemaphoreData(VkSemaphore semaphore, VkPipelineStageFlags waitStages)
++            : fSemaphore(semaphore), fWaitStages(waitStages) {}
+@@ -18,0 +20 @@ public:
++    VkPipelineStageFlags waitStages() const { return fWaitStages; }
+@@ -22 +24 @@ private:
+-        data.emplace<GrVkBackendSemaphoreData>(fSemaphore);
++        data.emplace<GrVkBackendSemaphoreData>(fSemaphore, fWaitStages);
+@@ -29,0 +32 @@ private:
++    VkPipelineStageFlags fWaitStages;
+@@ -40 +43,6 @@ GrBackendSemaphore MakeVk(VkSemaphore semaphore) {
+-    GrVkBackendSemaphoreData data(semaphore);
++    // Ordinary imported textures and pixel transfers retain their existing wait scope.
++    return MakeVk(semaphore, VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT | VK_PIPELINE_STAGE_TRANSFER_BIT);
++}
++
++GrBackendSemaphore MakeVk(VkSemaphore semaphore, VkPipelineStageFlags waitStages) {
++    GrVkBackendSemaphoreData data(semaphore, waitStages);
+@@ -49,0 +58,6 @@ VkSemaphore GetVkSemaphore(const GrBackendSemaphore& sem) {
++VkPipelineStageFlags GetVkSemaphoreWaitStages(const GrBackendSemaphore& sem) {
++    SkASSERT(sem.backend() == GrBackendApi::kVulkan);
++    const auto* data = get_and_cast_data(sem);
++    SkASSERT(data);
++    return data->waitStages();
++}
+diff --git a/src/gpu/ganesh/vk/GrVkCommandBuffer.cpp b/src/gpu/ganesh/vk/GrVkCommandBuffer.cpp
+index b6635cc..309ba66 100644
+--- a/src/gpu/ganesh/vk/GrVkCommandBuffer.cpp
++++ b/src/gpu/ganesh/vk/GrVkCommandBuffer.cpp
+@@ -654,6 +654 @@ bool GrVkPrimaryCommandBuffer::submitToQueue(
+-                // We only block the fragment stage since client provided resources are not used
+-                // before the fragment stage. This allows the driver to begin vertex work while
+-                // waiting on the semaphore. We also add in the transfer stage for uses of clients
+-                // calling read or write pixels.
+-                vkWaitStages.push_back(VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT |
+-                                       VK_PIPELINE_STAGE_TRANSFER_BIT);
++                vkWaitStages.push_back(waitSemaphores[i]->waitStages());
+diff --git a/src/gpu/ganesh/vk/GrVkGpu.cpp b/src/gpu/ganesh/vk/GrVkGpu.cpp
+index 42f91ba..858f48e 100644
+--- a/src/gpu/ganesh/vk/GrVkGpu.cpp
++++ b/src/gpu/ganesh/vk/GrVkGpu.cpp
+@@ -2709 +2709,2 @@ std::unique_ptr<GrSemaphore> GrVkGpu::wrapBackendSemaphore(const GrBackendSemaph
+-                                      wrapType, ownership);
++                                      wrapType, ownership,
++                                      GrBackendSemaphores::GetVkSemaphoreWaitStages(semaphore));
+diff --git a/src/gpu/ganesh/vk/GrVkSemaphore.cpp b/src/gpu/ganesh/vk/GrVkSemaphore.cpp
+index 1061c5d..242cc74 100644
+--- a/src/gpu/ganesh/vk/GrVkSemaphore.cpp
++++ b/src/gpu/ganesh/vk/GrVkSemaphore.cpp
+@@ -43 +43,2 @@ std::unique_ptr<GrVkSemaphore> GrVkSemaphore::MakeWrapped(GrVkGpu* gpu,
+-                                                          GrWrapOwnership ownership) {
++                                                          GrWrapOwnership ownership,
++                                                          VkPipelineStageFlags waitStages) {
+@@ -52 +53,2 @@ std::unique_ptr<GrVkSemaphore> GrVkSemaphore::MakeWrapped(GrVkGpu* gpu,
+-                                                            kBorrow_GrWrapOwnership != ownership));
++                                                            kBorrow_GrWrapOwnership != ownership,
++                                                            waitStages));
+@@ -56,2 +58,2 @@ GrVkSemaphore::GrVkSemaphore(GrVkGpu* gpu, VkSemaphore semaphore, bool prohibitS
+-                             bool prohibitWait, bool isOwned)
+-        : fResource(new Resource(gpu, semaphore, prohibitSignal, prohibitWait, isOwned)) {}
++                             bool prohibitWait, bool isOwned, VkPipelineStageFlags waitStages)
++        : fResource(new Resource(gpu, semaphore, prohibitSignal, prohibitWait, isOwned, waitStages)) {}
+@@ -67 +69 @@ GrBackendSemaphore GrVkSemaphore::backendSemaphore() const {
+-    return GrBackendSemaphores::MakeVk(fResource->semaphore());
++    return GrBackendSemaphores::MakeVk(fResource->semaphore(), fResource->waitStages());
+diff --git a/src/gpu/ganesh/vk/GrVkSemaphore.h b/src/gpu/ganesh/vk/GrVkSemaphore.h
+index 2489cbc..64c935c 100644
+--- a/src/gpu/ganesh/vk/GrVkSemaphore.h
++++ b/src/gpu/ganesh/vk/GrVkSemaphore.h
+@@ -33 +33,2 @@ public:
+-                                                      GrWrapOwnership);
++                                                      GrWrapOwnership,
++                                                      VkPipelineStageFlags waitStages);
+@@ -42 +43 @@ public:
+-                 bool prohibitSignal, bool prohibitWait, bool isOwned)
++                 bool prohibitSignal, bool prohibitWait, bool isOwned, VkPipelineStageFlags waitStages)
+@@ -44,0 +46 @@ public:
++                , fWaitStages(waitStages)
+@@ -51,0 +54 @@ public:
++        VkPipelineStageFlags waitStages() const { return fWaitStages; }
+@@ -80,0 +84 @@ public:
++        VkPipelineStageFlags fWaitStages;
+@@ -92 +96,2 @@ private:
+-                  bool isOwned);
++                  bool isOwned, VkPipelineStageFlags waitStages =
++                          VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT | VK_PIPELINE_STAGE_TRANSFER_BIT);

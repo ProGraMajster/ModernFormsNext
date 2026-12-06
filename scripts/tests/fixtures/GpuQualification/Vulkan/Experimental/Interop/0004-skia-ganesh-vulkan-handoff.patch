@@ -1,0 +1,123 @@
+diff --git a/include/c/gr_context.h b/include/c/gr_context.h
+index 5538a1e..2a5dceb 100644
+--- a/include/c/gr_context.h
++++ b/include/c/gr_context.h
+@@ -51,0 +52,9 @@ SK_C_API uint32_t gr_direct_context_flush_surface_for_present(gr_direct_context_
++// Vulkan semaphore handles remain full-width and are borrowed for asynchronous queue work.
++SK_C_API bool gr_direct_context_wait_vulkan_semaphore(gr_direct_context_t* context, uint64_t semaphore);
++SK_C_API uint32_t gr_direct_context_flush_surface_for_vulkan_present(
++        gr_direct_context_t* context, sk_surface_t* surface, uint64_t signalSemaphore);
++SK_C_API uint32_t gr_direct_context_flush_surface_to_vulkan_image_state(
++        gr_direct_context_t* context, sk_surface_t* surface, uint64_t signalSemaphore,
++        uint32_t layout, uint32_t queueFamily);
++SK_C_API bool gr_backendrendertarget_try_get_vulkan_image_state(
++        const gr_backendrendertarget_t* target, uint32_t* layout, uint32_t* queueFamily);
+diff --git a/src/c/gr_context.cpp b/src/c/gr_context.cpp
+index a342efd..fcca9e2 100644
+--- a/src/c/gr_context.cpp
++++ b/src/c/gr_context.cpp
+@@ -14,0 +15,2 @@
++#include "include/gpu/ganesh/GrBackendSemaphore.h"
++#include "include/gpu/ganesh/vk/GrVkBackendSemaphore.h"
+@@ -17,0 +20 @@
++#include "include/gpu/vk/VulkanMutableTextureState.h"
+@@ -194,0 +198,7 @@ void gr_direct_context_flush_surface(gr_direct_context_t* context, sk_surface_t*
++#if defined(SK_GANESH)
++static uint32_t encode_present_flush_result(GrDirectContext::FlushResult result) {
++    return (result.fSuccess ? 1u : 0u) |
++           (result.fSubmitted == GrSemaphoresSubmitted::kYes ? 2u : 0u);
++}
++#endif
++
+@@ -209,4 +219,67 @@ uint32_t gr_direct_context_flush_surface_for_present(gr_direct_context_t* contex
+-    const auto result = direct->flush(skSurface, SkSurfaces::BackendSurfaceAccess::kPresent,
+-                                      GrFlushInfo{});
+-    return (result.fSuccess ? 1u : 0u) |
+-           (result.fSubmitted == GrSemaphoresSubmitted::kYes ? 2u : 0u);
++    return encode_present_flush_result(
++            direct->flush(skSurface, SkSurfaces::BackendSurfaceAccess::kPresent, GrFlushInfo{}));
++#else
++    return 0;
++#endif
++}
++
++#if defined(SK_GANESH) && SK_VULKAN
++static VkSemaphore as_vk_semaphore(uint64_t semaphore) {
++#if VK_USE_64_BIT_PTR_DEFINES
++    return reinterpret_cast<VkSemaphore>(semaphore);
++#else
++    return static_cast<VkSemaphore>(semaphore);
++#endif
++}
++
++static GrDirectContext* live_vulkan_context(gr_direct_context_t* context) {
++    auto* direct = context ? AsGrDirectContext(context) : nullptr;
++    return direct && direct->backend() == GrBackendApi::kVulkan && !direct->abandoned()
++            ? direct : nullptr;
++}
++
++static uint32_t flush_vulkan_handoff(GrDirectContext* direct, sk_surface_t* surface,
++                                     uint64_t signal, const skgpu::MutableTextureState* state) {
++    if (!direct || !surface || !signal || AsSurface(surface)->recordingContext() != direct) {
++        return 0;
++    }
++    auto semaphore = GrBackendSemaphores::MakeVk(as_vk_semaphore(signal));
++    GrFlushInfo info{};
++    info.fNumSemaphores = 1;
++    info.fSignalSemaphores = &semaphore;
++    const auto result = state
++            ? direct->flush(AsSurface(surface), info, state)
++            : direct->flush(AsSurface(surface), SkSurfaces::BackendSurfaceAccess::kPresent, info);
++    return encode_present_flush_result(result);
++}
++#endif
++
++bool gr_direct_context_wait_vulkan_semaphore(gr_direct_context_t* context, uint64_t semaphore) {
++#if defined(SK_GANESH) && SK_VULKAN
++    auto* direct = live_vulkan_context(context);
++    if (!direct || !semaphore) {
++        return false;
++    }
++    auto wait = GrBackendSemaphores::MakeVk(as_vk_semaphore(semaphore));
++    return direct->wait(1, &wait, /*deleteSemaphoresAfterWait=*/false);
++#else
++    return false;
++#endif
++}
++
++uint32_t gr_direct_context_flush_surface_for_vulkan_present(
++        gr_direct_context_t* context, sk_surface_t* surface, uint64_t signalSemaphore) {
++#if defined(SK_GANESH) && SK_VULKAN
++    return flush_vulkan_handoff(live_vulkan_context(context), surface, signalSemaphore, nullptr);
++#else
++    return 0;
++#endif
++}
++
++uint32_t gr_direct_context_flush_surface_to_vulkan_image_state(
++        gr_direct_context_t* context, sk_surface_t* surface, uint64_t signalSemaphore,
++        uint32_t layout, uint32_t queueFamily) {
++#if defined(SK_GANESH) && SK_VULKAN
++    const auto state = skgpu::MutableTextureStates::MakeVulkan(
++            static_cast<VkImageLayout>(layout), queueFamily);
++    return flush_vulkan_handoff(live_vulkan_context(context), surface, signalSemaphore, &state);
+@@ -217,0 +291,19 @@ uint32_t gr_direct_context_flush_surface_for_present(gr_direct_context_t* contex
++bool gr_backendrendertarget_try_get_vulkan_image_state(
++        const gr_backendrendertarget_t* target, uint32_t* layout, uint32_t* queueFamily) {
++#if defined(SK_GANESH) && SK_VULKAN
++    if (!target || !layout || !queueFamily) {
++        return false;
++    }
++    const auto* renderTarget = AsGrBackendRenderTarget(target);
++    GrVkImageInfo image{};
++    if (!renderTarget->isValid() || !GrBackendRenderTargets::GetVkImageInfo(*renderTarget, &image)) {
++        return false;
++    }
++    *layout = static_cast<uint32_t>(image.fImageLayout);
++    *queueFamily = image.fCurrentQueueFamily;
++    return true;
++#else
++    return false;
++#endif
++}
++

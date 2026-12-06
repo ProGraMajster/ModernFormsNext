@@ -65,8 +65,7 @@ composition or platform presentation evidence, and retirement on Windows x64.
 Then repeat with the physical Android surface lifecycle. Test extension-free
 retirement independently. Add separate-family support only after confirming the
 binding and Skia ownership rules for that path. The stable Vulkan gate requires
-a supported distribution and platform decisions. This candidate specifies the
-next binding implementation and does not change the qualified D3D pair.
+a supported distribution and platform decisions. The candidate is implemented in the separate S02-f4b source series. [Physical qualification and remaining production gates](MODERNFORMSNEXT-2.0.0-GANESH-VULKAN-PRESENTATION.md)
 
 ## Upstream review
 
