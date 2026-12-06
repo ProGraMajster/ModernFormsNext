@@ -203,3 +203,12 @@ memory, allocation, and reliable presentation evidence where available.
 ## Retaining benchmark evidence
 
 Store working captures in the ignored artifacts directory and keep a verified durable copy of any results needed for release comparisons. Historical archive links in the registry point to the immutable revisions that originally retained those bytes. The archive fields remain string locators, and their SHA-256 fields continue to identify the original bytes. [Evidence catalog and checksums](evidence/README.md)
+
+### S02-f5 Windows Ganesh Vulkan Form correctness
+
+The unified m159 Windows x64 pair passed 15 composed Form presents with eight
+retired swapchain generations on RTX 5090. The fault matrix covered Software
+on/off and two recovered WSI status scenarios. This entry is a correctness
+checkpoint. Compare a future bounded slot count against the same implementation,
+workload and m159 pair. Use distinct comparison groups for official SkiaSharp
+4.158.1 and the experimental line. [Form qualification and measurement scope](MODERNFORMSNEXT-2.0.0-GANESH-VULKAN-FRAMEWORK.md)
