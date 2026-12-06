@@ -61,8 +61,9 @@ flowchart LR
   AndroidLife["Android SurfaceView lifecycle · #576"]
   GraphiteCache["Graphite provider and content revision diagnostics"]
   Gate["vulkan-feasibility · blocked pending supported interop and owner decision"]
-  F5["S02-f5 · Windows experimental Form qualified"]
-  F6["S02-f6 · Experimental AndroidActivityHost proposed"]
+  F5["S02-f5 · Windows experimental Form integrated in #584"]
+  F6["S02-f6 · Android host evidence recorded · final APK replay pending"]
+  F10["S02-f10 · Proposed shared Vulkan slots and retirement"]
   FApproved["Approved Windows and Android production integration"]
   Windows["#566 · WGL and ANGLE diagnostics"]
   Resize["#572 · Resize correction integrated"]
@@ -90,7 +91,9 @@ flowchart LR
   Shared --> D3DPresent
   D3DPresent -->|Owner-approved local pair| D3DIntegration --> D3DMatrix
   D3DRelease --> D3DMatrix
-  Ganesh --> F5 -->|Review and separate owner approval| F6
+  Ganesh --> F5 --> F6
+  F6 -->|After review and owner approval| F10
+  F10 -.->|Shared mechanisms for separate Graphite scope| GraphiteNext
   F5 -.->|Windows experimental evidence| Interop
   F6 -.->|Android host evidence| Interop
   Gate --> FApproved --> G1Done
@@ -104,7 +107,7 @@ flowchart LR
   S3Req --> S3
 ```
 
-The owner-approved S02-f5 experiment follows integrated #583. S02-f6 is a separate proposed Experimental host qualification. Production adoption on each platform requires a passing decision from `vulkan-feasibility`. [Form qualification and Android scope](MODERNFORMSNEXT-2.0.0-GANESH-VULKAN-FRAMEWORK.md) Early S02-g1, S02-h and S03 can follow their own issue dependencies and owner approvals in parallel. The local Graphite experiments cover an actual Windows form and the separate Android SurfaceView lifecycle. The production Vulkan gate stays blocked. Graphite image-provider diagnostics can proceed independently. Record the exact resize revision for production #570 comparisons. [Experimental framework integration](MODERNFORMSNEXT-2.0.0-GRAPHITE-FRAMEWORK.md) S02-g2 requires #566, the approved integrations, and validated common optimizations on every accepted backend. Removing Vulkan from either platform requires technical evidence and separate owner approval. [GPU delivery](MASTER-PLAN.md#gpu-delivery-in-s02) · [Vulkan interop](MODERNFORMSNEXT-2.0.0-VULKAN-INTEROP-STRATEGY.md) · [Graphite research](MODERNFORMSNEXT-2.0.0-GRAPHITE-RESEARCH.md)
+S02-f5 integrated after #583. S02-f6 recorded earlier physical Android host evidence and awaits exact-candidate replay of the close fix. S02-f10 is a proposed shared lifecycle experiment. Production adoption on each platform requires a passing decision from `vulkan-feasibility`. [Form qualification and Android scope](MODERNFORMSNEXT-2.0.0-GANESH-VULKAN-FRAMEWORK.md) Early S02-g1, S02-h and S03 can follow their own issue dependencies and owner approvals in parallel. The local Graphite experiments cover an actual Windows form and the separate Android SurfaceView lifecycle. The production Vulkan gate stays blocked. Graphite image-provider diagnostics can proceed independently. Record the exact resize revision for production #570 comparisons. [Experimental framework integration](MODERNFORMSNEXT-2.0.0-GRAPHITE-FRAMEWORK.md) S02-g2 requires #566, the approved integrations, and validated common optimizations on every accepted backend. Removing Vulkan from either platform requires technical evidence and separate owner approval. [GPU delivery](MASTER-PLAN.md#gpu-delivery-in-s02) · [Vulkan interop](MODERNFORMSNEXT-2.0.0-VULKAN-INTEROP-STRATEGY.md) · [Graphite research](MODERNFORMSNEXT-2.0.0-GRAPHITE-RESEARCH.md)
 
 The Ganesh tracks share the candidate flush and submit operations. Vulkan release synchronization and DXGI retirement have separate proof requirements. S02-f9 covers Graphite. #570 initial stable Windows diagnostics are independent of new backend integration. [Ganesh interop](MODERNFORMSNEXT-2.0.0-GANESH-PRESENTATION-INTEROP.md) · [DXGI presentation](MODERNFORMSNEXT-2.0.0-DIRECT3D12-PRESENTATION.md)
 
@@ -261,7 +264,7 @@ flowchart LR
 | `release-qualification` | `software-4x`, `scroll-qualified`, `style-precedence`, `designer-support-matrix`, `gpu-qualified`, `android-qualification` | Each accepted feature and deviation has an explicit disposition. Strict CI and separate approval for final integration and publication. If Android remains Experimental, a gap report and accepted release scope are required. Stable Android requires the full matrix. |
 | `gpu-prototypes` | `software-4x` | Comparison of Windows Direct3D/ANGLE/OpenGL/Vulkan and Android GLES/Vulkan. Criteria: availability, native/RID resources, driver, lifecycle, and footprint. Metal and other platforms as future extensions. |
 | `gpu-selection` | `gpu-prototypes`, `pacing-contract` | Owner accepts the set of backends or provides a justified exception. The current UI-thread is the base. A separate render thread is conditional. |
-| `vulkan-feasibility` | `gpu-selection`, integrated S02-f3 | Hardware Skia, safe acquire/render/submit/present, lifecycle and device/surface evidence, deployment and fallback, separate platform decisions by the owner. Blocked on a supported handoff and release qualification. #583 and S02-f5 contribute experimental evidence. [Form report](MODERNFORMSNEXT-2.0.0-GANESH-VULKAN-FRAMEWORK.md) |
+| `vulkan-feasibility` | `gpu-selection`, integrated S02-f3 | Hardware Skia, safe acquire/render/submit/present, lifecycle and device/surface evidence, deployment and fallback, separate platform decisions by the owner. Blocked on a supported handoff and release qualification. #583 and S02-f5 contribute integrated experimental evidence. S02-f6 contributes prior Android host results and tracks a pending exact-candidate replay. [Form report](MODERNFORMSNEXT-2.0.0-GANESH-VULKAN-FRAMEWORK.md) |
 | `gpu-qualified` | `gpu-selection`, `vulkan-feasibility`, [#46](ISSUES-AUDIT.md#issue-46), [#566](https://github.com/ProGraMajster/ModernFormsNext/issues/566) before S02-g2 | Hardware results and safe software fallback, precise declaration of supported combinations. Total no-go with evidence and owner approval constitutes a documented exception, not automatic satisfaction. |
 | `android-qualification` | `scroll-qualified`, `gpu-qualified`, [#537](ISSUES-AUDIT.md#issue-537), [#538](ISSUES-AUDIT.md#issue-538), [#109](ISSUES-AUDIT.md#issue-109), [#402](ISSUES-AUDIT.md#issue-402) | Android evidence from devices and compatible APKs, covering every matrix entry. Change to Experimental only after scope and evidence approval by the owner. With gaps, it remains Experimental. |
 

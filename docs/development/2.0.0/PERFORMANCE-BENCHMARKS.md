@@ -212,3 +212,12 @@ on/off and two recovered WSI status scenarios. This entry is a correctness
 checkpoint. Compare a future bounded slot count against the same implementation,
 workload and m159 pair. Use distinct comparison groups for official SkiaSharp
 4.158.1 and the experimental line. [Form qualification and measurement scope](MODERNFORMSNEXT-2.0.0-GANESH-VULKAN-FRAMEWORK.md)
+
+### S02-f6 Android Ganesh Vulkan framework correctness
+
+The earlier paired m159 APK presented 26 real Form frames and retired all ten
+swapchains on NX769J. Fourteen separate Software policy and fault processes
+passed. The close-during-draw fix awaits physical replay of the final candidate.
+This is correctness evidence with an exact historical APK hash. Compare official
+SkiaSharp 4.158.1 and experimental m159 within distinct comparison groups.
+[Android framework evidence](MODERNFORMSNEXT-2.0.0-GANESH-VULKAN-ANDROID-FRAMEWORK.md)
