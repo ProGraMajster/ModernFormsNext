@@ -6,7 +6,8 @@ namespace ModernFormsNext.WindowKit.Backend.Android.Windowing;
 internal partial class AndroidWindowImpl
 {
     private long gpuEpoch;
-    private Func<IGpuRenderTarget>? createDrawable;
+    private Func<GpuTechnology, IGpuRenderTarget>? createDrawable;
+    private bool experimentalVulkan;
     private AndroidGpuWindowTarget? gpuTarget;
 
     internal bool IsGpuRendering => gpuTarget is { IsDisposed: false };
@@ -14,28 +15,30 @@ internal partial class AndroidWindowImpl
     GpuTechnology IGpuRenderTargetProvider.PreferredTechnology => GpuTechnology.OpenGLES;
 
     bool IGpuRenderTargetProvider.Supports(GpuTechnology technology) =>
-        technology == GpuTechnology.OpenGLES && !IsClosed;
+        !IsClosed && (technology == GpuTechnology.OpenGLES || technology == GpuTechnology.Vulkan && experimentalVulkan);
 
     IGpuRenderTarget IGpuRenderTargetProvider.CreateTarget(GpuTechnology technology)
     {
         Verify();
-        if (technology != GpuTechnology.OpenGLES)
-            throw new GpuTargetException(GpuTargetFailure.UnsupportedConfiguration, "Android uses OpenGL ES.");
-        return gpuTarget = new AndroidGpuWindowTarget(() => createDrawable?.Invoke(), Platform.VerifyAccess);
+        if (!((IGpuRenderTargetProvider)this).Supports(technology))
+            throw new GpuTargetException(GpuTargetFailure.UnsupportedConfiguration, "The Android presentation does not offer this GPU technology.");
+        return gpuTarget = new AndroidGpuWindowTarget(() => createDrawable?.Invoke(technology), Platform.VerifyAccess);
     }
 
-    internal void AttachGpuPresentation(long epoch, Func<IGpuRenderTarget> create)
+    internal void AttachGpuPresentation(long epoch, Func<GpuTechnology, IGpuRenderTarget> create, bool offersVulkan)
     {
         if (PresentationEpoch != epoch) return;
         if (createDrawable is not null && gpuEpoch != epoch) gpuTarget?.Detach();
         gpuEpoch = epoch;
         createDrawable = create;
+        experimentalVulkan = offersVulkan;
     }
 
     internal void ReleaseGpuPresentation(long epoch)
     {
         if (gpuEpoch != epoch) return;
         createDrawable = null;
+        experimentalVulkan = false;
         gpuTarget?.Detach();
     }
 }

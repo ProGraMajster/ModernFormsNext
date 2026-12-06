@@ -73,6 +73,42 @@ public sealed class AndroidWindowingContractTests
     }
 
     [Fact]
+    public void ExperimentalVulkanIsScopedToTheCurrentPresentationAndKeepsTheDefaultTechnology()
+    {
+        using var f = new Fixture();
+        using var form = new Form();
+        form.Show();
+        var window = (AndroidWindowImpl)form.window;
+        var provider = (IGpuRenderTargetProvider)window;
+        long epoch = window.PresentationEpoch;
+        GpuTechnology? requested = null;
+        IGpuRenderTarget Capture(GpuTechnology technology)
+        {
+            requested = technology;
+            throw new InvalidOperationException("The selected target factory was reached.");
+        }
+
+        Assert.False(provider.Supports(GpuTechnology.Vulkan));
+        window.AttachGpuPresentation(epoch - 1, Capture, offersVulkan: true);
+        Assert.False(provider.Supports(GpuTechnology.Vulkan));
+
+        window.AttachGpuPresentation(epoch, Capture, offersVulkan: true);
+        Assert.Equal(GpuTechnology.OpenGLES, provider.PreferredTechnology);
+        Assert.True(provider.Supports(GpuTechnology.OpenGLES));
+        Assert.True(provider.Supports(GpuTechnology.Vulkan));
+        using var target = provider.CreateTarget(GpuTechnology.Vulkan);
+        Assert.Throws<InvalidOperationException>(() => target.BeginFrame());
+        Assert.Equal(GpuTechnology.Vulkan, requested);
+
+        window.ReleaseGpuPresentation(epoch - 1);
+        Assert.True(provider.Supports(GpuTechnology.Vulkan));
+        window.ReleaseGpuPresentation(epoch);
+        Assert.False(provider.Supports(GpuTechnology.Vulkan));
+        Assert.Null(target.BeginFrame());
+        Assert.Throws<GpuTargetException>(() => provider.CreateTarget(GpuTechnology.Vulkan));
+    }
+
+    [Fact]
     public void HideShowPreservesFormAndSingleOpenFormsEntry()
     {
         using var f = new Fixture();

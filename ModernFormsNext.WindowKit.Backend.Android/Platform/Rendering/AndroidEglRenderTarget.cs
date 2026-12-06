@@ -9,7 +9,7 @@ namespace ModernFormsNext.WindowKit.Backend.Android.Rendering;
 
 // TextureView composes as a normal sibling under native controls and popups.
 // AndroidSkiaHostView remains the sole input, accessibility, and paint scheduler.
-internal sealed class AndroidEglRenderTarget : IGpuRenderTarget
+internal sealed class AndroidEglRenderTarget : IAndroidGpuDrawable
 {
     private readonly FrameLayout root;
     private readonly AndroidSkiaHostView host;
@@ -25,8 +25,7 @@ internal sealed class AndroidEglRenderTarget : IGpuRenderTarget
     private int saveCount;
     private bool disposed, surfaceRetry;
 
-    internal SwapObservation? LastSwap { get; private set; }
-    internal readonly record struct SwapObservation(int Width, int Height, TimeSpan? CpuTime);
+    public AndroidGpuSwapObservation? LastSwap { get; private set; }
 
     internal AndroidEglRenderTarget(FrameLayout root, AndroidSkiaHostView host, Func<bool> isCurrent)
     {
@@ -54,7 +53,7 @@ internal sealed class AndroidEglRenderTarget : IGpuRenderTarget
 
     private bool CanPaint => !disposed && isCurrent() && host.HostState.CanRender;
 
-    internal void ClearSwapObservation() => LastSwap = null;
+    public void ClearSwapObservation() => LastSwap = null;
 
     public GpuTargetFrame? BeginFrame()
     {

@@ -114,6 +114,9 @@ internal static unsafe partial class VulkanProbe
         }
     }
 
+    internal sealed class RetirementUnprovenException(VkResult result, string scope)
+        : InvalidOperationException($"Vulkan {scope} retirement is unproven: {result}.");
+
     // One UI-thread-owned queue and one borrowed swapchain image at a time. Both the
     // platform smoke fixture and the real framework target use this ownership boundary.
     internal sealed class PresentationSession : IDisposable
@@ -141,6 +144,12 @@ internal static unsafe partial class VulkanProbe
         private bool disposed;
         private readonly Action<PresentationStep>? beforeOperation;
         private readonly Func<bool>? reportSuboptimal;
+        private readonly bool retainUnprovenRetirement;
+        private Frame? unresolvedFrame;
+
+        internal bool HasUnresolvedRetirement => unresolvedFrame is not null;
+        internal uint DriverVersion { get; private set; }
+        internal uint DeviceApiVersion { get; private set; }
 
         internal int SwapchainsCreated { get; private set; }
         internal int SwapchainsDestroyed { get; private set; }
@@ -154,10 +163,12 @@ internal static unsafe partial class VulkanProbe
 
         internal PresentationSession(string platformExtension, Func<Vk, Instance, SurfaceKHR> createSurface,
             Func<PresentationDevice, IPresentationBackend>? createBackend = null,
-            Action<PresentationStep>? beforeOperation = null, Func<bool>? reportSuboptimal = null)
+            Action<PresentationStep>? beforeOperation = null, Func<bool>? reportSuboptimal = null,
+            bool retainUnprovenRetirement = false)
         {
             this.beforeOperation = beforeOperation;
             this.reportSuboptimal = reportSuboptimal;
+            this.retainUnprovenRetirement = retainUnprovenRetirement;
             try {
                 Initialize(platformExtension, createSurface, createBackend);
             }
@@ -212,6 +223,8 @@ internal static unsafe partial class VulkanProbe
             (physical, family, _) = SelectDevice(vk, instance, surfaceApi, surface);
             vk.GetPhysicalDeviceProperties(physical, out var properties);
             DeviceName = Marshal.PtrToStringUTF8((nint)properties.DeviceName)!;
+            DriverVersion = properties.DriverVersion;
+            DeviceApiVersion = properties.ApiVersion;
             if (properties.ApiVersion < apiVersion) throw new InvalidOperationException($"{DeviceName} does not expose the requested Vulkan API version.");
             float priority = 1;
             var queueInfo = new DeviceQueueCreateInfo {
@@ -266,7 +279,7 @@ internal static unsafe partial class VulkanProbe
             return caps;
         }
 
-        internal void ReplaceSwapchain()
+        internal void ReplaceSwapchain(Extent2D? requested = null)
         {
             beforeOperation?.Invoke(PresentationStep.Recreate);
             ReleaseSwapchain();
@@ -287,6 +300,9 @@ internal static unsafe partial class VulkanProbe
             if ((caps.SupportedUsageFlags & usage) != usage)
                 throw new InvalidOperationException($"Required swapchain image usages are missing: {caps.SupportedUsageFlags}.");
             extent = caps.CurrentExtent;
+            if (extent.Width == uint.MaxValue && extent.Height == uint.MaxValue && requested is { } drawable)
+                extent = new(Math.Clamp(drawable.Width, caps.MinImageExtent.Width, caps.MaxImageExtent.Width),
+                    Math.Clamp(drawable.Height, caps.MinImageExtent.Height, caps.MaxImageExtent.Height));
             if (extent.Width is 0 or uint.MaxValue || extent.Height is 0 or uint.MaxValue)
                 throw new InvalidOperationException("The native surface did not report a usable extent.");
             uint imageCount = caps.MaxImageCount == 0 ? caps.MinImageCount + 1 : Math.Min(caps.MinImageCount + 1, caps.MaxImageCount);
@@ -308,7 +324,8 @@ internal static unsafe partial class VulkanProbe
             backend!.BeginGeneration();
         }
 
-        internal Frame AcquireFrame() => new(this);
+        internal Frame AcquireFrame() => !HasUnresolvedRetirement
+            ? new(this) : throw new InvalidOperationException("The Vulkan session owns unresolved work.");
 
         internal void ReleaseSwapchain()
         {
@@ -322,7 +339,7 @@ internal static unsafe partial class VulkanProbe
 
         public void Dispose()
         {
-            if (disposed) return;
+            if (disposed || HasUnresolvedRetirement) return;
             disposed = true;
             ReleaseSwapchain();
             backend?.Dispose();
@@ -458,7 +475,19 @@ internal static unsafe partial class VulkanProbe
                     // Waiting for graphics idle does not prove that the presentation wait has retired.
                     if (mayHavePresentWork) WaitForTerminalFence(presented, "presentation");
                     if (graphicsFenceQueued) WaitForTerminalFence(graphics, "graphics");
-                    else if (mayHaveGpuWork) RequireTerminalResult(vk.DeviceWaitIdle(device), "graphics");
+                    else if (mayHaveGpuWork)
+                    {
+                        if (owner.retainUnprovenRetirement)
+                        {
+                            // Even when Skia could have partially submitted work, a new
+                            // same-queue fence can establish graphics retirement without idle.
+                            var submit = new SubmitInfo { SType = StructureType.SubmitInfo };
+                            var result = vk.QueueSubmit(owner.queue, 1, &submit, graphics);
+                            RequireTerminalResult(result, "graphics fence submission");
+                            if (result == VkResult.Success) WaitForTerminalFence(graphics, "graphics");
+                        }
+                        else RequireTerminalResult(vk.DeviceWaitIdle(device), "graphics");
+                    }
                 }
                 image?.Dispose();
                 if (imageAcquired && !retired) {
@@ -480,10 +509,17 @@ internal static unsafe partial class VulkanProbe
             private void WaitForTerminalFence(Fence fence, string scope) =>
                 RequireTerminalResult(owner.vk.WaitForFences(owner.device, 1, &fence, true, PresentTimeout), scope);
 
-            private static void RequireTerminalResult(VkResult result, string scope)
+            private void RequireTerminalResult(VkResult result, string scope)
             {
                 if (result is VkResult.Success or VkResult.ErrorDeviceLost) return;
-                // The standalone fixture must stop before freeing unresolved borrowed work.
+                if (owner.retainUnprovenRetirement)
+                {
+                    // The host can deactivate the renderer, but it must retain the
+                    // session, surface and borrowed handles until retirement is proven.
+                    owner.unresolvedFrame = this;
+                    throw new RetirementUnprovenException(result, scope);
+                }
+                // Standalone probes have no host to transfer unresolved work to.
                 Environment.FailFast($"Could not retire Vulkan {scope} during terminal cleanup: {result}.");
             }
         }

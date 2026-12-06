@@ -11,7 +11,7 @@ public sealed partial class AndroidSkiaHostView
     private int? performanceRowBytes;
     private string? performanceFormat;
     internal Func<bool>? UsesGpuDrawing { get; set; }
-    internal Func<AndroidEglRenderTarget.SwapObservation?>? DrawGpuFrame { get; set; }
+    internal Func<AndroidGpuSwapObservation?>? DrawGpuFrame { get; set; }
 
     /// <inheritdoc/>
     protected override void OnDraw(global::Android.Graphics.Canvas canvas)
