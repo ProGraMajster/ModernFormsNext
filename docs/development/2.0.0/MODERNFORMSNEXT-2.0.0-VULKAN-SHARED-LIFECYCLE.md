@@ -30,9 +30,38 @@ The no-window qualification ran the actual slot/coalescing policy with a determi
 | Acquisition | Pass. A zero-time miss requested a repaint. Repeated unavailability reached the retry deadline and the test reset the deadline. |
 | Retirement timeout | Pass. The queue stopped periodic retries and kept ownership of the unproven lease. |
 
-The build staged managed `efb2b1956a41f4588d74adcc40705083e4530725aeed8e69793729802a6d72f1` and native `e70758f087da790b60cd8ad5778acfcc082df492d48517375d2d2bad544bede9`. Windows native lifecycle with either renderer and the one/two-slot comparison are **NOT EXECUTED** because the desktop was occupied. Actual WSI retirement, semaphore reuse on the driver, composed pixels, resize, synthetic DPI and close with in-flight Vulkan work remain to be qualified on this candidate. First run the four lifecycle cases against the same binary and validation layer. If all pass, run three fresh alternating burst processes per engine and limit. Capture raw queue counts, CPU canvas timings, actual peak pending, resolution, DPI, refresh rate, driver and power profile. A present fence establishes ownership retirement for this experiment. Physical presentation timing needs a separate measurement.
+The hardware replay used PR head `d77916724d874337c5dd83b24067846c0280cf3f` and the same Windows x64 fixture built at `433e561292467fb59a045c5afbb02f4a97cc3db8`. The loaded managed and native pair matched SHA-256 `efb2b1956a41f4588d74adcc40705083e4530725aeed8e69793729802a6d72f1` and `e70758f087da790b60cd8ad5778acfcc082df492d48517375d2d2bad544bede9`.
 
-The owner evidence store contains 7 verified files in `2.0.0/S02-f10-windows-vulkan-retirement/433e561292467fb59a045c5afbb02f4a97cc3db8`. The SHA-256 of `SHA256SUMS` is `a0469ff1fed09395c964798c86770d875274fbaaca944d65d1a30cd0cb04712e`. [Benchmark registry](performance-benchmarks.json)
+The RTX 5090 ran driver 621.47 on Windows 11 build 26300 with .NET 10.0.15 and Khronos synchronization validation enabled. Vulkan layer API version was 1.4.369. The physical display reported 1920 × 1080 at 144 Hz and the virtual display reported 5120 × 2880 at 144 Hz. The burst ran at 100% scale with the Balanced power plan. The environment samples showed 30% GPU utilization before lifecycle and 35% before the burst.
+
+#### Native lifecycle
+
+| Engine | Slot limit | Accepted presents | Graphics-only discards | Retired swapchains | Reused sync slots | Validation errors |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Ganesh | 1 | 15 | 2 | 8 | 15 | 0 |
+| Ganesh | 2 | 15 | 2 | 8 | 15 | 0 |
+| Graphite | 1 | 15 | 2 | 8 | 15 | 0 |
+| Graphite | 2 | 15 | 2 | 8 | 15 | 0 |
+
+All four processes passed the actual Form and composed-pixel assertions, including six native resizes, synthetic 150% DPI, minimize, hide, zero client extent and close during paint. Each process retired 17 leases and reached one pending frame. The subsequent burst exercised two concurrent frames in every two-slot process.
+
+#### Slot comparison
+
+Each engine and limit ran in three fresh processes in alternating order. Each process warmed up for 350 ms after the initial frames, then issued batches of four paints on a 600 × 440 logical-pixel Form for about one second. Queue throughput measures accepted Vulkan presents per second during that window. Canvas elapsed time measures scene recording on the UI thread in the same window. Backpressure counts cover the full process, including warmup.
+
+| Engine | Slots | Queued frames/s, median (range) | Canvas p50 / p95, median of trials (ms) | Peak pending | Backpressure events across 3 trials |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Ganesh | 1 | 143.2 (142.0–146.5) | 0.207 / 0.284 | 1 | 406 |
+| Ganesh | 2 | 144.8 (142.6–145.9) | 0.206 / 0.248 | 2 | 396 |
+| Graphite | 1 | 127.9 (110.4–131.1) | 0.394 / 0.518 | 1 | 592 |
+| Graphite | 2 | 144.6 (144.4–145.5) | 0.386 / 0.446 | 2 | 461 |
+
+The two-slot median queue rate changed by +1.2% for Ganesh and +13.0% for Graphite. Ganesh's trial ranges overlapped. All three Graphite one-slot results, including the slowest, remain in the registry. The short comparison is diagnostic for this driver and workload. Physical display cadence and end-to-end rendering cost were unavailable.
+
+All twelve burst processes retired their queues with zero validation errors. The Graphite processes emitted a Skia warning because `VK_KHR_driver_properties` was disabled, which can affect driver workaround selection. The warning remains in the raw logs.
+
+The owner evidence store contains 36 verified files in `2.0.0/S02-f10-windows-vulkan-retirement/d77916724d874337c5dd83b24067846c0280cf3f/20261206T191949`. The `SHA256SUMS` digest is `b54a3c115e38d8e4725c23c0c59d18904d2deb24a6cf25d7ac6745e1fece3e20`. The prior headless policy receipt remains in the registry. [Per-trial data](performance-benchmarks.json)
+
 [Windows candidate](https://github.com/ProGraMajster/ModernFormsNext/pull/586)
 
 ## Devices without swapchain maintenance

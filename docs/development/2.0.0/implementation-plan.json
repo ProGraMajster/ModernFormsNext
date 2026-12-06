@@ -538,7 +538,7 @@
             {
               "waveId": "S02-f10",
               "title": "Shared Vulkan frame retirement and backpressure",
-              "status": "experimental-windows-retirement-policy-pass-hardware-pending",
+              "status": "experimental-windows-retirement-native-pass",
               "dependsOn": [
                 "S02-f5",
                 "S02-f6"
@@ -14680,6 +14680,12 @@
         "manifestName": "SHA256SUMS",
         "verifiedFileCount": 7,
         "manifestSha256": "a0469ff1fed09395c964798c86770d875274fbaaca944d65d1a30cd0cb04712e"
+      },
+      "sharedVulkanWindowsHardwareReplay": {
+        "ownerStorePath": "2.0.0/S02-f10-windows-vulkan-retirement/d77916724d874337c5dd83b24067846c0280cf3f/20261206T191949",
+        "manifestName": "SHA256SUMS",
+        "verifiedFileCount": 36,
+        "manifestSha256": "b54a3c115e38d8e4725c23c0c59d18904d2deb24a6cf25d7ac6745e1fece3e20"
       }
     },
     "workstreams": [
