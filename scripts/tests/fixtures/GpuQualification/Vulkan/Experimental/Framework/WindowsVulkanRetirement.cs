@@ -1,5 +1,4 @@
 using System.Diagnostics;
-using VulkanFrame = ModernFormsNext.GpuQualification.VulkanProbe.PresentationSession.Frame;
 
 namespace ModernFormsNext.GpuQualification;
 
@@ -10,25 +9,28 @@ internal sealed class WindowsVulkanRetirement
     internal readonly record struct Observation(int Limit, int PeakPending, int Retired,
         int Backpressure, int NoImage, int Wakeups, int GenerationDeferrals, int SynchronizationReuses,
         bool Unresolved, double ShutdownMilliseconds);
-    private readonly record struct Pending(VulkanFrame Frame, long Submitted);
+    private readonly record struct Pending(VulkanProbe.IQueuedFrame Frame, long Submitted);
     private static readonly TimeSpan frameTimeout = TimeSpan.FromSeconds(2);
     private static readonly TimeSpan closeBudget = TimeSpan.FromMilliseconds(250);
     private readonly List<Pending> pending;
-    private readonly Timer timer = new() { Interval = 4 };
     private readonly Action requestPaint;
+    private readonly Action<bool> setWakeTimer;
+    private readonly TimeProvider time;
     private readonly int limit;
     private int peakPending, retired, backpressure, noImage, wakeups, generationDeferrals;
     private bool waitingForPaint, waitingForGeneration;
     private InvalidOperationException? failure;
-    private long imageUnavailableSince;
+    private long? imageUnavailableSince;
 
-    internal WindowsVulkanRetirement(int limit, Action requestPaint)
+    internal WindowsVulkanRetirement(int limit, Action requestPaint, Action<bool> setWakeTimer,
+        TimeProvider? time = null)
     {
         if (limit is not (1 or 2)) throw new ArgumentOutOfRangeException(nameof(limit));
         this.limit = limit;
         this.requestPaint = requestPaint;
+        this.setWakeTimer = setWakeTimer;
+        this.time = time ?? TimeProvider.System;
         pending = new(limit);
-        timer.Tick += Tick;
     }
 
     internal bool CanAcquire(bool replacingGeneration)
@@ -52,29 +54,29 @@ internal sealed class WindowsVulkanRetirement
     internal void ImageUnavailable()
     {
         noImage++;
-        imageUnavailableSince = imageUnavailableSince == 0 ? Stopwatch.GetTimestamp() : imageUnavailableSince;
-        if (Stopwatch.GetElapsedTime(imageUnavailableSince) >= frameTimeout)
+        imageUnavailableSince ??= time.GetTimestamp();
+        if (time.GetElapsedTime(imageUnavailableSince.Value) >= frameTimeout)
             throw new VulkanProbe.PresentationException(Silk.NET.Vulkan.Result.Timeout, "nonblocking swapchain acquisition");
         Defer();
     }
 
-    internal void ResetAcquisitionTimeout() => imageUnavailableSince = 0;
+    internal void ResetAcquisitionTimeout() => imageUnavailableSince = null;
 
-    internal void Add(VulkanFrame frame)
+    internal void Add(VulkanProbe.IQueuedFrame frame)
     {
-        pending.Add(new(frame, Stopwatch.GetTimestamp()));
+        pending.Add(new(frame, time.GetTimestamp()));
         peakPending = Math.Max(peakPending, pending.Count);
-        timer.Start();
+        setWakeTimer(true);
     }
 
     private void Defer(bool waitForGeneration = false)
     {
         waitingForPaint = true;
         waitingForGeneration |= waitForGeneration;
-        timer.Start();
+        setWakeTimer(true);
     }
 
-    private void Tick(object? sender, EventArgs e)
+    internal void Tick()
     {
         try {
             Poll();
@@ -83,11 +85,11 @@ internal sealed class WindowsVulkanRetirement
                 wakeups++;
                 requestPaint();
             }
-            if (pending.Count == 0 && !waitingForPaint) timer.Stop();
+            if (pending.Count == 0 && !waitingForPaint) setWakeTimer(false);
         }
         catch (InvalidOperationException error) {
             failure = error;
-            timer.Stop();
+            setWakeTimer(false);
             // The next paint uses the existing rendering diagnostics and fallback path.
             requestPaint();
         }
@@ -104,7 +106,7 @@ internal sealed class WindowsVulkanRetirement
                 item.Frame.Dispose();
                 retired++;
             }
-            else if (Stopwatch.GetElapsedTime(item.Submitted) >= frameTimeout) {
+            else if (time.GetElapsedTime(item.Submitted) >= frameTimeout) {
                 throw new VulkanProbe.RetirementUnprovenException(Silk.NET.Vulkan.Result.Timeout, "queued frame");
             }
         }
@@ -112,7 +114,6 @@ internal sealed class WindowsVulkanRetirement
 
     internal Observation Close(int synchronizationReuses, bool unresolved)
     {
-        timer.Dispose();
         long started = Stopwatch.GetTimestamp();
         // Final teardown has a separate, bounded budget because the HWND is
         // about to close. Normal painting and retry ticks never wait for fences.

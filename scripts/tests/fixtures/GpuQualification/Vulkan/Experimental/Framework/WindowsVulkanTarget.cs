@@ -30,6 +30,7 @@ internal sealed unsafe class WindowsVulkanTarget(ITopLevelImpl window, nint hwnd
     private static WindowsVulkanTarget? quarantined;
     private nint drawable;
     private WindowsVulkanRetirement? retirement;
+    private Timer? retirementTimer;
     private VulkanProbe.PresentationSession? session;
     private VulkanProbe.PresentationSession.Frame? frame;
     private bool hasSwapchain, attemptedOutOfDateRecovery, explicitState;
@@ -59,7 +60,7 @@ internal sealed unsafe class WindowsVulkanTarget(ITopLevelImpl window, nint hwnd
             if (callbacks.FrameLimit != 0) {
                 if (quarantined is not null)
                     throw new InvalidOperationException("A previous Vulkan session still owns unproven native work.");
-                retirement ??= new(callbacks.FrameLimit, RequestPaint);
+                retirement ??= CreateRetirementQueue();
             }
             bool changedSize = bounds.Right != width || bounds.Bottom != height;
             double requestedScale = window.RenderScaling;
@@ -170,6 +171,15 @@ internal sealed unsafe class WindowsVulkanTarget(ITopLevelImpl window, nint hwnd
         if (TryGetDrawable(out _)) window.Invalidate(new(window.ClientSize));
     }
 
+    private WindowsVulkanRetirement CreateRetirementQueue()
+    {
+        var timer = new Timer { Interval = 4 };
+        var queue = new WindowsVulkanRetirement(callbacks.FrameLimit, RequestPaint, enabled => timer.Enabled = enabled);
+        timer.Tick += (_, _) => queue.Tick();
+        retirementTimer = timer;
+        return queue;
+    }
+
     private static GpuTargetException MapFailure(Exception error, bool initializing)
     {
         if (error is GpuTargetException injected) return injected;
@@ -199,6 +209,8 @@ internal sealed unsafe class WindowsVulkanTarget(ITopLevelImpl window, nint hwnd
             }
             frame = null;
             if (retirement is { } queue) {
+                retirementTimer?.Dispose();
+                retirementTimer = null;
                 retirement = null;
                 var outcome = queue.Close(session?.SynchronizationReuses ?? 0, session?.HasUnresolvedRetirement == true);
                 if (outcome.Unresolved) {

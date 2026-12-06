@@ -103,6 +103,11 @@ internal static unsafe partial class VulkanProbe
 
     internal enum PresentationStep { Recreate, Acquire, Submit, Present }
 
+    internal interface IQueuedFrame : IDisposable
+    {
+        bool TryRetire();
+    }
+
     internal sealed class PresentationException(VkResult result, string operation)
         : InvalidOperationException($"{operation}: {result}.")
     {
@@ -380,7 +385,7 @@ internal static unsafe partial class VulkanProbe
             vk.Dispose();
         }
 
-        internal sealed class Frame : IDisposable
+        internal sealed class Frame : IQueuedFrame
         {
             private readonly PresentationSession owner;
             private readonly bool pooled;
@@ -491,7 +496,7 @@ internal static unsafe partial class VulkanProbe
 
             internal void QueueWithoutPresent() => SubmitGraphics(explicitState: true);
 
-            internal bool TryRetire()
+            public bool TryRetire()
             {
                 if (retired) return true;
                 if (!graphicsRetired) {

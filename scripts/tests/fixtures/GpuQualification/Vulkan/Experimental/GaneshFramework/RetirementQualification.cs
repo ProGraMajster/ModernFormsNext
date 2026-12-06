@@ -8,6 +8,117 @@ namespace ModernFormsNext.GpuQualification;
 
 internal static partial class Program
 {
+    private static int RunRetirementPolicy(string outputPath)
+    {
+        var checks = new List<string>();
+        string? failure = null;
+        try {
+            var one = new RetirementPolicyFixture(1);
+            var first = one.Add();
+            first.GraphicsRetired = true;
+            Require(!one.Queue.CanAcquire(false) && !one.Queue.CanAcquire(false), "One slot admitted a second lease.");
+            one.Queue.Tick();
+            Require(!first.Disposed && one.Wakeups == 0, "Graphics completion alone allowed reuse.");
+            first.PresentRetired = true;
+            one.Queue.Tick();
+            one.Queue.Tick();
+            Require(first.Disposed && one.Wakeups == 1 && !one.TimerEnabled && one.Queue.CanAcquire(false),
+                "Repeated requests did not coalesce into one wake after presentation retired.");
+            checks.Add("One slot, separate retirement proof and a single coalesced wake");
+
+            var two = new RetirementPolicyFixture(2);
+            var older = two.Add();
+            var younger = two.Add();
+            Require(!two.Queue.CanAcquire(false), "Two slots admitted a third lease.");
+            younger.Complete();
+            two.Queue.Tick();
+            Require(younger.Disposed && !older.Disposed && two.Wakeups == 1, "A slow present prevented the other slot from retiring.");
+            Require(!two.Queue.CanAcquire(true), "A replacement generation overtook the older lease.");
+            two.Queue.Tick();
+            Require(two.Wakeups == 1, "A deferred generation woke before draining its last lease.");
+            older.Complete();
+            two.Queue.Tick();
+            var drained = two.Queue.Close(0, unresolved: false);
+            Require(two.Wakeups == 2 && drained is { PeakPending: 2, Retired: 2, Unresolved: false, GenerationDeferrals: 1 },
+                "The old generation did not drain before replacement.");
+            checks.Add("Two slots, independent retirement and a bounded generation transition");
+
+            var acquire = new RetirementPolicyFixture(1);
+            acquire.Queue.ImageUnavailable();
+            acquire.Queue.Tick();
+            Require(acquire.Wakeups == 1, "A zero-time acquisition miss did not request another paint.");
+            acquire.Clock.Milliseconds = 2_001;
+            VerifyException<VulkanProbe.PresentationException>(() => acquire.Queue.ImageUnavailable());
+            acquire.Queue.ResetAcquisitionTimeout();
+            acquire.Queue.ImageUnavailable();
+            checks.Add("Acquisition retry, timeout and resetting the retry deadline");
+
+            var timeout = new RetirementPolicyFixture(1);
+            var pending = timeout.Add();
+            pending.GraphicsRetired = true;
+            timeout.Clock.Milliseconds = 2_001;
+            timeout.Queue.Tick();
+            VerifyException<VulkanProbe.RetirementUnprovenException>(() => timeout.Queue.CanAcquire(false));
+            Require(!timeout.TimerEnabled && timeout.Wakeups == 1 && !pending.Disposed &&
+                timeout.Queue.Close(0, unresolved: false).Unresolved, "Timeout discarded an unproven presentation lease.");
+            checks.Add("Retirement timeout stops retries and retains unproven ownership");
+        }
+        catch (Exception error) {
+            failure = error.ToString();
+            Console.Error.WriteLine(error);
+        }
+        using var output = new FileStream(outputPath, FileMode.CreateNew);
+        JsonSerializer.Serialize(output, new { Passed = failure is null, Checks = checks, Failure = failure },
+            new JsonSerializerOptions { WriteIndented = true });
+        return failure is null ? 0 : 1;
+
+        static void VerifyException<T>(Action action) where T : Exception
+        {
+            try { action(); }
+            catch (T) { return; }
+            throw new InvalidOperationException($"Expected {typeof(T).Name}.");
+        }
+    }
+
+    private sealed class RetirementPolicyFixture
+    {
+        internal RetirementPolicyFixture(int limit) => Queue = new(limit, () => Wakeups++, enabled => TimerEnabled = enabled, Clock);
+        internal WindowsVulkanRetirement Queue { get; }
+        internal PolicyClock Clock { get; } = new();
+        internal int Wakeups { get; private set; }
+        internal bool TimerEnabled { get; private set; }
+
+        internal PolicyFrame Add()
+        {
+            Require(Queue.CanAcquire(false), "The test could not acquire an available slot.");
+            var frame = new PolicyFrame();
+            Queue.Add(frame);
+            return frame;
+        }
+    }
+
+    private sealed class PolicyClock : TimeProvider
+    {
+        internal long Milliseconds { get; set; }
+        public override long TimestampFrequency => 1_000;
+        public override long GetTimestamp() => Milliseconds;
+    }
+
+    private sealed class PolicyFrame : VulkanProbe.IQueuedFrame
+    {
+        internal bool GraphicsRetired { get; set; }
+        internal bool PresentRetired { get; set; }
+        internal bool Disposed { get; private set; }
+        internal void Complete() => GraphicsRetired = PresentRetired = true;
+        public bool TryRetire() => GraphicsRetired && PresentRetired;
+
+        public void Dispose()
+        {
+            Require(!Disposed && TryRetire(), "The queue disposed an unproven or already retired frame.");
+            Disposed = true;
+        }
+    }
+
     private static int RunRetirement(string[] args)
     {
         if (!OperatingSystem.IsWindows() || RuntimeInformation.ProcessArchitecture != Architecture.X64 ||
