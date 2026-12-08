@@ -16,15 +16,15 @@ using IOPath = System.IO.Path;
 
 namespace ModernFormsNext.GpuQualification;
 
-[Instrumentation(Name = "com.modernformsnext.ganeshvulkanframework.Runner",
-    TargetPackage = "com.modernformsnext.ganeshvulkanframework", FunctionalTest = true)]
+[Instrumentation(Name = HostQualificationIdentity.Package + ".Runner",
+    TargetPackage = HostQualificationIdentity.Package, FunctionalTest = true)]
 public sealed class GaneshInstrumentation : Instrumentation
 {
     private readonly List<string> checks = [];
     private readonly Stopwatch time = new();
     private string? fault;
     private bool deny, closeHost;
-    private string renderer = "vulkan";
+    private string renderer = HostQualificationIdentity.DefaultRenderer;
     private string tag = "local";
     private const string LogTag = "MfnGaneshHost";
 
@@ -38,7 +38,7 @@ public sealed class GaneshInstrumentation : Instrumentation
         fault = arguments?.GetString("fault");
         deny = arguments?.GetString("deny") == "true";
         closeHost = arguments?.GetString("close-host") == "true";
-        renderer = arguments?.GetString("renderer") ?? "vulkan";
+        renderer = arguments?.GetString("renderer") ?? HostQualificationIdentity.DefaultRenderer;
         tag = arguments?.GetString("trial") ?? "local";
         Start();
     }
@@ -60,12 +60,13 @@ public sealed class GaneshInstrumentation : Instrumentation
             } else if (GaneshActivity.Fault == AndroidVulkanFault.Initialize) {
                 WaitForPolicy();
             } else {
-                Wait(() => Ui(() => Main.ExperimentalRenderingDiagnostics is { ActiveEngine: GpuRenderingEngine.Ganesh,
-                    ActiveTechnology: GpuTechnology.Vulkan }), "ganesh-vulkan-framework-active");
+                Wait(() => Ui(() => Main.ExperimentalRenderingDiagnostics is { ActiveEngine: var activeEngine,
+                    ActiveTechnology: GpuTechnology.Vulkan } && activeEngine == GaneshActivity.Engine), "requested-vulkan-framework-active");
                 WaitPixel(() => Main.PointToScreen(new(8, 8)), GaneshForm.First, "first-composed-form-marker");
                 WaitPixel(() => Center(Main.Picture), GaneshForm.ImageColor, "picturebox-color");
                 if (GaneshActivity.Fault == AndroidVulkanFault.None) {
                     ExerciseControls();
+                    if (GaneshActivity.Engine == GpuRenderingEngine.Graphite) ExercisePictureRevision();
                     ExerciseOverlay();
                     ExerciseLifecycle();
                 } else {
@@ -130,8 +131,8 @@ public sealed class GaneshInstrumentation : Instrumentation
         Wait(() => Ui(() => renderer switch {
             "software" => Main.RenderingDiagnostics.ActiveMode == RenderingMode.Software,
             "gles" => Main.RenderingDiagnostics.ActiveHardwareBackend == HardwareRenderingBackend.OpenGLES,
-            _ => Main.ExperimentalRenderingDiagnostics is { ActiveEngine: GpuRenderingEngine.Ganesh,
-                ActiveTechnology: GpuTechnology.Vulkan }
+            _ => Main.ExperimentalRenderingDiagnostics is { ActiveEngine: var activeEngine,
+                ActiveTechnology: GpuTechnology.Vulkan } && activeEngine == GaneshActivity.Engine
         }), "requested-host-renderer-active");
         WaitPixel(() => Main.PointToScreen(new(8, 8)), GaneshForm.First, "host-close-preflight-pixels");
         Wait(() => Ui(() => Main.Factory.View is { IsAttachedToWindow: true }), "host-close-native-peer-attached");
@@ -145,7 +146,7 @@ public sealed class GaneshInstrumentation : Instrumentation
         Wait(() => Ui(() => Main.ClosedInPaint && handles.peer.Handle == IntPtr.Zero
             && handles.root.Handle == IntPtr.Zero && handles.container.Handle == IntPtr.Zero),
             "repeated-host-dispose-retired-native-hierarchy");
-        if (renderer == "vulkan")
+        if (renderer is "vulkan" or "graphite")
             Check(Ui(() => Evidence.Aborted == 1), "host-close-discarded-the-borrowed-vulkan-image");
     }
 
@@ -188,6 +189,14 @@ public sealed class GaneshInstrumentation : Instrumentation
             Ui(() => { Main.Moving.Left += 34; return true; });
             WaitPixel(() => Center(Main.Moving), GaneshForm.Second, "panel-animation-step-" + step);
         }
+    }
+
+    private void ExercisePictureRevision()
+    {
+        Ui(() => { Main.UpdatePicture(GaneshForm.PopupColor); return true; });
+        WaitPixel(() => Center(Main.Picture), GaneshForm.PopupColor, "picture-revision-refreshes-graphite-texture");
+        Ui(() => { Main.UpdatePicture(GaneshForm.ImageColor); return true; });
+        WaitPixel(() => Center(Main.Picture), GaneshForm.ImageColor, "original-picture-restored-after-graphite-revision");
     }
 
     private void ExerciseOverlay()
@@ -327,6 +336,13 @@ public sealed class GaneshInstrumentation : Instrumentation
         Check(!Evidence.HasUnresolvedSession && Evidence.UnexpectedRetirement is null &&
             Evidence.Retirements.All(r => r.Created == r.Destroyed && r.ValidationErrors == 0 && !r.Unresolved),
             "all-vulkan-retirement-and-validation-checks");
+        if (GaneshActivity.Engine == GpuRenderingEngine.Graphite) {
+            Check(Evidence.Frames.All(f => f.Start is null && f.End is null), "graphite-engine-owns-mutable-image-state");
+            if (!closeHost && GaneshActivity.Fault == AndroidVulkanFault.None)
+                Check(Evidence.Sessions >= 2 && Evidence.Frames.Count > 10, "graphite-native-surface-generations");
+            return;
+        }
+
         Check(Evidence.Frames.All(f => f.Start is { } start &&
             f.End is { Layout: (uint)Silk.NET.Vulkan.ImageLayout.PresentSrcKhr } end &&
             start.QueueFamily == end.QueueFamily &&
