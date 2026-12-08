@@ -122,3 +122,21 @@ the owner selects a delivery option. [S02-f6 and private evidence receipt](MODER
 ### Mixed-restore work item
 
 Evaluate a single curated NuGet source mapped to the pinned IDs against explicitly rebuilt companion packages for distinct IDs. Require an unambiguous restored graph plus verification of deployed managed and RID-specific native bytes. The next task covers both dependency resolution and the MSBuild restore/publish gate. Plan A retains preference for qualified official artifacts. [Work item and acceptance](MODERNFORMSNEXT-2.0.0-VULKAN-SHARED-LIFECYCLE.md#separate-work-item-for-mixed-restore)
+
+### Mixed-restore qualification
+
+The consumer fixture at `51486a8138ed49404a33452f01569c0b4f49b10c` creates local unsigned packages from the reviewed m159 pair. It verifies source hashes before packing, writes an exact version and SHA-256 manifest and performs locked restores in isolated caches. The mapped profile keeps the standard SkiaSharp IDs with an exclusive source mapping and uses signed RichTextKit 0.6.175. The rewritten profile uses distinct experimental IDs, a pinned SkiaSharp.HarfBuzz companion and a RichTextKit package that retains the signed upstream assembly bytes, original manifest and Apache-2.0 attribution. Both profiles use official HarfBuzzSharp 15.0.0.1. [Consumer fixture](../../../scripts/tests/fixtures/GpuQualification/SkiaDistribution/README.md) · [NuGet source mapping](https://learn.microsoft.com/en-us/nuget/consume-packages/package-source-mapping)
+
+| Qualification | Mapped IDs | Rewritten IDs |
+| --- | --- | --- |
+| Windows x64 framework-dependent and self-contained | Restore, publish and smoke passed | Restore, publish and smoke passed |
+| Windows x64 trimmed, embedded single-file and NativeAOT | Publish and smoke passed | Publish and smoke passed |
+| Android ARM64 | Locked restore, APK build, native asset checks and 16 KiB APK alignment passed | Locked restore, APK build, native asset checks and 16 KiB APK alignment passed |
+
+The Windows consumers ran direct SkiaSharp drawing, SkiaSharp.HarfBuzz shaping and RichTextKit rendering. Their loaded native library matched `e70758f087da790b60cd8ad5778acfcc082df492d48517375d2d2bad544bede9`. Single-file verification used a fresh extraction directory for each run. NativeAOT used .NET 10.0.12 and the validated Windows sysroot. The linker logged missing debug PDB warnings and produced runnable executables. The Android package inspections found one ARM64 SkiaSharp library and one ARM64 HarfBuzz library. Android execution is a follow-up.
+
+The mixed-ID negative case restored both sets and the MSBuild gate rejected the official SkiaSharp package before execution. The deploy check rejected a modified DLL and a duplicate DLL. The source mapping rejected an identical package offered only by an unmapped feed. The rollback trial restored the official 4.158.1 package set in a clean cache and loaded the official native asset.
+
+**Recommendation.** Prefer Plan A when released SkiaSharp includes the required interop and passes the framework matrix. For a narrowly scoped internal Plan B, use the rewritten companion graph with explicitly selected IDs, mapping, locked restore and publish validation. The mapped profile is viable for the tested closed graph. It retains RichTextKit's Linux dependencies, introduces a dependency-only SkiaSharp Linux package and required the Android profile to exclude Linux HarfBuzz assets. Keeping those accommodations in arbitrary consumer graphs would be fragile. Give both profiles strict RID support. A production decision still needs physical Android runs, more downstream consumers, exact signing and source custody, complete dependency notices and SBOM, a maintenance owner, and an approved rollback procedure.
+
+The owner evidence store contains 69 verified files in `2.0.0/S02-skia-distribution-restore/51486a8138ed49404a33452f01569c0b4f49b10c`. The `SHA256SUMS` digest is `7159dcdacee4b18d28971f5b6555c841ef89a98d48d005064dce925b1d76d7b2`.
