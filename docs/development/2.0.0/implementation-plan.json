@@ -193,7 +193,7 @@
   },
   "nextAction": {
     "stageId": "S02",
-    "waveId": "S02-f10",
+    "waveId": "S02-g1-a",
     "issueNumbers": [
       46,
       338,
@@ -203,26 +203,28 @@
       574,
       578
     ],
-    "action": "Review the direct core-only Android WSI NO-GO. Continue maintenance1-backed Graphite, distribution, bounded Vulkan retirement and separately gated diagnostics.",
+    "action": "Repeat the Windows #566 diagnostic with controlled trial order and process, driver and paint attribution. Reuse the shared counters for #570, keep Android EGL #571 independent, and start eligible S02-h and S03-a issue work on separate branches.",
     "status": "parallel-gpu-workstreams",
     "pullRequests": [
-      "https://github.com/ProGraMajster/ModernFormsNext/pull/631",
       "https://github.com/ProGraMajster/ModernFormsNext/pull/629",
-      "https://github.com/ProGraMajster/ModernFormsNext/pull/630"
+      "https://github.com/ProGraMajster/ModernFormsNext/pull/630",
+      "https://github.com/ProGraMajster/ModernFormsNext/pull/631",
+      "https://github.com/ProGraMajster/ModernFormsNext/pull/633",
+      "https://github.com/ProGraMajster/ModernFormsNext/pull/634"
     ],
     "workstreams": [
       {
         "name": "A. Ganesh Vulkan",
         "status": "integrated-windows-retirement-android-core-only-terminal-no-go",
         "issueUrl": "https://github.com/mono/SkiaSharp/issues/5977",
-        "next": "Keep direct core-only Android WSI unavailable. Revisit only when a specified terminal witness or separately approved presentation architecture is available.",
+        "next": "Keep the direct core-only Android profile unavailable. Review maintenance1 and the independent Windows multiwindow candidate.",
         "report": "MODERNFORMSNEXT-2.0.0-VULKAN-CORE-WSI.md"
       },
       {
         "name": "B. Graphite Vulkan",
-        "status": "windows-graphite-driver-properties-pass-android-apk-built",
+        "status": "physical-windows-and-android-host-controlled-fault-and-picture-stress-pass",
         "issueNumber": 574,
-        "next": "Run the physical Graphite Android host, controlled failure and Software fallback cases.",
+        "next": "Review the physical host evidence and qualify long-duration image churn, GPU memory, actual device loss and supported distribution.",
         "pullRequest": 629
       },
       {
@@ -235,21 +237,28 @@
       },
       {
         "name": "D. Shared GPU performance optimization",
-        "status": "controlled-cache-comparison-planned",
+        "status": "windows-two-window-diagnostic-smoke-passed",
         "issues": [
           566,
           570,
           571
         ],
-        "next": "Capture six versioned cache and invalidation cases on stable WGL and ANGLE, and attribute CPU buffers, SKImage, native transfers, residency and retirement with explicit unavailable fields.",
-        "report": "PERFORMANCE-BENCHMARKS.md"
+        "next": "Repeat #566 using measured startup and native paint phases. Attribute shared transfers and cache cost in #570. Run #571 EGL lifecycle, PSS and native resources independently.",
+        "report": "PERFORMANCE-BENCHMARKS.md",
+        "pullRequest": 634
       },
       {
         "name": "E. Isolated SkiaSharp restore",
-        "status": "windows-publish-pass-android-apk-verified",
+        "status": "windows-publish-and-physical-android-profiles-and-rollback-pass",
         "pullRequest": 630,
-        "next": "Validate physical Android app execution and review explicit experimental package provenance, signing and redistribution.",
+        "next": "Review the optional private build plan, signing, supported RIDs, provenance and physical 16 KiB runtime evidence. Keep official SkiaSharp preferred.",
         "report": "MODERNFORMSNEXT-2.0.0-SKIASHARP-EXPERIMENTAL-DISTRIBUTION.md"
+      },
+      {
+        "name": "Windows multiwindow Vulkan retirement",
+        "status": "experimental-deterministic-and-controlled-hardware-pass",
+        "pullRequest": 633,
+        "next": "Review bounded ownership after simultaneous timeouts. Qualify a longer soak, per-process GPU residency, actual device loss and late reclaim separately."
       }
     ]
   },
@@ -14096,6 +14105,12 @@
       "analysisCommit": "06ab6556401f85e79d74266b13b7f1914cee7bcd",
       "change": "Recorded unified experimental Ganesh Vulkan and cross-backend qualification on Windows and Android, preserving the production Vulkan gate.",
       "approval": "The bounded Ganesh Vulkan experiment and prior #582 integration are owner approved. New merge and supported distribution remain separate decisions."
+    },
+    {
+      "snapshotDate": "2026-12-08",
+      "analysisCommit": "bbaaa5a8756a2b433224dc67cfedbcde47f2df97",
+      "change": "Recorded the direct core-only Android terminal NO-GO, separate physical Graphite and Android distribution results, bounded multiwindow retirement, and the independent Windows diagnostics start.",
+      "approval": "Owner authorized this bounded qualification. Pending PRs remain draft and production gates retain separate approval."
     }
   ],
   "verificationHistory": [
@@ -14211,6 +14226,61 @@
       "mergeCommit": "fe6b0c2faf6acf8e36794054b0ed4db7881423b0",
       "requiredCheck": "https://github.com/ProGraMajster/ModernFormsNext/actions/runs/47543350910/job/145746362528",
       "result": "success"
+    },
+    {
+      "stageId": "S02",
+      "waveId": "S02-f9",
+      "implementationPullRequest": "https://github.com/ProGraMajster/ModernFormsNext/pull/629",
+      "implementationHead": "c0091cb059567acb93d15f4d03272ac7216af018",
+      "branch": "work/2.0-stage-s02-f9-graphite-host",
+      "requiredCheck": "https://github.com/ProGraMajster/ModernFormsNext/actions/runs/48136366581/job/147725885677",
+      "result": "in_progress",
+      "reviewState": "draft",
+      "observedDate": "2026-12-08"
+    },
+    {
+      "stageId": "S02",
+      "waveId": "S02-f10",
+      "implementationPullRequest": "https://github.com/ProGraMajster/ModernFormsNext/pull/630",
+      "implementationHead": "ef86a58edcfbf80f4fea8037529ec5881077032c",
+      "branch": "work/2.0-stage-skia-distribution-restore",
+      "requiredCheck": "https://github.com/ProGraMajster/ModernFormsNext/actions/runs/48138572413/job/147733701719",
+      "result": "in_progress",
+      "reviewState": "draft",
+      "observedDate": "2026-12-08"
+    },
+    {
+      "stageId": "S02",
+      "waveId": "S02-f10",
+      "implementationPullRequest": "https://github.com/ProGraMajster/ModernFormsNext/pull/631",
+      "implementationHead": "bbaaa5a8756a2b433224dc67cfedbcde47f2df97",
+      "branch": "work/2.0-stage-vulkan-core-wsi",
+      "requiredCheck": "https://github.com/ProGraMajster/ModernFormsNext/actions/runs/48135481626/job/147722749005",
+      "result": "success",
+      "reviewState": "draft",
+      "observedDate": "2026-12-08"
+    },
+    {
+      "stageId": "S02",
+      "waveId": "S02-f10",
+      "implementationPullRequest": "https://github.com/ProGraMajster/ModernFormsNext/pull/633",
+      "implementationHead": "6cca694aa5a1207811b6665f82646c06beb7a7ed",
+      "branch": "work/2.0-stage-vulkan-multiwindow-retirement",
+      "requiredCheck": "https://github.com/ProGraMajster/ModernFormsNext/actions/runs/48138393333/job/147732996643",
+      "result": "in_progress",
+      "reviewState": "draft",
+      "observedDate": "2026-12-08"
+    },
+    {
+      "stageId": "S02",
+      "waveId": "S02-g1-a",
+      "implementationPullRequest": "https://github.com/ProGraMajster/ModernFormsNext/pull/634",
+      "implementationHead": "3c6880beba9111e6e1a7eeeee5ffae445eaeba40",
+      "branch": "work/2.0-stage-s02-g1-window-overhead",
+      "requiredCheck": "https://github.com/ProGraMajster/ModernFormsNext/actions/runs/48139277634/job/147736127343",
+      "result": "in_progress",
+      "reviewState": "draft",
+      "observedDate": "2026-12-08"
     }
   ],
   "dependencyTopologicalLayers": [
@@ -14403,7 +14473,7 @@
       },
       {
         "waveId": "S02-g",
-        "goal": "Review #572 after its targeted correctness replay. Record the exact resize revision for production #570 comparisons. Keep #566 Windows CPU and memory and independent #571 Android EGL work open."
+        "goal": "Use the integrated #572 resize revision for #570. Start controlled Windows #566 attribution from Draft #634 and keep the Android EGL #571 workload independent."
       }
     ],
     "charts": [
@@ -14556,9 +14626,11 @@
     "integrationBase": "bed1e566b044861a612eac707cb63522c6037a2d",
     "report": "MODERNFORMSNEXT-2.0.0-VULKAN-CORE-WSI.md",
     "openPullRequests": [
-      "https://github.com/ProGraMajster/ModernFormsNext/pull/631",
       "https://github.com/ProGraMajster/ModernFormsNext/pull/629",
-      "https://github.com/ProGraMajster/ModernFormsNext/pull/630"
+      "https://github.com/ProGraMajster/ModernFormsNext/pull/630",
+      "https://github.com/ProGraMajster/ModernFormsNext/pull/631",
+      "https://github.com/ProGraMajster/ModernFormsNext/pull/633",
+      "https://github.com/ProGraMajster/ModernFormsNext/pull/634"
     ],
     "openIssues": [
       46,
@@ -14605,14 +14677,18 @@
       "Exact NX769J APK passed in-paint close, renderer-specific host teardown, Android lifecycle and fourteen fault cases.",
       "PR #585 integrated after the exact required build and experimental physical APK qualification.",
       "PR #586 integrated after required CI and a final review of the exact native Windows evidence.",
-      "Draft #631 recorded seven physical Android cases. Mali-G52 and Adreno 750 passed core image reuse and old-generation retirement. The NX769J maintenance1 control retired all pending presents across two Activity instances."
+      "Draft #631 recorded seven physical Android cases. Mali-G52 and Adreno 750 passed core image reuse and old-generation retirement. The NX769J maintenance1 control retired all pending presents across two Activity instances.",
+      "Draft #629 passed the physical NX769J Graphite host, controlled fallback and a 480-image revision and generation-replacement workload.",
+      "Draft #630 passed both local profiles and official rollback with runtime Skia and HarfBuzz digests on two ARM64 Android models.",
+      "Draft #633 verified separate bounded timeout owners and a continuing Vulkan peer in deterministic and RTX 5090 cases.",
+      "Draft #634 passed the two-window diagnostics smoke on Software, WGL and ANGLE."
     ],
     "remainingBlockers": [
       "Production Vulkan requires supported binding distribution, broader queue ownership and extension-free retirement evidence, and separate Windows and Android qualification decisions.",
       "Physical Android 16 KiB execution and production Android host remain unqualified.",
       "Graphite S02-f9, Direct3D 12 S02-g3 and diagnostics #566, #570 and #571 remain independent.",
       "Windows S02-f5 remains experimental pending broader hardware, physical DPI, actual loss and bounded timeout recovery. The approved CPU, rendering and cache diagnostics remain independent.",
-      "Direct core-only Android WSI is unavailable without an independent terminal mechanism. Graphite Android host recovery and supported SkiaSharp distribution remain independent qualification items."
+      "Direct core-only Android WSI is unavailable without an independent terminal mechanism. Production Graphite and Vulkan still require supported bindings, physical 16 KiB execution, longer memory qualification, actual device-loss coverage and an owner decision."
     ],
     "ownerDecisions": [
       "Software remains the default and supported fallback. GPU requires explicit Hardware mode.",
@@ -14629,9 +14705,10 @@
       "The owner authorized exact #583 integration, its verified upstream update and the bounded Windows Form experiment. S02-f6, supported distribution and production release remain separate decisions.",
       "The owner approved #584 integration, the bounded S02-f6 experiment and local proof of both distribution options. Official SkiaSharp remains preferred. Public identity, distribution, and further stages require separate approval.",
       "The owner authorized #585 integration after exact qualification and the bounded Windows x64 S02-f10 slice. S02-f9, extension-free Android qualification and public distribution require separate work.",
-      "The owner accepted the experimental Windows retirement integration and authorized the isolated Android WSI experiment, further Graphite qualification and local distribution research. Production defaults, support and publication require separate approval."
+      "The owner accepted the experimental Windows retirement integration and authorized the isolated Android WSI experiment, further Graphite qualification and local distribution research. Production defaults, support and publication require separate approval.",
+      "The owner requested a bounded terminal decision and independent Graphite, package, retirement and diagnostics qualification. Keep all current qualification PRs as drafts."
     ],
-    "nextTask": "Review the direct core-only Android WSI NO-GO. Continue maintenance1-backed Graphite, distribution, bounded Vulkan retirement and separately gated diagnostics.",
+    "nextTask": "Repeat the Windows #566 diagnostic with controlled trial order and process, driver and paint attribution. Reuse the shared counters for #570, keep Android EGL #571 independent, and start eligible S02-h and S03-a issue work on separate branches.",
     "durableEvidence": {
       "registry": "performance-benchmarks.json",
       "entry": "s02f4VulkanFeasibility",
@@ -14741,6 +14818,34 @@
         "manifestName": "SHA256SUMS",
         "verifiedFileCount": 69,
         "manifestSha256": "7159dcdacee4b18d28971f5b6555c841ef89a98d48d005064dce925b1d76d7b2"
+      },
+      "skiaDistributionAndroid": {
+        "ownerStorePath": "2.0.0/S02-skia-distribution-android/0d628f2edac83c8380b984cfa2ee822067d51f25/physical-20261208",
+        "manifestName": "SHA256SUMS",
+        "verifiedFileCount": 62,
+        "manifestSha256": "ebd77f2bd7f2c4d8b88ac21cda9e6ae83c5a1beb1892d0651cf68adb2c6f1e53",
+        "implementationCommit": "0d628f2edac83c8380b984cfa2ee822067d51f25"
+      },
+      "windowsVulkanMultiwindow": {
+        "ownerStorePath": "2.0.0/S02-f10-vulkan-multiwindow/b520caedcf17ca1e52b03297aea462ff043ec5eb/physical-20261208",
+        "manifestName": "SHA256SUMS",
+        "verifiedFileCount": 20,
+        "manifestSha256": "89cbe64c7678342e2865e559ddec232dae4489116cccdfd5bae03ee50ddbddce",
+        "implementationCommit": "b520caedcf17ca1e52b03297aea462ff043ec5eb"
+      },
+      "windowsTwoWindowDiagnostics": {
+        "ownerStorePath": "2.0.0/S02-g1-window-overhead/fac72174b6cdbc9e30cc81972314ddf5abf8ebec/smoke-20261208",
+        "manifestName": "SHA256SUMS",
+        "verifiedFileCount": 8,
+        "manifestSha256": "b80fcdf4553891880c44de1190eafd826c0eed7bb2618f97684afabe9451c039",
+        "implementationCommit": "fac72174b6cdbc9e30cc81972314ddf5abf8ebec"
+      },
+      "graphiteAndroidPhysical": {
+        "ownerStorePath": "2.0.0/S02-f9-graphite-android/a458f526f668101c8ea66ffb2a4d965a2a34f5cd/physical-20261208",
+        "manifestName": "SHA256SUMS",
+        "verifiedFileCount": 59,
+        "manifestSha256": "20bbe6c1556ef82bfe61978f975e1251ce680c6c784e05130de263e1f7272d22",
+        "implementationCommit": "a458f526f668101c8ea66ffb2a4d965a2a34f5cd"
       }
     },
     "workstreams": [
@@ -14748,14 +14853,14 @@
         "name": "A. Ganesh Vulkan",
         "status": "integrated-windows-retirement-android-core-only-terminal-no-go",
         "issueUrl": "https://github.com/mono/SkiaSharp/issues/5977",
-        "next": "Keep direct core-only Android WSI unavailable. Revisit only when a specified terminal witness or separately approved presentation architecture is available.",
+        "next": "Keep the direct core-only Android profile unavailable. Review maintenance1 and the independent Windows multiwindow candidate.",
         "report": "MODERNFORMSNEXT-2.0.0-VULKAN-CORE-WSI.md"
       },
       {
         "name": "B. Graphite Vulkan",
-        "status": "windows-graphite-driver-properties-pass-android-apk-built",
+        "status": "physical-windows-and-android-host-controlled-fault-and-picture-stress-pass",
         "issueNumber": 574,
-        "next": "Run the physical Graphite Android host, controlled failure and Software fallback cases.",
+        "next": "Review the physical host evidence and qualify long-duration image churn, GPU memory, actual device loss and supported distribution.",
         "pullRequest": 629
       },
       {
@@ -14768,21 +14873,28 @@
       },
       {
         "name": "D. Shared GPU performance optimization",
-        "status": "controlled-cache-comparison-planned",
+        "status": "windows-two-window-diagnostic-smoke-passed",
         "issues": [
           566,
           570,
           571
         ],
-        "next": "Capture six versioned cache and invalidation cases on stable WGL and ANGLE, and attribute CPU buffers, SKImage, native transfers, residency and retirement with explicit unavailable fields.",
-        "report": "PERFORMANCE-BENCHMARKS.md"
+        "next": "Repeat #566 using measured startup and native paint phases. Attribute shared transfers and cache cost in #570. Run #571 EGL lifecycle, PSS and native resources independently.",
+        "report": "PERFORMANCE-BENCHMARKS.md",
+        "pullRequest": 634
       },
       {
         "name": "E. Isolated SkiaSharp restore",
-        "status": "windows-publish-pass-android-apk-verified",
+        "status": "windows-publish-and-physical-android-profiles-and-rollback-pass",
         "pullRequest": 630,
-        "next": "Validate physical Android app execution and review explicit experimental package provenance, signing and redistribution.",
+        "next": "Review the optional private build plan, signing, supported RIDs, provenance and physical 16 KiB runtime evidence. Keep official SkiaSharp preferred.",
         "report": "MODERNFORMSNEXT-2.0.0-SKIASHARP-EXPERIMENTAL-DISTRIBUTION.md"
+      },
+      {
+        "name": "Windows multiwindow Vulkan retirement",
+        "status": "experimental-deterministic-and-controlled-hardware-pass",
+        "pullRequest": 633,
+        "next": "Review bounded ownership after simultaneous timeouts. Qualify a longer soak, per-process GPU residency, actual device loss and late reclaim separately."
       }
     ],
     "integratedPullRequests": [
@@ -14850,7 +14962,41 @@
         "https://github.com/mono/SkiaSharp/pull/5811"
       ]
     },
-    "experimentalDistributionProposal": "MODERNFORMSNEXT-2.0.0-SKIASHARP-EXPERIMENTAL-DISTRIBUTION.md"
+    "experimentalDistributionProposal": "MODERNFORMSNEXT-2.0.0-SKIASHARP-EXPERIMENTAL-DISTRIBUTION.md",
+    "independentWorkOrder": [
+      {
+        "issues": [
+          566
+        ],
+        "state": "diagnostic-smoke-passed",
+        "pullRequest": 634,
+        "reason": "The integrated Windows resize fix and existing PerformanceLab recorder allow controlled CPU, native paint and per-window memory attribution now."
+      },
+      {
+        "issues": [
+          570,
+          571
+        ],
+        "state": "eligible-with-independent-workloads",
+        "reason": "Reuse validated counters and the exact integrated resize revision for shared uploads. Android EGL uses its own surface lifecycle and PSS experiment."
+      },
+      {
+        "issues": [
+          438,
+          439
+        ],
+        "state": "eligible-foundations",
+        "reason": "The baseline-perf gate is met for the existing Windows software scope, and prerequisites #436 and #435 are closed. Use separate PRs and retain default behavior."
+      },
+      {
+        "issues": [
+          194,
+          174
+        ],
+        "state": "value-precedence-first",
+        "reason": "The S03-a value-precedence audit can start after #436. Typed attached metadata requires the #194 contract."
+      }
+    ]
   },
   "performanceBenchmarkProgram": {
     "policy": "PERFORMANCE-BENCHMARKS.md",
