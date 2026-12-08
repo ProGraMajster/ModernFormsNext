@@ -1,10 +1,12 @@
 # ModernFormsNext 2.0.0 — Android Vulkan without swapchain maintenance
 
-The isolated ARM64 SurfaceView fixture at `9b00d58b87583c2ce33366f3c794270153976bbe` built with synchronization validation available and requires only the core Android WSI extensions plus `VK_KHR_swapchain` in its core mode. The APK digest is `60497fdd57d33ffc389ac01fe8d18289fd79fff27fc75ef95db667b5cb449c80`. The devices were occupied, so the APK and the maintenance positive control await physical execution. The APK is separate from the framework applications. [Draft #631](https://github.com/ProGraMajster/ModernFormsNext/pull/631)
+The isolated ARM64 SurfaceView fixture completed seven physical cases on 8 December 2026. Image reacquisition and previous-swapchain retirement were confirmed in core mode on Mali-G52 and Adreno 750. Terminal retirement remains unproven in core mode on both devices. The NX769J maintenance1 control retired all resources tracked by the probe across resize, Activity recreation and close. [Draft #631](https://github.com/ProGraMajster/ModernFormsNext/pull/631)
 
-## Current device inventory
+The tested source is `f1cb11264839ab91d7e1f05a7ee8e45c4bfb878c`. The signed APK SHA-256 is `5b4069a05c8b971e7c2889486302916ea254e215305ae4a65990e6e5cc00ab82`. The Release ARM64 build completed with zero warnings and zero errors, and the APK passed 16 KiB package alignment. ADB verified the installed APK digest on both devices. The probe runs independently of the framework and used Khronos synchronization validation 1.4.363.1 in all seven cases.
 
-ADB `cmd gpu vkjson` enumerated the following physical devices and drivers. The fixture independently queries extensions, device feature booleans and the graphics/present queue on the live Android surface. Those fixture results are pending.
+## Device and extension evidence
+
+ADB `cmd gpu vkjson` identified the two GPUs. The fixture independently confirmed the listed device API, extensions and feature flags, and selected queue family 0 for graphics and presentation on the live Android surface.
 
 | Android model | Android | Physical GPU | Device API | Driver | Maintenance and present-wait inventory |
 | --- | --- | --- | --- | --- | --- |
@@ -21,18 +23,32 @@ For recreation, keep at most one previous swapchain. Complete its graphics befor
 
 At terminal close, core WSI may leave the last present unproven because a new acquire or successor present is unavailable. A failed present may still enqueue a semaphore wait. The probe records `Unproven` in this case, holds its native window and Vulkan generation as a bounded quarantine, and rejects another session in that process. The renderer remains unavailable for production in this configuration. Graphics completion and idle calls establish no presentation-engine ownership proof here. [vkQueuePresentKHR](https://docs.vulkan.org/refpages/latest/refpages/source/vkQueuePresentKHR.html)
 
-## Physical cases queued
+## Physical results
 
-| Case | Expected evidence |
-| --- | --- |
-| Mali-G52 and Adreno in core mode | Record actual image reacquisition, semaphore reuse, accepted presents and separate graphics proofs under synchronization validation. |
-| Resize on each device | Record previous-generation retirement after a same-surface successor witness, or the timeout and bounded hold. |
-| NX769J maintenance1 control | Confirm present-fence retirement across resize, Activity recreation and terminal close. |
-| Background and foreground | Capture SurfaceView destruction, missing-witness shutdown and the controlled decision to withhold a second Vulkan session. |
-| Core-only final close and native surface loss | Measure any unproven pending present, retain the native owner and record the precise result. A logically lost SurfaceView and a returned Vulkan surface error are reported independently. |
+The counts below refer to accepted Vulkan queue presents and synchronization witnesses recorded by the fixture. The experiment measured WSI resource ownership.
 
-Public Android Vulkan support requires a successful terminal contract, the framework-host integration and separate owner approval. The immediate next action uses the isolated fixture on Mali-G52 and NX769J before modifying the framework renderer.
+| Device | Case | Accepted presents | Graphics fences | Image reacquisitions | Present fences | Swapchains destroyed | Pending presents on close | Terminal result |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | --- |
+| M2003J15SC | Core, fixed-size resize | 30 | 30 | 22 | 0 | 1 | 4 | `Unproven` |
+| M2003J15SC | Core, Activity rotation | 30 | 30 | 22 | 0 | 1 | 4 | `Unproven` |
+| M2003J15SC | Core, Home and return | 52 | 52 | 48 | 0 | 0 | 4 | `Unproven`, session held |
+| NX769J | Core, fixed-size resize | 30 | 30 | 20 | 0 | 1 | 5 | `Unproven` |
+| NX769J | Core, Activity rotation | 30 | 30 | 20 | 0 | 1 | 5 | `Unproven` |
+| NX769J | Core, Home and return | 49 | 49 | 44 | 0 | 0 | 5 | `Unproven`, session held |
+| NX769J | EXT maintenance1, two Activity instances, fixed-size resize and close in each | 60 | 60 | 0 | 60 | 4 | 0 | `Retired` in both instances |
 
-Build the standalone `AndroidWsiQualification.csproj` with the Android workload and `ValidationLayerPath` set to the reviewed ARM64 Khronos validation library. The current APK passed 16 KiB package alignment. Use the same APK across devices and capture the `MfnWsiProbe` and `MfnWsiValidation` tags. After installation, start the resize case with the activity flag `--ez resize true`. Add `--ez maintenance true --ez recreate true` for the NX769J control. The evidence store includes the device selection and replay scripts.
+All seven cases logged zero Vulkan validation errors and zero unsafe submissions. In each core resize and rotation case, the first accepted present on the same-surface successor was present 13. Reacquiring that image provided the witness used to destroy the previous swapchain. The maximum was two simultaneous generations. Both Home and return cases destroyed and recreated the Android SurfaceView. On return the probe remained quarantined and did not open a second Vulkan session. The logs contain no `VK_ERROR_SURFACE_LOST_KHR` result.
 
-The owner evidence store contains 8 verified files in `2.0.0/S02-f10-android-core-wsi/9b00d58b87583c2ce33366f3c794270153976bbe`. The `SHA256SUMS` digest is `cf9624a28d77599321850eb3fce16eaa710a3e84676446d661737d9674e0c01b`.
+Fixed-size callbacks changed the holder from 1080×2110 to 810×1582 on Mali and from 1116×2480 to 837×1860 on Adreno. Rotation changed the holder to 2110×1080 and 2480×1116 respectively. Each case created a successor swapchain at the original Vulkan image extent. These cases cover Android surface callbacks and swapchain recreation at the reported extent. The maintenance control also confirmed terminal drain on both sides of Activity recreation. Each of its two sessions completed 30 graphics fences, 30 present fences and destruction of two swapchains.
+
+The first Mali runs stopped in the fixture during extension binding. The fixture now resolves Vulkan commands through the instance and device that enabled their extensions. The final candidate used `VK_EXT_debug_utils` on both phones. The optional legacy `VK_EXT_debug_report` path compiled and was not selected in these runs.
+
+Core-only Android support remains blocked on a documented and qualified terminal ownership proof that works when no further image acquisition or successor presentation is possible. Public production support additionally requires framework-host qualification and separate owner approval.
+
+## Reproduction and evidence
+
+Build the standalone `AndroidWsiQualification.csproj` with the Android workload and `ValidationLayerPath` set to the reviewed ARM64 Khronos validation library. Capture the `MfnWsiProbe` and `MfnWsiValidation` tags for each probe process. Use `--ez resize true` for fixed-size resize, `--ez rotate true` for Activity rotation, or `--ez resize true --ez maintenance true --ez recreate true` for the NX769J maintenance control. For Home and return, start with `--ez keepOpen true`, wait for presentation, then send Home and reopen the same Activity without clearing the process.
+
+The owner evidence store contains the signed APK, 28 raw attempts including diagnostic failures, and machine-readable qualification results. Its `2.0.0/S02-f10-android-core-wsi/f1cb11264839ab91d7e1f05a7ee8e45c4bfb878c/physical-20261208` directory contains 106 verified files. The `SHA256SUMS` digest is `fd1af6c86defbbc08fbb51c26a08ccc7fafee087873a50221e0181d844dc9c6d`.
+
+The initial source `9b00d58b87583c2ce33366f3c794270153976bbe` and APK SHA-256 `60497fdd57d33ffc389ac01fe8d18289fd79fff27fc75ef95db667b5cb449c80` remain historical evidence. The inventory and build receipt in `2.0.0/S02-f10-android-core-wsi/9b00d58b87583c2ce33366f3c794270153976bbe` contain eight verified files with `SHA256SUMS` digest `cf9624a28d77599321850eb3fce16eaa710a3e84676446d661737d9674e0c01b`.

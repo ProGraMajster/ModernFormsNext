@@ -89,7 +89,7 @@ Stage identifiers order integration and qualification. In independent streams, e
 | Stage | Topic | Issue | Status |
 | --- | --- | ---: | --- |
 | [S01](#s01) | .NET compatibility and selective validation | 2 | completed |
-| [S02](#s02) | Baseline measurements, software migration, and GPU acceleration | 9 | in progress, experimental Windows retirement integrated, Android core WSI and Graphite host qualification pending |
+| [S02](#s02) | Baseline measurements, software migration, and GPU acceleration | 9 | in progress, experimental Windows retirement integrated, physical Android core WSI completed with terminal retirement open, Graphite host qualification pending |
 | [S03](#s03) | Contracts for values, data, layout, and platforms | 20 | proposal |
 | [S04](#s04) | Input, scrolling, integrations, and large data | 20 | proposal |
 | [S05](#s05) | Progress model and progress controls | 29 | proposal |

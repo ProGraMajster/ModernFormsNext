@@ -203,7 +203,7 @@
       574,
       578
     ],
-    "action": "Run the isolated Android WSI probe on Mali-G52 and NX769J. Review Graphite Android host qualification and deployment independently.",
+    "action": "Review the physical Android WSI results and establish terminal ownership proof without further acquisition or successor presentation. Review Graphite Android host qualification and deployment independently.",
     "status": "parallel-gpu-workstreams",
     "pullRequests": [
       "https://github.com/ProGraMajster/ModernFormsNext/pull/631",
@@ -213,9 +213,9 @@
     "workstreams": [
       {
         "name": "A. Ganesh Vulkan",
-        "status": "integrated-windows-retirement-android-core-wsi-built",
+        "status": "integrated-windows-retirement-physical-android-core-wsi-terminal-blocked",
         "issueUrl": "https://github.com/mono/SkiaSharp/issues/5977",
-        "next": "Qualify core WSI and maintenance1 on physical Android devices.",
+        "next": "Establish a core-only terminal retirement contract and qualify it on physical Android devices.",
         "report": "MODERNFORMSNEXT-2.0.0-VULKAN-CORE-WSI.md"
       },
       {
@@ -564,7 +564,9 @@
               "mergeCommit": "bed1e566b044861a612eac707cb63522c6037a2d",
               "requiredCheck": "https://github.com/ProGraMajster/ModernFormsNext/actions/runs/47685013783/job/146194515494",
               "compatibilityProbe": {
-                "status": "built-physical-qualifications-pending",
+                "status": "physical-core-wsi-confirmed-terminal-retirement-unproven",
+                "implementationCommit": "f1cb11264839ab91d7e1f05a7ee8e45c4bfb878c",
+                "apkSha256": "5b4069a05c8b971e7c2889486302916ea254e215305ae4a65990e6e5cc00ab82",
                 "pullRequest": 631,
                 "report": "MODERNFORMSNEXT-2.0.0-VULKAN-CORE-WSI.md",
                 "acceptance": "Prove bounded steady state, generation ownership and terminal retirement on Mali-G52 and the NX769J maintenance1 control."
@@ -14602,14 +14604,15 @@
       "Local candidate packaging, rollback, Windows self-contained, trimmed and NativeAOT smoke passed",
       "Exact NX769J APK passed in-paint close, renderer-specific host teardown, Android lifecycle and fourteen fault cases.",
       "PR #585 integrated after the exact required build and experimental physical APK qualification.",
-      "PR #586 integrated after required CI and a final review of the exact native Windows evidence."
+      "PR #586 integrated after required CI and a final review of the exact native Windows evidence.",
+      "Draft #631 recorded seven physical Android cases. Mali-G52 and Adreno 750 passed core image reuse and old-generation retirement. The NX769J maintenance1 control retired all pending presents across two Activity instances."
     ],
     "remainingBlockers": [
       "Production Vulkan requires supported binding distribution, broader queue ownership and extension-free retirement evidence, and separate Windows and Android qualification decisions.",
       "Physical Android 16 KiB execution and production Android host remain unqualified.",
       "Graphite S02-f9, Direct3D 12 S02-g3 and diagnostics #566, #570 and #571 remain independent.",
       "Windows S02-f5 remains experimental pending broader hardware, physical DPI, actual loss and bounded timeout recovery. The approved CPU, rendering and cache diagnostics remain independent.",
-      "Physical Android core WSI and terminal proof, Graphite Android host recovery, and supported SkiaSharp distribution remain open."
+      "Core-only Android terminal retirement, Graphite Android host recovery, and supported SkiaSharp distribution remain open."
     ],
     "ownerDecisions": [
       "Software remains the default and supported fallback. GPU requires explicit Hardware mode.",
@@ -14628,7 +14631,7 @@
       "The owner authorized #585 integration after exact qualification and the bounded Windows x64 S02-f10 slice. S02-f9, extension-free Android qualification and public distribution require separate work.",
       "The owner accepted the experimental Windows retirement integration and authorized the isolated Android WSI experiment, further Graphite qualification and local distribution research. Production defaults, support and publication require separate approval."
     ],
-    "nextTask": "Run the isolated Android WSI probe on Mali-G52 and NX769J. Review Graphite Android host qualification and deployment independently.",
+    "nextTask": "Review the physical Android WSI results and establish terminal ownership proof without further acquisition or successor presentation. Review Graphite Android host qualification and deployment independently.",
     "durableEvidence": {
       "registry": "performance-benchmarks.json",
       "entry": "s02f4VulkanFeasibility",
@@ -14718,6 +14721,15 @@
         "verifiedFileCount": 8,
         "manifestSha256": "cf9624a28d77599321850eb3fce16eaa710a3e84676446d661737d9674e0c01b"
       },
+      "androidCoreWsiPhysical": {
+        "ownerStorePath": "2.0.0/S02-f10-android-core-wsi/f1cb11264839ab91d7e1f05a7ee8e45c4bfb878c/physical-20261208",
+        "manifestName": "SHA256SUMS",
+        "verifiedFileCount": 106,
+        "manifestSha256": "fd1af6c86defbbc08fbb51c26a08ccc7fafee087873a50221e0181d844dc9c6d",
+        "implementationCommit": "f1cb11264839ab91d7e1f05a7ee8e45c4bfb878c",
+        "apkSha256": "5b4069a05c8b971e7c2889486302916ea254e215305ae4a65990e6e5cc00ab82",
+        "physicalCaseCount": 7
+      },
       "graphiteSharedHost": {
         "ownerStorePath": "2.0.0/S02-f9-graphite-shared-host/ef6e6e8f6db26c5e60bb947ff8255c17724d3481",
         "manifestName": "SHA256SUMS",
@@ -14734,9 +14746,9 @@
     "workstreams": [
       {
         "name": "A. Ganesh Vulkan",
-        "status": "integrated-windows-retirement-android-core-wsi-built",
+        "status": "integrated-windows-retirement-physical-android-core-wsi-terminal-blocked",
         "issueUrl": "https://github.com/mono/SkiaSharp/issues/5977",
-        "next": "Qualify core WSI and maintenance1 on physical Android devices.",
+        "next": "Establish a core-only terminal retirement contract and qualify it on physical Android devices.",
         "report": "MODERNFORMSNEXT-2.0.0-VULKAN-CORE-WSI.md"
       },
       {
