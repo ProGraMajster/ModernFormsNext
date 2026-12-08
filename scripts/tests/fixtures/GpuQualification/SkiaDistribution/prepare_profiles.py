@@ -97,7 +97,7 @@ def main():
         "skiasharpCommit": "cfa4c32a895edc253a6c5864a9fefcfc79b40934",
         "skiaCommit": "9528003892307e6234e05b8c38ba99dc0e7bb39d",
     }
-    for profile, prefix in [("mapped", ""), ("rewritten", "Mfn.Experimental.")]:
+    for profile, prefix in [("mapped", ""), ("rewritten", "ModernFormsNext.Experimental.")]:
         target = args.output.resolve() / profile
         feed = target / "candidate"
         feed.mkdir(parents=True, exist_ok=True)
