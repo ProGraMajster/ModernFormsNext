@@ -329,8 +329,11 @@ internal sealed unsafe partial class AndroidWsiProbe
         surfaceApi?.Dispose();
         if (messenger.Handle != 0) debugApi!.DestroyDebugUtilsMessenger(instance, messenger, null);
         debugApi?.Dispose();
+        if (reportMessenger.Handle != 0) debugReportApi!.DestroyDebugReportCallback(instance, reportMessenger, null);
+        debugReportApi?.Dispose();
         if (instance.Handle != 0) vk.DestroyInstance(instance, null);
         debugCallback.Dispose();
+        reportCallback.Dispose();
         vk.Dispose();
     }
 

@@ -13,11 +13,17 @@ internal sealed unsafe partial class AndroidWsiProbe
 {
     private const string ExtMaintenance = "VK_EXT_swapchain_maintenance1";
     private const string KhrMaintenance = "VK_KHR_swapchain_maintenance1";
+    private const string ValidationLayer = "VK_LAYER_KHRONOS_validation";
+    private const string DebugUtilsExtension = "VK_EXT_debug_utils";
+    private const string DebugReportExtension = "VK_EXT_debug_report";
     private readonly Vk vk = new(new SystemLoader());
     private Instance instance;
     private ExtDebugUtils? debugApi;
     private DebugUtilsMessengerEXT messenger;
     private PfnDebugUtilsMessengerCallbackEXT debugCallback;
+    private ExtDebugReport? debugReportApi;
+    private DebugReportCallbackEXT reportMessenger;
+    private PfnDebugReportCallbackEXT reportCallback;
     private KhrSurface? surfaceApi;
     private SurfaceKHR surface;
     private PhysicalDevice physical;
@@ -31,29 +37,45 @@ internal sealed unsafe partial class AndroidWsiProbe
     private void Initialize(nint window, bool maintenance)
     {
         var advertised = EnumerateExtensions(null);
-        List<string> enabled = ["VK_KHR_surface", "VK_KHR_android_surface", "VK_EXT_debug_utils", "VK_EXT_validation_features"];
+        if (!advertised.Contains("VK_KHR_surface") || !advertised.Contains("VK_KHR_android_surface"))
+            throw new InvalidOperationException("The Android loader did not advertise its WSI extensions.");
+        bool useDebugUtils = advertised.Contains(DebugUtilsExtension) ||
+            vk.IsInstanceExtensionPresent(DebugUtilsExtension, ValidationLayer);
+        if (!useDebugUtils && !advertised.Contains(DebugReportExtension))
+            throw new InvalidOperationException("No Android Vulkan validation callback extension is available.");
+        string diagnostics = useDebugUtils ? DebugUtilsExtension : DebugReportExtension;
+        List<string> enabled = ["VK_KHR_surface", "VK_KHR_android_surface", diagnostics, "VK_EXT_validation_features"];
         if (maintenance)
             enabled.AddRange(advertised.Where(name => name is "VK_KHR_get_surface_capabilities2"
                 or "VK_EXT_surface_maintenance1" or "VK_KHR_surface_maintenance1"));
 
         nint names = SilkMarshal.StringArrayToPtr(enabled.ToArray());
-        nint layers = SilkMarshal.StringArrayToPtr(["VK_LAYER_KHRONOS_validation"]);
+        nint layers = SilkMarshal.StringArrayToPtr([ValidationLayer]);
         var synchronize = ValidationFeatureEnableEXT.SynchronizationValidationExt;
         var validation = new ValidationFeaturesEXT {
             SType = StructureType.ValidationFeaturesExt, EnabledValidationFeatureCount = 1,
             PEnabledValidationFeatures = &synchronize
         };
-        debugCallback = new PfnDebugUtilsMessengerCallbackEXT(DebugMessage);
+        if (useDebugUtils) debugCallback = new PfnDebugUtilsMessengerCallbackEXT(DebugMessage);
+        else reportCallback = new PfnDebugReportCallbackEXT(DebugReport);
         var debug = new DebugUtilsMessengerCreateInfoEXT {
             SType = StructureType.DebugUtilsMessengerCreateInfoExt, PNext = &validation,
             MessageSeverity = DebugUtilsMessageSeverityFlagsEXT.ErrorBitExt | DebugUtilsMessageSeverityFlagsEXT.WarningBitExt,
             MessageType = DebugUtilsMessageTypeFlagsEXT.GeneralBitExt | DebugUtilsMessageTypeFlagsEXT.ValidationBitExt
                 | DebugUtilsMessageTypeFlagsEXT.PerformanceBitExt, PfnUserCallback = debugCallback
         };
+        // Android 12 may expose only the older report callback. The same
+        // validation-features chain still enables synchronization validation.
+        var report = new DebugReportCallbackCreateInfoEXT {
+            SType = StructureType.DebugReportCallbackCreateInfoExt, PNext = &validation,
+            Flags = DebugReportFlagsEXT.ErrorBitExt | DebugReportFlagsEXT.WarningBitExt
+                | DebugReportFlagsEXT.PerformanceWarningBitExt,
+            PfnCallback = reportCallback
+        };
         try {
             var app = new ApplicationInfo { SType = StructureType.ApplicationInfo, ApiVersion = Vk.Version11 };
             var info = new InstanceCreateInfo {
-                SType = StructureType.InstanceCreateInfo, PNext = &debug, PApplicationInfo = &app,
+                SType = StructureType.InstanceCreateInfo, PNext = useDebugUtils ? (void*)&debug : &report, PApplicationInfo = &app,
                 EnabledExtensionCount = (uint)enabled.Count, PpEnabledExtensionNames = (byte**)names,
                 EnabledLayerCount = 1, PpEnabledLayerNames = (byte**)layers
             };
@@ -62,12 +84,22 @@ internal sealed unsafe partial class AndroidWsiProbe
         finally { SilkMarshal.Free(layers); SilkMarshal.Free(names); }
 
         vk.CurrentInstance = instance;
-        if (!vk.TryGetInstanceExtension(instance, out debugApi) || !vk.TryGetInstanceExtension(instance, out surfaceApi)
-            || !vk.TryGetInstanceExtension(instance, out KhrAndroidSurface android))
-            throw new InvalidOperationException("Android WSI instance extensions are unavailable.");
-        using (android) {
+        // Resolve commands from the instance that enabled the advertised extensions.
+        // The older Android loader can return a different list when queried through
+        // the created instance's dispatch table.
+        var instanceCommands = new EntryPoints(symbol => vk.GetInstanceProcAddr(instance, symbol));
+        if (useDebugUtils) {
+            debugApi = new(instanceCommands);
             debug.PNext = null;
-            Check(debugApi!.CreateDebugUtilsMessenger(instance, &debug, null, out messenger), "vkCreateDebugUtilsMessengerEXT");
+            Check(debugApi.CreateDebugUtilsMessenger(instance, &debug, null, out messenger), "vkCreateDebugUtilsMessengerEXT");
+        } else {
+            debugReportApi = new(instanceCommands);
+            report.PNext = null;
+            Check(debugReportApi.CreateDebugReportCallback(instance, &report, null, out reportMessenger),
+                "vkCreateDebugReportCallbackEXT");
+        }
+        surfaceApi = new(instanceCommands);
+        using (var android = new KhrAndroidSurface(instanceCommands)) {
             var info = new AndroidSurfaceCreateInfoKHR {
                 SType = StructureType.AndroidSurfaceCreateInfoKhr, Window = (nint*)window
             };
@@ -96,9 +128,9 @@ internal sealed unsafe partial class AndroidWsiProbe
         finally { SilkMarshal.Free(names); }
         vk.CurrentDevice = device;
         vk.GetDeviceQueue(device, family, 0, out queue);
-        if (!vk.TryGetDeviceExtension(instance, device, out swapchains))
-            throw new InvalidOperationException("VK_KHR_swapchain could not be loaded.");
-        Log("enabled", new { InstanceExtensions = enabled, DeviceExtensions = deviceExtensions, Family = family });
+        swapchains = new(new EntryPoints(symbol => vk.GetDeviceProcAddr(device, symbol)));
+        Log("enabled", new { InstanceExtensions = enabled, DeviceExtensions = deviceExtensions, Family = family,
+            Diagnostics = diagnostics, SynchronizationValidation = true });
     }
 
     private void SelectPhysicalDevice(bool maintenance, List<string> enabled, HashSet<string> instanceExtensions)
@@ -200,6 +232,14 @@ internal sealed unsafe partial class AndroidWsiProbe
         return 0;
     }
 
+    private uint DebugReport(uint flags, DebugReportObjectTypeEXT objectType, ulong handle,
+        nuint location, int code, byte* layer, byte* message, void* user)
+    {
+        if ((flags & (uint)DebugReportFlagsEXT.ErrorBitExt) != 0) Interlocked.Increment(ref validationErrors);
+        Android.Util.Log.Warn("MfnWsiValidation", Marshal.PtrToStringUTF8((nint)message) ?? "Vulkan message");
+        return 0;
+    }
+
     [StructLayout(LayoutKind.Sequential)]
     private struct BooleanFeature
     {
@@ -209,6 +249,19 @@ internal sealed unsafe partial class AndroidWsiProbe
     }
 
     private static string VersionOf(uint v) => $"{(v >> 22) & 127}.{(v >> 12) & 1023}.{v & 4095}";
+
+    private sealed class EntryPoints(Func<string, nint> resolve) : INativeContext
+    {
+        public nint GetProcAddress(string proc, int? slot = null) => resolve(proc);
+
+        public bool TryGetProcAddress(string proc, out nint address, int? slot = null)
+        {
+            address = GetProcAddress(proc, slot);
+            return address != 0;
+        }
+
+        public void Dispose() { }
+    }
 
     private sealed class SystemLoader : INativeContext
     {

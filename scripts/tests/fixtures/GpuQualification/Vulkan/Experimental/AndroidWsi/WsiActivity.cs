@@ -24,14 +24,16 @@ public sealed class WsiActivity : Activity, ISurfaceHolderCallback
     private nint window;
     private int width, height, activityNumber;
     private bool maintenance, paused = true, resized, recreated, finishing, resize;
-    private bool doRecreate, keepOpen;
+    private bool doRecreate, keepOpen, rotate;
 
     protected override void OnCreate(Bundle? state)
     {
         base.OnCreate(state);
+        Window?.AddFlags(WindowManagerFlags.KeepScreenOn);
         activityNumber = ++activityCount;
         maintenance = Intent?.GetBooleanExtra("maintenance", false) == true;
-        resize = Intent?.GetBooleanExtra("resize", false) == true;
+        rotate = Intent?.GetBooleanExtra("rotate", false) == true;
+        resize = rotate || Intent?.GetBooleanExtra("resize", false) == true;
         doRecreate = Intent?.GetBooleanExtra("recreate", false) == true;
         keepOpen = Intent?.GetBooleanExtra("keepOpen", false) == true;
         recreated = state?.GetBoolean("recreated") == true;
@@ -117,8 +119,9 @@ public sealed class WsiActivity : Activity, ISurfaceHolderCallback
             current.Step(width, height);
             if (resize && !resized && current.Presents >= 12) {
                 resized = true;
-                holder!.SetFixedSize(width * 3 / 4, height * 3 / 4);
-                AndroidWsiProbe.Log("resize-request", new { Number = activityNumber, current.Presents });
+                if (rotate) RequestedOrientation = width < height ? ScreenOrientation.Landscape : ScreenOrientation.Portrait;
+                else holder!.SetFixedSize(width * 3 / 4, height * 3 / 4);
+                AndroidWsiProbe.Log("resize-request", new { Number = activityNumber, current.Presents, Rotate = rotate });
             }
             bool reachedTarget = current.Presents >= 30 && (!resize || current.RecreatedAndRetired > 0);
             if (resize && current.Presents >= 100 && current.RecreatedAndRetired == 0)
