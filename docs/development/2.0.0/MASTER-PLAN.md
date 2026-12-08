@@ -71,6 +71,10 @@ recorded the released Direct3D 12 offscreen proof. A local Ganesh m159 pair then
 passed the RTX 5090 DXGI fixture with resize, composed pixels, Debug Layer and
 GPU-based validation. Released bindings still lack the handoff. [Presentation](MODERNFORMSNEXT-2.0.0-DIRECT3D12-PRESENTATION.md)
 
+**S02-f10 integrated** in [#586](https://github.com/ProGraMajster/ModernFormsNext/pull/586) at `bed1e56`. The Windows Ganesh and Graphite evidence covers the shared experimental frame retirement with one and two slots. The production feasibility gate remains blocked. [Shared lifecycle](MODERNFORMSNEXT-2.0.0-VULKAN-SHARED-LIFECYCLE.md)
+
+The isolated Android WSI candidate is the next hardware priority. Windows Graphite driver properties and Android host work are in Draft #629. The experimental managed/native restore profiles are in Draft #630. [Android WSI probe](MODERNFORMSNEXT-2.0.0-VULKAN-CORE-WSI.md) · [Graphite host](https://github.com/ProGraMajster/ModernFormsNext/pull/629) · [Distribution qualification](https://github.com/ProGraMajster/ModernFormsNext/pull/630)
+
 ## Architecture status and ordering reasons
 
 - **Rendering.** We use a working `WindowBase → IWindowRenderSurface → IRenderFrame`. First comparable measurement, then CPU compatibility 4.x, followed by parallel GPU prototypes and VSync/backpressure evaluation. Current software and all existing renderers remain the reference point for selected hardware and damage/typography changes. [Software backend](../../architecture/rendering-backends.md)
@@ -85,7 +89,7 @@ Stage identifiers order integration and qualification. In independent streams, e
 | Stage | Topic | Issue | Status |
 | --- | --- | ---: | --- |
 | [S01](#s01) | .NET compatibility and selective validation | 2 | completed |
-| [S02](#s02) | Baseline measurements, software migration, and GPU acceleration | 9 | S02-a through S02-f4 integrated, Vulkan feasibility blocked, local Graphite evidence and Windows resize review |
+| [S02](#s02) | Baseline measurements, software migration, and GPU acceleration | 9 | in progress, experimental Windows retirement integrated, Android core WSI and Graphite host qualification pending |
 | [S03](#s03) | Contracts for values, data, layout, and platforms | 20 | proposal |
 | [S04](#s04) | Input, scrolling, integrations, and large data | 20 | proposal |
 | [S05](#s05) | Progress model and progress controls | 29 | proposal |
@@ -335,8 +339,8 @@ After each completed PR and stage, fetch the develop state and issue, board, and
 | S02-f6 | The Experimental AndroidActivityHost passed exact-APK lifecycle and Form close, renderer-specific whole-host close and the fourteen fault/policy trials. Integrated in [#585](https://github.com/ProGraMajster/ModernFormsNext/pull/585) after the required build. Supported integration requires the platform gate. [Android host evidence](MODERNFORMSNEXT-2.0.0-GANESH-VULKAN-ANDROID-FRAMEWORK.md) |
 | S02-f7 | #580 integrated the released offscreen proof. The app-local Ganesh pair passed experimental DXGI presentation. The stable binding remains blocked. [Feasibility](MODERNFORMSNEXT-2.0.0-DIRECT3D12-FEASIBILITY.md) · [Presentation](MODERNFORMSNEXT-2.0.0-DIRECT3D12-PRESENTATION.md) |
 | S02-f8 | Experimental native Windows Form, fault injection and Software fallback qualified on RTX 5090. Supported distribution and broader hardware qualification remain open. [Form evidence](MODERNFORMSNEXT-2.0.0-DIRECT3D12-FRAMEWORK.md) |
-| S02-f9 | Separate Graphite retirement, recovery and host qualification after review of the shared S02-f10 mechanism. [Scope](MODERNFORMSNEXT-2.0.0-VULKAN-SHARED-LIFECYCLE.md#s02-f9-graphite-follow-up) |
-| S02-f10 | Windows x64 experimental shared retirement. All four native lifecycle cases and twelve diagnostic slot-comparison trials passed on RTX 5090. Terminal recovery and extension-free devices remain separate. [Report](MODERNFORMSNEXT-2.0.0-VULKAN-SHARED-LIFECYCLE.md) |
+| S02-f9 | Windows driver-properties and Form checks passed. Android Graphite host APK built. Physical lifecycle and fallback are pending. [Draft #629](https://github.com/ProGraMajster/ModernFormsNext/pull/629) [Scope](MODERNFORMSNEXT-2.0.0-VULKAN-SHARED-LIFECYCLE.md#s02-f9-graphite-follow-up) |
+| S02-f10 | Integrated in [#586](https://github.com/ProGraMajster/ModernFormsNext/pull/586) as the Windows x64 experimental shared retirement. All four native lifecycle cases and twelve diagnostic slot-comparison trials passed on RTX 5090. Terminal recovery and extension-free Android remain separate. [Report](MODERNFORMSNEXT-2.0.0-VULKAN-SHARED-LIFECYCLE.md) · [Android WSI](MODERNFORMSNEXT-2.0.0-VULKAN-CORE-WSI.md) |
 | S02-g1 | #572 resize correction is integrated. Continue #570 cache/upload measurements using the exact resize revision. Keep #566 CPU/memory and #571 EGL separate. |
 | S02-g2 | Qualify the release matrix after #566, S02-g1, and the agreed Windows and Android Vulkan integrations. Require evidence for each approved backend and software fallback. |
 | S02-g3 | Proposed D3D12 hardware, compatibility and equivalent workload comparison after S02-f8. |

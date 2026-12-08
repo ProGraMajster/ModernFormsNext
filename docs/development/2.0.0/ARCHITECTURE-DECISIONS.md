@@ -204,3 +204,12 @@ root. The exact candidate passed physical Form close, whole-host close in Softwa
 
 - **Decision.** Share acquisition, slot limits, synchronization reuse and generation ownership across Ganesh and Graphite in the Windows fixture. Use nonblocking fence polls on the owning dispatcher and retain the separate Skia recording and completion contracts. Gate replacement on retirement of the current swapchain. Keep the existing renderer selection and synchronous Android path.
 - **Evidence boundary.** Maintenance present fences establish WSI retirement. Keep the provider gated on this feature until core-only reacquisition, swapchain replacement and terminal shutdown have their own proof. Treat pending presentation ownership separately from device and graphics recovery. [Shared lifecycle decision](MODERNFORMSNEXT-2.0.0-VULKAN-SHARED-LIFECYCLE.md)
+
+
+### Android core Vulkan WSI feasibility
+
+Use one render-finished semaphore per swapchain image in the isolated probe. Reuse requires completed reacquisition of that index. Graphics retirement and presentation retirement keep independent proofs. Bound the probe to one retained previous generation and require a same-surface successor witness. Hold the native owner and disable the experimental provider when a terminal proof is unavailable. Use maintenance1 present fences where the device and surface support them. [Probe and qualification](MODERNFORMSNEXT-2.0.0-VULKAN-CORE-WSI.md)
+
+### Experimental SkiaSharp restore
+
+Prefer released upstream bindings and the official package graph when qualified. For an internal experimental profile, prefer explicit rewritten companion IDs if separate distribution becomes necessary. Lock the full graph, validate source provenance and compare the selected RID asset to the deployed native bytes. Production changes require owner review of physical Android qualification, signing and rollback. [Comparison and evidence](https://github.com/ProGraMajster/ModernFormsNext/pull/630)
