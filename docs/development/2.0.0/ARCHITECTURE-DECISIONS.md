@@ -203,7 +203,7 @@ root. The exact candidate passed physical Form close, whole-host close in Softwa
 ### S02-f10 Shared Vulkan retirement
 
 - **Decision.** Share acquisition, slot limits, synchronization reuse and generation ownership across Ganesh and Graphite in the Windows fixture. Use nonblocking fence polls on the owning dispatcher and retain the separate Skia recording and completion contracts. Gate replacement on retirement of the current swapchain. Keep the existing renderer selection and synchronous Android path.
-- **Evidence boundary.** Maintenance present fences establish WSI retirement. Keep the provider gated on this feature until core-only reacquisition, swapchain replacement and terminal shutdown have their own proof. Treat pending presentation ownership separately from device and graphics recovery. [Shared lifecycle decision](MODERNFORMSNEXT-2.0.0-VULKAN-SHARED-LIFECYCLE.md)
+- **Evidence boundary.** Maintenance present fences establish WSI retirement. Gate direct Vulkan presentation on a mechanism that proves terminal retirement. Core reacquisition and successor presentation established partial ownership proof. Without a retirement mechanism the direct core-only Android terminal path has a technical NO-GO. [Decision and evidence](MODERNFORMSNEXT-2.0.0-VULKAN-CORE-WSI.md#terminal-retirement-decision) Treat pending presentation ownership separately from device and graphics recovery. [Shared lifecycle decision](MODERNFORMSNEXT-2.0.0-VULKAN-SHARED-LIFECYCLE.md)
 
 
 ### Android core Vulkan WSI feasibility

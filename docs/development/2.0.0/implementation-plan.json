@@ -203,7 +203,7 @@
       574,
       578
     ],
-    "action": "Review the physical Android WSI results and establish terminal ownership proof without further acquisition or successor presentation. Review Graphite Android host qualification and deployment independently.",
+    "action": "Review the direct core-only Android WSI NO-GO. Continue maintenance1-backed Graphite, distribution, bounded Vulkan retirement and separately gated diagnostics.",
     "status": "parallel-gpu-workstreams",
     "pullRequests": [
       "https://github.com/ProGraMajster/ModernFormsNext/pull/631",
@@ -213,9 +213,9 @@
     "workstreams": [
       {
         "name": "A. Ganesh Vulkan",
-        "status": "integrated-windows-retirement-physical-android-core-wsi-terminal-blocked",
+        "status": "integrated-windows-retirement-android-core-only-terminal-no-go",
         "issueUrl": "https://github.com/mono/SkiaSharp/issues/5977",
-        "next": "Establish a core-only terminal retirement contract and qualify it on physical Android devices.",
+        "next": "Keep direct core-only Android WSI unavailable. Revisit only when a specified terminal witness or separately approved presentation architecture is available.",
         "report": "MODERNFORMSNEXT-2.0.0-VULKAN-CORE-WSI.md"
       },
       {
@@ -564,7 +564,7 @@
               "mergeCommit": "bed1e566b044861a612eac707cb63522c6037a2d",
               "requiredCheck": "https://github.com/ProGraMajster/ModernFormsNext/actions/runs/47685013783/job/146194515494",
               "compatibilityProbe": {
-                "status": "physical-core-wsi-confirmed-terminal-retirement-unproven",
+                "status": "technical-no-go-direct-core-only-terminal-wsi",
                 "implementationCommit": "f1cb11264839ab91d7e1f05a7ee8e45c4bfb878c",
                 "apkSha256": "5b4069a05c8b971e7c2889486302916ea254e215305ae4a65990e6e5cc00ab82",
                 "pullRequest": 631,
@@ -14612,7 +14612,7 @@
       "Physical Android 16 KiB execution and production Android host remain unqualified.",
       "Graphite S02-f9, Direct3D 12 S02-g3 and diagnostics #566, #570 and #571 remain independent.",
       "Windows S02-f5 remains experimental pending broader hardware, physical DPI, actual loss and bounded timeout recovery. The approved CPU, rendering and cache diagnostics remain independent.",
-      "Core-only Android terminal retirement, Graphite Android host recovery, and supported SkiaSharp distribution remain open."
+      "Direct core-only Android WSI is unavailable without an independent terminal mechanism. Graphite Android host recovery and supported SkiaSharp distribution remain independent qualification items."
     ],
     "ownerDecisions": [
       "Software remains the default and supported fallback. GPU requires explicit Hardware mode.",
@@ -14631,7 +14631,7 @@
       "The owner authorized #585 integration after exact qualification and the bounded Windows x64 S02-f10 slice. S02-f9, extension-free Android qualification and public distribution require separate work.",
       "The owner accepted the experimental Windows retirement integration and authorized the isolated Android WSI experiment, further Graphite qualification and local distribution research. Production defaults, support and publication require separate approval."
     ],
-    "nextTask": "Review the physical Android WSI results and establish terminal ownership proof without further acquisition or successor presentation. Review Graphite Android host qualification and deployment independently.",
+    "nextTask": "Review the direct core-only Android WSI NO-GO. Continue maintenance1-backed Graphite, distribution, bounded Vulkan retirement and separately gated diagnostics.",
     "durableEvidence": {
       "registry": "performance-benchmarks.json",
       "entry": "s02f4VulkanFeasibility",
@@ -14746,9 +14746,9 @@
     "workstreams": [
       {
         "name": "A. Ganesh Vulkan",
-        "status": "integrated-windows-retirement-physical-android-core-wsi-terminal-blocked",
+        "status": "integrated-windows-retirement-android-core-only-terminal-no-go",
         "issueUrl": "https://github.com/mono/SkiaSharp/issues/5977",
-        "next": "Establish a core-only terminal retirement contract and qualify it on physical Android devices.",
+        "next": "Keep direct core-only Android WSI unavailable. Revisit only when a specified terminal witness or separately approved presentation architecture is available.",
         "report": "MODERNFORMSNEXT-2.0.0-VULKAN-CORE-WSI.md"
       },
       {
