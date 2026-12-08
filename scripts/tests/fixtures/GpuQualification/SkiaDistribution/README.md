@@ -2,7 +2,7 @@
 
 The fixture uses the reviewed m159 managed/native pair and a local feed. It
 creates experimental packages with the standard IDs for the mapped profile and
-distinct IDs for the rewritten profile. Both profiles supply a companion
+distinct `ModernFormsNext.Experimental.SkiaSharp` IDs for the rewritten profile. Both profiles supply a companion
 SkiaSharp.HarfBuzz package. The rewritten profile redirects the RichTextKit
 dependency to that companion.
 
@@ -39,3 +39,11 @@ The mapped profile carries a dependency-only SkiaSharp Linux package for the
 unmodified RichTextKit dependency graph. This fixture qualifies only Windows x64
 and Android ARM64. The reference and candidate feeds, package cache, lock output,
 published files and evidence remain in local storage.
+
+On Android, the `MfnSkiaRestore` log records text ink coverage, the Skia native
+milestone and the hashes of the libraries resolved by loaded symbols. The probe
+checks `dlopen` with `RTLD_NOLOAD` before reading any library bytes. Validate the
+reported hashes against the selected APK entries. To replay rollback, use the
+same project with `-p:Profile=official`, an official-only restore source and a
+separate cache and lock. Install the resulting APK over the test app, recheck
+the digest, and collect a new runtime receipt.
