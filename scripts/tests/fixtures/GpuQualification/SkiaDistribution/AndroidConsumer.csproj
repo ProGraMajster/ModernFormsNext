@@ -1,0 +1,28 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0-android</TargetFramework>
+    <RuntimeIdentifier>android-arm64</RuntimeIdentifier>
+    <OutputType>Exe</OutputType>
+    <ApplicationId>com.modernformsnext.skiarestoreprobe</ApplicationId>
+    <ApplicationTitle>ModernFormsNext Skia Restore Probe</ApplicationTitle>
+    <AndroidPackageFormats>apk</AndroidPackageFormats>
+    <AndroidStoreUncompressedFileExtensions>.so;$(AndroidStoreUncompressedFileExtensions)</AndroidStoreUncompressedFileExtensions>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <SupportedOSPlatformVersion>26.0</SupportedOSPlatformVersion>
+    <CandidateVersion>4.159.0-mfn.wsi.2</CandidateVersion>
+    <CandidatePrefix Condition="'$(Profile)' == 'rewritten'">Mfn.Experimental.</CandidatePrefix>
+    <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="AndroidConsumer.cs" />
+    <PackageReference Include="$(CandidatePrefix)SkiaSharp.NativeAssets.Android" Version="[$(CandidateVersion)]" />
+    <PackageReference Include="$(CandidatePrefix)SkiaSharp.HarfBuzz" Version="[$(CandidateVersion)]" />
+    <PackageReference Include="SkiaSharp.NativeAssets.Linux" Version="[$(CandidateVersion)]" Condition="'$(Profile)' == 'mapped'" />
+    <PackageReference Include="Topten.RichTextKit" Version="[0.6.175]" Condition="'$(Profile)' == 'mapped'" />
+    <PackageReference Include="HarfBuzzSharp.NativeAssets.Linux" Version="[15.0.0.1]" ExcludeAssets="all" Condition="'$(Profile)' == 'mapped'" />
+    <PackageReference Include="Mfn.Experimental.RichTextKit" Version="[$(CandidateVersion)]" Condition="'$(Profile)' == 'rewritten'" />
+  </ItemGroup>
+  <Import Project="PairGate.targets" />
+</Project>
