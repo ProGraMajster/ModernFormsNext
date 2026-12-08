@@ -5037,5 +5037,415 @@
       "verifiedFileCount": 222,
       "manifestSha256": "917608c08629fe02d523f2cb6f40dbf87f7250cacac238548e20aa8bb7a7c79d"
     }
+  },
+  "sharedVulkanWindowsRetirement": {
+    "stage": "S02-f10",
+    "status": "experimental-windows-retirement-native-pass",
+    "classification": "experimental-correctness-and-diagnostic-slot-comparison",
+    "report": "MODERNFORMSNEXT-2.0.0-VULKAN-SHARED-LIFECYCLE.md",
+    "implementationCommit": "433e561292467fb59a045c5afbb02f4a97cc3db8",
+    "architecture": "x64",
+    "comparisonGroup": "experimental-m159",
+    "managedSha256": "efb2b1956a41f4588d74adcc40705083e4530725aeed8e69793729802a6d72f1",
+    "nativeSha256": "e70758f087da790b60cd8ad5778acfcc082df492d48517375d2d2bad544bede9",
+    "fixtureSha256": "e7e94fa1dcbad7bb87864421d596106924f3167ef4d623aa03a4a529771e560a",
+    "policy": {
+      "passed": 4,
+      "checks": [
+        "One slot, separate retirement proof and a single coalesced wake",
+        "Two slots, independent retirement and a bounded generation transition",
+        "Acquisition retry, timeout and resetting the retry deadline",
+        "Retirement timeout stops retries and retains unproven ownership"
+      ],
+      "usesSimulatedLeases": true
+    },
+    "nativeCorrectness": {
+      "status": "passed",
+      "passed": 4,
+      "runs": [
+        {
+          "engine": "Ganesh",
+          "frameLimit": 1,
+          "acceptedPresents": 15,
+          "retiredLeases": 17,
+          "graphicsOnlyDiscards": 2,
+          "retiredSwapchains": 8,
+          "peakPending": 1,
+          "synchronizationReuses": 15,
+          "validationErrors": 0,
+          "checks": [
+            "Stock Form, Panel, Label, PictureBox and bounded CollectionView rendered.",
+            "Native click, focus, text entry, content invalidation and CollectionView scrolling presented.",
+            "Three animation steps invalidated and presented at new positions.",
+            "Actual native client resize recreated the swapchain 6 time(s).",
+            "Native synthetic DPI transition presented the correct marker and PictureBox colors.",
+            "Native minimize and restore suspended presentation and replayed the visible UI.",
+            "Native hide and show suspended presentation and replayed the visible UI.",
+            "A zero-sized native client did not present and the restored client replayed visible pixels.",
+            "Closed the native Form while its GPU frame lease was still active."
+          ]
+        },
+        {
+          "engine": "Ganesh",
+          "frameLimit": 2,
+          "acceptedPresents": 15,
+          "retiredLeases": 17,
+          "graphicsOnlyDiscards": 2,
+          "retiredSwapchains": 8,
+          "peakPending": 1,
+          "synchronizationReuses": 15,
+          "validationErrors": 0,
+          "checks": [
+            "Stock Form, Panel, Label, PictureBox and bounded CollectionView rendered.",
+            "Native click, focus, text entry, content invalidation and CollectionView scrolling presented.",
+            "Three animation steps invalidated and presented at new positions.",
+            "Actual native client resize recreated the swapchain 6 time(s).",
+            "Native synthetic DPI transition presented the correct marker and PictureBox colors.",
+            "Native minimize and restore suspended presentation and replayed the visible UI.",
+            "Native hide and show suspended presentation and replayed the visible UI.",
+            "A zero-sized native client did not present and the restored client replayed visible pixels.",
+            "Closed the native Form while its GPU frame lease was still active."
+          ]
+        },
+        {
+          "engine": "Graphite",
+          "frameLimit": 1,
+          "acceptedPresents": 15,
+          "retiredLeases": 17,
+          "graphicsOnlyDiscards": 2,
+          "retiredSwapchains": 8,
+          "peakPending": 1,
+          "synchronizationReuses": 15,
+          "validationErrors": 0,
+          "checks": [
+            "Stock Form, Panel, Label, PictureBox and bounded CollectionView rendered.",
+            "Native click, focus, text entry, content invalidation and CollectionView scrolling presented.",
+            "Three animation steps invalidated and presented at new positions.",
+            "Actual native client resize recreated the swapchain 6 time(s).",
+            "Native synthetic DPI transition presented the correct marker and PictureBox colors.",
+            "Native minimize and restore suspended presentation and replayed the visible UI.",
+            "Native hide and show suspended presentation and replayed the visible UI.",
+            "A zero-sized native client did not present and the restored client replayed visible pixels.",
+            "Closed the native Form while its GPU frame lease was still active."
+          ]
+        },
+        {
+          "engine": "Graphite",
+          "frameLimit": 2,
+          "acceptedPresents": 15,
+          "retiredLeases": 17,
+          "graphicsOnlyDiscards": 2,
+          "retiredSwapchains": 8,
+          "peakPending": 1,
+          "synchronizationReuses": 15,
+          "validationErrors": 0,
+          "checks": [
+            "Stock Form, Panel, Label, PictureBox and bounded CollectionView rendered.",
+            "Native click, focus, text entry, content invalidation and CollectionView scrolling presented.",
+            "Three animation steps invalidated and presented at new positions.",
+            "Actual native client resize recreated the swapchain 6 time(s).",
+            "Native synthetic DPI transition presented the correct marker and PictureBox colors.",
+            "Native minimize and restore suspended presentation and replayed the visible UI.",
+            "Native hide and show suspended presentation and replayed the visible UI.",
+            "A zero-sized native client did not present and the restored client replayed visible pixels.",
+            "Closed the native Form while its GPU frame lease was still active."
+          ]
+        }
+      ],
+      "skiaWarnings": [
+        "[skia] WARNING - VK_KHR_driver_properties is not enabled, driver workarounds cannot be correctly applied"
+      ]
+    },
+    "performanceComparison": {
+      "status": "diagnostic",
+      "passed": 12,
+      "warmupAfterInitialFramesMs": 350,
+      "targetMeasurementWindowMs": 1000,
+      "clientLogicalPixels": [
+        600,
+        440
+      ],
+      "requestsPerBatch": 4,
+      "groups": [
+        {
+          "engine": "Ganesh",
+          "frameLimit": 1,
+          "medianQueuedPerSecond": 143.15035427244572,
+          "minQueuedPerSecond": 142.01434940793422,
+          "maxQueuedPerSecond": 146.50117813855604,
+          "medianCanvasMsP50": 0.2075,
+          "medianCanvasMsP95": 0.2843,
+          "backpressureWholeProcess": 406,
+          "trials": [
+            {
+              "round": 1,
+              "requests": 256,
+              "queued": 145,
+              "elapsedMs": 1012.921,
+              "queuedPerSecond": 143.15035427244572,
+              "canvasSamples": 145,
+              "canvasMsP50": 0.2245,
+              "canvasMsP95": 0.3416,
+              "peakPending": 1,
+              "backpressureWholeProcess": 154,
+              "syncReusesWholeProcess": 200,
+              "validationErrors": 0
+            },
+            {
+              "round": 2,
+              "requests": 240,
+              "queued": 147,
+              "elapsedMs": 1003.4049,
+              "queuedPerSecond": 146.50117813855604,
+              "canvasSamples": 147,
+              "canvasMsP50": 0.2075,
+              "canvasMsP95": 0.2843,
+              "peakPending": 1,
+              "backpressureWholeProcess": 133,
+              "syncReusesWholeProcess": 193,
+              "validationErrors": 0
+            },
+            {
+              "round": 3,
+              "requests": 232,
+              "queued": 143,
+              "elapsedMs": 1006.9405,
+              "queuedPerSecond": 142.01434940793422,
+              "canvasSamples": 143,
+              "canvasMsP50": 0.2009,
+              "canvasMsP95": 0.2309,
+              "peakPending": 1,
+              "backpressureWholeProcess": 119,
+              "syncReusesWholeProcess": 193,
+              "validationErrors": 0
+            }
+          ]
+        },
+        {
+          "engine": "Ganesh",
+          "frameLimit": 2,
+          "medianQueuedPerSecond": 144.81093484346837,
+          "minQueuedPerSecond": 142.62518102426822,
+          "maxQueuedPerSecond": 145.92256614064394,
+          "medianCanvasMsP50": 0.2063,
+          "medianCanvasMsP95": 0.2477,
+          "backpressureWholeProcess": 396,
+          "trials": [
+            {
+              "round": 1,
+              "requests": 220,
+              "queued": 143,
+              "elapsedMs": 1002.628,
+              "queuedPerSecond": 142.62518102426822,
+              "canvasSamples": 143,
+              "canvasMsP50": 0.218,
+              "canvasMsP95": 0.3985,
+              "peakPending": 2,
+              "backpressureWholeProcess": 114,
+              "syncReusesWholeProcess": 197,
+              "validationErrors": 0
+            },
+            {
+              "round": 2,
+              "requests": 252,
+              "queued": 145,
+              "elapsedMs": 1001.3056,
+              "queuedPerSecond": 144.81093484346837,
+              "canvasSamples": 145,
+              "canvasMsP50": 0.2063,
+              "canvasMsP95": 0.2477,
+              "peakPending": 2,
+              "backpressureWholeProcess": 132,
+              "syncReusesWholeProcess": 199,
+              "validationErrors": 0
+            },
+            {
+              "round": 3,
+              "requests": 264,
+              "queued": 147,
+              "elapsedMs": 1007.3836,
+              "queuedPerSecond": 145.92256614064394,
+              "canvasSamples": 147,
+              "canvasMsP50": 0.198,
+              "canvasMsP95": 0.2333,
+              "peakPending": 2,
+              "backpressureWholeProcess": 150,
+              "syncReusesWholeProcess": 198,
+              "validationErrors": 0
+            }
+          ]
+        },
+        {
+          "engine": "Graphite",
+          "frameLimit": 1,
+          "medianQueuedPerSecond": 127.94405006690573,
+          "minQueuedPerSecond": 110.43551988366663,
+          "maxQueuedPerSecond": 131.09450208386048,
+          "medianCanvasMsP50": 0.39425,
+          "medianCanvasMsP95": 0.5178,
+          "backpressureWholeProcess": 592,
+          "trials": [
+            {
+              "round": 1,
+              "requests": 256,
+              "queued": 128,
+              "elapsedMs": 1000.4373,
+              "queuedPerSecond": 127.94405006690573,
+              "canvasSamples": 128,
+              "canvasMsP50": 0.39425,
+              "canvasMsP95": 0.5178,
+              "peakPending": 1,
+              "backpressureWholeProcess": 175,
+              "syncReusesWholeProcess": 180,
+              "validationErrors": 0
+            },
+            {
+              "round": 2,
+              "requests": 268,
+              "queued": 133,
+              "elapsedMs": 1014.5353,
+              "queuedPerSecond": 131.09450208386048,
+              "canvasSamples": 133,
+              "canvasMsP50": 0.386,
+              "canvasMsP95": 0.4674,
+              "peakPending": 1,
+              "backpressureWholeProcess": 199,
+              "syncReusesWholeProcess": 186,
+              "validationErrors": 0
+            },
+            {
+              "round": 3,
+              "requests": 260,
+              "queued": 111,
+              "elapsedMs": 1005.1114,
+              "queuedPerSecond": 110.43551988366663,
+              "canvasSamples": 111,
+              "canvasMsP50": 0.4022,
+              "canvasMsP95": 0.5201,
+              "peakPending": 1,
+              "backpressureWholeProcess": 218,
+              "syncReusesWholeProcess": 147,
+              "validationErrors": 0
+            }
+          ]
+        },
+        {
+          "engine": "Graphite",
+          "frameLimit": 2,
+          "medianQueuedPerSecond": 144.55614431930988,
+          "minQueuedPerSecond": 144.41833044496673,
+          "maxQueuedPerSecond": 145.5499885454153,
+          "medianCanvasMsP50": 0.38565,
+          "medianCanvasMsP95": 0.4458,
+          "backpressureWholeProcess": 461,
+          "trials": [
+            {
+              "round": 1,
+              "requests": 248,
+              "queued": 146,
+              "elapsedMs": 1009.9882,
+              "queuedPerSecond": 144.55614431930988,
+              "canvasSamples": 146,
+              "canvasMsP50": 0.40765,
+              "canvasMsP95": 0.5286,
+              "peakPending": 2,
+              "backpressureWholeProcess": 141,
+              "syncReusesWholeProcess": 198,
+              "validationErrors": 0
+            },
+            {
+              "round": 2,
+              "requests": 268,
+              "queued": 146,
+              "elapsedMs": 1010.952,
+              "queuedPerSecond": 144.41833044496673,
+              "canvasSamples": 146,
+              "canvasMsP50": 0.38565,
+              "canvasMsP95": 0.4458,
+              "peakPending": 2,
+              "backpressureWholeProcess": 166,
+              "syncReusesWholeProcess": 198,
+              "validationErrors": 0
+            },
+            {
+              "round": 3,
+              "requests": 260,
+              "queued": 146,
+              "elapsedMs": 1003.0918,
+              "queuedPerSecond": 145.5499885454153,
+              "canvasSamples": 146,
+              "canvasMsP50": 0.36715,
+              "canvasMsP95": 0.4183,
+              "peakPending": 2,
+              "backpressureWholeProcess": 154,
+              "syncReusesWholeProcess": 199,
+              "validationErrors": 0
+            }
+          ]
+        }
+      ],
+      "twoVsOneMedianQueuedChangePercent": {
+        "Ganesh": 1.1600254707454072,
+        "Graphite": 12.983874000953687
+      }
+    },
+    "scanoutTiming": null,
+    "receipt": {
+      "ownerStorePath": "2.0.0/S02-f10-windows-vulkan-retirement/433e561292467fb59a045c5afbb02f4a97cc3db8",
+      "manifestName": "SHA256SUMS",
+      "verifiedFileCount": 7,
+      "manifestSha256": "a0469ff1fed09395c964798c86770d875274fbaaca944d65d1a30cd0cb04712e"
+    },
+    "testedPullRequestHead": "d77916724d874337c5dd83b24067846c0280cf3f",
+    "environment": {
+      "cpu": "Intel Core i9-14900K",
+      "gpu": "NVIDIA GeForce RTX 5090",
+      "driverVersion": "621.47",
+      "runtime": ".NET 10.0.15",
+      "windowsBuild": 26300,
+      "validation": {
+        "name": "VK_LAYER_KHRONOS_validation",
+        "apiVersion": "1.4.369",
+        "synchronizationEnabled": true,
+        "sha256": "d20f19f43ddc6143c92c12fd65e9a626546b403e6b7253aa2525c945a4dbfffd",
+        "manifestSha256": "bda50412e44e390a25a63054a3fac157e64bc7cd6419a835f789e8c46e877546"
+      },
+      "windowsScale": 1,
+      "syntheticDpiScale": 1.5,
+      "displayInventory": [
+        {
+          "Name": "Virtual Display Driver",
+          "DriverVersion": "11.30.4.434",
+          "CurrentHorizontalResolution": 5120,
+          "CurrentVerticalResolution": 2880,
+          "CurrentRefreshRate": 144
+        },
+        {
+          "Name": "Intel(R) UHD Graphics 770",
+          "DriverVersion": "32.0.101.7088",
+          "CurrentHorizontalResolution": null,
+          "CurrentVerticalResolution": null,
+          "CurrentRefreshRate": null
+        },
+        {
+          "Name": "NVIDIA GeForce RTX 5090",
+          "DriverVersion": "32.0.16.2147",
+          "CurrentHorizontalResolution": 1920,
+          "CurrentVerticalResolution": 1080,
+          "CurrentRefreshRate": 144
+        }
+      ],
+      "gpuUtilizationBeforeLifecyclePercent": 30,
+      "gpuUtilizationBeforeBurstPercent": 35,
+      "powerScheme": "Balanced",
+      "lifecycleStarted": "2026-12-06T19:19:49.1703979+01:00",
+      "burstStarted": "2026-12-06T19:20:12.2348375+01:00"
+    },
+    "hardwareEvidenceReceipt": {
+      "ownerStorePath": "2.0.0/S02-f10-windows-vulkan-retirement/d77916724d874337c5dd83b24067846c0280cf3f/20261206T191949",
+      "manifestName": "SHA256SUMS",
+      "verifiedFileCount": 36,
+      "manifestSha256": "b54a3c115e38d8e4725c23c0c59d18904d2deb24a6cf25d7ac6745e1fece3e20"
+    }
   }
 }

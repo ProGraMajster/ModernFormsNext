@@ -193,7 +193,7 @@
   },
   "nextAction": {
     "stageId": "S02",
-    "waveId": "S02-f6",
+    "waveId": "S02-f10",
     "issueNumbers": [
       46,
       338,
@@ -203,24 +203,24 @@
       574,
       578
     ],
-    "action": "Integrate #585 after the exact required build passes, then begin the limited Windows S02-f10 shared retirement slice.",
+    "action": "Review the Windows shared retirement slice before S02-f9. Qualify terminal timeout and owner recovery; scope the isolated Android maintenance-free probe.",
     "status": "parallel-gpu-workstreams",
     "pullRequests": [
-      "https://github.com/ProGraMajster/ModernFormsNext/pull/585"
+      "https://github.com/ProGraMajster/ModernFormsNext/pull/586"
     ],
     "workstreams": [
       {
         "name": "A. Ganesh Vulkan",
-        "status": "experimental-android-exact-apk-pass-production-blocked",
+        "status": "integrated-experimental-android-exact-apk-pass-production-blocked",
         "issueUrl": "https://github.com/mono/SkiaSharp/issues/5977",
-        "next": "Integrate #585 after the exact required build passes, then begin the limited Windows S02-f10 shared retirement slice.",
+        "next": "Review the Windows x64 shared retirement candidate. Keep supported interop and production qualification separate.",
         "report": "MODERNFORMSNEXT-2.0.0-GANESH-VULKAN-ANDROID-FRAMEWORK.md"
       },
       {
         "name": "B. Graphite Vulkan",
         "status": "integrated-experimental-proof",
         "issueNumber": 574,
-        "next": "Review S02-f9 bounded in-flight lifecycle, device loss, software fallback, extension-free retirement and actual Android framework host."
+        "next": "Review S02-f10 retirement first, then qualify Graphite changes for device loss, Software fallback and the actual Android framework host."
       },
       {
         "name": "C. Native Ganesh Direct3D 12",
@@ -475,7 +475,7 @@
             {
               "waveId": "S02-f6",
               "title": "Android Vulkan backend integration",
-              "status": "experimental-android-final-physical-pass-ci-review",
+              "status": "integrated-experimental-android-exact-apk-pass",
               "dependsOn": [
                 "S02-f4b",
                 "S02-f5"
@@ -488,7 +488,9 @@
               "gateScope": "production-integration",
               "experimentalOwnerApproval": "approved",
               "report": "MODERNFORMSNEXT-2.0.0-GANESH-VULKAN-ANDROID-FRAMEWORK.md",
-              "implementationCommit": "ae28cb1577cb3abc73de2afd6352c69aabb891ea"
+              "implementationCommit": "ae28cb1577cb3abc73de2afd6352c69aabb891ea",
+              "mergeCommit": "db6d299860a5e521207c57779fa097985dcd03c9",
+              "requiredCheck": "https://github.com/ProGraMajster/ModernFormsNext/actions/runs/47681121324/job/146182183735"
             },
             {
               "waveId": "S02-f7",
@@ -522,7 +524,8 @@
               "title": "Experimental Graphite Vulkan retirement and host qualification",
               "status": "proposed",
               "dependsOn": [
-                "S02-f4"
+                "S02-f4",
+                "S02-f10"
               ],
               "issueNumber": 574,
               "ownerApprovalRequired": true,
@@ -530,18 +533,21 @@
                 576,
                 577
               ],
-              "acceptance": "Two bounded in-flight slots, graphics and presentation retirement, semaphore reuse, bounded generation budgets, repeated resize, device loss, fallback and extension-free devices. Qualify production Android host, NativeViewHost, popup and DPI behavior as separate checks."
+              "acceptance": "Reuse the reviewed shared retirement contract. Qualify Graphite-specific recording, image ownership, device loss, Software fallback, actual Android host, NativeViewHost, popups and DPI."
             },
             {
               "waveId": "S02-f10",
               "title": "Shared Vulkan frame retirement and backpressure",
-              "status": "proposed-owner-review",
+              "status": "experimental-windows-retirement-native-pass",
               "dependsOn": [
                 "S02-f5",
                 "S02-f6"
               ],
               "ownerApprovalRequired": true,
-              "acceptance": "Qualify two bounded in-flight slots, nonblocking UI retries, coalesced invalidation, per-slot acquire and graphics fences, per-image presentation retirement, semaphore reuse, one retained generation, timeouts, device loss and devices without swapchain maintenance. Share neutral WSI ownership with Graphite without starting S02-f9."
+              "acceptance": "Prove one and two bounded in-flight slots on Windows x64. Verify one Canvas lease, nonblocking UI retries, coalesced invalidation, independent graphics and presentation proof, semaphore reuse, and replacement after the old generation drains.",
+              "report": "MODERNFORMSNEXT-2.0.0-VULKAN-SHARED-LIFECYCLE.md",
+              "implementationCommit": "433e561292467fb59a045c5afbb02f4a97cc3db8",
+              "followUp": "Isolated core-only Android feasibility and terminal ownership proof, Windows timeout and device-loss recovery, and a separately reviewed S02-f9."
             }
           ],
           "vulkanScope": {
@@ -14511,23 +14517,23 @@
   },
   "currentCheckpoint": {
     "stageId": "S02",
-    "waveId": "S02-f6",
+    "waveId": "S02-f10",
     "status": "parallel-gpu-workstreams",
     "lastIntegrated": {
-      "waveId": "S02-f5",
-      "pullRequest": 584,
-      "mergeCommit": "110ec2c951e0f70fb13128bbd576bbb74bd488ae"
+      "waveId": "S02-f6",
+      "pullRequest": 585,
+      "mergeCommit": "db6d299860a5e521207c57779fa097985dcd03c9"
     },
     "foundationPolicy": {
       "pullRequest": 564,
       "mergeCommit": "dccddd7ccfbac2572a0c9565a11986590b45550b"
     },
-    "implementationCommit": "ae28cb1577cb3abc73de2afd6352c69aabb891ea",
-    "developmentBranch": "work/2.0-stage-s02-f6-android-ganesh-vulkan",
-    "integrationBase": "110ec2c951e0f70fb13128bbd576bbb74bd488ae",
-    "report": "MODERNFORMSNEXT-2.0.0-GANESH-VULKAN-ANDROID-FRAMEWORK.md",
+    "implementationCommit": "433e561292467fb59a045c5afbb02f4a97cc3db8",
+    "developmentBranch": "work/2.0-stage-s02-f10-windows-vulkan-retirement",
+    "integrationBase": "db6d299860a5e521207c57779fa097985dcd03c9",
+    "report": "MODERNFORMSNEXT-2.0.0-VULKAN-SHARED-LIFECYCLE.md",
     "openPullRequests": [
-      "https://github.com/ProGraMajster/ModernFormsNext/pull/585"
+      "https://github.com/ProGraMajster/ModernFormsNext/pull/586"
     ],
     "openIssues": [
       46,
@@ -14571,14 +14577,15 @@
       "PR #584 integrated after exact required build",
       "The earlier NX769J AndroidActivityHost APK passed 26 presents, normal lifecycle, NativeViewHost and IME, and fourteen fault/policy cases",
       "Local candidate packaging, rollback, Windows self-contained, trimmed and NativeAOT smoke passed",
-      "Exact NX769J APK passed in-paint close, renderer-specific host teardown, Android lifecycle and fourteen fault cases."
+      "Exact NX769J APK passed in-paint close, renderer-specific host teardown, Android lifecycle and fourteen fault cases.",
+      "PR #585 integrated after the exact required build and experimental physical APK qualification."
     ],
     "remainingBlockers": [
       "Production Vulkan requires supported binding distribution, broader queue ownership and extension-free retirement evidence, and separate Windows and Android qualification decisions.",
       "Physical Android 16 KiB execution and production Android host remain unqualified.",
       "Graphite S02-f9, Direct3D 12 S02-g3 and diagnostics #566, #570 and #571 remain independent.",
       "Windows S02-f5 remains experimental pending broader hardware, physical DPI, actual loss and bounded timeout recovery. The approved CPU, rendering and cache diagnostics remain independent.",
-      "S02-f10 implementation follows required #585 CI and integration. S02-f6 remains Experimental."
+      "Windows S02-f10 terminal recovery and devices without maintenance1 need focused qualification. Android remains Experimental."
     ],
     "ownerDecisions": [
       "Software remains the default and supported fallback. GPU requires explicit Hardware mode.",
@@ -14593,9 +14600,10 @@
       "The owner approved exact #581 integration, the Form experiment and the upstream issue and comment. A Gerrit patch submission, distribution, and integration of the new PR require review.",
       "The owner approved #582 integration and the unified experimental Ganesh Vulkan implementation. Production gate, public distribution, and further merges require separate review.",
       "The owner authorized exact #583 integration, its verified upstream update and the bounded Windows Form experiment. S02-f6, supported distribution and production release remain separate decisions.",
-      "The owner approved #584 integration, the bounded S02-f6 experiment and local proof of both distribution options. Official SkiaSharp remains preferred. Public identity, distribution, and further stages require separate approval."
+      "The owner approved #584 integration, the bounded S02-f6 experiment and local proof of both distribution options. Official SkiaSharp remains preferred. Public identity, distribution, and further stages require separate approval.",
+      "The owner authorized #585 integration after exact qualification and the bounded Windows x64 S02-f10 slice. S02-f9, extension-free Android qualification and public distribution require separate work."
     ],
-    "nextTask": "Integrate #585 after the exact required build passes, then begin the limited Windows S02-f10 shared retirement slice.",
+    "nextTask": "Review the Windows shared retirement slice before S02-f9. Qualify terminal timeout and owner recovery; scope the isolated Android maintenance-free probe.",
     "durableEvidence": {
       "registry": "performance-benchmarks.json",
       "entry": "s02f4VulkanFeasibility",
@@ -14666,21 +14674,33 @@
         "manifestName": "SHA256SUMS",
         "verifiedFileCount": 222,
         "manifestSha256": "917608c08629fe02d523f2cb6f40dbf87f7250cacac238548e20aa8bb7a7c79d"
+      },
+      "sharedVulkanWindowsRetirement": {
+        "ownerStorePath": "2.0.0/S02-f10-windows-vulkan-retirement/433e561292467fb59a045c5afbb02f4a97cc3db8",
+        "manifestName": "SHA256SUMS",
+        "verifiedFileCount": 7,
+        "manifestSha256": "a0469ff1fed09395c964798c86770d875274fbaaca944d65d1a30cd0cb04712e"
+      },
+      "sharedVulkanWindowsHardwareReplay": {
+        "ownerStorePath": "2.0.0/S02-f10-windows-vulkan-retirement/d77916724d874337c5dd83b24067846c0280cf3f/20261206T191949",
+        "manifestName": "SHA256SUMS",
+        "verifiedFileCount": 36,
+        "manifestSha256": "b54a3c115e38d8e4725c23c0c59d18904d2deb24a6cf25d7ac6745e1fece3e20"
       }
     },
     "workstreams": [
       {
         "name": "A. Ganesh Vulkan",
-        "status": "experimental-android-exact-apk-pass-production-blocked",
+        "status": "integrated-experimental-android-exact-apk-pass-production-blocked",
         "issueUrl": "https://github.com/mono/SkiaSharp/issues/5977",
-        "next": "Integrate #585 after the exact required build passes, then begin the limited Windows S02-f10 shared retirement slice.",
+        "next": "Review the Windows x64 shared retirement candidate. Keep supported interop and production qualification separate.",
         "report": "MODERNFORMSNEXT-2.0.0-GANESH-VULKAN-ANDROID-FRAMEWORK.md"
       },
       {
         "name": "B. Graphite Vulkan",
         "status": "integrated-experimental-proof",
         "issueNumber": 574,
-        "next": "Review S02-f9 bounded in-flight lifecycle, device loss, software fallback, extension-free retirement and actual Android framework host."
+        "next": "Review S02-f10 retirement first, then qualify Graphite changes for device loss, Software fallback and the actual Android framework host."
       },
       {
         "name": "C. Native Ganesh Direct3D 12",
@@ -14738,6 +14758,12 @@
         "head": "cfe0b6b623187523782d201115a41241c794103d",
         "mergeCommit": "110ec2c951e0f70fb13128bbd576bbb74bd488ae",
         "requiredCheck": "https://github.com/ProGraMajster/ModernFormsNext/actions/runs/47674416248/job/146160795138"
+      },
+      {
+        "pullRequest": 585,
+        "head": "f715793d977a402e2b8b75691d8cc6a11b2ad199",
+        "mergeCommit": "db6d299860a5e521207c57779fa097985dcd03c9",
+        "requiredCheck": "https://github.com/ProGraMajster/ModernFormsNext/actions/runs/47681121324/job/146182183735"
       }
     ],
     "upstream": {

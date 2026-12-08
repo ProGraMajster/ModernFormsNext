@@ -221,3 +221,8 @@ passed. The final APK replay repeated 26 real Form frames and fourteen fault cas
 This is correctness evidence with an exact historical APK hash. Compare official
 SkiaSharp 4.158.1 and experimental m159 within distinct comparison groups.
 [Android framework evidence](MODERNFORMSNEXT-2.0.0-GANESH-VULKAN-ANDROID-FRAMEWORK.md)
+
+
+### S02-f10 Windows Vulkan slot limit
+
+Four native lifecycle cases passed before the slot comparison on the same RTX 5090, validation mode, build, and pinned experimental SkiaSharp pair. Across three short trials per configuration, the median accepted queue rate was 143.2 and 144.8 frames/s for Ganesh and 127.9 and 144.6 frames/s for Graphite at one and two slots respectively. The diagnostic registry includes every trial and the CPU Canvas timings. Physical presentation timing and the 1.12.1 release baseline require separate measurements. [Workload and evidence](MODERNFORMSNEXT-2.0.0-VULKAN-SHARED-LIFECYCLE.md#slot-comparison) · [Registry](performance-benchmarks.json)

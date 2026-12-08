@@ -234,7 +234,11 @@ internal static unsafe partial class VulkanProbe
                 return new(layout, family);
             }
 
-            public void CheckGraphicsCompletion() => context.CheckAsyncWorkCompletion();
+            public bool PollGraphicsCompletion()
+            {
+                context.CheckAsyncWorkCompletion();
+                return true;
+            }
 
             public void Dispose()
             {
