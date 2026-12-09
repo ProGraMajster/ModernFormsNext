@@ -1021,6 +1021,54 @@
       "manifestName": "SHA256SUMS",
       "verifiedFileCount": 176,
       "manifestSha256": "1fd8690a4a28fb0a908822d819c0aa0f1816e211f6467b809a77e58f00c45caf"
+    },
+    "cpuControlCacheMedians": {
+      "pacing-animation": {
+        "software": {
+          "controlsRepainted": 190,
+          "controlsComposited": 285,
+          "controlCacheHits": 95,
+          "surfaceAllocations": 0,
+          "surfaceReleases": 0
+        },
+        "opengl": {
+          "controlsRepainted": 190,
+          "controlsComposited": 285,
+          "controlCacheHits": 95,
+          "surfaceAllocations": 0,
+          "surfaceReleases": 0
+        },
+        "angle": {
+          "controlsRepainted": 190,
+          "controlsComposited": 285,
+          "controlCacheHits": 95,
+          "surfaceAllocations": 0,
+          "surfaceReleases": 0
+        }
+      },
+      "pacing-resize": {
+        "software": {
+          "controlsRepainted": 576,
+          "controlsComposited": 576,
+          "controlCacheHits": 0,
+          "surfaceAllocations": 288,
+          "surfaceReleases": 288
+        },
+        "opengl": {
+          "controlsRepainted": 576,
+          "controlsComposited": 576,
+          "controlCacheHits": 0,
+          "surfaceAllocations": 288,
+          "surfaceReleases": 288
+        },
+        "angle": {
+          "controlsRepainted": 572,
+          "controlsComposited": 573,
+          "controlCacheHits": 1,
+          "surfaceAllocations": 285,
+          "surfaceReleases": 285
+        }
+      }
     }
   },
   "schemaVersion": 1,
