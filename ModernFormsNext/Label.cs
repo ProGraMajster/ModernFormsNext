@@ -180,6 +180,11 @@ namespace ModernFormsNext
             }
         }
 
+        internal override bool PaintsInLocalCoordinates => GetType () == typeof (Label) && HasFrameworkLabelRenderer;
+
+        internal bool HasFrameworkLabelRenderer =>
+            RenderManager.GetRenderer<Renderer> (this)?.GetType () == typeof (LabelRenderer);
+
         /// <inheritdoc/>
         protected override void OnPaint (PaintEventArgs e)
         {
