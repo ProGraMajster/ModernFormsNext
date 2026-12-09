@@ -19,6 +19,8 @@ internal static partial class Program
     private static int Main(string[] args)
     {
         if (args is ["--retirement", ..]) return RunRetirement(args);
+        if (args is ["--retirement-multiwindow-soak", var largePath, "ganesh" or "graphite"])
+            return RunMultiwindowSoak(largePath, args[2]);
         if (args is ["--retirement-multiwindow", var multiwindowPath, "ganesh" or "graphite"])
             return RunMultiwindowRetirement(multiwindowPath, args[2]);
         if (args is ["--retirement-policy", var outputPath]) return RunRetirementPolicy(outputPath);
