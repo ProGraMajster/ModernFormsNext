@@ -146,3 +146,25 @@ Review #567 and its required check for the current head. Keep [#46](https://gith
 and [#338](https://github.com/ProGraMajster/ModernFormsNext/issues/338) open
 for qualification. WGL investigation #566 precedes S02-g. S02-f3 and later
 backend work require separate approval.
+
+## S02-g1 EGL retention after popup close
+
+The `android-production-egl-retention-v1` workload at `25a2078a1cf5a4309028cb5241e4141c975afc82` used the ordinary Android host and popup path on NX769J, Android 16, Adreno 750, `Xxhigh` density, .NET 10.0.12 and native Skia 158.0. Three interleaved pairs alternated Software and EGL/OpenGL ES in fresh processes. Android reported thermal status 0 before and after each trial. The installed qualification APK SHA-256 was `c79a8920638e4de0fd83888b0899b33c0e728f2b8a1c686290d16b5d35e3075d`.
+
+Each trial opened three independent popups on the same main Form. Every popup painted four distinct native extents, closed, and left no attached popup in the window diagnostics. The EGL frame recorder witnessed four distinct backing generations for each popup. The main Form stayed open during observations at 5, 15 and 30 seconds.
+
+| Median across three trials | Software | EGL/OpenGL ES |
+| --- | ---: | ---: |
+| Main Form PSS before opening any popup (KiB) | 198,958 | 217,114 |
+| Peak observed PSS during popup paints (KiB) | 193,511 | 221,090 |
+| PSS immediately after third close (KiB) | 189,031 | 204,086 |
+| PSS after 30 seconds idle (KiB) | 189,091 | 204,174 |
+| Native heap PSS after 30 seconds idle (KiB) | 79,649 | 71,649 |
+| Process native allocator growth from baseline (bytes) | 4,506,768 | 4,621,744 |
+| Paired-in-trial PSS change from final close to 30 seconds (KiB) | +72 | +88 |
+
+The median in-trial PSS change uses the paired samples from each process. Both renderers retained some process-wide allocated bytes while total PSS fell below the initial sample. The Software control showed similar native allocator growth. The measured interval cannot establish driver or Ganesh ownership of the residual allocation.
+
+The source audit shows the `TextureView` target retains its EGL context, private pbuffer and Ganesh cache while replacing the window surface. Replacing the render extent releases the previous Skia framebuffer wrapper with the context current. Popup teardown releases the context and its bindings before deferred native-view removal. Directly attribute any longer-running retention to these ownership boundaries with native allocator and EGL/driver traces before changing purge or context policy. [Performance benchmarks](PERFORMANCE-BENCHMARKS.md)
+
+The owner store contains 35 verified files under `2.0.0/S02-g1-android-egl-571/25a2078a1cf5a4309028cb5241e4141c975afc82/20261209T185001`. Its `SHA256SUMS` digest is `9c6e91d475d7d534491140831de2dc478870d959cd22870a01768fed3ccf08e1`.
