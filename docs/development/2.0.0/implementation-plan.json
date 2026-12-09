@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "language": "pl",
+  "language": "en",
   "status": "integrated",
   "snapshotDate": "2026-11-27",
   "repository": "https://github.com/ProGraMajster/ModernFormsNext",
@@ -196,69 +196,77 @@
     "waveId": "S02-g1-a",
     "issueNumbers": [
       46,
+      194,
       338,
+      438,
+      439,
       566,
       570,
       571,
       574,
       578
     ],
-    "action": "Repeat the Windows #566 diagnostic with controlled trial order and process, driver and paint attribution. Reuse the shared counters for #570, keep Android EGL #571 independent, and start eligible S02-h and S03-a issue work on separate branches.",
+    "action": "Review the measured Windows and Android candidates. Attribute shared transfers and residency in #570, and isolate driver and Ganesh allocations in #571. Review S02-h and the #194 contract before #174.",
     "status": "parallel-gpu-workstreams",
     "pullRequests": [
-      "https://github.com/ProGraMajster/ModernFormsNext/pull/629",
-      "https://github.com/ProGraMajster/ModernFormsNext/pull/630",
-      "https://github.com/ProGraMajster/ModernFormsNext/pull/631",
-      "https://github.com/ProGraMajster/ModernFormsNext/pull/633",
-      "https://github.com/ProGraMajster/ModernFormsNext/pull/634"
+      "https://github.com/ProGraMajster/ModernFormsNext/pull/635",
+      "https://github.com/ProGraMajster/ModernFormsNext/pull/636",
+      "https://github.com/ProGraMajster/ModernFormsNext/pull/637",
+      "https://github.com/ProGraMajster/ModernFormsNext/pull/638",
+      "https://github.com/ProGraMajster/ModernFormsNext/pull/639",
+      "https://github.com/ProGraMajster/ModernFormsNext/pull/640",
+      "https://github.com/ProGraMajster/ModernFormsNext/pull/641",
+      "https://github.com/ProGraMajster/ModernFormsNext/pull/643",
+      "https://github.com/ProGraMajster/ModernFormsNext/pull/644"
     ],
     "workstreams": [
       {
         "name": "A. Ganesh Vulkan",
-        "status": "integrated-windows-retirement-android-core-only-terminal-no-go",
+        "status": "core-only-android-terminal-no-go-maintenance1-active",
         "issueUrl": "https://github.com/mono/SkiaSharp/issues/5977",
-        "next": "Keep the direct core-only Android profile unavailable. Review maintenance1 and the independent Windows multiwindow candidate.",
+        "next": "Verify supported distribution and broader maintenance1 devices. Reopen core-only research when a new terminal proof is available.",
         "report": "MODERNFORMSNEXT-2.0.0-VULKAN-CORE-WSI.md"
       },
       {
         "name": "B. Graphite Vulkan",
-        "status": "physical-windows-and-android-host-controlled-fault-and-picture-stress-pass",
+        "status": "physical-nx769j-soak-and-validation-pass",
         "issueNumber": 574,
-        "next": "Review the physical host evidence and qualify long-duration image churn, GPU memory, actual device loss and supported distribution.",
-        "pullRequest": 629
+        "next": "Repeat the memory observations and qualify attributable GPU residency, additional driver families and real device loss.",
+        "pullRequest": 639
       },
       {
         "name": "C. Native Ganesh Direct3D 12",
         "status": "experimental-form-pass-stable-blocked",
         "issueNumber": 578,
-        "next": "Review a supported interop and distribution plan. Qualify actual removal and DRED, physical DPI and additional hardware in S02-g3.",
+        "next": "Qualify genuine removal and DRED, native timeout quarantine and physical cross-display DPI. RTX 5090 and Intel UHD 770 passed offscreen, fence and native composition trials in Draft #643.",
         "report": "MODERNFORMSNEXT-2.0.0-DIRECT3D12-FRAMEWORK.md",
         "upstreamIssue": "https://github.com/mono/SkiaSharp/issues/5988"
       },
       {
         "name": "D. Shared GPU performance optimization",
-        "status": "windows-two-window-diagnostic-smoke-passed",
+        "status": "matched-windows-production-attribution-recorded",
         "issues": [
           566,
           570,
           571
         ],
-        "next": "Repeat #566 using measured startup and native paint phases. Attribute shared transfers and cache cost in #570. Run #571 EGL lifecycle, PSS and native resources independently.",
+        "next": "Prioritize #570, distinguish render-buffer churn from texture uploads and qualify preserved pixels. Keep Windows #566 and Android #571 separate.",
         "report": "PERFORMANCE-BENCHMARKS.md",
-        "pullRequest": 634
+        "pullRequest": 638
       },
       {
         "name": "E. Isolated SkiaSharp restore",
-        "status": "windows-publish-and-physical-android-profiles-and-rollback-pass",
+        "status": "final-windows-package-identities-qualified",
         "pullRequest": 630,
-        "next": "Review the optional private build plan, signing, supported RIDs, provenance and physical 16 KiB runtime evidence. Keep official SkiaSharp preferred.",
-        "report": "MODERNFORMSNEXT-2.0.0-SKIASHARP-EXPERIMENTAL-DISTRIBUTION.md"
+        "next": "Review owner-local automation, native source reproducibility, signing, supported RIDs and physical 16 KiB evidence. Keep official SkiaSharp preferred.",
+        "report": "MODERNFORMSNEXT-2.0.0-SKIASHARP-EXPERIMENTAL-DISTRIBUTION.md",
+        "automationPullRequest": 641
       },
       {
         "name": "Windows multiwindow Vulkan retirement",
-        "status": "experimental-deterministic-and-controlled-hardware-pass",
+        "status": "bounded-windows-timeout-proof-integrated",
         "pullRequest": 633,
-        "next": "Review bounded ownership after simultaneous timeouts. Qualify a longer soak, per-process GPU residency, actual device loss and late reclaim separately."
+        "next": "Prototype late recovery only with complete retirement and HWND ownership evidence, and qualify larger concurrent surfaces."
       }
     ]
   },
@@ -763,7 +771,7 @@
         },
         {
           "waveId": "S03-g",
-          "title": "Katalog lokalizacji nad DynamicResource",
+          "title": "Localization catalog over DynamicResource",
           "issues": [
             14
           ]
@@ -1537,7 +1545,7 @@
         "android-qualification"
       ],
       "issueOwners": [],
-      "acceptance": "Each accepted feature and deviation has an explicit disposition. Strict CI and separate approval for final integration and publication. If Android remains Experimental, a gap report and accepted release scope are required. Stable Android requires the full matrix.",
+      "acceptance": "Each accepted feature and deviation has an explicit disposition. Strict CI and separate approval for final integration and publication. If Android remains Experimental, a gap report and accepted release scope are required. Stable Android requires the full matrix. Requalify #561 on the release candidate with matched first-use glyph, font initialization, DirectWrite attribution where available, and warm control measurements. Preserve glyph output, default font choice and the complete first-use interval. Owner acceptance is required for any residual regression.",
       "status": "proposed"
     },
     {
@@ -1831,7 +1839,7 @@
       "testingScope": "Neutral/specific fallback, parameter conversion, malformed/bounded JSON, RTL/IME, culture change without tree recreation.",
       "risks": {
         "regression": "high",
-        "publicApi": "addytywne opt-in",
+        "publicApi": "additive opt-in",
         "performance": "medium"
       },
       "evidencePaths": [
@@ -1922,7 +1930,7 @@
       "testingScope": "Axes and scales, zero/negative/missing data, decimation, time/memory for large series, animations with motion reduction, themes, accessibility, Windows/Android tests, demo, export, and optional package compatibility.",
       "risks": {
         "regression": "high",
-        "publicApi": "addytywne opt-in",
+        "publicApi": "additive opt-in",
         "performance": "high"
       },
       "evidencePaths": [
@@ -2518,7 +2526,7 @@
       "testingScope": "Windows 11 true mode/accent change, wallpaper, high-contrast and limited invalidation.",
       "risks": {
         "regression": "medium",
-        "publicApi": "addytywne opt-in",
+        "publicApi": "additive opt-in",
         "performance": "medium"
       },
       "evidencePaths": [
@@ -2741,7 +2749,7 @@
       "testingScope": "Formats and stream life, threading/cancel/focus, fake host, native text and Android privacy.",
       "risks": {
         "regression": "high",
-        "publicApi": "addytywne opt-in",
+        "publicApi": "additive opt-in",
         "performance": "high"
       },
       "evidencePaths": [
@@ -2961,7 +2969,7 @@
       "testingScope": "Attached semantics and privacy, separate HWND UIA, emulator and real TalkBack/Narrator, occlusion, and recycle.",
       "risks": {
         "regression": "high",
-        "publicApi": "addytywne opt-in",
+        "publicApi": "additive opt-in",
         "performance": "high"
       },
       "evidencePaths": [
@@ -3119,7 +3127,7 @@
       "testingScope": "Readable a11y/layout/render identity, UI thread affinity, large tree, visual picker without changing focus.",
       "risks": {
         "regression": "high",
-        "publicApi": "addytywne opt-in",
+        "publicApi": "additive opt-in",
         "performance": "high"
       },
       "evidencePaths": [
@@ -3212,7 +3220,7 @@
       "testingScope": "Selective TestHost and Win32 HWND, pixel tests on resource/theme change, AppShell/CollectionView, isolated .NET consumers of 10 and 11 from local feed, and ApiCompat.",
       "risks": {
         "regression": "medium",
-        "publicApi": "additive TestInput.Touch, ApiCompat z 1.12.1",
+        "publicApi": "additive TestInput.Touch, ApiCompat against 1.12.1",
         "performance": "low"
       },
       "evidencePaths": [
@@ -3340,7 +3348,7 @@
       "testingScope": "RTF roundtrip, selection/trailing text/URL, undo, and grapheme. IME device and UIA/TextRange separately.",
       "risks": {
         "regression": "high",
-        "publicApi": "addytywne opt-in",
+        "publicApi": "additive opt-in",
         "performance": "high"
       },
       "evidencePaths": [
@@ -3427,7 +3435,7 @@
       "testingScope": "Clipboard/DnD external with privacy, link-by-link keyboard, touch selection, large files, and perf without persistent UI lock.",
       "risks": {
         "regression": "high",
-        "publicApi": "addytywne opt-in",
+        "publicApi": "additive opt-in",
         "performance": "high"
       },
       "evidencePaths": [
@@ -3527,7 +3535,7 @@
       "testingScope": "Default off, unauthorized client, no action permissions, lifetime/revoke, data minimization, own local sample.",
       "risks": {
         "regression": "high",
-        "publicApi": "addytywne opt-in",
+        "publicApi": "additive opt-in",
         "performance": "high"
       },
       "evidencePaths": [
@@ -3841,7 +3849,7 @@
       "testingScope": "Fake clock, dwie instancje okna, modal priority, keyboard/action/screen reader, timeout/reduce motion.",
       "risks": {
         "regression": "high",
-        "publicApi": "addytywne opt-in",
+        "publicApi": "additive opt-in",
         "performance": "high"
       },
       "evidencePaths": [
@@ -3944,7 +3952,7 @@
       "testingScope": "Mixed sample, comparison of count/allocation/build, lifecycle with the current project, and Designer compatibility.",
       "risks": {
         "regression": "high",
-        "publicApi": "addytywne opt-in",
+        "publicApi": "additive opt-in",
         "performance": "high"
       },
       "evidencePaths": [
@@ -4021,7 +4029,7 @@
       "testingScope": "Double attachment, parent move, closure during callback, weak retention, and opt-in.",
       "risks": {
         "regression": "medium",
-        "publicApi": "addytywne opt-in",
+        "publicApi": "additive opt-in",
         "performance": "medium"
       },
       "evidencePaths": [
@@ -4110,7 +4118,7 @@
       "testingScope": "Default and clear, parent, reentrancy, unroot, memory per control, Designer, and trimmed app.",
       "risks": {
         "regression": "high",
-        "publicApi": "addytywne opt-in",
+        "publicApi": "additive opt-in",
         "performance": "high"
       },
       "evidencePaths": [
@@ -4206,7 +4214,7 @@
       "testingScope": "OneWay/TwoWay/OneTime, null/converter, notification reentrancy, UI threading, test compilation, and trim.",
       "risks": {
         "regression": "high",
-        "publicApi": "addytywne opt-in",
+        "publicApi": "additive opt-in",
         "performance": "high"
       },
       "evidencePaths": [
@@ -4294,7 +4302,7 @@
       "testingScope": "Multiple changing sources in one transaction, errors/null, dispose, fallback, and old binding behavior.",
       "risks": {
         "regression": "medium",
-        "publicApi": "addytywne opt-in",
+        "publicApi": "additive opt-in",
         "performance": "medium"
       },
       "evidencePaths": [
@@ -4492,7 +4500,7 @@
       "testingScope": "Pointer capture, focus, disabled, multi-state, high contrast, retargeting without redundant rematch.",
       "risks": {
         "regression": "high",
-        "publicApi": "addytywne opt-in",
+        "publicApi": "additive opt-in",
         "performance": "high"
       },
       "evidencePaths": [
@@ -4587,7 +4595,7 @@
       "testingScope": "Template swap, duplicate occurrence, reentrancy, clear bindings, recycling height variables and memory.",
       "risks": {
         "regression": "high",
-        "publicApi": "addytywne opt-in",
+        "publicApi": "additive opt-in",
         "performance": "high"
       },
       "evidencePaths": [
@@ -4706,7 +4714,7 @@
       "testingScope": "Two fingers, child/parent, reentrant cancel/capture loss/disable, Windows stylus and physical Android.",
       "risks": {
         "regression": "high",
-        "publicApi": "addytywne opt-in",
+        "publicApi": "additive opt-in",
         "performance": "high"
       },
       "evidencePaths": [
@@ -4812,7 +4820,7 @@
       "testingScope": "Bare App.Run, opt-in builder, lifecycle shutdown and startup error, detached async phases, TestHost actual Run.",
       "risks": {
         "regression": "high",
-        "publicApi": "addytywne opt-in",
+        "publicApi": "additive opt-in",
         "performance": "medium"
       },
       "evidencePaths": [
@@ -4898,7 +4906,7 @@
       "testingScope": "Headless fake, no data, monitor/orientation change, current capabilities after cancel, Windows/Android real input.",
       "risks": {
         "regression": "medium",
-        "publicApi": "addytywne opt-in",
+        "publicApi": "additive opt-in",
         "performance": "medium"
       },
       "evidencePaths": [
@@ -4991,7 +4999,7 @@
       "testingScope": "Dispose resources, repaint/damage, DPI transform, snapshot, embed and input.",
       "risks": {
         "regression": "high",
-        "publicApi": "addytywne opt-in",
+        "publicApi": "additive opt-in",
         "performance": "medium"
       },
       "evidencePaths": [
@@ -5075,7 +5083,7 @@
       "testingScope": "Constraint, wrap, min/max, RTL, nesting, geometry parity, measurements of 1 children.",
       "risks": {
         "regression": "high",
-        "publicApi": "addytywne opt-in",
+        "publicApi": "additive opt-in",
         "performance": "high"
       },
       "evidencePaths": [
@@ -5160,7 +5168,7 @@
       "testingScope": "Insert/move/replace/reset, child ownership, exception rollback, binding detach, opt-out i focus.",
       "risks": {
         "regression": "medium",
-        "publicApi": "addytywne opt-in",
+        "publicApi": "additive opt-in",
         "performance": "medium"
       },
       "evidencePaths": [
@@ -5373,7 +5381,7 @@
       "testingScope": "ApiCompat, default appearance, mutable collection lifecycle, incorrect scope, and mode transitions.",
       "risks": {
         "regression": "high",
-        "publicApi": "addytywne opt-in",
+        "publicApi": "additive opt-in",
         "performance": "high"
       },
       "evidencePaths": [
@@ -5460,7 +5468,7 @@
       "testingScope": "Pixel sets at 100/125/225%, RTL, and very small width, verified partial fill, multiple segments.",
       "risks": {
         "regression": "high",
-        "publicApi": "addytywne opt-in",
+        "publicApi": "additive opt-in",
         "performance": "high"
       },
       "evidencePaths": [
@@ -5553,7 +5561,7 @@
       "testingScope": "8 successes/2 errors, adding and resetting, high contrast, no indicator relying solely on color.",
       "risks": {
         "regression": "medium",
-        "publicApi": "addytywne opt-in",
+        "publicApi": "additive opt-in",
         "performance": "medium"
       },
       "evidencePaths": [
@@ -5640,7 +5648,7 @@
       "testingScope": "Narrow segment, keyboard, DPI/high contrast, UIA/TalkBack description, hit-test in both directions.",
       "risks": {
         "regression": "medium",
-        "publicApi": "addytywne opt-in",
+        "publicApi": "additive opt-in",
         "performance": "medium"
       },
       "evidencePaths": [
@@ -5724,7 +5732,7 @@
       "testingScope": "→ C# → model, collection, and undo/redo, update/dirty, open and run the generated project.",
       "risks": {
         "regression": "high",
-        "publicApi": "addytywne opt-in",
+        "publicApi": "additive opt-in",
         "performance": "medium"
       },
       "evidencePaths": [
@@ -5890,7 +5898,7 @@
       "testingScope": "Deterministic aggregation of weights and sizes, concurrency, zero/unknown, reset/retry.",
       "risks": {
         "regression": "high",
-        "publicApi": "addytywne opt-in",
+        "publicApi": "additive opt-in",
         "performance": "medium"
       },
       "evidencePaths": [
@@ -5988,7 +5996,7 @@
       "testingScope": "Weights/bytes, parallel children, unknown total, retry/reparent/dispose, race cancellation.",
       "risks": {
         "regression": "high",
-        "publicApi": "addytywne opt-in",
+        "publicApi": "additive opt-in",
         "performance": "high"
       },
       "evidencePaths": [
@@ -6069,7 +6077,7 @@
       "testingScope": "Multiple segments, offscreen, reduce motion, lifecycle on opt-out, zero narrow overflow.",
       "risks": {
         "regression": "high",
-        "publicApi": "addytywne opt-in",
+        "publicApi": "additive opt-in",
         "performance": "medium"
       },
       "evidencePaths": [
@@ -6165,7 +6173,7 @@
       "testingScope": "Interruptions, backwards, culture, overflow and reduce motion, distinction between logical/displayed value.",
       "risks": {
         "regression": "medium",
-        "publicApi": "addytywne opt-in",
+        "publicApi": "additive opt-in",
         "performance": "medium"
       },
       "evidencePaths": [
@@ -6254,7 +6262,7 @@
       "testingScope": "When buffer < value, disabled, no data, high contrast and DPI in scalar and segment mode.",
       "risks": {
         "regression": "medium",
-        "publicApi": "addytywne opt-in",
+        "publicApi": "additive opt-in",
         "performance": "medium"
       },
       "evidencePaths": [
@@ -6337,7 +6345,7 @@
       "testingScope": "Orientations, units and automatic RTL, small width pixels, marker semantics and hit-box.",
       "risks": {
         "regression": "medium",
-        "publicApi": "addytywne opt-in",
+        "publicApi": "additive opt-in",
         "performance": "medium"
       },
       "evidencePaths": [
@@ -6417,7 +6425,7 @@
       "testingScope": "Parallel fetches, two errors, 10k historical items, focus/cancel and recycled binding.",
       "risks": {
         "regression": "high",
-        "publicApi": "addytywne opt-in",
+        "publicApi": "additive opt-in",
         "performance": "high"
       },
       "evidencePaths": [
@@ -6505,7 +6513,7 @@
       "testingScope": "Controlled time, pause/stall/unknown/retry, and rejection of stale estimates.",
       "risks": {
         "regression": "medium",
-        "publicApi": "addytywne opt-in",
+        "publicApi": "additive opt-in",
         "performance": "medium"
       },
       "evidencePaths": [
@@ -6604,7 +6612,7 @@
       "testingScope": "Determinate and indeterminate, extreme range, available value, contrast and pause hidden.",
       "risks": {
         "regression": "medium",
-        "publicApi": "addytywne opt-in",
+        "publicApi": "additive opt-in",
         "performance": "medium"
       },
       "evidencePaths": [
@@ -6689,7 +6697,7 @@
       "testingScope": "Narrow segments, navigation, Esc/cancel, contextual command, event order i screen reader.",
       "risks": {
         "regression": "medium",
-        "publicApi": "addytywne opt-in",
+        "publicApi": "additive opt-in",
         "performance": "medium"
       },
       "evidencePaths": [
@@ -6871,7 +6879,7 @@
       "testingScope": "Small deterministic sample, change ownership after reuse, comparison of human and bounded animation.",
       "risks": {
         "regression": "high",
-        "publicApi": "addytywne opt-in",
+        "publicApi": "additive opt-in",
         "performance": "high"
       },
       "evidencePaths": [
@@ -6966,7 +6974,7 @@
       "testingScope": "Backward/retarget, monotonicity for selected profiles, high frequency value updates.",
       "risks": {
         "regression": "medium",
-        "publicApi": "addytywne opt-in",
+        "publicApi": "additive opt-in",
         "performance": "medium"
       },
       "evidencePaths": [
@@ -7059,7 +7067,7 @@
       "testingScope": "Shimmer/pulse itd. oddzielnie, round clip, idle/offscreen, high contrast, retarget i koszt CPU.",
       "risks": {
         "regression": "high",
-        "publicApi": "addytywne opt-in",
+        "publicApi": "additive opt-in",
         "performance": "high"
       },
       "evidencePaths": [
@@ -7158,7 +7166,7 @@
       "testingScope": "Dwa custom samples, exceptions, resource lifetime, invalid configuration i retargeting.",
       "risks": {
         "regression": "high",
-        "publicApi": "addytywne opt-in",
+        "publicApi": "additive opt-in",
         "performance": "high"
       },
       "evidencePaths": [
@@ -7249,7 +7257,7 @@
       "testingScope": "Roundtrip, unsupported custom ref, dirty/undo, fallback preview, generated application.",
       "risks": {
         "regression": "high",
-        "publicApi": "addytywne opt-in",
+        "publicApi": "additive opt-in",
         "performance": "medium"
       },
       "evidencePaths": [
@@ -7327,7 +7335,7 @@
       "testingScope": "Buffer saturation, zero work when off, monotonic stalls, reset/retry, and metadata revocation.",
       "risks": {
         "regression": "medium",
-        "publicApi": "addytywne opt-in",
+        "publicApi": "additive opt-in",
         "performance": "medium"
       },
       "evidencePaths": [
@@ -7414,7 +7422,7 @@
       "testingScope": "Stalls/retries, large history, zoom/marker keyboard, accessible time and bounds.",
       "risks": {
         "regression": "high",
-        "publicApi": "addytywne opt-in",
+        "publicApi": "additive opt-in",
         "performance": "medium"
       },
       "evidencePaths": [
@@ -7505,7 +7513,7 @@
       "testingScope": "Crossing on jump, rollback, moving total, one-time notification, accessibility description.",
       "risks": {
         "regression": "medium",
-        "publicApi": "addytywne opt-in",
+        "publicApi": "additive opt-in",
         "performance": "medium"
       },
       "evidencePaths": [
@@ -7591,7 +7599,7 @@
       "testingScope": "Stale and stall/reset, predicted vs actual legend, contrast, memory when disabled.",
       "risks": {
         "regression": "medium",
-        "publicApi": "addytywne opt-in",
+        "publicApi": "additive opt-in",
         "performance": "medium"
       },
       "evidencePaths": [
@@ -7670,7 +7678,7 @@
       "testingScope": "Resize within bounds, RTL, DPI, small target, constant legacy rendering, and no layout jitter.",
       "risks": {
         "regression": "medium",
-        "publicApi": "addytywne opt-in",
+        "publicApi": "additive opt-in",
         "performance": "medium"
       },
       "evidencePaths": [
@@ -7761,7 +7769,7 @@
       "testingScope": "Three live sources, weighted errors, removal, stop, and cancellation, high contrast.",
       "risks": {
         "regression": "high",
-        "publicApi": "addytywne opt-in",
+        "publicApi": "additive opt-in",
         "performance": "medium"
       },
       "evidencePaths": [
@@ -7870,7 +7878,7 @@
       "testingScope": "Reduced motion and offscreen, focus on placeholder swap, recycle, not one timer per tile.",
       "risks": {
         "regression": "high",
-        "publicApi": "addytywne opt-in",
+        "publicApi": "additive opt-in",
         "performance": "medium"
       },
       "evidencePaths": [
@@ -7957,7 +7965,7 @@
       "testingScope": "Inverse transforms at scale/fill/100%, EXIF policy, DPI, large aspect ratio, image lifecycle, and Gallery snapshot.",
       "risks": {
         "regression": "high",
-        "publicApi": "addytywne opt-in",
+        "publicApi": "additive opt-in",
         "performance": "high"
       },
       "evidencePaths": [
@@ -8054,7 +8062,7 @@
       "testingScope": "Frozen during scroll/resize/edit, RTL and hi-DPI, child clipping, UIA bounds, large table performance.",
       "risks": {
         "regression": "high",
-        "publicApi": "addytywne opt-in",
+        "publicApi": "additive opt-in",
         "performance": "high"
       },
       "evidencePaths": [
@@ -8153,7 +8161,7 @@
       "testingScope": "Sort/filter order, duplicate, edit commit, source outside, keyboard/popup, without eager materialization of the entire source.",
       "risks": {
         "regression": "high",
-        "publicApi": "addytywne opt-in",
+        "publicApi": "additive opt-in",
         "performance": "high"
       },
       "evidencePaths": [
@@ -8249,7 +8257,7 @@
       "testingScope": "No legacy changes, priority in narrow window, live updates, focus/tabbing, and DPI.",
       "risks": {
         "regression": "medium",
-        "publicApi": "addytywne opt-in",
+        "publicApi": "additive opt-in",
         "performance": "medium"
       },
       "evidencePaths": [
@@ -8338,7 +8346,7 @@
       "testingScope": "Selection retained during resize, keyboard/labels, RTL, DPI, and focus between groups.",
       "risks": {
         "regression": "medium",
-        "publicApi": "addytywne opt-in",
+        "publicApi": "additive opt-in",
         "performance": "medium"
       },
       "evidencePaths": [
@@ -8432,7 +8440,7 @@
       "testingScope": "Shrink/expand and keyboard, contextual tab removal and focus, DPI/RTL/command geometry.",
       "risks": {
         "regression": "high",
-        "publicApi": "addytywne opt-in",
+        "publicApi": "additive opt-in",
         "performance": "high"
       },
       "evidencePaths": [
@@ -8524,7 +8532,7 @@
       "testingScope": "Always visible/priority, remaining items and order, min width, keyboard, and menu after resize.",
       "risks": {
         "regression": "high",
-        "publicApi": "addytywne opt-in",
+        "publicApi": "additive opt-in",
         "performance": "medium"
       },
       "evidencePaths": [
@@ -8609,7 +8617,7 @@
       "testingScope": "Back/Next/Cancel/branch, invalid for focus, UI state at steady completion, a11y step progression.",
       "risks": {
         "regression": "high",
-        "publicApi": "addytywne opt-in",
+        "publicApi": "additive opt-in",
         "performance": "high"
       },
       "evidencePaths": [
@@ -8704,7 +8712,7 @@
       "testingScope": "Primary/secondary keyboard, drop focus and cancel, DPI/RTL and logical peer of both regions.",
       "risks": {
         "regression": "medium",
-        "publicApi": "addytywne opt-in",
+        "publicApi": "additive opt-in",
         "performance": "medium"
       },
       "evidencePaths": [
@@ -8781,7 +8789,7 @@
       "testingScope": "Arrow/Space, dynamic item order, selected/unavailable, high contrast and logical accessibility.",
       "risks": {
         "regression": "medium",
-        "publicApi": "addytywne opt-in",
+        "publicApi": "additive opt-in",
         "performance": "medium"
       },
       "evidencePaths": [
@@ -8879,7 +8887,7 @@
       "testingScope": "Multi-selection keyboard/pointer, duplicate values, commit/cancel, large source and UIA status.",
       "risks": {
         "regression": "high",
-        "publicApi": "addytywne opt-in",
+        "publicApi": "additive opt-in",
         "performance": "high"
       },
       "evidencePaths": [
@@ -8967,7 +8975,7 @@
       "testingScope": "No image/decode error, initials Unicode, clipping and high DPI, accessible name at decoration.",
       "risks": {
         "regression": "low",
-        "publicApi": "addytywne opt-in",
+        "publicApi": "additive opt-in",
         "performance": "medium"
       },
       "evidencePaths": [
@@ -9043,7 +9051,7 @@
       "testingScope": "Ordered knots, clamping/interpolation, keyboard and touch, snapping/DPI, fast dragging with large histogram.",
       "risks": {
         "regression": "high",
-        "publicApi": "addytywne opt-in",
+        "publicApi": "additive opt-in",
         "performance": "high"
       },
       "evidencePaths": [
@@ -9129,7 +9137,7 @@
       "testingScope": "Key nav, partial collapse and focus restoration, fast reverse animation, RTL and machine test after detach.",
       "risks": {
         "regression": "medium",
-        "publicApi": "addytywne opt-in",
+        "publicApi": "additive opt-in",
         "performance": "medium"
       },
       "evidencePaths": [
@@ -9219,7 +9227,7 @@
       "testingScope": "Count cap and location, contrast, decorative/descriptive semantics, resize on digit change.",
       "risks": {
         "regression": "low",
-        "publicApi": "addytywne opt-in",
+        "publicApi": "additive opt-in",
         "performance": "medium"
       },
       "evidencePaths": [
@@ -9301,7 +9309,7 @@
       "testingScope": "Dock/Anchor/AutoSize, shadow/RTL/high contrast, nested actions and accessibility.",
       "risks": {
         "regression": "low",
-        "publicApi": "addytywne opt-in",
+        "publicApi": "additive opt-in",
         "performance": "medium"
       },
       "evidencePaths": [
@@ -9377,7 +9385,7 @@
       "testingScope": "Min/max, text edit/IME and keyboard/wheel, RTL button order, legacy layout unchanged.",
       "risks": {
         "regression": "medium",
-        "publicApi": "addytywne opt-in",
+        "publicApi": "additive opt-in",
         "performance": "medium"
       },
       "evidencePaths": [
@@ -9454,7 +9462,7 @@
       "testingScope": "Angle wrap and dead zone, keyboard/wheel/finger, precision and accessibility range, DPI.",
       "risks": {
         "regression": "medium",
-        "publicApi": "addytywne opt-in",
+        "publicApi": "additive opt-in",
         "performance": "medium"
       },
       "evidencePaths": [
@@ -9545,7 +9553,7 @@
       "testingScope": "Rest without active callback, pause/reduce motion, busy status and various sizes.",
       "risks": {
         "regression": "medium",
-        "publicApi": "addytywne opt-in",
+        "publicApi": "additive opt-in",
         "performance": "medium"
       },
       "evidencePaths": [
@@ -9624,7 +9632,7 @@
       "testingScope": "Leap year and localized week start, density, DayOnly semantics, high contrast, no-data and keyboard.",
       "risks": {
         "regression": "medium",
-        "publicApi": "addytywne opt-in",
+        "publicApi": "additive opt-in",
         "performance": "medium"
       },
       "evidencePaths": [
@@ -9713,7 +9721,7 @@
       "testingScope": "0/long durations, marker overlap, keyboard/drag cancel and reduce motion, fake media consumer.",
       "risks": {
         "regression": "high",
-        "publicApi": "addytywne opt-in",
+        "publicApi": "additive opt-in",
         "performance": "high"
       },
       "evidencePaths": [
@@ -9790,7 +9798,7 @@
       "testingScope": "Actual Explorer → app and app → Explorer, text/image and rejection, dpi and file lifetime, cleanup.",
       "risks": {
         "regression": "high",
-        "publicApi": "addytywne opt-in",
+        "publicApi": "additive opt-in",
         "performance": "high"
       },
       "evidencePaths": [
@@ -10149,7 +10157,7 @@
       "testingScope": "Latin+CJK+emoji+RTL, caret/hit test, font without glyphs, screenshots on Windows and physical Android with different fonts.",
       "risks": {
         "regression": "high",
-        "publicApi": "addytywne opt-in",
+        "publicApi": "additive opt-in",
         "performance": "high"
       },
       "evidencePaths": [
@@ -10365,7 +10373,7 @@
       "testingScope": "Size around threshold, high DPI, orientation/keyboard, nested host, reduced motion, Designer parity.",
       "risks": {
         "regression": "high",
-        "publicApi": "addytywne opt-in",
+        "publicApi": "additive opt-in",
         "performance": "high"
       },
       "evidencePaths": [
@@ -10475,7 +10483,7 @@
       "testingScope": "Fake clock and reverse completion, token stale, callback reentrancy, memory after dispose and repeatable virtualization.",
       "risks": {
         "regression": "high",
-        "publicApi": "addytywne opt-in",
+        "publicApi": "additive opt-in",
         "performance": "high"
       },
       "evidencePaths": [
@@ -10580,7 +10588,7 @@
       "testingScope": "Roundtrip/rejection of bad JSON, missing/duplicate ID, frozen and RTL, keyboard, Designer preserve.",
       "risks": {
         "regression": "medium",
-        "publicApi": "addytywne opt-in",
+        "publicApi": "additive opt-in",
         "performance": "medium"
       },
       "evidencePaths": [
@@ -10666,7 +10674,7 @@
       "testingScope": "100k nodes, deep branch/collapse, stable identity, focus/recycle, anchor/DPI and logical UIA/TalkBack.",
       "risks": {
         "regression": "high",
-        "publicApi": "addytywne opt-in",
+        "publicApi": "additive opt-in",
         "performance": "high"
       },
       "evidencePaths": [
@@ -10778,7 +10786,7 @@
       "testingScope": "Input/IME, fast reverse results, stop after dispose, keyboard and positioning, large list.",
       "risks": {
         "regression": "high",
-        "publicApi": "addytywne opt-in",
+        "publicApi": "additive opt-in",
         "performance": "medium"
       },
       "evidencePaths": [
@@ -10967,7 +10975,7 @@
       "testingScope": "Native popup/modal DPI, RTL, keyboard Escape, owner disposal, Android Back and overlay over native view.",
       "risks": {
         "regression": "high",
-        "publicApi": "addytywne opt-in",
+        "publicApi": "additive opt-in",
         "performance": "high"
       },
       "evidencePaths": [
@@ -11072,7 +11080,7 @@
       "testingScope": "Variable extents, DPI, RTL, proximity fuzz, motion interruption, native touch/wheel, without additional event.",
       "risks": {
         "regression": "medium",
-        "publicApi": "addytywne opt-in",
+        "publicApi": "additive opt-in",
         "performance": "medium"
       },
       "evidencePaths": [
@@ -11156,7 +11164,7 @@
       "testingScope": "Window partially obscured, rotate/activation, hardware keyboard, no Win capability, verification on device.",
       "risks": {
         "regression": "high",
-        "publicApi": "addytywne opt-in",
+        "publicApi": "additive opt-in",
         "performance": "medium"
       },
       "evidencePaths": [
@@ -11250,7 +11258,7 @@
       "testingScope": "Fokus/roles/label heuristics and true/false cases, export redact, native comparison, bounded cost.",
       "risks": {
         "regression": "medium",
-        "publicApi": "addytywne opt-in",
+        "publicApi": "additive opt-in",
         "performance": "medium"
       },
       "evidencePaths": [
@@ -11333,7 +11341,7 @@
       "testingScope": "Resolver comparison for code-first and CSS, reset/precedence, bounded parser, invalidation on resize/theme; Designer roundtrip and large tree measurement.",
       "risks": {
         "regression": "high",
-        "publicApi": "addytywne opt-in",
+        "publicApi": "additive opt-in",
         "performance": "high"
       },
       "evidencePaths": [
@@ -11425,7 +11433,7 @@
       "testingScope": "Deterministic dt 60–144 Hz, clamp/stall, extent change, direction, no per-frame heap after warmup.",
       "risks": {
         "regression": "high",
-        "publicApi": "addytywne opt-in",
+        "publicApi": "additive opt-in",
         "performance": "high"
       },
       "evidencePaths": [
@@ -11526,7 +11534,7 @@
       "testingScope": "Playback timing, redact allowed fields, different DPI, stale target/recycle and cancel, fixtures with synthetic data.",
       "risks": {
         "regression": "high",
-        "publicApi": "addytywne opt-in",
+        "publicApi": "additive opt-in",
         "performance": "high"
       },
       "evidencePaths": [
@@ -11707,7 +11715,7 @@
       "testingScope": "CI 6218/6218, CLR11 14/14, both runtime and real project in IDE.",
       "risks": {
         "regression": "high",
-        "publicApi": "addytywne opt-in",
+        "publicApi": "additive opt-in",
         "performance": "high"
       },
       "evidencePaths": [
@@ -11983,7 +11991,7 @@
       "testingScope": "TestHost one flush, nesting, exception/dispose, view 10 changes and damage in PerformanceLab.",
       "risks": {
         "regression": "high",
-        "publicApi": "addytywne opt-in",
+        "publicApi": "additive opt-in",
         "performance": "high"
       },
       "evidencePaths": [
@@ -12088,7 +12096,7 @@
       "testingScope": "Hiding and the first full frame in HWND, modal/owner/activation, reshow/minimize, failure and timeout, NativeViewHost.",
       "risks": {
         "regression": "high",
-        "publicApi": "addytywne opt-in",
+        "publicApi": "additive opt-in",
         "performance": "high"
       },
       "evidencePaths": [
@@ -12185,7 +12193,7 @@
       "testingScope": "Atomicity/undo/redo, invalid ID/type, cancellation, idempotency, concurrency, C# roundtrip, and denial.",
       "risks": {
         "regression": "high",
-        "publicApi": "addytywne opt-in",
+        "publicApi": "additive opt-in",
         "performance": "high"
       },
       "evidencePaths": [
@@ -12405,7 +12413,7 @@
       "testingScope": "Physical fast/slow swipe, 60/90/120 Hz where available, scroll limits, pause/resume, nested, active IME.",
       "risks": {
         "regression": "high",
-        "publicApi": "addytywne opt-in",
+        "publicApi": "additive opt-in",
         "performance": "high"
       },
       "evidencePaths": [
@@ -12509,7 +12517,7 @@
       "testingScope": "Physical precision touchpad and mouse, both axes, small deltas and inversion, 125–200% DPI, without double smoothing.",
       "risks": {
         "regression": "high",
-        "publicApi": "addytywne opt-in",
+        "publicApi": "additive opt-in",
         "performance": "high"
       },
       "evidencePaths": [
@@ -12613,10 +12621,10 @@
         "Android Experimental"
       ],
       "requiresHardwareOrDedicatedEnvironment": false,
-      "testingScope": "Faktyczny logiczny cel, dwa nested hosty, unrealized item, dynamiczna zmiana, sequence owner i end-state.",
+      "testingScope": "Actual logical target, two nested hosts, an unrealized item, dynamic change, sequence ownership, and final state.",
       "risks": {
         "regression": "high",
-        "publicApi": "addytywne opt-in",
+        "publicApi": "additive opt-in",
         "performance": "high"
       },
       "evidencePaths": [
@@ -12724,7 +12732,7 @@
       "testingScope": "Nested touch/wheel, pass-through without double offset, two re-pointer IDs, capture loss, focus/recycle.",
       "risks": {
         "regression": "high",
-        "publicApi": "addytywne opt-in",
+        "publicApi": "additive opt-in",
         "performance": "high"
       },
       "evidencePaths": [
@@ -14610,27 +14618,31 @@
   },
   "currentCheckpoint": {
     "stageId": "S02",
-    "waveId": "S02-f10",
+    "waveId": "S02-g1",
     "status": "parallel-gpu-workstreams",
     "lastIntegrated": {
-      "waveId": "S02-f10",
-      "pullRequest": 586,
-      "mergeCommit": "bed1e566b044861a612eac707cb63522c6037a2d"
+      "waveId": "S02-g1",
+      "pullRequest": 634,
+      "mergeCommit": "04d13dc6f0f8f79a8b135d4fa60e6d2a072aefd3"
     },
     "foundationPolicy": {
       "pullRequest": 564,
       "mergeCommit": "dccddd7ccfbac2572a0c9565a11986590b45550b"
     },
-    "implementationCommit": "9b00d58b87583c2ce33366f3c794270153976bbe",
-    "developmentBranch": "work/2.0-stage-vulkan-core-wsi",
-    "integrationBase": "bed1e566b044861a612eac707cb63522c6037a2d",
-    "report": "MODERNFORMSNEXT-2.0.0-VULKAN-CORE-WSI.md",
+    "implementationCommit": "eadb5918efd2288327284c07dc6d4ce2d51053df",
+    "developmentBranch": "develop/2.0.0",
+    "integrationBase": "04d13dc6f0f8f79a8b135d4fa60e6d2a072aefd3",
+    "report": "PERFORMANCE-BENCHMARKS.md",
     "openPullRequests": [
-      "https://github.com/ProGraMajster/ModernFormsNext/pull/629",
-      "https://github.com/ProGraMajster/ModernFormsNext/pull/630",
-      "https://github.com/ProGraMajster/ModernFormsNext/pull/631",
-      "https://github.com/ProGraMajster/ModernFormsNext/pull/633",
-      "https://github.com/ProGraMajster/ModernFormsNext/pull/634"
+      "https://github.com/ProGraMajster/ModernFormsNext/pull/635",
+      "https://github.com/ProGraMajster/ModernFormsNext/pull/636",
+      "https://github.com/ProGraMajster/ModernFormsNext/pull/637",
+      "https://github.com/ProGraMajster/ModernFormsNext/pull/638",
+      "https://github.com/ProGraMajster/ModernFormsNext/pull/639",
+      "https://github.com/ProGraMajster/ModernFormsNext/pull/640",
+      "https://github.com/ProGraMajster/ModernFormsNext/pull/641",
+      "https://github.com/ProGraMajster/ModernFormsNext/pull/643",
+      "https://github.com/ProGraMajster/ModernFormsNext/pull/644"
     ],
     "openIssues": [
       46,
@@ -14681,14 +14693,23 @@
       "Draft #629 passed the physical NX769J Graphite host, controlled fallback and a 480-image revision and generation-replacement workload.",
       "Draft #630 passed both local profiles and official rollback with runtime Skia and HarfBuzz digests on two ARM64 Android models.",
       "Draft #633 verified separate bounded timeout owners and a continuing Vulkan peer in deterministic and RTX 5090 cases.",
-      "Draft #634 passed the two-window diagnostics smoke on Software, WGL and ANGLE."
+      "Draft #634 passed the two-window diagnostics smoke on Software, WGL and ANGLE.",
+      "The owner-approved Android WSI, Graphite host, Windows multiwindow, experimental distribution and Windows diagnostics PRs integrated after their exact required checks.",
+      "RTX 5090 validated the KHR maintenance1 fixture for Ganesh and Graphite. NX769J completed the EXT maintenance1 Graphite soak.",
+      "Ganesh and Graphite retired every larger Windows successor surface across four pairs of temporary windows with a live peer.",
+      "The deterministic late-proof test retired a timed-out frame only after independent graphics and presentation completion. Owner release remained explicit.",
+      "Matched Windows startup, two-window, idle, animation and resize observations have a separate evidence record.",
+      "Nine interleaved Windows Software, WGL and ANGLE trials confirmed synthetic 144 DPI paint and sampled post-close process and WDDM memory.",
+      "Three alternating Software and EGL pairs validated Android popup resize and post-close PSS on NX769J.",
+      "The five Windows publish modes resolved the final private package identities and loaded the expected native payload."
     ],
     "remainingBlockers": [
-      "Production Vulkan requires supported binding distribution, broader queue ownership and extension-free retirement evidence, and separate Windows and Android qualification decisions.",
-      "Physical Android 16 KiB execution and production Android host remain unqualified.",
-      "Graphite S02-f9, Direct3D 12 S02-g3 and diagnostics #566, #570 and #571 remain independent.",
-      "Windows S02-f5 remains experimental pending broader hardware, physical DPI, actual loss and bounded timeout recovery. The approved CPU, rendering and cache diagnostics remain independent.",
-      "Direct core-only Android WSI is unavailable without an independent terminal mechanism. Production Graphite and Vulkan still require supported bindings, physical 16 KiB execution, longer memory qualification, actual device-loss coverage and an owner decision."
+      "Keep direct core-only Android WSI unavailable without an independent terminal witness. Qualify supported distribution and each platform before production Vulkan.",
+      "Graphite and Vulkan still need supported upstream interop, physical Android 16 KiB execution, longer and broader hardware coverage, attributable residency, actual device-loss evidence, and owner approval.",
+      "Keep synthetic failures separate from physical device loss. Validate late quarantine reclamation with independent retirement proof and a native lifetime identity.",
+      "Complete #566 native allocation attribution and physical cross-display High DPI. Keep #570 upload and #571 EGL retention qualifications independent.",
+      "Approve the #194 contract before implementing #174 or changing the public style pipeline.",
+      "Before publication, complete mandatory #561 first-use glyph requalification on the release candidate."
     ],
     "ownerDecisions": [
       "Software remains the default and supported fallback. GPU requires explicit Hardware mode.",
@@ -14706,9 +14727,10 @@
       "The owner approved #584 integration, the bounded S02-f6 experiment and local proof of both distribution options. Official SkiaSharp remains preferred. Public identity, distribution, and further stages require separate approval.",
       "The owner authorized #585 integration after exact qualification and the bounded Windows x64 S02-f10 slice. S02-f9, extension-free Android qualification and public distribution require separate work.",
       "The owner accepted the experimental Windows retirement integration and authorized the isolated Android WSI experiment, further Graphite qualification and local distribution research. Production defaults, support and publication require separate approval.",
-      "The owner requested a bounded terminal decision and independent Graphite, package, retirement and diagnostics qualification. Keep all current qualification PRs as drafts."
+      "The owner requested a bounded terminal decision and independent Graphite, package, retirement and diagnostics qualification. Keep all current qualification PRs as drafts.",
+      "The owner accepted the technical core-only Android WSI NO-GO, approved integrations #631, #629, #633, #630 and #634 subject to exact CI, and authorized independent GPU qualification and S02-h/S03-a drafts."
     ],
-    "nextTask": "Repeat the Windows #566 diagnostic with controlled trial order and process, driver and paint attribution. Reuse the shared counters for #570, keep Android EGL #571 independent, and start eligible S02-h and S03-a issue work on separate branches.",
+    "nextTask": "Review the measured Windows and Android candidates. Attribute shared transfers and residency in #570, and isolate driver and Ganesh allocations in #571. Review S02-h and the #194 contract before #174.",
     "durableEvidence": {
       "registry": "performance-benchmarks.json",
       "entry": "s02f4VulkanFeasibility",
@@ -14846,55 +14868,117 @@
         "verifiedFileCount": 59,
         "manifestSha256": "20bbe6c1556ef82bfe61978f975e1251ce680c6c784e05130de263e1f7272d22",
         "implementationCommit": "a458f526f668101c8ea66ffb2a4d965a2a34f5cd"
+      },
+      "maintenance1GraphiteSoak": {
+        "ownerStorePath": "2.0.0/S02-f9-maintenance1-graphite-soak/4a905a89ebb98f4253c8d6e432dbcb5ab8f68dfb/20261209",
+        "manifestName": "SHA256SUMS",
+        "manifestSha256": "268f48a4e878581de732ec1ef6a3f01811702b54233c5f56373babd916d1d8a0",
+        "verifiedFileCount": 14
+      },
+      "windowsLargeVulkanMultiwindow": {
+        "ownerStorePath": "2.0.0/S02-f9-windows-large-multiwindow/fa1257a12b754ad73371060f8891f3b75ffba4c3/20261209",
+        "manifestName": "SHA256SUMS",
+        "manifestSha256": "cf2e1ae9f98e353f434f613b0e256082afa2a16e281021d0329a755f999e25b7",
+        "verifiedFileCount": 11
+      },
+      "windowsLateVulkanProof": {
+        "ownerStorePath": "2.0.0/S02-f9-windows-late-proof/8587d0b762cf386debe4ea991fa73a263b464b41",
+        "manifestName": "SHA256SUMS",
+        "manifestSha256": "c3958bcad8a4463a632d9187aec0cf82d7e9c13e79835dec5644662fcf8f6f6d",
+        "verifiedFileCount": 2
+      },
+      "windowsProductionAttribution": {
+        "ownerStorePath": "2.0.0/S02-g1-windows-566/3c6880beba9111e6e1a7eeeee5ffae445eaeba40/20261209T181224",
+        "manifestName": "SHA256SUMS",
+        "verifiedFileCount": 176,
+        "manifestSha256": "1fd8690a4a28fb0a908822d819c0aa0f1816e211f6467b809a77e58f00c45caf"
+      },
+      "windowsRendererRetention": {
+        "ownerStorePath": "2.0.0/S02-g1-windows-566-retention/0981658c4d7e518144f8cd9f1a750af8a8894c58/20261209T190504",
+        "manifestName": "SHA256SUMS",
+        "manifestSha256": "f1a7a05137f04f204192ebe404d5d4d256b1c53c5de5e0ddc7b0f2dbaca72886",
+        "verifiedFileCount": 31
+      },
+      "androidEglRetention": {
+        "ownerStorePath": "2.0.0/S02-g1-android-egl-571/25a2078a1cf5a4309028cb5241e4141c975afc82/20261209T185001",
+        "manifestName": "SHA256SUMS",
+        "manifestSha256": "9c6e91d475d7d534491140831de2dc478870d959cd22870a01768fed3ccf08e1",
+        "verifiedFileCount": 35
+      },
+      "windowsPrivateSkiaPackageBuild": {
+        "ownerStorePath": "2.0.0/S02-skia-private-distribution/ef86a58edcfbf80f4fea8037529ec5881077032c/windows-20261209",
+        "manifestName": "SHA256SUMS",
+        "manifestSha256": "d8b07082914dbf4766fd1bfc998c10aa1295d417f78ba9297a58288aed92c4ee",
+        "verifiedFileCount": 33
+      },
+      "nativeDirect3D12AdapterRetirement": {
+        "sourceCommit": "f6a2088686bfaed7c868b59b82b6a2cc2b4d5209",
+        "ownerStorePath": "2.0.0/S02-g3-d3d12-adapter-retirement/f6a2088686bfaed7c868b59b82b6a2cc2b4d5209",
+        "manifestName": "SHA256SUMS",
+        "manifestSha256": "888161b3d7fdd56ec986516bbb614fa6e073f09b063b03c094aa703588b054bc",
+        "verifiedFileCount": 10
+      },
+      "firstUseGlyphs561": {
+        "ownerStorePath": "2.0.0/S02-c-first-glyph-561/ffb0267f7dcaeb4532d7759e45de877aa090040f/20261209",
+        "manifestName": "SHA256SUMS",
+        "verifiedFileCount": 91,
+        "manifestSha256": "72a872f068ab7c6ad04535636a291b02c4be62a2b391d321244d29932f03045b"
+      },
+      "collectionCache570": {
+        "ownerStorePath": "2.0.0/S02-g1-collection-cache-570/ffb0267f7dcaeb4532d7759e45de877aa090040f/20261209",
+        "manifestName": "SHA256SUMS",
+        "verifiedFileCount": 86,
+        "manifestSha256": "e44d31a67cd43c62c1d7b6585b9ea17947493a3c23297e3961b3742def2001bd"
       }
     },
     "workstreams": [
       {
         "name": "A. Ganesh Vulkan",
-        "status": "integrated-windows-retirement-android-core-only-terminal-no-go",
+        "status": "core-only-android-terminal-no-go-maintenance1-active",
         "issueUrl": "https://github.com/mono/SkiaSharp/issues/5977",
-        "next": "Keep the direct core-only Android profile unavailable. Review maintenance1 and the independent Windows multiwindow candidate.",
+        "next": "Verify supported distribution and broader maintenance1 devices. Reopen core-only research when a new terminal proof is available.",
         "report": "MODERNFORMSNEXT-2.0.0-VULKAN-CORE-WSI.md"
       },
       {
         "name": "B. Graphite Vulkan",
-        "status": "physical-windows-and-android-host-controlled-fault-and-picture-stress-pass",
+        "status": "physical-nx769j-soak-and-validation-pass",
         "issueNumber": 574,
-        "next": "Review the physical host evidence and qualify long-duration image churn, GPU memory, actual device loss and supported distribution.",
-        "pullRequest": 629
+        "next": "Repeat the memory observations and qualify attributable GPU residency, additional driver families and real device loss.",
+        "pullRequest": 639
       },
       {
         "name": "C. Native Ganesh Direct3D 12",
         "status": "experimental-form-pass-stable-blocked",
         "issueNumber": 578,
-        "next": "Review a supported interop and distribution plan. Qualify actual removal and DRED, physical DPI and additional hardware in S02-g3.",
+        "next": "Qualify genuine removal and DRED, native timeout quarantine and physical cross-display DPI. RTX 5090 and Intel UHD 770 passed offscreen, fence and native composition trials in Draft #643.",
         "report": "MODERNFORMSNEXT-2.0.0-DIRECT3D12-FRAMEWORK.md",
         "upstreamIssue": "https://github.com/mono/SkiaSharp/issues/5988"
       },
       {
         "name": "D. Shared GPU performance optimization",
-        "status": "windows-two-window-diagnostic-smoke-passed",
+        "status": "matched-windows-production-attribution-recorded",
         "issues": [
           566,
           570,
           571
         ],
-        "next": "Repeat #566 using measured startup and native paint phases. Attribute shared transfers and cache cost in #570. Run #571 EGL lifecycle, PSS and native resources independently.",
+        "next": "Prioritize #570, distinguish render-buffer churn from texture uploads and qualify preserved pixels. Keep Windows #566 and Android #571 separate.",
         "report": "PERFORMANCE-BENCHMARKS.md",
-        "pullRequest": 634
+        "pullRequest": 638
       },
       {
         "name": "E. Isolated SkiaSharp restore",
-        "status": "windows-publish-and-physical-android-profiles-and-rollback-pass",
+        "status": "final-windows-package-identities-qualified",
         "pullRequest": 630,
-        "next": "Review the optional private build plan, signing, supported RIDs, provenance and physical 16 KiB runtime evidence. Keep official SkiaSharp preferred.",
-        "report": "MODERNFORMSNEXT-2.0.0-SKIASHARP-EXPERIMENTAL-DISTRIBUTION.md"
+        "next": "Review owner-local automation, native source reproducibility, signing, supported RIDs and physical 16 KiB evidence. Keep official SkiaSharp preferred.",
+        "report": "MODERNFORMSNEXT-2.0.0-SKIASHARP-EXPERIMENTAL-DISTRIBUTION.md",
+        "automationPullRequest": 641
       },
       {
         "name": "Windows multiwindow Vulkan retirement",
-        "status": "experimental-deterministic-and-controlled-hardware-pass",
+        "status": "bounded-windows-timeout-proof-integrated",
         "pullRequest": 633,
-        "next": "Review bounded ownership after simultaneous timeouts. Qualify a longer soak, per-process GPU residency, actual device loss and late reclaim separately."
+        "next": "Prototype late recovery only with complete retirement and HWND ownership evidence, and qualify larger concurrent surfaces."
       }
     ],
     "integratedPullRequests": [
@@ -14945,6 +15029,36 @@
         "head": "ef982aed0f51a2ff2490f8f67b4ff3026b1437af",
         "mergeCommit": "bed1e566b044861a612eac707cb63522c6037a2d",
         "requiredCheck": "https://github.com/ProGraMajster/ModernFormsNext/actions/runs/47685013783/job/146194515494"
+      },
+      {
+        "pullRequest": 631,
+        "head": "a0aa3ff050004637acd604414cc9a50c51c4047a",
+        "mergeCommit": "2a0d6df36544943898ba8fdbb35ce7a2c39d2b63",
+        "requiredCheck": "https://github.com/ProGraMajster/ModernFormsNext/actions/runs/48139901903/job/147738359856"
+      },
+      {
+        "pullRequest": 629,
+        "head": "1cee9d4a399d2ee36ec39fe7c07689ed032884de",
+        "mergeCommit": "cb53930e8530dda44b52fbdf35d77327e905ab63",
+        "requiredCheck": "https://github.com/ProGraMajster/ModernFormsNext/actions/runs/48358514645/job/148498266164"
+      },
+      {
+        "pullRequest": 633,
+        "head": "f2a2f0adf0530496e20eb302d9aeddacffc2373e",
+        "mergeCommit": "cdc86a7f1e4896956ad733ba9250cbd433fbf44e",
+        "requiredCheck": "https://github.com/ProGraMajster/ModernFormsNext/actions/runs/48363381581/job/148515708676"
+      },
+      {
+        "pullRequest": 630,
+        "head": "bf3e80c23996c292f7b7446cec3bc39fd3aa0c23",
+        "mergeCommit": "79a39eb1a32cd8b37f2937e8aa7968fe8d68d71e",
+        "requiredCheck": "https://github.com/ProGraMajster/ModernFormsNext/actions/runs/48367122987/job/148528997536"
+      },
+      {
+        "pullRequest": 634,
+        "head": "eadb5918efd2288327284c07dc6d4ce2d51053df",
+        "mergeCommit": "04d13dc6f0f8f79a8b135d4fa60e6d2a072aefd3",
+        "requiredCheck": "https://github.com/ProGraMajster/ModernFormsNext/actions/runs/48371269774/job/148543855991"
       }
     ],
     "upstream": {
@@ -14968,8 +15082,8 @@
         "issues": [
           566
         ],
-        "state": "diagnostic-smoke-passed",
-        "pullRequest": 634,
+        "state": "matched-windows-attribution-in-review",
+        "pullRequest": 638,
         "reason": "The integrated Windows resize fix and existing PerformanceLab recorder allow controlled CPU, native paint and per-window memory attribution now."
       },
       {
@@ -14985,16 +15099,21 @@
           438,
           439
         ],
-        "state": "eligible-foundations",
-        "reason": "The baseline-perf gate is met for the existing Windows software scope, and prerequisites #436 and #435 are closed. Use separate PRs and retain default behavior."
+        "state": "separate-drafts",
+        "reason": "The baseline-perf gate is met for the existing Windows software scope, and prerequisites #436 and #435 are closed. Use separate PRs and retain default behavior.",
+        "pullRequests": [
+          636,
+          637
+        ]
       },
       {
         "issues": [
           194,
           174
         ],
-        "state": "value-precedence-first",
-        "reason": "The S03-a value-precedence audit can start after #436. Typed attached metadata requires the #194 contract."
+        "state": "precedence-in-review-attached-properties-pending",
+        "reason": "The S03-a value-precedence audit can start after #436. Typed attached metadata requires the #194 contract.",
+        "pullRequest": 635
       }
     ]
   },
