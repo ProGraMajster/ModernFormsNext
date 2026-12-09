@@ -210,6 +210,10 @@ root. The exact candidate passed physical Form close, whole-host close in Softwa
 
 Use one render-finished semaphore per swapchain image in the isolated probe. Reuse requires completed reacquisition of that index. Graphics retirement and presentation retirement keep independent proofs. Bound the probe to one retained previous generation and require a same-surface successor witness. Hold the native owner and disable the experimental provider when a terminal proof is unavailable. Use maintenance1 present fences where the device and surface support them. [Probe and qualification](MODERNFORMSNEXT-2.0.0-VULKAN-CORE-WSI.md)
 
+### Maintenance1 qualification
+
+Check the adapter, queue, feature flag and matching surface/swapchain extension profile before explicit Vulkan initialization. Prefer KHR when both profiles qualify. The configured Software fallback applies when the requested profile is unavailable. Keep independent graphics and presentation proofs for late retirement. [Qualified RTX 5090 and Adreno 750 profiles](https://github.com/ProGraMajster/ModernFormsNext/pull/639)
+
 ### Experimental SkiaSharp restore
 
 Prefer released upstream bindings and the official package graph when qualified. For an internal experimental profile, prefer explicit rewritten companion IDs if separate distribution becomes necessary. Lock the full graph, validate source provenance and compare the selected RID asset to the deployed native bytes. Production changes require owner review of physical Android qualification, signing and rollback. [Comparison and evidence](https://github.com/ProGraMajster/ModernFormsNext/pull/630)

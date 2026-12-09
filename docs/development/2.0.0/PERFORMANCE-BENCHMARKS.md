@@ -2,6 +2,8 @@
 
 Release comparisons for 2.0.0 use the exact reference [`v1.12.1`](https://github.com/ProGraMajster/ModernFormsNext/tree/v1.12.1), commit `7c8e25c4955b3a1cfedae5c7355e076735f7bd9d`. The isolated consumer compiles the original S02-c1 harness at `34d7030b7f08d557266ad91867ff24845965ede8` against published packages from NuGet.org. This fixed harness avoids dependencies on development-only APIs. The registry checks the source commit in each package's nuspec, package SHA-256 hashes, and the versions of the loaded framework and Skia. The S02-a measurements remain a separate historical development baseline. [JSON registry](performance-benchmarks.json) · [S02-a report](MODERNFORMSNEXT-2.0.0-S02-A-REPORT.md)
 
+The [integration checkpoint](performance-benchmarks.json) indexes the [Windows attribution draft](https://github.com/ProGraMajster/ModernFormsNext/pull/638) and [maintenance1 and Graphite soak evidence](https://github.com/ProGraMajster/ModernFormsNext/pull/639). Keep validation-layer evidence separate from production-mode timing.
+
 ## Collecting comparable series
 
 ```powershell

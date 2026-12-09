@@ -1,6 +1,414 @@
 {
   "schemaVersion": 1,
   "metricPolicy": "Compare like-for-like software, hardware/display/driver, runtime, versions and workload. Callback and submission durations do not measure screen presentation.",
+  "integratedQualificationCheckpoint": {
+    "integrationBase": "04d13dc6f0f8f79a8b135d4fa60e6d2a072aefd3",
+    "pullRequests": [
+      {
+        "pullRequest": 631,
+        "head": "a0aa3ff050004637acd604414cc9a50c51c4047a",
+        "mergeCommit": "2a0d6df36544943898ba8fdbb35ce7a2c39d2b63",
+        "requiredCheck": "https://github.com/ProGraMajster/ModernFormsNext/actions/runs/48139901903/job/147738359856"
+      },
+      {
+        "pullRequest": 629,
+        "head": "1cee9d4a399d2ee36ec39fe7c07689ed032884de",
+        "mergeCommit": "cb53930e8530dda44b52fbdf35d77327e905ab63",
+        "requiredCheck": "https://github.com/ProGraMajster/ModernFormsNext/actions/runs/48358514645/job/148498266164"
+      },
+      {
+        "pullRequest": 633,
+        "head": "f2a2f0adf0530496e20eb302d9aeddacffc2373e",
+        "mergeCommit": "cdc86a7f1e4896956ad733ba9250cbd433fbf44e",
+        "requiredCheck": "https://github.com/ProGraMajster/ModernFormsNext/actions/runs/48363381581/job/148515708676"
+      },
+      {
+        "pullRequest": 630,
+        "head": "bf3e80c23996c292f7b7446cec3bc39fd3aa0c23",
+        "mergeCommit": "79a39eb1a32cd8b37f2937e8aa7968fe8d68d71e",
+        "requiredCheck": "https://github.com/ProGraMajster/ModernFormsNext/actions/runs/48367122987/job/148528997536"
+      },
+      {
+        "pullRequest": 634,
+        "head": "eadb5918efd2288327284c07dc6d4ce2d51053df",
+        "mergeCommit": "04d13dc6f0f8f79a8b135d4fa60e6d2a072aefd3",
+        "requiredCheck": "https://github.com/ProGraMajster/ModernFormsNext/actions/runs/48371269774/job/148543855991"
+      }
+    ],
+    "windowsProductionAttribution": {
+      "pullRequest": "https://github.com/ProGraMajster/ModernFormsNext/pull/638",
+      "draftRegistryEntry": "windows566ProductionAttribution",
+      "qualificationHead": "fac72174b6cdbc9e30cc81972314ddf5abf8ebec",
+      "selection": {
+        "maxHostCpuBeforePercent": 28,
+        "matchedRounds": [
+          1,
+          2,
+          4
+        ],
+        "retainedCompetitiveRound": 3,
+        "totalTrials": 60
+      },
+      "evidence": {
+        "ownerStorePath": "2.0.0/S02-g1-windows-566/3c6880beba9111e6e1a7eeeee5ffae445eaeba40/20261209T181224",
+        "manifestName": "SHA256SUMS",
+        "verifiedFileCount": 176,
+        "manifestSha256": "1fd8690a4a28fb0a908822d819c0aa0f1816e211f6467b809a77e58f00c45caf"
+      }
+    },
+    "windowsRendererRetention": {
+      "pullRequest": "https://github.com/ProGraMajster/ModernFormsNext/pull/638",
+      "draftRegistryEntry": "windows566Retention",
+      "qualificationHead": "0981658c4d7e518144f8cd9f1a750af8a8894c58",
+      "evidence": {
+        "ownerStorePath": "2.0.0/S02-g1-windows-566-retention/0981658c4d7e518144f8cd9f1a750af8a8894c58/20261209T190504",
+        "manifestName": "SHA256SUMS",
+        "manifestSha256": "f1a7a05137f04f204192ebe404d5d4d256b1c53c5de5e0ddc7b0f2dbaca72886",
+        "verifiedFileCount": 31
+      }
+    },
+    "maintenance1GraphiteSoak": {
+      "pullRequest": "https://github.com/ProGraMajster/ModernFormsNext/pull/639",
+      "qualification": {
+        "sourceCommit": "4a905a89ebb98f4253c8d6e432dbcb5ab8f68dfb",
+        "buildBase": "cb53930e8530dda44b52fbdf35d77327e905ab63",
+        "windows": {
+          "gpu": "NVIDIA GeForce RTX 5090",
+          "maintenanceExtension": "VK_KHR_swapchain_maintenance1",
+          "fixtureSha256": "c8bff2c1f7acfdd19c5ae8266c3d304117e3333acc6df4405863cf328eee169f",
+          "validation": {
+            "ganesh": {
+              "contextApiVersion": 4198400,
+              "presents": 15,
+              "retirements": [
+                {
+                  "Created": 8,
+                  "Destroyed": 8,
+                  "Aborted": 2,
+                  "ValidationErrors": 0
+                }
+              ]
+            },
+            "graphite": {
+              "contextApiVersion": 4202496,
+              "presents": 15,
+              "retirements": [
+                {
+                  "Created": 8,
+                  "Destroyed": 8,
+                  "Aborted": 2,
+                  "ValidationErrors": 0
+                }
+              ]
+            }
+          }
+        },
+        "android": {
+          "model": "NX769J",
+          "android": "16",
+          "gpu": "Adreno (TM) 750",
+          "driverVersion": 2150604844,
+          "deviceApiVersion": 4206720,
+          "apkSha256": "4773f6f0b236334d5bd5ce312763b19382ed95de5071fb83b97bf75beca89873",
+          "maintenanceExtension": "VK_EXT_swapchain_maintenance1",
+          "presents": 2341,
+          "retirements": [
+            {
+              "Session": 1,
+              "Created": 9,
+              "Destroyed": 9,
+              "ValidationErrors": 0,
+              "Unresolved": false
+            },
+            {
+              "Session": 2,
+              "Created": 17,
+              "Destroyed": 17,
+              "ValidationErrors": 0,
+              "Unresolved": false
+            }
+          ],
+          "revisions": 2304,
+          "checkedPicturePixels": 72,
+          "checkedSuccessorGenerations": 8,
+          "pssKiB": {
+            "initial": 380897,
+            "minimum": 331156,
+            "maximum": 425172,
+            "idle": [
+              347820,
+              347820,
+              347820,
+              347820
+            ]
+          },
+          "cache": {
+            "disposalReceipts": 26,
+            "peakEntries": 256,
+            "hits": 0,
+            "misses": 2342,
+            "evictions": 265,
+            "maximumEntriesAfterDispose": 0
+          },
+          "seconds": 168.7456684
+        },
+        "evidence": {
+          "ownerStorePath": "2.0.0/S02-f9-maintenance1-graphite-soak/4a905a89ebb98f4253c8d6e432dbcb5ab8f68dfb/20261209",
+          "manifestName": "SHA256SUMS",
+          "manifestSha256": "268f48a4e878581de732ec1ef6a3f01811702b54233c5f56373babd916d1d8a0",
+          "verifiedFileCount": 14
+        }
+      }
+    },
+    "windowsLargeVulkanMultiwindow": {
+      "pullRequest": "https://github.com/ProGraMajster/ModernFormsNext/pull/639",
+      "qualification": {
+        "sourceCommit": "fa1257a12b754ad73371060f8891f3b75ffba4c3",
+        "gpu": "RTX 5090",
+        "fixtureSha256": "00a5037c2f684924350be93295689982fd4bc97ba1072003b86190a1aac7e580",
+        "validationLayerSha256": "d20f19f43ddc6143c92c12fd65e9a626546b403e6b7253aa2525c945a4dbfffd",
+        "maintenanceExtension": "VK_KHR_swapchain_maintenance1",
+        "modes": {
+          "ganesh": {
+            "cycles": 4,
+            "ownersAtPeak": 3,
+            "ownersAfterClose": 0,
+            "retiredSwapchains": 17,
+            "privateBytes": {
+              "initial": 391045120,
+              "peak": 602185728,
+              "lastTemporaryClose": 574459904,
+              "idle": [
+                461660160,
+                463572992,
+                451629056
+              ],
+              "allClosed": 151162880
+            }
+          },
+          "graphite": {
+            "cycles": 4,
+            "ownersAtPeak": 3,
+            "ownersAfterClose": 0,
+            "retiredSwapchains": 17,
+            "privateBytes": {
+              "initial": 416104448,
+              "peak": 712265728,
+              "lastTemporaryClose": 679526400,
+              "idle": [
+                561594368,
+                561635328,
+                554917888
+              ],
+              "allClosed": 144134144
+            }
+          }
+        },
+        "evidence": {
+          "ownerStorePath": "2.0.0/S02-f9-windows-large-multiwindow/fa1257a12b754ad73371060f8891f3b75ffba4c3/20261209",
+          "manifestName": "SHA256SUMS",
+          "manifestSha256": "cf2e1ae9f98e353f434f613b0e256082afa2a16e281021d0329a755f999e25b7",
+          "verifiedFileCount": 11
+        }
+      }
+    },
+    "androidEglRetention": {
+      "pullRequest": "https://github.com/ProGraMajster/ModernFormsNext/pull/640",
+      "qualification": {
+        "sourceCommit": "25a2078a1cf5a4309028cb5241e4141c975afc82",
+        "frameworkBase": "cb53930e8530dda44b52fbdf35d77327e905ab63",
+        "apkSha256": "c79a8920638e4de0fd83888b0899b33c0e728f2b8a1c686290d16b5d35e3075d",
+        "model": "NX769J",
+        "android": "16",
+        "runtime": ".NET 10.0.12",
+        "nativeSkia": "158.0",
+        "density": "Xxhigh",
+        "workload": "android-production-egl-retention-v1",
+        "realizedPairs": 3,
+        "offeredOrder": [
+          [
+            "software",
+            "gles"
+          ],
+          [
+            "gles",
+            "software"
+          ],
+          [
+            "software",
+            "gles"
+          ]
+        ],
+        "thermalStatuses": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "results": {
+          "software": {
+            "trials": [
+              {
+                "trial": "egl-retention-185001-1-software",
+                "baselinePssKiB": 202431,
+                "peakPopupPssKiB": 195796,
+                "firstClosePssKiB": 188085,
+                "thirdClosePssKiB": 192204,
+                "idlePssKiB": 192276,
+                "idleNativePssKiB": 81177,
+                "nativeHeapIncreaseBytes": 4500080,
+                "afterCloseIdlePssDeltaKiB": 72
+              },
+              {
+                "trial": "egl-retention-185001-2-software",
+                "baselinePssKiB": 198958,
+                "peakPopupPssKiB": 192599,
+                "firstClosePssKiB": 184969,
+                "thirdClosePssKiB": 189031,
+                "idlePssKiB": 189091,
+                "idleNativePssKiB": 79649,
+                "nativeHeapIncreaseBytes": 4506800,
+                "afterCloseIdlePssDeltaKiB": 60
+              },
+              {
+                "trial": "egl-retention-185001-3-software",
+                "baselinePssKiB": 198727,
+                "peakPopupPssKiB": 193511,
+                "firstClosePssKiB": 184645,
+                "thirdClosePssKiB": 188695,
+                "idlePssKiB": 188767,
+                "idleNativePssKiB": 79273,
+                "nativeHeapIncreaseBytes": 4506768,
+                "afterCloseIdlePssDeltaKiB": 72
+              }
+            ],
+            "medians": {
+              "baselinePssKiB": 198958,
+              "peakPopupPssKiB": 193511,
+              "firstClosePssKiB": 184969,
+              "thirdClosePssKiB": 189031,
+              "idlePssKiB": 189091,
+              "idleNativePssKiB": 79649,
+              "nativeHeapIncreaseBytes": 4506768,
+              "afterCloseIdlePssDeltaKiB": 72
+            }
+          },
+          "gles": {
+            "trials": [
+              {
+                "trial": "egl-retention-185001-1-gles",
+                "baselinePssKiB": 218750,
+                "peakPopupPssKiB": 222218,
+                "firstClosePssKiB": 201320,
+                "thirdClosePssKiB": 205278,
+                "idlePssKiB": 205366,
+                "idleNativePssKiB": 72761,
+                "nativeHeapIncreaseBytes": 4695984,
+                "afterCloseIdlePssDeltaKiB": 88
+              },
+              {
+                "trial": "egl-retention-185001-2-gles",
+                "baselinePssKiB": 217114,
+                "peakPopupPssKiB": 221090,
+                "firstClosePssKiB": 200232,
+                "thirdClosePssKiB": 204086,
+                "idlePssKiB": 204174,
+                "idleNativePssKiB": 71649,
+                "nativeHeapIncreaseBytes": 4621744,
+                "afterCloseIdlePssDeltaKiB": 88
+              },
+              {
+                "trial": "egl-retention-185001-3-gles",
+                "baselinePssKiB": 214893,
+                "peakPopupPssKiB": 219013,
+                "firstClosePssKiB": 198123,
+                "thirdClosePssKiB": 202057,
+                "idlePssKiB": 202149,
+                "idleNativePssKiB": 71417,
+                "nativeHeapIncreaseBytes": 4612352,
+                "afterCloseIdlePssDeltaKiB": 92
+              }
+            ],
+            "medians": {
+              "baselinePssKiB": 217114,
+              "peakPopupPssKiB": 221090,
+              "firstClosePssKiB": 200232,
+              "thirdClosePssKiB": 204086,
+              "idlePssKiB": 204174,
+              "idleNativePssKiB": 71649,
+              "nativeHeapIncreaseBytes": 4621744,
+              "afterCloseIdlePssDeltaKiB": 88
+            }
+          }
+        },
+        "evidence": {
+          "ownerStorePath": "2.0.0/S02-g1-android-egl-571/25a2078a1cf5a4309028cb5241e4141c975afc82/20261209T185001",
+          "manifestName": "SHA256SUMS",
+          "manifestSha256": "9c6e91d475d7d534491140831de2dc478870d959cd22870a01768fed3ccf08e1",
+          "verifiedFileCount": 35
+        }
+      }
+    },
+    "windowsPrivateSkiaPackageBuild": {
+      "consumerFixtureCommit": "ef86a58edcfbf80f4fea8037529ec5881077032c",
+      "packageCount": 5,
+      "nativeSha256": "e70758f087da790b60cd8ad5778acfcc082df492d48517375d2d2bad544bede9",
+      "packageManifestSha256": "94129d3a03c7da42d17905e4d52d8efd6a0f268eb4539f1fffa89dc792e68ac2",
+      "windowsSbomSha256": "780277dabd6dc9cec31b34ddbe2afe9b993ef3bfbcdb6740e49ef1e2c93f8dcc",
+      "profiles": {
+        "dependent": {
+          "result": "pass",
+          "runtime": ".NET 10.0.15",
+          "lockSha256": "3f5d31d709fe2989ae5a3146dc9a8a003d3dbb3fc24dad2e764f5bbc6a3b23e3",
+          "receiptSha256": "c90df87aa728c17fb4a1403afa1eb875439fd8d91c17366149716eaccdfd1719",
+          "linkerWarnings": 0
+        },
+        "native-aot": {
+          "result": "pass",
+          "runtime": ".NET 10.0.12",
+          "lockSha256": "2bf6ecb50789b101a9c750fc69d087390ff8582606610ba0e2c7e92987b80a83",
+          "receiptSha256": "32f0203602440443df7777ff07cb6483e7fd65ab1b2f69c3350895ec5a9c8746",
+          "linkerWarnings": 61
+        },
+        "self-contained": {
+          "result": "pass",
+          "runtime": ".NET 10.0.15",
+          "lockSha256": "3f5d31d709fe2989ae5a3146dc9a8a003d3dbb3fc24dad2e764f5bbc6a3b23e3",
+          "receiptSha256": "8889ef38344ae94223e7321b04d5f76139e955b6aad81610477f575818069ff4",
+          "linkerWarnings": 0
+        },
+        "single-file": {
+          "result": "pass",
+          "runtime": ".NET 10.0.15",
+          "lockSha256": "609ca86099cd08d1e089920e2619c89686c7018853196ad5dc40f985eed6af22",
+          "receiptSha256": "ab60fee1a3a7703c5e3efdb37339ce2870182a75ce52a3fe0140cbb365f058b0",
+          "linkerWarnings": 0
+        },
+        "trimmed": {
+          "result": "pass",
+          "runtime": ".NET 10.0.15",
+          "lockSha256": "609ca86099cd08d1e089920e2619c89686c7018853196ad5dc40f985eed6af22",
+          "receiptSha256": "80c386d40ce664a0621ec751a6060b45563e2129c9e45dd2c20174fa05ca1c8e",
+          "linkerWarnings": 0
+        }
+      },
+      "evidence": {
+        "ownerStorePath": "2.0.0/S02-skia-private-distribution/ef86a58edcfbf80f4fea8037529ec5881077032c/windows-20261209",
+        "manifestName": "SHA256SUMS",
+        "manifestSha256": "d8b07082914dbf4766fd1bfc998c10aa1295d417f78ba9297a58288aed92c4ee",
+        "verifiedFileCount": 33
+      },
+      "pullRequest": "https://github.com/ProGraMajster/ModernFormsNext/pull/641"
+    }
+  },
   "stableSource": {
     "tag": "v1.12.1",
     "commit": "7c8e25c4955b3a1cfedae5c7355e076735f7bd9d",

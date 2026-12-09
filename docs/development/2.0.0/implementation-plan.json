@@ -196,36 +196,41 @@
     "waveId": "S02-g1-a",
     "issueNumbers": [
       46,
+      194,
       338,
+      438,
+      439,
       566,
       570,
       571,
       574,
       578
     ],
-    "action": "Repeat the Windows #566 diagnostic with controlled trial order and process, driver and paint attribution. Reuse the shared counters for #570, keep Android EGL #571 independent, and start eligible S02-h and S03-a issue work on separate branches.",
+    "action": "Review the measured Windows and Android candidates. Attribute shared transfers and residency in #570, and isolate driver and Ganesh allocations in #571. Review S02-h and the #194 contract before #174.",
     "status": "parallel-gpu-workstreams",
     "pullRequests": [
-      "https://github.com/ProGraMajster/ModernFormsNext/pull/629",
-      "https://github.com/ProGraMajster/ModernFormsNext/pull/630",
-      "https://github.com/ProGraMajster/ModernFormsNext/pull/631",
-      "https://github.com/ProGraMajster/ModernFormsNext/pull/633",
-      "https://github.com/ProGraMajster/ModernFormsNext/pull/634"
+      "https://github.com/ProGraMajster/ModernFormsNext/pull/635",
+      "https://github.com/ProGraMajster/ModernFormsNext/pull/636",
+      "https://github.com/ProGraMajster/ModernFormsNext/pull/637",
+      "https://github.com/ProGraMajster/ModernFormsNext/pull/638",
+      "https://github.com/ProGraMajster/ModernFormsNext/pull/639",
+      "https://github.com/ProGraMajster/ModernFormsNext/pull/640",
+      "https://github.com/ProGraMajster/ModernFormsNext/pull/641"
     ],
     "workstreams": [
       {
         "name": "A. Ganesh Vulkan",
-        "status": "integrated-windows-retirement-android-core-only-terminal-no-go",
+        "status": "core-only-android-terminal-no-go-maintenance1-active",
         "issueUrl": "https://github.com/mono/SkiaSharp/issues/5977",
-        "next": "Keep the direct core-only Android profile unavailable. Review maintenance1 and the independent Windows multiwindow candidate.",
+        "next": "Verify supported distribution and broader maintenance1 devices. Reopen core-only research when a new terminal proof is available.",
         "report": "MODERNFORMSNEXT-2.0.0-VULKAN-CORE-WSI.md"
       },
       {
         "name": "B. Graphite Vulkan",
-        "status": "physical-windows-and-android-host-controlled-fault-and-picture-stress-pass",
+        "status": "physical-nx769j-soak-and-validation-pass",
         "issueNumber": 574,
-        "next": "Review the physical host evidence and qualify long-duration image churn, GPU memory, actual device loss and supported distribution.",
-        "pullRequest": 629
+        "next": "Repeat the memory observations and qualify attributable GPU residency, additional driver families and real device loss.",
+        "pullRequest": 639
       },
       {
         "name": "C. Native Ganesh Direct3D 12",
@@ -237,28 +242,29 @@
       },
       {
         "name": "D. Shared GPU performance optimization",
-        "status": "windows-two-window-diagnostic-smoke-passed",
+        "status": "matched-windows-production-attribution-recorded",
         "issues": [
           566,
           570,
           571
         ],
-        "next": "Repeat #566 using measured startup and native paint phases. Attribute shared transfers and cache cost in #570. Run #571 EGL lifecycle, PSS and native resources independently.",
+        "next": "Use the matched samples for #566 costs. Add actual upload and residency instrumentation for #570 and attribute the remaining #571 EGL allocations.",
         "report": "PERFORMANCE-BENCHMARKS.md",
-        "pullRequest": 634
+        "pullRequest": 638
       },
       {
         "name": "E. Isolated SkiaSharp restore",
-        "status": "windows-publish-and-physical-android-profiles-and-rollback-pass",
+        "status": "final-windows-package-identities-qualified",
         "pullRequest": 630,
-        "next": "Review the optional private build plan, signing, supported RIDs, provenance and physical 16 KiB runtime evidence. Keep official SkiaSharp preferred.",
-        "report": "MODERNFORMSNEXT-2.0.0-SKIASHARP-EXPERIMENTAL-DISTRIBUTION.md"
+        "next": "Review owner-local automation, native source reproducibility, signing, supported RIDs and physical 16 KiB evidence. Keep official SkiaSharp preferred.",
+        "report": "MODERNFORMSNEXT-2.0.0-SKIASHARP-EXPERIMENTAL-DISTRIBUTION.md",
+        "automationPullRequest": 641
       },
       {
         "name": "Windows multiwindow Vulkan retirement",
-        "status": "experimental-deterministic-and-controlled-hardware-pass",
+        "status": "bounded-windows-timeout-proof-integrated",
         "pullRequest": 633,
-        "next": "Review bounded ownership after simultaneous timeouts. Qualify a longer soak, per-process GPU residency, actual device loss and late reclaim separately."
+        "next": "Prototype late recovery only with complete retirement and HWND ownership evidence, and qualify larger concurrent surfaces."
       }
     ]
   },
@@ -14610,27 +14616,29 @@
   },
   "currentCheckpoint": {
     "stageId": "S02",
-    "waveId": "S02-f10",
+    "waveId": "S02-g1",
     "status": "parallel-gpu-workstreams",
     "lastIntegrated": {
-      "waveId": "S02-f10",
-      "pullRequest": 586,
-      "mergeCommit": "bed1e566b044861a612eac707cb63522c6037a2d"
+      "waveId": "S02-g1",
+      "pullRequest": 634,
+      "mergeCommit": "04d13dc6f0f8f79a8b135d4fa60e6d2a072aefd3"
     },
     "foundationPolicy": {
       "pullRequest": 564,
       "mergeCommit": "dccddd7ccfbac2572a0c9565a11986590b45550b"
     },
-    "implementationCommit": "9b00d58b87583c2ce33366f3c794270153976bbe",
-    "developmentBranch": "work/2.0-stage-vulkan-core-wsi",
-    "integrationBase": "bed1e566b044861a612eac707cb63522c6037a2d",
-    "report": "MODERNFORMSNEXT-2.0.0-VULKAN-CORE-WSI.md",
+    "implementationCommit": "eadb5918efd2288327284c07dc6d4ce2d51053df",
+    "developmentBranch": "develop/2.0.0",
+    "integrationBase": "04d13dc6f0f8f79a8b135d4fa60e6d2a072aefd3",
+    "report": "PERFORMANCE-BENCHMARKS.md",
     "openPullRequests": [
-      "https://github.com/ProGraMajster/ModernFormsNext/pull/629",
-      "https://github.com/ProGraMajster/ModernFormsNext/pull/630",
-      "https://github.com/ProGraMajster/ModernFormsNext/pull/631",
-      "https://github.com/ProGraMajster/ModernFormsNext/pull/633",
-      "https://github.com/ProGraMajster/ModernFormsNext/pull/634"
+      "https://github.com/ProGraMajster/ModernFormsNext/pull/635",
+      "https://github.com/ProGraMajster/ModernFormsNext/pull/636",
+      "https://github.com/ProGraMajster/ModernFormsNext/pull/637",
+      "https://github.com/ProGraMajster/ModernFormsNext/pull/638",
+      "https://github.com/ProGraMajster/ModernFormsNext/pull/639",
+      "https://github.com/ProGraMajster/ModernFormsNext/pull/640",
+      "https://github.com/ProGraMajster/ModernFormsNext/pull/641"
     ],
     "openIssues": [
       46,
@@ -14681,14 +14689,22 @@
       "Draft #629 passed the physical NX769J Graphite host, controlled fallback and a 480-image revision and generation-replacement workload.",
       "Draft #630 passed both local profiles and official rollback with runtime Skia and HarfBuzz digests on two ARM64 Android models.",
       "Draft #633 verified separate bounded timeout owners and a continuing Vulkan peer in deterministic and RTX 5090 cases.",
-      "Draft #634 passed the two-window diagnostics smoke on Software, WGL and ANGLE."
+      "Draft #634 passed the two-window diagnostics smoke on Software, WGL and ANGLE.",
+      "The owner-approved Android WSI, Graphite host, Windows multiwindow, experimental distribution and Windows diagnostics PRs integrated after their exact required checks.",
+      "RTX 5090 validated the KHR maintenance1 fixture for Ganesh and Graphite. NX769J completed the EXT maintenance1 Graphite soak.",
+      "Ganesh and Graphite retired every larger Windows successor surface across four pairs of temporary windows with a live peer.",
+      "The deterministic late-proof test retired a timed-out frame only after independent graphics and presentation completion. Owner release remained explicit.",
+      "Matched Windows startup, two-window, idle, animation and resize observations have a separate evidence record.",
+      "Nine interleaved Windows Software, WGL and ANGLE trials confirmed synthetic 144 DPI paint and sampled post-close process and WDDM memory.",
+      "Three alternating Software and EGL pairs validated Android popup resize and post-close PSS on NX769J.",
+      "The five Windows publish modes resolved the final private package identities and loaded the expected native payload."
     ],
     "remainingBlockers": [
-      "Production Vulkan requires supported binding distribution, broader queue ownership and extension-free retirement evidence, and separate Windows and Android qualification decisions.",
-      "Physical Android 16 KiB execution and production Android host remain unqualified.",
-      "Graphite S02-f9, Direct3D 12 S02-g3 and diagnostics #566, #570 and #571 remain independent.",
-      "Windows S02-f5 remains experimental pending broader hardware, physical DPI, actual loss and bounded timeout recovery. The approved CPU, rendering and cache diagnostics remain independent.",
-      "Direct core-only Android WSI is unavailable without an independent terminal mechanism. Production Graphite and Vulkan still require supported bindings, physical 16 KiB execution, longer memory qualification, actual device-loss coverage and an owner decision."
+      "Keep direct core-only Android WSI unavailable without an independent terminal witness. Qualify supported distribution and each platform before production Vulkan.",
+      "Graphite and Vulkan still need supported upstream interop, physical Android 16 KiB execution, longer and broader hardware coverage, attributable residency, actual device-loss evidence, and owner approval.",
+      "Keep synthetic failures separate from physical device loss. Validate late quarantine reclamation with independent retirement proof and a native lifetime identity.",
+      "Complete #566 native allocation attribution and physical cross-display High DPI. Keep #570 upload and #571 EGL retention qualifications independent.",
+      "Approve the #194 contract before implementing #174 or changing the public style pipeline."
     ],
     "ownerDecisions": [
       "Software remains the default and supported fallback. GPU requires explicit Hardware mode.",
@@ -14706,9 +14722,10 @@
       "The owner approved #584 integration, the bounded S02-f6 experiment and local proof of both distribution options. Official SkiaSharp remains preferred. Public identity, distribution, and further stages require separate approval.",
       "The owner authorized #585 integration after exact qualification and the bounded Windows x64 S02-f10 slice. S02-f9, extension-free Android qualification and public distribution require separate work.",
       "The owner accepted the experimental Windows retirement integration and authorized the isolated Android WSI experiment, further Graphite qualification and local distribution research. Production defaults, support and publication require separate approval.",
-      "The owner requested a bounded terminal decision and independent Graphite, package, retirement and diagnostics qualification. Keep all current qualification PRs as drafts."
+      "The owner requested a bounded terminal decision and independent Graphite, package, retirement and diagnostics qualification. Keep all current qualification PRs as drafts.",
+      "The owner accepted the technical core-only Android WSI NO-GO, approved integrations #631, #629, #633, #630 and #634 subject to exact CI, and authorized independent GPU qualification and S02-h/S03-a drafts."
     ],
-    "nextTask": "Repeat the Windows #566 diagnostic with controlled trial order and process, driver and paint attribution. Reuse the shared counters for #570, keep Android EGL #571 independent, and start eligible S02-h and S03-a issue work on separate branches.",
+    "nextTask": "Review the measured Windows and Android candidates. Attribute shared transfers and residency in #570, and isolate driver and Ganesh allocations in #571. Review S02-h and the #194 contract before #174.",
     "durableEvidence": {
       "registry": "performance-benchmarks.json",
       "entry": "s02f4VulkanFeasibility",
@@ -14846,22 +14863,64 @@
         "verifiedFileCount": 59,
         "manifestSha256": "20bbe6c1556ef82bfe61978f975e1251ce680c6c784e05130de263e1f7272d22",
         "implementationCommit": "a458f526f668101c8ea66ffb2a4d965a2a34f5cd"
+      },
+      "maintenance1GraphiteSoak": {
+        "ownerStorePath": "2.0.0/S02-f9-maintenance1-graphite-soak/4a905a89ebb98f4253c8d6e432dbcb5ab8f68dfb/20261209",
+        "manifestName": "SHA256SUMS",
+        "manifestSha256": "268f48a4e878581de732ec1ef6a3f01811702b54233c5f56373babd916d1d8a0",
+        "verifiedFileCount": 14
+      },
+      "windowsLargeVulkanMultiwindow": {
+        "ownerStorePath": "2.0.0/S02-f9-windows-large-multiwindow/fa1257a12b754ad73371060f8891f3b75ffba4c3/20261209",
+        "manifestName": "SHA256SUMS",
+        "manifestSha256": "cf2e1ae9f98e353f434f613b0e256082afa2a16e281021d0329a755f999e25b7",
+        "verifiedFileCount": 11
+      },
+      "windowsLateVulkanProof": {
+        "ownerStorePath": "2.0.0/S02-f9-windows-late-proof/8587d0b762cf386debe4ea991fa73a263b464b41",
+        "manifestName": "SHA256SUMS",
+        "manifestSha256": "c3958bcad8a4463a632d9187aec0cf82d7e9c13e79835dec5644662fcf8f6f6d",
+        "verifiedFileCount": 2
+      },
+      "windowsProductionAttribution": {
+        "ownerStorePath": "2.0.0/S02-g1-windows-566/3c6880beba9111e6e1a7eeeee5ffae445eaeba40/20261209T181224",
+        "manifestName": "SHA256SUMS",
+        "verifiedFileCount": 176,
+        "manifestSha256": "1fd8690a4a28fb0a908822d819c0aa0f1816e211f6467b809a77e58f00c45caf"
+      },
+      "windowsRendererRetention": {
+        "ownerStorePath": "2.0.0/S02-g1-windows-566-retention/0981658c4d7e518144f8cd9f1a750af8a8894c58/20261209T190504",
+        "manifestName": "SHA256SUMS",
+        "manifestSha256": "f1a7a05137f04f204192ebe404d5d4d256b1c53c5de5e0ddc7b0f2dbaca72886",
+        "verifiedFileCount": 31
+      },
+      "androidEglRetention": {
+        "ownerStorePath": "2.0.0/S02-g1-android-egl-571/25a2078a1cf5a4309028cb5241e4141c975afc82/20261209T185001",
+        "manifestName": "SHA256SUMS",
+        "manifestSha256": "9c6e91d475d7d534491140831de2dc478870d959cd22870a01768fed3ccf08e1",
+        "verifiedFileCount": 35
+      },
+      "windowsPrivateSkiaPackageBuild": {
+        "ownerStorePath": "2.0.0/S02-skia-private-distribution/ef86a58edcfbf80f4fea8037529ec5881077032c/windows-20261209",
+        "manifestName": "SHA256SUMS",
+        "manifestSha256": "d8b07082914dbf4766fd1bfc998c10aa1295d417f78ba9297a58288aed92c4ee",
+        "verifiedFileCount": 33
       }
     },
     "workstreams": [
       {
         "name": "A. Ganesh Vulkan",
-        "status": "integrated-windows-retirement-android-core-only-terminal-no-go",
+        "status": "core-only-android-terminal-no-go-maintenance1-active",
         "issueUrl": "https://github.com/mono/SkiaSharp/issues/5977",
-        "next": "Keep the direct core-only Android profile unavailable. Review maintenance1 and the independent Windows multiwindow candidate.",
+        "next": "Verify supported distribution and broader maintenance1 devices. Reopen core-only research when a new terminal proof is available.",
         "report": "MODERNFORMSNEXT-2.0.0-VULKAN-CORE-WSI.md"
       },
       {
         "name": "B. Graphite Vulkan",
-        "status": "physical-windows-and-android-host-controlled-fault-and-picture-stress-pass",
+        "status": "physical-nx769j-soak-and-validation-pass",
         "issueNumber": 574,
-        "next": "Review the physical host evidence and qualify long-duration image churn, GPU memory, actual device loss and supported distribution.",
-        "pullRequest": 629
+        "next": "Repeat the memory observations and qualify attributable GPU residency, additional driver families and real device loss.",
+        "pullRequest": 639
       },
       {
         "name": "C. Native Ganesh Direct3D 12",
@@ -14873,28 +14932,29 @@
       },
       {
         "name": "D. Shared GPU performance optimization",
-        "status": "windows-two-window-diagnostic-smoke-passed",
+        "status": "matched-windows-production-attribution-recorded",
         "issues": [
           566,
           570,
           571
         ],
-        "next": "Repeat #566 using measured startup and native paint phases. Attribute shared transfers and cache cost in #570. Run #571 EGL lifecycle, PSS and native resources independently.",
+        "next": "Use the matched samples for #566 costs. Add actual upload and residency instrumentation for #570 and attribute the remaining #571 EGL allocations.",
         "report": "PERFORMANCE-BENCHMARKS.md",
-        "pullRequest": 634
+        "pullRequest": 638
       },
       {
         "name": "E. Isolated SkiaSharp restore",
-        "status": "windows-publish-and-physical-android-profiles-and-rollback-pass",
+        "status": "final-windows-package-identities-qualified",
         "pullRequest": 630,
-        "next": "Review the optional private build plan, signing, supported RIDs, provenance and physical 16 KiB runtime evidence. Keep official SkiaSharp preferred.",
-        "report": "MODERNFORMSNEXT-2.0.0-SKIASHARP-EXPERIMENTAL-DISTRIBUTION.md"
+        "next": "Review owner-local automation, native source reproducibility, signing, supported RIDs and physical 16 KiB evidence. Keep official SkiaSharp preferred.",
+        "report": "MODERNFORMSNEXT-2.0.0-SKIASHARP-EXPERIMENTAL-DISTRIBUTION.md",
+        "automationPullRequest": 641
       },
       {
         "name": "Windows multiwindow Vulkan retirement",
-        "status": "experimental-deterministic-and-controlled-hardware-pass",
+        "status": "bounded-windows-timeout-proof-integrated",
         "pullRequest": 633,
-        "next": "Review bounded ownership after simultaneous timeouts. Qualify a longer soak, per-process GPU residency, actual device loss and late reclaim separately."
+        "next": "Prototype late recovery only with complete retirement and HWND ownership evidence, and qualify larger concurrent surfaces."
       }
     ],
     "integratedPullRequests": [
@@ -14945,6 +15005,36 @@
         "head": "ef982aed0f51a2ff2490f8f67b4ff3026b1437af",
         "mergeCommit": "bed1e566b044861a612eac707cb63522c6037a2d",
         "requiredCheck": "https://github.com/ProGraMajster/ModernFormsNext/actions/runs/47685013783/job/146194515494"
+      },
+      {
+        "pullRequest": 631,
+        "head": "a0aa3ff050004637acd604414cc9a50c51c4047a",
+        "mergeCommit": "2a0d6df36544943898ba8fdbb35ce7a2c39d2b63",
+        "requiredCheck": "https://github.com/ProGraMajster/ModernFormsNext/actions/runs/48139901903/job/147738359856"
+      },
+      {
+        "pullRequest": 629,
+        "head": "1cee9d4a399d2ee36ec39fe7c07689ed032884de",
+        "mergeCommit": "cb53930e8530dda44b52fbdf35d77327e905ab63",
+        "requiredCheck": "https://github.com/ProGraMajster/ModernFormsNext/actions/runs/48358514645/job/148498266164"
+      },
+      {
+        "pullRequest": 633,
+        "head": "f2a2f0adf0530496e20eb302d9aeddacffc2373e",
+        "mergeCommit": "cdc86a7f1e4896956ad733ba9250cbd433fbf44e",
+        "requiredCheck": "https://github.com/ProGraMajster/ModernFormsNext/actions/runs/48363381581/job/148515708676"
+      },
+      {
+        "pullRequest": 630,
+        "head": "bf3e80c23996c292f7b7446cec3bc39fd3aa0c23",
+        "mergeCommit": "79a39eb1a32cd8b37f2937e8aa7968fe8d68d71e",
+        "requiredCheck": "https://github.com/ProGraMajster/ModernFormsNext/actions/runs/48367122987/job/148528997536"
+      },
+      {
+        "pullRequest": 634,
+        "head": "eadb5918efd2288327284c07dc6d4ce2d51053df",
+        "mergeCommit": "04d13dc6f0f8f79a8b135d4fa60e6d2a072aefd3",
+        "requiredCheck": "https://github.com/ProGraMajster/ModernFormsNext/actions/runs/48371269774/job/148543855991"
       }
     ],
     "upstream": {
@@ -14968,8 +15058,8 @@
         "issues": [
           566
         ],
-        "state": "diagnostic-smoke-passed",
-        "pullRequest": 634,
+        "state": "matched-windows-attribution-in-review",
+        "pullRequest": 638,
         "reason": "The integrated Windows resize fix and existing PerformanceLab recorder allow controlled CPU, native paint and per-window memory attribution now."
       },
       {
@@ -14985,16 +15075,21 @@
           438,
           439
         ],
-        "state": "eligible-foundations",
-        "reason": "The baseline-perf gate is met for the existing Windows software scope, and prerequisites #436 and #435 are closed. Use separate PRs and retain default behavior."
+        "state": "separate-drafts",
+        "reason": "The baseline-perf gate is met for the existing Windows software scope, and prerequisites #436 and #435 are closed. Use separate PRs and retain default behavior.",
+        "pullRequests": [
+          636,
+          637
+        ]
       },
       {
         "issues": [
           194,
           174
         ],
-        "state": "value-precedence-first",
-        "reason": "The S03-a value-precedence audit can start after #436. Typed attached metadata requires the #194 contract."
+        "state": "precedence-in-review-attached-properties-pending",
+        "reason": "The S03-a value-precedence audit can start after #436. Typed attached metadata requires the #194 contract.",
+        "pullRequest": 635
       }
     ]
   },

@@ -51,7 +51,7 @@ flowchart LR
   GR["B · Graphite Vulkan · #574"]
   Local["Pinned local presentation evidence · #575 integrated"]
   Framework["Windows native form and shared Graphite frame lease"]
-  GraphiteNext["S02-f9 · Draft #629 · Windows and physical Android passed"]
+  GraphiteNext["S02-f9 · Integrated #629 · Windows and physical Android passed"]
   E["S02-e · Integrated GPU prototypes"]
   D3DProof["C · S02-f7 · Native Ganesh Direct3D 12 offscreen"]
   D3DPresent["Local DXGI HWND and debug evidence"]
@@ -64,12 +64,12 @@ flowchart LR
   F5["S02-f5 · Windows experimental Form integrated in #584"]
   F6["S02-f6 · Android host and exact APK replay integrated in #585"]
   F10["S02-f10 · Windows x64 shared retirement integrated in #586"]
-  CoreWsi["Draft #631 · Physical Android core WSI and maintenance1 control"]
+  CoreWsi["Integrated #631 · Physical Android core WSI and maintenance1 control"]
   CoreProof["Direct Android core-only WSI terminal NO-GO"]
-  PairProof["Draft #630 · Physical Android profiles and rollback passed"]
+  PairProof["Integrated #630 · Physical Android profiles and rollback passed"]
   FApproved["Approved Windows and Android production integration"]
-  Windows["#566 · Draft #634 · Windows two-window diagnostic smoke"]
-  Multiple["Draft #633 · Bounded Windows multiwindow timeout evidence"]
+  Windows["#566 · Integrated #634 · Windows two-window diagnostic smoke"]
+  Multiple["Integrated #633 · Bounded Windows multiwindow timeout evidence"]
   Resize["#572 · Resize correction integrated"]
   Stable["#579 · Stable SkiaSharp 4.158.1"]
   Cache["D · #570 · Shared caches and uploads"]
@@ -117,7 +117,9 @@ flowchart LR
   S3Req --> S3
 ```
 
-S02-f5 integrated after #583. S02-f6 integrated after exact physical Android host and teardown replay. #586 integrated the Windows x64 S02-f10 slice. Draft #631 confirmed physical Android core WSI and the NX769J maintenance1 control. The direct core-only profile has a technical NO-GO for terminal retirement. This limits the available Android configurations. The physical maintenance1-backed Graphite and Android profile checks passed in draft. Windows multiwindow retirement and #566 diagnostics contribute independent evidence. [Android scope](MODERNFORMSNEXT-2.0.0-VULKAN-CORE-WSI.md) [Shared lifecycle and compatibility](MODERNFORMSNEXT-2.0.0-VULKAN-SHARED-LIFECYCLE.md) Production adoption on each platform requires a passing decision from `vulkan-feasibility`. [Form qualification and Android scope](MODERNFORMSNEXT-2.0.0-GANESH-VULKAN-FRAMEWORK.md) Early S02-g1, S02-h and S03 can follow their own issue dependencies and owner approvals in parallel. The local Graphite experiments cover an actual Windows form and the separate Android SurfaceView lifecycle. The production Vulkan gate stays blocked. Graphite image-provider diagnostics can proceed independently. Record the exact resize revision for production #570 comparisons. [Experimental framework integration](MODERNFORMSNEXT-2.0.0-GRAPHITE-FRAMEWORK.md) S02-g2 requires #566, the approved integrations, and validated common optimizations on every accepted backend. Removing Vulkan from either platform requires technical evidence and separate owner approval. [GPU delivery](MASTER-PLAN.md#gpu-delivery-in-s02) · [Vulkan interop](MODERNFORMSNEXT-2.0.0-VULKAN-INTEROP-STRATEGY.md) · [Graphite research](MODERNFORMSNEXT-2.0.0-GRAPHITE-RESEARCH.md)
+S02-f5 integrated after #583. S02-f6 integrated after exact physical Android host and teardown replay. #586 integrated the Windows x64 S02-f10 slice. Integrated #631 confirmed physical Android core WSI and the NX769J maintenance1 control. The direct core-only profile has a technical NO-GO for terminal retirement. This limits the available Android configurations. The physical maintenance1-backed Graphite and Android profile checks passed before integration. Windows multiwindow retirement and #566 diagnostics contribute independent evidence. [Android scope](MODERNFORMSNEXT-2.0.0-VULKAN-CORE-WSI.md) [Shared lifecycle and compatibility](MODERNFORMSNEXT-2.0.0-VULKAN-SHARED-LIFECYCLE.md) Production adoption on each platform requires a passing decision from `vulkan-feasibility`. [Form qualification and Android scope](MODERNFORMSNEXT-2.0.0-GANESH-VULKAN-FRAMEWORK.md) Early S02-g1, S02-h and S03 can follow their own issue dependencies and owner approvals in parallel. The local Graphite experiments cover an actual Windows form and the separate Android SurfaceView lifecycle. The production Vulkan gate stays blocked. Graphite image-provider diagnostics can proceed independently. Record the exact resize revision for production #570 comparisons. [Experimental framework integration](MODERNFORMSNEXT-2.0.0-GRAPHITE-FRAMEWORK.md) S02-g2 requires #566, the approved integrations, and validated common optimizations on every accepted backend. Removing Vulkan from either platform requires technical evidence and separate owner approval. [GPU delivery](MASTER-PLAN.md#gpu-delivery-in-s02) · [Vulkan interop](MODERNFORMSNEXT-2.0.0-VULKAN-INTEROP-STRATEGY.md) · [Graphite research](MODERNFORMSNEXT-2.0.0-GRAPHITE-RESEARCH.md)
+
+S02-h has separate drafts for [#438](https://github.com/ProGraMajster/ModernFormsNext/pull/636) bulk mutation and [#439](https://github.com/ProGraMajster/ModernFormsNext/pull/637) first-frame characterization. The [#194 precedence matrix and tests](https://github.com/ProGraMajster/ModernFormsNext/pull/635) are ready for owner review. #174, #177 and #179 depend on that contract. S03 can next measure the existing `Binding` and `BindingManagerBase` descriptor paths under #335. #341 cancellation and #183 capability facts can follow separate paths. S04 can first audit #181 against the existing raw pointer stream and capture rules. The scroll mechanics depend on #181, then #408 and #453. #378 popup placement and #57 transfer contracts have separate entry points.
 
 The Ganesh tracks share the candidate flush and submit operations. Vulkan release synchronization and DXGI retirement have separate proof requirements. S02-f9 covers Graphite. #570 initial stable Windows diagnostics are independent of new backend integration. [Ganesh interop](MODERNFORMSNEXT-2.0.0-GANESH-PRESENTATION-INTEROP.md) · [DXGI presentation](MODERNFORMSNEXT-2.0.0-DIRECT3D12-PRESENTATION.md)
 

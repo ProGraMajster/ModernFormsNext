@@ -36,8 +36,8 @@ Baseline measurements, software migration and GPU acceleration.
 | S02-c | [#419](ISSUES-AUDIT.md#issue-419) | P0 | plan · foundation | Backlog | 2.0.0 |
 | S02-d | [#338](ISSUES-AUDIT.md#issue-338) | P0 | plan · foundation | Backlog | 2.0.0 |
 | S02-e–g | [#46](ISSUES-AUDIT.md#issue-46) | P0 | partial · experimental WSI integrated, production support blocked | Backlog | 2.0.0 |
-| S02-h | [#438](ISSUES-AUDIT.md#issue-438) | P1 | plan · partial | Backlog | — |
-| S02-h | [#439](ISSUES-AUDIT.md#issue-439) | P1 | plan · foundation | Backlog | — |
+| S02-h | [#438](ISSUES-AUDIT.md#issue-438) | P1 | plan · partial | Draft #636 | — |
+| S02-h | [#439](ISSUES-AUDIT.md#issue-439) | P1 | plan · foundation | Draft #637 | — |
 
 ### Proposed GPU follow-ups
 
@@ -51,10 +51,10 @@ Baseline measurements, software migration and GPU acceleration.
 | S02-g1-a | S02-f3 and owner approval for #566 | [#572](https://github.com/ProGraMajster/ModernFormsNext/pull/572) integrated after focused WGL and ANGLE invalidation and loss/recovery qualification. The original variants and CI allocation failure remain historical. |
 | S02-f7 | [#579](https://github.com/ProGraMajster/ModernFormsNext/pull/579) and [#580](https://github.com/ProGraMajster/ModernFormsNext/pull/580) integrated | Released offscreen proof passed on .NET 10/11. Local DXGI passed standard, Debug Layer and GPU-based validation on RTX 5090. A supported release handoff remains open under [#578](https://github.com/ProGraMajster/ModernFormsNext/issues/578). [Presentation](MODERNFORMSNEXT-2.0.0-DIRECT3D12-PRESENTATION.md) |
 | S02-f8 | #581 integrated and owner authorized the Form experiment | RTX 5090 passed standard, Debug Layer, GPU-based validation, lifecycle and Software fallback faults. [Form report](MODERNFORMSNEXT-2.0.0-DIRECT3D12-FRAMEWORK.md) |
-| S02-f9 | Windows and physical Android checks passed in [Draft #629](https://github.com/ProGraMajster/ModernFormsNext/pull/629) | NX769J passed lifecycle, NativeViewHost, popup, IME, fallback and bounded image churn. Long-soak GPU memory and broader driver qualification remain open. |
-| S02-f10 | Integrated in [#586](https://github.com/ProGraMajster/ModernFormsNext/pull/586) | Four Windows lifecycle cases and twelve diagnostic trials passed. Draft #631 confirmed Android core WSI and previous-swapchain retirement on Mali-G52 and Adreno 750. Direct core-only terminal retirement has a technical NO-GO. Maintenance1-backed work can proceed independently. [Draft #633](https://github.com/ProGraMajster/ModernFormsNext/pull/633) passed the controlled Windows multiwindow timeout and peer tests. [Report](MODERNFORMSNEXT-2.0.0-VULKAN-SHARED-LIFECYCLE.md) · [Android WSI](MODERNFORMSNEXT-2.0.0-VULKAN-CORE-WSI.md) |
+| S02-f9 | Windows and physical Android checks passed in [Integrated #629](https://github.com/ProGraMajster/ModernFormsNext/pull/629) | NX769J passed lifecycle, NativeViewHost, popup, IME, fallback and bounded image churn. Long-soak GPU memory and broader driver qualification remain open. |
+| S02-f10 | Integrated in [#586](https://github.com/ProGraMajster/ModernFormsNext/pull/586) | Four Windows lifecycle cases and twelve diagnostic trials passed. Integrated #631 confirmed Android core WSI and previous-swapchain retirement on Mali-G52 and Adreno 750. Direct core-only terminal retirement has a technical NO-GO. Maintenance1-backed work can proceed independently. [Integrated #633](https://github.com/ProGraMajster/ModernFormsNext/pull/633) passed the controlled Windows multiwindow timeout and peer tests. [Report](MODERNFORMSNEXT-2.0.0-VULKAN-SHARED-LIFECYCLE.md) · [Android WSI](MODERNFORMSNEXT-2.0.0-VULKAN-CORE-WSI.md) |
 | S02-g3 | Accepted S02-f8 integration | Proposed matched hardware and compatibility qualification. |
-| S02-g1 | Approved analysis on integrated backends and final requirements on all accepted backends | [Draft #634](https://github.com/ProGraMajster/ModernFormsNext/pull/634) passed the #566 diagnostic smoke. #570 and #571 remain independent measurements. |
+| S02-g1 | Approved analysis on integrated backends and final requirements on all accepted backends | [Integrated #634](https://github.com/ProGraMajster/ModernFormsNext/pull/634) passed the #566 diagnostic smoke. #570 and #571 remain independent measurements. |
 | S02-g2 | #566, S02-g1, and agreed Vulkan/other backend integrations | Cross-hardware compatibility and comparative evidence including software fallback. |
 
 | Path | Current checkpoint | Next evidence |
@@ -64,7 +64,11 @@ Baseline measurements, software migration and GPU acceleration.
 | C. Native Ganesh Direct3D 12 | Experimental Form passed on current pinned pair | Supported binding via [#5988](https://github.com/mono/SkiaSharp/issues/5988), actual device removal, broader Windows compatibility and distribution review. |
 | D. Shared GPU performance optimization | #570 initial stable WGL and ANGLE observations recorded | Instrument transfer counts and bytes, residency and retirement. Keep #566 and #571 independent. |
 
-Both experimental SkiaSharp profiles and official rollback passed on two Android devices in [Draft #630](https://github.com/ProGraMajster/ModernFormsNext/pull/630). Supported distribution, signing and physical 16 KiB evidence remain open.
+Both experimental SkiaSharp profiles and official rollback passed on two Android devices in [Integrated #630](https://github.com/ProGraMajster/ModernFormsNext/pull/630). Supported distribution, signing and physical 16 KiB evidence remain open.
+
+The experimental qualification queue integrated on `develop/2.0.0` at `04d13dc6f0f8`. The integration order was [#631](https://github.com/ProGraMajster/ModernFormsNext/pull/631), [#629](https://github.com/ProGraMajster/ModernFormsNext/pull/629), [#633](https://github.com/ProGraMajster/ModernFormsNext/pull/633), [#630](https://github.com/ProGraMajster/ModernFormsNext/pull/630), [#634](https://github.com/ProGraMajster/ModernFormsNext/pull/634). Each merge passed the required `build` at its synchronized head. The core-only Android profile retains its terminal-retirement NO-GO. The [maintenance1 and Android Graphite soak](https://github.com/ProGraMajster/ModernFormsNext/pull/639) and [matched Windows measurements](https://github.com/ProGraMajster/ModernFormsNext/pull/638) are under review. The supported GPU release gates remain open.
+
+S02-h has separate drafts for [#438](https://github.com/ProGraMajster/ModernFormsNext/pull/636) bulk mutation and [#439](https://github.com/ProGraMajster/ModernFormsNext/pull/637) first-frame characterization. The [#194 precedence matrix and tests](https://github.com/ProGraMajster/ModernFormsNext/pull/635) are ready for owner review. #174, #177 and #179 depend on that contract. S03 can next measure the existing `Binding` and `BindingManagerBase` descriptor paths under #335. #341 cancellation and #183 capability facts can follow separate paths. S04 can first audit #181 against the existing raw pointer stream and capture rules. The scroll mechanics depend on #181, then #408 and #453. #378 popup placement and #57 transfer contracts have separate entry points.
 
 [Technical dependencies](DEPENDENCY-GRAPH.md#proposed-gpu-substeps)
 
@@ -74,7 +78,7 @@ Value, data, layout and platform contracts.
 
 | Task | Issue | Priority | Audit status | GitHub Project | Target version |
 | --- | --- | --- | --- | --- | --- |
-| S03-a | [#194](ISSUES-AUDIT.md#issue-194) | P0 | plan · partial | Backlog | 2.0.0 |
+| S03-a | [#194](ISSUES-AUDIT.md#issue-194) | P0 | plan · partial | Draft #635 | 2.0.0 |
 | S03-a | [#174](ISSUES-AUDIT.md#issue-174) | P0 | plan · foundation | Backlog | 2.0.0 |
 | S03-b | [#335](ISSUES-AUDIT.md#issue-335) | P0 | plan · foundation | Backlog | 2.0.0 |
 | S03-b | [#175](ISSUES-AUDIT.md#issue-175) | P1 | plan · foundation | Backlog | 2.0.0 |
