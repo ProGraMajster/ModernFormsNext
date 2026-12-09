@@ -22,4 +22,14 @@ Use `mixed`, `idle`, or `resize` for the paired scenarios. The lifecycle
 scenario and instrumentation qualify the native view hierarchy and input.
 Use a unique trial ID and preserve raw data outside Git.
 
+For #571, run the `retention` scenario in fresh processes with explicit
+`software` and `gles` requests. Use at least three paired trials and alternate
+the order. Each trial confirms native paints at four distinct extents, closes
+and disposes three successive popups, and samples the still-open main form at
+5, 15 and 30 seconds after the final close. It records process PSS, native heap
+PSS and allocator bytes, managed allocation and CPU counters, popup frame source
+and backing generation. Record model, thermals and display mode for each series.
+PSS and allocator data are process-wide. Use a separate native trace to
+attribute retained allocations to the compositor, GL driver or Ganesh cache.
+
 [S02-f2 report](../../../../../docs/development/2.0.0/MODERNFORMSNEXT-2.0.0-S02-F2-REPORT.md)
