@@ -6519,5 +6519,428 @@
       "verifiedFileCount": 36,
       "manifestSha256": "b54a3c115e38d8e4725c23c0c59d18904d2deb24a6cf25d7ac6745e1fece3e20"
     }
+  },
+  "windows566Retention": {
+    "sourceCommit": "0981658c4d7e518144f8cd9f1a750af8a8894c58",
+    "initialFixtureHead": "3c6880beba9111e6e1a7eeeee5ffae445eaeba40",
+    "classification": "production renderer teardown and resource diagnostics",
+    "scope": "Native window close plus disposal, synthetic 144 DPI paint and process-attributed WDDM observations",
+    "baselineEnvironment": {
+      "Started": "2026-12-09T19:05:04.669156+01:00",
+      "Power": "Power Scheme GUID: 381b4222-f694-41f0-9685-ff5bb260df2e  (Zrównoważony)",
+      "Gpu": "NVIDIA GeForce RTX 5090, 621.47, P8, 41.15, 3 %",
+      "TimerFrequency": 10000000,
+      "Binaries": [
+        {
+          "File": "ModernFormsNext.PerformanceLab.dll",
+          "SHA256": "c26ab44c3a808fc8a42727145edf6569201aeb76be32d26a729a9c802a4b3ea9"
+        },
+        {
+          "File": "ModernFormsNext.dll",
+          "SHA256": "6d648286f500e6a83b56ee7887446b5869cae6f641282d91512abbf168608029"
+        },
+        {
+          "File": "ModernFormsNext.WindowKit.Backend.Windows.dll",
+          "SHA256": "d440747d506886ed2752f00671182ceebfe816b907ef248c28aadcf83e4c9b8d"
+        },
+        {
+          "File": "runtimes/win-x64/native/libSkiaSharp.dll",
+          "SHA256": "375d5ac1ba25ba0df3fe572948bc43718ba12be1672c0bdb9287107036efd0a5"
+        }
+      ]
+    },
+    "results": {
+      "software": {
+        "trials": [
+          {
+            "round": 1,
+            "preCpuPercent": 10,
+            "windowsDpi": 96,
+            "syntheticDpiPixelExtent": [
+              438,
+              475
+            ],
+            "firstContextInitializationMs": null,
+            "secondContextInitializationMs": null,
+            "primaryCloseMs": 6.5125,
+            "secondaryCloseMs": 11.1122,
+            "afterBothClosedPrivateBytes": 32915456,
+            "idleFifteenPrivateBytes": 32923648,
+            "idleFifteenWorkingSetBytes": 76259328,
+            "privateBytesAtSyntheticDpi": 33755136,
+            "wddm": {
+              "adapterInstances": [],
+              "peakAttributed": null,
+              "lastAtFifteenSeconds": null
+            }
+          },
+          {
+            "round": 2,
+            "preCpuPercent": 0,
+            "windowsDpi": 96,
+            "syntheticDpiPixelExtent": [
+              438,
+              475
+            ],
+            "firstContextInitializationMs": null,
+            "secondContextInitializationMs": null,
+            "primaryCloseMs": 8.7072,
+            "secondaryCloseMs": 10.0672,
+            "afterBothClosedPrivateBytes": 33419264,
+            "idleFifteenPrivateBytes": 33386496,
+            "idleFifteenWorkingSetBytes": 76226560,
+            "privateBytesAtSyntheticDpi": 33382400,
+            "wddm": {
+              "adapterInstances": [],
+              "peakAttributed": null,
+              "lastAtFifteenSeconds": null
+            }
+          },
+          {
+            "round": 3,
+            "preCpuPercent": 4,
+            "windowsDpi": 96,
+            "syntheticDpiPixelExtent": [
+              438,
+              475
+            ],
+            "firstContextInitializationMs": null,
+            "secondContextInitializationMs": null,
+            "primaryCloseMs": 7.4202,
+            "secondaryCloseMs": 8.1622,
+            "afterBothClosedPrivateBytes": 33361920,
+            "idleFifteenPrivateBytes": 33304576,
+            "idleFifteenWorkingSetBytes": 76120064,
+            "privateBytesAtSyntheticDpi": 33304576,
+            "wddm": {
+              "adapterInstances": [],
+              "peakAttributed": null,
+              "lastAtFifteenSeconds": null
+            }
+          }
+        ],
+        "medians": {
+          "firstContextInitializationMs": null,
+          "secondContextInitializationMs": null,
+          "primaryCloseMs": 7.4202,
+          "secondaryCloseMs": 10.0672,
+          "afterBothClosedPrivateBytes": 33361920,
+          "idleFifteenPrivateBytes": 33304576,
+          "idleFifteenWorkingSetBytes": 76226560,
+          "privateBytesAtSyntheticDpi": 33382400,
+          "peakAttributed": {
+            "DedicatedUsage": {
+              "observedTrials": 0,
+              "bytes": null
+            },
+            "SharedUsage": {
+              "observedTrials": 0,
+              "bytes": null
+            },
+            "TotalCommitted": {
+              "observedTrials": 0,
+              "bytes": null
+            }
+          },
+          "lastAtFifteenSeconds": {
+            "DedicatedUsage": {
+              "observedTrials": 0,
+              "bytes": null
+            },
+            "SharedUsage": {
+              "observedTrials": 0,
+              "bytes": null
+            },
+            "TotalCommitted": {
+              "observedTrials": 0,
+              "bytes": null
+            }
+          }
+        }
+      },
+      "opengl": {
+        "trials": [
+          {
+            "round": 1,
+            "preCpuPercent": 3,
+            "windowsDpi": 96,
+            "syntheticDpiPixelExtent": [
+              438,
+              475
+            ],
+            "firstContextInitializationMs": 151.8952,
+            "secondContextInitializationMs": 12.4299,
+            "primaryCloseMs": 7.4461,
+            "secondaryCloseMs": 8.4036,
+            "afterBothClosedPrivateBytes": 106639360,
+            "idleFifteenPrivateBytes": 89460736,
+            "idleFifteenWorkingSetBytes": 129667072,
+            "privateBytesAtSyntheticDpi": 111288320,
+            "wddm": {
+              "adapterInstances": [
+                "0x00000000_0x20188510_phys_0"
+              ],
+              "peakAttributed": {
+                "DedicatedUsage": 25210880,
+                "SharedUsage": 11202560,
+                "TotalCommitted": 36478976
+              },
+              "lastAtFifteenSeconds": {
+                "DedicatedUsage": 10182656,
+                "SharedUsage": 11177984,
+                "TotalCommitted": 21426176
+              }
+            }
+          },
+          {
+            "round": 2,
+            "preCpuPercent": 6,
+            "windowsDpi": 96,
+            "syntheticDpiPixelExtent": [
+              438,
+              475
+            ],
+            "firstContextInitializationMs": 135.1595,
+            "secondContextInitializationMs": 20.0748,
+            "primaryCloseMs": 7.6379,
+            "secondaryCloseMs": 8.2693,
+            "afterBothClosedPrivateBytes": 110780416,
+            "idleFifteenPrivateBytes": 91725824,
+            "idleFifteenWorkingSetBytes": 129732608,
+            "privateBytesAtSyntheticDpi": 112672768,
+            "wddm": {
+              "adapterInstances": [
+                "0x00000000_0x20188510_phys_0"
+              ],
+              "peakAttributed": {
+                "DedicatedUsage": 25210880,
+                "SharedUsage": 11202560,
+                "TotalCommitted": 36478976
+              },
+              "lastAtFifteenSeconds": {
+                "DedicatedUsage": 10182656,
+                "SharedUsage": 11177984,
+                "TotalCommitted": 21426176
+              }
+            }
+          },
+          {
+            "round": 3,
+            "preCpuPercent": 0,
+            "windowsDpi": 96,
+            "syntheticDpiPixelExtent": [
+              438,
+              475
+            ],
+            "firstContextInitializationMs": 202.4299,
+            "secondContextInitializationMs": 11.1814,
+            "primaryCloseMs": 6.2626,
+            "secondaryCloseMs": 8.2495,
+            "afterBothClosedPrivateBytes": 106790912,
+            "idleFifteenPrivateBytes": 89612288,
+            "idleFifteenWorkingSetBytes": 129720320,
+            "privateBytesAtSyntheticDpi": 111501312,
+            "wddm": {
+              "adapterInstances": [
+                "0x00000000_0x20188510_phys_0"
+              ],
+              "peakAttributed": {
+                "DedicatedUsage": 25210880,
+                "SharedUsage": 11202560,
+                "TotalCommitted": 36478976
+              },
+              "lastAtFifteenSeconds": {
+                "DedicatedUsage": 10182656,
+                "SharedUsage": 11177984,
+                "TotalCommitted": 21426176
+              }
+            }
+          }
+        ],
+        "medians": {
+          "firstContextInitializationMs": 151.8952,
+          "secondContextInitializationMs": 12.4299,
+          "primaryCloseMs": 7.4461,
+          "secondaryCloseMs": 8.2693,
+          "afterBothClosedPrivateBytes": 106790912,
+          "idleFifteenPrivateBytes": 89612288,
+          "idleFifteenWorkingSetBytes": 129720320,
+          "privateBytesAtSyntheticDpi": 111501312,
+          "peakAttributed": {
+            "DedicatedUsage": {
+              "observedTrials": 3,
+              "bytes": 25210880
+            },
+            "SharedUsage": {
+              "observedTrials": 3,
+              "bytes": 11202560
+            },
+            "TotalCommitted": {
+              "observedTrials": 3,
+              "bytes": 36478976
+            }
+          },
+          "lastAtFifteenSeconds": {
+            "DedicatedUsage": {
+              "observedTrials": 3,
+              "bytes": 10182656
+            },
+            "SharedUsage": {
+              "observedTrials": 3,
+              "bytes": 11177984
+            },
+            "TotalCommitted": {
+              "observedTrials": 3,
+              "bytes": 21426176
+            }
+          }
+        }
+      },
+      "angle": {
+        "trials": [
+          {
+            "round": 1,
+            "preCpuPercent": 11,
+            "windowsDpi": 96,
+            "syntheticDpiPixelExtent": [
+              438,
+              475
+            ],
+            "firstContextInitializationMs": 189.1797,
+            "secondContextInitializationMs": 2.1887,
+            "primaryCloseMs": 28.4688,
+            "secondaryCloseMs": 9.5914,
+            "afterBothClosedPrivateBytes": 70656000,
+            "idleFifteenPrivateBytes": 43442176,
+            "idleFifteenWorkingSetBytes": 98844672,
+            "privateBytesAtSyntheticDpi": 109248512,
+            "wddm": {
+              "adapterInstances": [
+                "0x00000000_0x20188510_phys_0"
+              ],
+              "peakAttributed": {
+                "DedicatedUsage": 28622848,
+                "SharedUsage": 3665920,
+                "TotalCommitted": 33447936
+              },
+              "lastAtFifteenSeconds": {
+                "DedicatedUsage": 0,
+                "SharedUsage": 0,
+                "TotalCommitted": 262144
+              }
+            }
+          },
+          {
+            "round": 2,
+            "preCpuPercent": 7,
+            "windowsDpi": 96,
+            "syntheticDpiPixelExtent": [
+              438,
+              475
+            ],
+            "firstContextInitializationMs": 203.7534,
+            "secondContextInitializationMs": 1.7332,
+            "primaryCloseMs": 34.5665,
+            "secondaryCloseMs": 11.5865,
+            "afterBothClosedPrivateBytes": 71073792,
+            "idleFifteenPrivateBytes": 43286528,
+            "idleFifteenWorkingSetBytes": 98451456,
+            "privateBytesAtSyntheticDpi": 109658112,
+            "wddm": {
+              "adapterInstances": [
+                "0x00000000_0x20188510_phys_0"
+              ],
+              "peakAttributed": {
+                "DedicatedUsage": 28622848,
+                "SharedUsage": 3665920,
+                "TotalCommitted": 33447936
+              },
+              "lastAtFifteenSeconds": {
+                "DedicatedUsage": 0,
+                "SharedUsage": 0,
+                "TotalCommitted": 262144
+              }
+            }
+          },
+          {
+            "round": 3,
+            "preCpuPercent": 6,
+            "windowsDpi": 96,
+            "syntheticDpiPixelExtent": [
+              438,
+              475
+            ],
+            "firstContextInitializationMs": 203.0156,
+            "secondContextInitializationMs": 1.7275,
+            "primaryCloseMs": 40.2561,
+            "secondaryCloseMs": 6.121,
+            "afterBothClosedPrivateBytes": 73121792,
+            "idleFifteenPrivateBytes": 44331008,
+            "idleFifteenWorkingSetBytes": 98873344,
+            "privateBytesAtSyntheticDpi": 110927872,
+            "wddm": {
+              "adapterInstances": [
+                "0x00000000_0x20188510_phys_0"
+              ],
+              "peakAttributed": {
+                "DedicatedUsage": 28622848,
+                "SharedUsage": 3665920,
+                "TotalCommitted": 33447936
+              },
+              "lastAtFifteenSeconds": {
+                "DedicatedUsage": 0,
+                "SharedUsage": 0,
+                "TotalCommitted": 262144
+              }
+            }
+          }
+        ],
+        "medians": {
+          "firstContextInitializationMs": 203.0156,
+          "secondContextInitializationMs": 1.7332,
+          "primaryCloseMs": 34.5665,
+          "secondaryCloseMs": 9.5914,
+          "afterBothClosedPrivateBytes": 71073792,
+          "idleFifteenPrivateBytes": 43442176,
+          "idleFifteenWorkingSetBytes": 98844672,
+          "privateBytesAtSyntheticDpi": 109658112,
+          "peakAttributed": {
+            "DedicatedUsage": {
+              "observedTrials": 3,
+              "bytes": 28622848
+            },
+            "SharedUsage": {
+              "observedTrials": 3,
+              "bytes": 3665920
+            },
+            "TotalCommitted": {
+              "observedTrials": 3,
+              "bytes": 33447936
+            }
+          },
+          "lastAtFifteenSeconds": {
+            "DedicatedUsage": {
+              "observedTrials": 3,
+              "bytes": 0
+            },
+            "SharedUsage": {
+              "observedTrials": 3,
+              "bytes": 0
+            },
+            "TotalCommitted": {
+              "observedTrials": 3,
+              "bytes": 262144
+            }
+          }
+        }
+      }
+    },
+    "evidence": {
+      "ownerStorePath": "2.0.0/S02-g1-windows-566-retention/0981658c4d7e518144f8cd9f1a750af8a8894c58/20261209T190504",
+      "manifestName": "SHA256SUMS",
+      "manifestSha256": "f1a7a05137f04f204192ebe404d5d4d256b1c53c5de5e0ddc7b0f2dbaca72886",
+      "verifiedFileCount": 31
+    },
+    "gpuAccounting": "The peak and post-close snapshots are attributed to the trial PID and reported from Windows WDDM. Shared resource accounting does not establish exclusive physical VRAM."
   }
 }

@@ -257,3 +257,24 @@ For #570, measured animation frames recorded the same medians for all three back
 For #571, measure the Android EGL host with matched Software runs on the same device. Keep resize, rotation, Activity recreation and background/foreground independent. Correlate Activity, EGL context and SurfaceTexture generations with native PSS, cache counts and destruction intervals. Two APK profiles or instruments may run in separate processes, with the same workload and environment.
 
 The registry retains medians, ranges, and the archive checksum for the serial #566 comparison. [Performance registry](performance-benchmarks.json) · [#566](https://github.com/ProGraMajster/ModernFormsNext/issues/566) · [#570](https://github.com/ProGraMajster/ModernFormsNext/issues/570) · [#571](https://github.com/ProGraMajster/ModernFormsNext/issues/571)
+
+### Windows teardown, synthetic DPI and process GPU accounting (#566)
+
+The `0981658c4d7e518144f8cd9f1a750af8a8894c58` fixture repeated the two-window workload in nine fresh Windows x64 processes at 96 physical DPI and 144 Hz on RTX 5090, driver 621.47. The renderer order rotated across three rounds. Pretrial system CPU was at most 11%. Each trial confirmed a completed native paint at 144 synthetic DPI on its secondary window, then sampled the live process through 15 seconds after both closes. The experiment ran without GPU validation layers and retained the original matched timing series separately.
+
+| Median across three trials | Software | WGL | ANGLE/D3D11 |
+| --- | ---: | ---: | ---: |
+| First graphics initialization, CPU-side elapsed ms | — | 151.90 | 203.02 |
+| Second graphics initialization, CPU-side elapsed ms | — | 12.43 | 1.73 |
+| Main Form close, elapsed ms | 7.42 | 7.45 | 34.57 |
+| Private Bytes after 144 DPI paint, MiB | 31.84 | 106.34 | 104.58 |
+| Private Bytes immediately after both closes, MiB | 31.82 | 101.84 | 67.78 |
+| Private Bytes 15 s after both closes, MiB | 31.76 | 85.46 | 41.43 |
+| Peak observed WDDM dedicated usage, MiB | No PID row | 24.04 | 27.30 |
+| WDDM dedicated usage 15 s after both closes, MiB | No PID row | 9.71 | 0.00 |
+
+WDDM samples use the charted process ID and retain adapter instance, dedicated, shared and committed counters. The two hardware paths reported one common adapter instance. The 15-second values use the last per-PID sample within one second before the recorded phase. WDDM can account for resources shared with the compositor. The values describe process-attributed usage on this adapter, without proving exclusive texture residency. Elapsed close includes window and renderer work. [Microsoft WDDM accounting](https://devblogs.microsoft.com/directx/gpus-in-the-task-manager/)
+
+ANGLE shares its EGL display and terminates it when the last window releases its reference. WGL disposes each context and device context separately. The source and timing narrow the ANGLE startup and final-close work to different ownership scopes. The WGL post-close account warrants an instrumented native teardown and allocation trace before classifying it or changing policy. The synthetic change establishes the lab DPI path and leaves physical cross-display High DPI qualification open.
+
+The owner store contains 31 verified files in `2.0.0/S02-g1-windows-566-retention/0981658c4d7e518144f8cd9f1a750af8a8894c58/20261209T190504`. Its `SHA256SUMS` digest is `f1a7a05137f04f204192ebe404d5d4d256b1c53c5de5e0ddc7b0f2dbaca72886`.
