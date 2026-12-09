@@ -144,7 +144,8 @@ internal static partial class Program
                     visibleFrames.Add(new(frame.Generation, frame.Width, frame.Height, frame.Scale, frame.ValidationErrors));
                 },
                 engine == GpuRenderingEngine.Ganesh ? device => VulkanProbe.CreateGaneshPresenter(device) : null,
-                Retire: retired.Add, FrameLimit: slots, ObserveQueue: queues.Add);
+                Retire: retired.Add, FrameLimit: slots, ObserveQueue: queues.Add,
+                UseCoreDriverProperties: engine == GpuRenderingEngine.Graphite);
             var selection = new ExperimentalGpuSelection(engine, GpuTechnology.Vulkan,
                 window => WindowsVulkanTarget.CreateProvider(window, callbacks));
             var backend = new GpuRenderingBackend(new RenderingSelection(RenderingMode.Hardware,

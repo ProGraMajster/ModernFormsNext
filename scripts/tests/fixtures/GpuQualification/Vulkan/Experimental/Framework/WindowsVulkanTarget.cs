@@ -12,7 +12,7 @@ internal sealed unsafe class WindowsVulkanTarget(ITopLevelImpl window, nint hwnd
     : IGpuRenderTarget
 {
     internal readonly record struct FrameObservation(long Generation, uint ImageIndex, int Width, int Height,
-        double Scale, int ValidationErrors, VulkanProbe.TrackedImageState? StartState,
+        double Scale, int ValidationErrors, uint ContextApiVersion, VulkanProbe.TrackedImageState? StartState,
         VulkanProbe.TrackedImageState? EndState, bool Suboptimal, bool ExplicitState);
 
     internal readonly record struct Retirement(int Created, int Destroyed, int Aborted, int ValidationErrors);
@@ -21,7 +21,7 @@ internal sealed unsafe class WindowsVulkanTarget(ITopLevelImpl window, nint hwnd
         Action<VulkanProbe.PresentationStep>? BeforeOperation = null,
         Action? BeforeInitialize = null, Action<Retirement>? Retire = null,
         Func<bool>? ReportSuboptimal = null, int FrameLimit = 0,
-        Action<WindowsVulkanRetirement.Observation>? ObserveQueue = null);
+        Action<WindowsVulkanRetirement.Observation>? ObserveQueue = null, bool UseCoreDriverProperties = false);
 
     private static readonly WindowProc windowProc = DrawableWindowProc;
     private static readonly Lazy<ushort> drawableClass = new(RegisterDrawable);
@@ -77,7 +77,8 @@ internal sealed unsafe class WindowsVulkanTarget(ITopLevelImpl window, nint hwnd
                 throw new InvalidOperationException("The Vulkan drawable could not be resized.");
             }
             session ??= new("VK_KHR_win32_surface", CreateSurface, callbacks.CreateBackend, callbacks.BeforeOperation,
-                callbacks.ReportSuboptimal, retainUnprovenRetirement: retirement is not null);
+                callbacks.ReportSuboptimal, retainUnprovenRetirement: retirement is not null,
+                useCoreDriverProperties: callbacks.UseCoreDriverProperties);
             if (replacingGeneration) {
                 session.ReplaceSwapchain();
                 width = checked((int)session.Extent.Width);
@@ -147,7 +148,7 @@ internal sealed unsafe class WindowsVulkanTarget(ITopLevelImpl window, nint hwnd
             }
             if (lease.Suboptimal) hasSwapchain = false;
             attemptedOutOfDateRecovery = false;
-            callbacks.Observe(new(generation, index, width, height, scale, session!.ValidationErrors,
+            callbacks.Observe(new(generation, index, width, height, scale, session!.ValidationErrors, session.ContextApiVersion,
                 lease.StartState, lease.EndState, lease.Suboptimal, explicitState));
             explicitState = !explicitState;
             return true;

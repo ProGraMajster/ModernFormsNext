@@ -5447,5 +5447,103 @@
       "verifiedFileCount": 36,
       "manifestSha256": "b54a3c115e38d8e4725c23c0c59d18904d2deb24a6cf25d7ac6745e1fece3e20"
     }
+  },
+  "graphiteSharedVulkanHost": {
+    "stage": "S02-f9",
+    "report": "MODERNFORMSNEXT-2.0.0-GRAPHITE-SHARED-HOST.md",
+    "implementationCommit": "ef6e6e8f6db26c5e60bb947ff8255c17724d3481",
+    "classification": "experimental-correctness",
+    "windows": {
+      "gpu": "NVIDIA GeForce RTX 5090",
+      "contextVulkanVersion": "1.2",
+      "runtime": ".NET 10.0.15",
+      "cases": [
+        {
+          "slots": 1,
+          "frames": 15,
+          "retirement": {
+            "Created": 8,
+            "Destroyed": 8,
+            "Aborted": 2,
+            "ValidationErrors": 0
+          }
+        },
+        {
+          "slots": 2,
+          "frames": 15,
+          "retirement": {
+            "Created": 8,
+            "Destroyed": 8,
+            "Aborted": 2,
+            "ValidationErrors": 0
+          }
+        }
+      ],
+      "driverPropertiesWarning": false,
+      "managedSha256": "efb2b1956a41f4588d74adcc40705083e4530725aeed8e69793729802a6d72f1",
+      "nativeSha256": "e70758f087da790b60cd8ad5778acfcc082df492d48517375d2d2bad544bede9"
+    },
+    "android": {
+      "applicationId": "com.modernformsnext.graphitevulkanframework",
+      "apkSha256": "07efa9b8af0b6d438e1d091b5503a3375e1eeb6d16a13efe8475636f141ac7e7",
+      "status": "physical-host-controlled-fault-and-picture-stress-pass",
+      "model": "NX769J",
+      "gpu": "Adreno 750",
+      "androidVersion": "16",
+      "hostCases": 2,
+      "faultCases": 14,
+      "lifecyclePresents": 28,
+      "lifecycleChecks": 45,
+      "hostCloseAborted": 1,
+      "validationErrors": 0,
+      "pictureStress": {
+        "implementationCommit": "a458f526f668101c8ea66ffb2a4d965a2a34f5cd",
+        "apkSha256": "716fd7f8a2e6f65656727ce547f93bba5553e626d781cc7591c65b6bee52e7c7",
+        "revisions": 480,
+        "composedChecks": 15,
+        "presents": 512,
+        "durationSeconds": 27.88,
+        "processPssKiB": [
+          379576,
+          400203,
+          382601,
+          356918,
+          361268,
+          370467,
+          327914,
+          398530,
+          416674
+        ],
+        "retirements": [
+          {
+            "Session": 1,
+            "Created": 9,
+            "Destroyed": 9,
+            "ValidationErrors": 0,
+            "Unresolved": false
+          },
+          {
+            "Session": 2,
+            "Created": 7,
+            "Destroyed": 7,
+            "ValidationErrors": 0,
+            "Unresolved": false
+          }
+        ]
+      },
+      "physicalReceipt": {
+        "ownerStorePath": "2.0.0/S02-f9-graphite-android/a458f526f668101c8ea66ffb2a4d965a2a34f5cd/physical-20261208",
+        "manifestName": "SHA256SUMS",
+        "verifiedFileCount": 59,
+        "manifestSha256": "20bbe6c1556ef82bfe61978f975e1251ce680c6c784e05130de263e1f7272d22"
+      }
+    },
+    "performanceComparison": null,
+    "receipt": {
+      "ownerStorePath": "2.0.0/S02-f9-graphite-shared-host/ef6e6e8f6db26c5e60bb947ff8255c17724d3481",
+      "manifestName": "SHA256SUMS",
+      "verifiedFileCount": 7,
+      "manifestSha256": "d1c265e814ba1c95cd3561e56db64e2aa08a5571e983e5c45e425a3c5e88ec91"
+    }
   }
 }
