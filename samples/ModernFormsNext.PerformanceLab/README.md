@@ -176,3 +176,12 @@ The final close sample is immediate and includes the environment read performed
 before disposing the last HWND. Use controlled repeated, interleaved runs and
 longer post-close sampling for cost estimates. The output neither measures
 driver-only memory nor reports a VRAM or compositor presentation value.
+
+For the companion retention diagnostic, substitute `--window-retention` for
+`--window-overhead` and use a new output directory. The secondary window
+receives a synthetic 144 DPI message, and the fixture waits for a completed
+native paint at that scale. It records whole-window close durations and
+process memory immediately and 5 and 15 seconds after both closes. Correlate
+an external WDDM trace with the recorded process ID and monotonic timestamps.
+The trace is diagnostic, and the synthetic message leaves monitor settings
+unchanged.

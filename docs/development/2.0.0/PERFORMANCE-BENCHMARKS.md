@@ -228,3 +228,53 @@ SkiaSharp 4.158.1 and experimental m159 within distinct comparison groups.
 Four native lifecycle cases passed before the slot comparison on the same RTX 5090, validation mode, build, and pinned experimental SkiaSharp pair. Across three short trials per configuration, the median accepted queue rate was 143.2 and 144.8 frames/s for Ganesh and 127.9 and 144.6 frames/s for Graphite at one and two slots respectively. The diagnostic registry includes every trial and the CPU Canvas timings. Physical presentation timing and the 1.12.1 release baseline require separate measurements. [Workload and evidence](MODERNFORMSNEXT-2.0.0-VULKAN-SHARED-LIFECYCLE.md#slot-comparison) · [Registry](performance-benchmarks.json)
 
 The two-window diagnostic records separate native paint sources and open and close process samples for #566 on Software, WGL and ANGLE. Three runs verified the instrumentation. Controlled paired comparisons, GPU residency and attribution remain open. Separately, the multiwindow timeout cases verified bounded ownership. [Two-window diagnostic](https://github.com/ProGraMajster/ModernFormsNext/pull/634) · [Multiwindow timeout results](https://github.com/ProGraMajster/ModernFormsNext/pull/633)
+
+### S02-g1 Windows startup and process attribution
+
+On 9 December 2026 the same PerformanceLab binary ran Software, WGL and ANGLE serially on an Intel Core i9-14900K and RTX 5090 with driver 621.47, Windows build 26300, .NET 10.0.15, SkiaSharp 4.158.1, 96 DPI, a 144 Hz mode and the Balanced power profile. The controlled series uses fresh processes with the operating system file cache intact. Backend order rotates by workload and round. Validation layers were disabled for cost comparisons. All 60 raw attempts are retained. The third round contains host CPU excursions above 28% immediately before some trials and is kept as competing-load evidence. The matched comparison uses rounds 1, 2 and the complete replacement round 4, with three independent trials per backend and workload.
+
+| Metric, median of three trials | Software | WGL | ANGLE |
+| --- | ---: | ---: | ---: |
+| Main to first complete native paint (ms) | 303.26 | 422.96 | 503.34 |
+| First GPU initialization on the startup path (ms) | — | 120.87 | 171.77 |
+| Second-window GPU initialization (ms) | — | 14.48 | 2.04 |
+| Second-window Private Bytes increase (MiB) | 5.11 | 16.21 | 9.95 |
+| Private Bytes reduction after closing the second window (MiB) | 0.73 | 5.18 | −0.01 |
+| Idle CPU (% of one logical core) | 2.22 | 4.42 | 1.10 |
+| Idle working set (MiB) | 63.80 | 115.41 | 110.63 |
+| Animation native paint p50 (ms) | 1.80 | 2.38 | 1.68 |
+| Resize native paint p99 (ms) | 3.69 | 7.73 | 6.10 |
+| Resize presentation call p50 on the CPU (ms) | 0.17 | 0.03 | 1.30 |
+| Resize managed allocations (MiB) | 2.16 | 2.08 | 2.06 |
+| Resize Private Bytes at the final measured sample (MiB) | 26.90 | 199.40 | 338.16 |
+
+The startup initialization interval is the largest directly attributed added GPU cost. The shorter second-context timings distinguish one-time backend initialization from opening a later window. All measured resize runs delivered 96 native paints. ANGLE's resize presentation call contributes a distinct CPU-side cost. Its Private Bytes increase is much larger than the corresponding cumulative managed allocations. The existing counters cannot assign that difference to driver allocations, backings, Skia cache, managed heap retention or GPU residency. Idle and animation process-CPU ranges overlap across configurations. The comparisons do not support a stable process-CPU ranking.
+
+The close sample is short and cannot classify retention as a leak. Per-process VRAM, native allocation attribution, disk-cold startup, a physical High DPI comparison and a longer post-close soak require separate capture. Next, inspect the first-context and resize call stacks and collect memory snapshots by phase. Delay changes to backing and cache policy until those tests identify the responsible allocations. Event timing in these runs ends at a software/native submission boundary.
+
+For #570, measured animation frames recorded the same medians for all three backends, with 190 control repaints, 95 clean control-cache reuses and zero backing allocations. Resize medians had 288 backing allocations and 288 releases for Software and WGL, and 285 of each for ANGLE. These are framework-owned CPU backing and composition counters. Instrument actual native upload count and bytes, cache eviction and GPU residency at their owning boundaries. Version workload content and dimensions, DPI, renderer and context/generation. Use the existing control and resource diagnostics as the shared point for CPU-side identities, and place evidence for native ownership and completion in the backend that can prove it. Compare content replacement, repeated draws, small damage, scrolling and idle retirement for pixel parity before proposing any budget change.
+
+For #571, measure the Android EGL host with matched Software runs on the same device. Keep resize, rotation, Activity recreation and background/foreground independent. Correlate Activity, EGL context and SurfaceTexture generations with native PSS, cache counts and destruction intervals. Two APK profiles or instruments may run in separate processes, with the same workload and environment.
+
+The registry retains medians, ranges, and the archive checksum for the serial #566 comparison. [Performance registry](performance-benchmarks.json) · [#566](https://github.com/ProGraMajster/ModernFormsNext/issues/566) · [#570](https://github.com/ProGraMajster/ModernFormsNext/issues/570) · [#571](https://github.com/ProGraMajster/ModernFormsNext/issues/571)
+
+### Windows teardown, synthetic DPI and process GPU accounting (#566)
+
+The `0981658c4d7e518144f8cd9f1a750af8a8894c58` fixture repeated the two-window workload in nine fresh Windows x64 processes at 96 physical DPI and 144 Hz on RTX 5090, driver 621.47. The renderer order rotated across three rounds. Pretrial system CPU was at most 11%. Each trial confirmed a completed native paint at 144 synthetic DPI on its secondary window, then sampled the live process through 15 seconds after both closes. The experiment ran without GPU validation layers and retained the original matched timing series separately.
+
+| Median across three trials | Software | WGL | ANGLE/D3D11 |
+| --- | ---: | ---: | ---: |
+| First graphics initialization, CPU-side elapsed ms | — | 151.90 | 203.02 |
+| Second graphics initialization, CPU-side elapsed ms | — | 12.43 | 1.73 |
+| Main Form close, elapsed ms | 7.42 | 7.45 | 34.57 |
+| Private Bytes after 144 DPI paint, MiB | 31.84 | 106.34 | 104.58 |
+| Private Bytes immediately after both closes, MiB | 31.82 | 101.84 | 67.78 |
+| Private Bytes 15 s after both closes, MiB | 31.76 | 85.46 | 41.43 |
+| Peak observed WDDM dedicated usage, MiB | No PID row | 24.04 | 27.30 |
+| WDDM dedicated usage 15 s after both closes, MiB | No PID row | 9.71 | 0.00 |
+
+WDDM samples use the charted process ID and retain adapter instance, dedicated, shared and committed counters. The two hardware paths reported one common adapter instance. The 15-second values use the last per-PID sample within one second before the recorded phase. WDDM can account for resources shared with the compositor. The values describe process-attributed usage on this adapter, without proving exclusive texture residency. Elapsed close includes window and renderer work. [Microsoft WDDM accounting](https://devblogs.microsoft.com/directx/gpus-in-the-task-manager/)
+
+ANGLE shares its EGL display and terminates it when the last window releases its reference. WGL disposes each context and device context separately. The source and timing narrow the ANGLE startup and final-close work to different ownership scopes. The WGL post-close account warrants an instrumented native teardown and allocation trace before classifying it or changing policy. The synthetic change establishes the lab DPI path and leaves physical cross-display High DPI qualification open.
+
+The owner store contains 31 verified files in `2.0.0/S02-g1-windows-566-retention/0981658c4d7e518144f8cd9f1a750af8a8894c58/20261209T190504`. Its `SHA256SUMS` digest is `f1a7a05137f04f204192ebe404d5d4d256b1c53c5de5e0ddc7b0f2dbaca72886`.
