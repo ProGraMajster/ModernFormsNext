@@ -228,3 +228,32 @@ SkiaSharp 4.158.1 and experimental m159 within distinct comparison groups.
 Four native lifecycle cases passed before the slot comparison on the same RTX 5090, validation mode, build, and pinned experimental SkiaSharp pair. Across three short trials per configuration, the median accepted queue rate was 143.2 and 144.8 frames/s for Ganesh and 127.9 and 144.6 frames/s for Graphite at one and two slots respectively. The diagnostic registry includes every trial and the CPU Canvas timings. Physical presentation timing and the 1.12.1 release baseline require separate measurements. [Workload and evidence](MODERNFORMSNEXT-2.0.0-VULKAN-SHARED-LIFECYCLE.md#slot-comparison) · [Registry](performance-benchmarks.json)
 
 The two-window diagnostic records separate native paint sources and open and close process samples for #566 on Software, WGL and ANGLE. Three runs verified the instrumentation. Controlled paired comparisons, GPU residency and attribution remain open. Separately, the multiwindow timeout cases verified bounded ownership. [Two-window diagnostic](https://github.com/ProGraMajster/ModernFormsNext/pull/634) · [Multiwindow timeout results](https://github.com/ProGraMajster/ModernFormsNext/pull/633)
+
+### S02-g1 Windows startup and process attribution
+
+On 9 December 2026 the same PerformanceLab binary ran Software, WGL and ANGLE serially on an Intel Core i9-14900K and RTX 5090 with driver 621.47, Windows build 26300, .NET 10.0.15, SkiaSharp 4.158.1, 96 DPI, a 144 Hz mode and the Balanced power profile. The controlled series uses fresh processes with the operating system file cache intact. Backend order rotates by workload and round. Validation layers were disabled for cost comparisons. All 60 raw attempts are retained. The third round contains host CPU excursions above 28% immediately before some trials and is kept as competing-load evidence. The matched comparison uses rounds 1, 2 and the complete replacement round 4, with three independent trials per backend and workload.
+
+| Metric, median of three trials | Software | WGL | ANGLE |
+| --- | ---: | ---: | ---: |
+| Main to first complete native paint (ms) | 303.26 | 422.96 | 503.34 |
+| First GPU initialization on the startup path (ms) | — | 120.87 | 171.77 |
+| Second-window GPU initialization (ms) | — | 14.48 | 2.04 |
+| Second-window Private Bytes increase (MiB) | 5.11 | 16.21 | 9.95 |
+| Private Bytes reduction after closing the second window (MiB) | 0.73 | 5.18 | −0.01 |
+| Idle CPU (% of one logical core) | 2.22 | 4.42 | 1.10 |
+| Idle working set (MiB) | 63.80 | 115.41 | 110.63 |
+| Animation native paint p50 (ms) | 1.80 | 2.38 | 1.68 |
+| Resize native paint p99 (ms) | 3.69 | 7.73 | 6.10 |
+| Resize presentation call p50 on the CPU (ms) | 0.17 | 0.03 | 1.30 |
+| Resize managed allocations (MiB) | 2.16 | 2.08 | 2.06 |
+| Resize Private Bytes at the final measured sample (MiB) | 26.90 | 199.40 | 338.16 |
+
+The startup initialization interval is the largest directly attributed added GPU cost. The shorter second-context timings distinguish one-time backend initialization from opening a later window. All measured resize runs delivered 96 native paints. ANGLE's resize presentation call contributes a distinct CPU-side cost. Its Private Bytes increase is much larger than the corresponding cumulative managed allocations. The existing counters cannot assign that difference to driver allocations, backings, Skia cache, managed heap retention or GPU residency. Idle and animation process-CPU ranges overlap across configurations. The comparisons do not support a stable process-CPU ranking.
+
+The close sample is short and cannot classify retention as a leak. Per-process VRAM, native allocation attribution, disk-cold startup, a physical High DPI comparison and a longer post-close soak require separate capture. Next, inspect the first-context and resize call stacks and collect memory snapshots by phase. Delay changes to backing and cache policy until those tests identify the responsible allocations. Event timing in these runs ends at a software/native submission boundary.
+
+For #570, keep CPU backing allocation, cache hits, misses and evictions, actual native upload count and bytes, and observed GPU residency as different counters. Version workload content and dimensions, DPI, renderer and context/generation. Use the existing control and resource diagnostics as the shared point for CPU-side identities, and place evidence for native ownership and completion in the backend that can prove it. Compare content replacement, repeated draws, small damage, scrolling and idle retirement for pixel parity before proposing any budget change.
+
+For #571, measure the Android EGL host with matched Software runs on the same device. Keep resize, rotation, Activity recreation and background/foreground independent. Correlate Activity, EGL context and SurfaceTexture generations with native PSS, cache counts and destruction intervals. Two APK profiles or instruments may run in separate processes, with the same workload and environment.
+
+The registry retains medians, ranges, and the archive checksum for the serial #566 comparison. [Performance registry](performance-benchmarks.json) · [#566](https://github.com/ProGraMajster/ModernFormsNext/issues/566) · [#570](https://github.com/ProGraMajster/ModernFormsNext/issues/570) · [#571](https://github.com/ProGraMajster/ModernFormsNext/issues/571)

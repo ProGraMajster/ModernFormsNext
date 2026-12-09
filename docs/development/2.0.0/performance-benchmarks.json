@@ -1,4 +1,1028 @@
 {
+  "windows566ProductionAttribution": {
+    "source": "3c6880beba9111e6e1a7eeeee5ffae445eaeba40",
+    "testedSource": "fac72174b6cdbc9e30cc81972314ddf5abf8ebec",
+    "classification": "diagnostic-production-rendering",
+    "date": "2026-12-09",
+    "backendOrder": "rotate per round and workload",
+    "validationLayers": false,
+    "coldBoundary": "new processes with warm operating system filesystem cache",
+    "selection": {
+      "maxHostCpuBeforePercent": 28,
+      "matchedRounds": [
+        1,
+        2,
+        4
+      ],
+      "retainedCompetitiveRound": 3,
+      "totalTrials": 60
+    },
+    "graphicsDriver": "621.47",
+    "gpu": "RTX 5090",
+    "dpi": 96,
+    "refreshHz": 144,
+    "unavailable": [
+      "per-process VRAM",
+      "native allocator attribution",
+      "actual presentation",
+      "physical High DPI",
+      "disk-cold startup",
+      "long idle retirement"
+    ],
+    "results": {
+      "startup": {
+        "software": {
+          "summary": {
+            "hostCpuPercent": {
+              "median": 7.3,
+              "min": 2.6,
+              "max": 9.3
+            },
+            "firstPaintMs": {
+              "median": 303.261,
+              "min": 289.533,
+              "max": 336.989
+            },
+            "cpuMs": {
+              "median": 312.5,
+              "min": 281.25,
+              "max": 312.5
+            },
+            "cpuOneCorePercent": {
+              "median": 95.679,
+              "min": 91.3,
+              "max": 101.465
+            },
+            "workingSetMiB": {
+              "median": 66.277,
+              "min": 66.234,
+              "max": 66.316
+            },
+            "privateMiB": {
+              "median": 29.117,
+              "min": 29.066,
+              "max": 29.125
+            },
+            "managedAllocatedMiB": {
+              "median": 3.862,
+              "min": 3.862,
+              "max": 3.868
+            },
+            "paints": {
+              "median": 1,
+              "min": 1,
+              "max": 1
+            },
+            "paintP50Ms": {
+              "median": 95.664,
+              "min": 89.594,
+              "max": 113.956
+            },
+            "paintP99Ms": {
+              "median": 95.664,
+              "min": 89.594,
+              "max": 113.956
+            },
+            "swapP50Ms": {
+              "median": 0.681,
+              "min": 0.679,
+              "max": 0.687
+            },
+            "renderP50Ms": {
+              "median": 85.113,
+              "min": 79.587,
+              "max": 101.963
+            }
+          }
+        },
+        "opengl": {
+          "summary": {
+            "hostCpuPercent": {
+              "median": 7.4,
+              "min": 6.5,
+              "max": 15.1
+            },
+            "firstPaintMs": {
+              "median": 422.964,
+              "min": 412.285,
+              "max": 424.257
+            },
+            "firstContextMs": {
+              "median": 120.87,
+              "min": 113.409,
+              "max": 122.019
+            },
+            "cpuMs": {
+              "median": 421.875,
+              "min": 406.25,
+              "max": 437.5
+            },
+            "cpuOneCorePercent": {
+              "median": 100.562,
+              "min": 94.096,
+              "max": 101.29
+            },
+            "workingSetMiB": {
+              "median": 118.969,
+              "min": 118.852,
+              "max": 119.0
+            },
+            "privateMiB": {
+              "median": 109.887,
+              "min": 109.762,
+              "max": 109.996
+            },
+            "managedAllocatedMiB": {
+              "median": 3.945,
+              "min": 3.939,
+              "max": 3.945
+            },
+            "paints": {
+              "median": 1,
+              "min": 1,
+              "max": 1
+            },
+            "paintP50Ms": {
+              "median": 217.424,
+              "min": 210.346,
+              "max": 230.056
+            },
+            "paintP99Ms": {
+              "median": 217.424,
+              "min": 210.346,
+              "max": 230.056
+            },
+            "flushP50Ms": {
+              "median": 7.399,
+              "min": 6.812,
+              "max": 13.177
+            },
+            "submitP50Ms": {
+              "median": 0.235,
+              "min": 0.199,
+              "max": 0.259
+            },
+            "swapP50Ms": {
+              "median": 0.116,
+              "min": 0.104,
+              "max": 0.493
+            },
+            "renderP50Ms": {
+              "median": 79.177,
+              "min": 78.877,
+              "max": 83.657
+            }
+          }
+        },
+        "angle": {
+          "summary": {
+            "hostCpuPercent": {
+              "median": 7.5,
+              "min": 5.7,
+              "max": 18.0
+            },
+            "firstPaintMs": {
+              "median": 503.343,
+              "min": 482.14,
+              "max": 513.803
+            },
+            "firstContextMs": {
+              "median": 171.766,
+              "min": 166.457,
+              "max": 189.8
+            },
+            "cpuMs": {
+              "median": 468.75,
+              "min": 468.75,
+              "max": 484.375
+            },
+            "cpuOneCorePercent": {
+              "median": 86.546,
+              "min": 83.923,
+              "max": 92.565
+            },
+            "workingSetMiB": {
+              "median": 112.77,
+              "min": 112.766,
+              "max": 113.16
+            },
+            "privateMiB": {
+              "median": 108.406,
+              "min": 107.562,
+              "max": 109.441
+            },
+            "managedAllocatedMiB": {
+              "median": 4.149,
+              "min": 4.148,
+              "max": 4.154
+            },
+            "paints": {
+              "median": 1,
+              "min": 1,
+              "max": 1
+            },
+            "paintP50Ms": {
+              "median": 275.768,
+              "min": 267.558,
+              "max": 306.441
+            },
+            "paintP99Ms": {
+              "median": 275.768,
+              "min": 267.558,
+              "max": 306.441
+            },
+            "flushP50Ms": {
+              "median": 14.716,
+              "min": 7.873,
+              "max": 21.6
+            },
+            "submitP50Ms": {
+              "median": 0.18,
+              "min": 0.165,
+              "max": 0.203
+            },
+            "swapP50Ms": {
+              "median": 2.392,
+              "min": 2.16,
+              "max": 2.534
+            },
+            "renderP50Ms": {
+              "median": 81.629,
+              "min": 77.176,
+              "max": 82.668
+            }
+          }
+        }
+      },
+      "window-overhead": {
+        "opengl": {
+          "summary": {
+            "hostCpuPercent": {
+              "median": 6.4,
+              "min": 6.3,
+              "max": 10.1
+            },
+            "firstContextMs": {
+              "median": 111.694,
+              "min": 110.526,
+              "max": 130.208
+            },
+            "secondContextMs": {
+              "median": 14.479,
+              "min": 10.555,
+              "max": 16.042
+            },
+            "secondWindowPrivateBytesMiB": {
+              "median": 16.207,
+              "min": 15.461,
+              "max": 16.207
+            },
+            "secondaryClosePrivateReleaseMiB": {
+              "median": 5.176,
+              "min": 1.234,
+              "max": 5.262
+            },
+            "primaryClosePrivateReleaseMiB": {
+              "median": 0.926,
+              "min": 0.055,
+              "max": 0.93
+            },
+            "twoWindowsPrivateBytesMiB": {
+              "median": 100.41,
+              "min": 99.285,
+              "max": 101.848
+            },
+            "bothClosedPrivateBytesMiB": {
+              "median": 95.66,
+              "min": 95.18,
+              "max": 97.121
+            },
+            "twoWindowsWorkingSetMiB": {
+              "median": 122.0,
+              "min": 121.184,
+              "max": 122.023
+            },
+            "secondWindowPhaseCpuMs": {
+              "median": 171.875,
+              "min": 156.25,
+              "max": 203.125
+            },
+            "secondWindowPhaseManagedMiB": {
+              "median": 1.57,
+              "min": 1.57,
+              "max": 1.575
+            }
+          }
+        },
+        "angle": {
+          "summary": {
+            "hostCpuPercent": {
+              "median": 6.8,
+              "min": 2.9,
+              "max": 7.9
+            },
+            "firstContextMs": {
+              "median": 170.349,
+              "min": 165.794,
+              "max": 173.423
+            },
+            "secondContextMs": {
+              "median": 2.044,
+              "min": 1.962,
+              "max": 2.072
+            },
+            "secondWindowPrivateBytesMiB": {
+              "median": 9.953,
+              "min": 9.738,
+              "max": 9.996
+            },
+            "secondaryClosePrivateReleaseMiB": {
+              "median": -0.012,
+              "min": -0.066,
+              "max": 0.469
+            },
+            "primaryClosePrivateReleaseMiB": {
+              "median": 38.254,
+              "min": 37.914,
+              "max": 38.742
+            },
+            "twoWindowsPrivateBytesMiB": {
+              "median": 100.594,
+              "min": 100.23,
+              "max": 101.805
+            },
+            "bothClosedPrivateBytesMiB": {
+              "median": 62.352,
+              "min": 61.848,
+              "max": 63.129
+            },
+            "twoWindowsWorkingSetMiB": {
+              "median": 114.605,
+              "min": 114.02,
+              "max": 114.672
+            },
+            "secondWindowPhaseCpuMs": {
+              "median": 171.875,
+              "min": 171.875,
+              "max": 171.875
+            },
+            "secondWindowPhaseManagedMiB": {
+              "median": 1.537,
+              "min": 1.53,
+              "max": 1.537
+            }
+          }
+        },
+        "software": {
+          "summary": {
+            "hostCpuPercent": {
+              "median": 4.9,
+              "min": 1.7,
+              "max": 8.8
+            },
+            "secondWindowPrivateBytesMiB": {
+              "median": 5.113,
+              "min": 5.027,
+              "max": 5.133
+            },
+            "secondaryClosePrivateReleaseMiB": {
+              "median": 0.73,
+              "min": 0.723,
+              "max": 0.73
+            },
+            "primaryClosePrivateReleaseMiB": {
+              "median": -0.074,
+              "min": -0.074,
+              "max": 0.965
+            },
+            "twoWindowsPrivateBytesMiB": {
+              "median": 29.109,
+              "min": 28.926,
+              "max": 29.184
+            },
+            "bothClosedPrivateBytesMiB": {
+              "median": 28.277,
+              "min": 27.488,
+              "max": 28.453
+            },
+            "twoWindowsWorkingSetMiB": {
+              "median": 69.258,
+              "min": 69.125,
+              "max": 69.344
+            },
+            "secondWindowPhaseCpuMs": {
+              "median": 171.875,
+              "min": 156.25,
+              "max": 171.875
+            },
+            "secondWindowPhaseManagedMiB": {
+              "median": 1.48,
+              "min": 1.477,
+              "max": 1.483
+            }
+          }
+        }
+      },
+      "pacing-idle": {
+        "angle": {
+          "summary": {
+            "hostCpuPercent": {
+              "median": 8.9,
+              "min": 8.6,
+              "max": 12.4
+            },
+            "firstPaintMs": {
+              "median": 450.501,
+              "min": 440.697,
+              "max": 460.957
+            },
+            "firstContextMs": {
+              "median": 169.729,
+              "min": 165.739,
+              "max": 176.729
+            },
+            "cpuMs": {
+              "median": 15.625,
+              "min": 0,
+              "max": 15.625
+            },
+            "cpuOneCorePercent": {
+              "median": 1.101,
+              "min": 0,
+              "max": 1.108
+            },
+            "workingSetMiB": {
+              "median": 110.629,
+              "min": 110.539,
+              "max": 110.871
+            },
+            "privateMiB": {
+              "median": 105.754,
+              "min": 105.344,
+              "max": 106.289
+            },
+            "managedAllocatedMiB": {
+              "median": 0.006,
+              "min": 0.006,
+              "max": 0.006
+            },
+            "paints": {
+              "median": 0,
+              "min": 0,
+              "max": 0
+            }
+          }
+        },
+        "software": {
+          "summary": {
+            "hostCpuPercent": {
+              "median": 12.3,
+              "min": 6.8,
+              "max": 14.7
+            },
+            "firstPaintMs": {
+              "median": 257.721,
+              "min": 252.573,
+              "max": 260.503
+            },
+            "cpuMs": {
+              "median": 31.25,
+              "min": 15.625,
+              "max": 62.5
+            },
+            "cpuOneCorePercent": {
+              "median": 2.217,
+              "min": 1.099,
+              "max": 4.427
+            },
+            "workingSetMiB": {
+              "median": 63.797,
+              "min": 63.691,
+              "max": 63.805
+            },
+            "privateMiB": {
+              "median": 26.164,
+              "min": 26.137,
+              "max": 26.234
+            },
+            "managedAllocatedMiB": {
+              "median": 0.003,
+              "min": 0.003,
+              "max": 0.003
+            },
+            "paints": {
+              "median": 0,
+              "min": 0,
+              "max": 0
+            }
+          }
+        },
+        "opengl": {
+          "summary": {
+            "hostCpuPercent": {
+              "median": 3.9,
+              "min": 2.8,
+              "max": 10.2
+            },
+            "firstPaintMs": {
+              "median": 382.338,
+              "min": 376.758,
+              "max": 386.615
+            },
+            "firstContextMs": {
+              "median": 117.003,
+              "min": 116.192,
+              "max": 122.513
+            },
+            "cpuMs": {
+              "median": 62.5,
+              "min": 15.625,
+              "max": 140.625
+            },
+            "cpuOneCorePercent": {
+              "median": 4.419,
+              "min": 1.097,
+              "max": 9.93
+            },
+            "workingSetMiB": {
+              "median": 115.41,
+              "min": 115.285,
+              "max": 116.363
+            },
+            "privateMiB": {
+              "median": 106.758,
+              "min": 105.566,
+              "max": 106.891
+            },
+            "managedAllocatedMiB": {
+              "median": 0.003,
+              "min": 0.003,
+              "max": 0.289
+            },
+            "paints": {
+              "median": 0,
+              "min": 0,
+              "max": 0
+            }
+          }
+        }
+      },
+      "pacing-animation": {
+        "software": {
+          "summary": {
+            "hostCpuPercent": {
+              "median": 5.4,
+              "min": 3.0,
+              "max": 13.6
+            },
+            "firstPaintMs": {
+              "median": 251.937,
+              "min": 250.775,
+              "max": 261.907
+            },
+            "cpuMs": {
+              "median": 484.375,
+              "min": 15.625,
+              "max": 718.75
+            },
+            "cpuOneCorePercent": {
+              "median": 30.249,
+              "min": 0.975,
+              "max": 45.03
+            },
+            "workingSetMiB": {
+              "median": 69.605,
+              "min": 69.43,
+              "max": 69.734
+            },
+            "privateMiB": {
+              "median": 32.805,
+              "min": 31.715,
+              "max": 32.902
+            },
+            "managedAllocatedMiB": {
+              "median": 0.483,
+              "min": 0.483,
+              "max": 0.483
+            },
+            "paints": {
+              "median": 95,
+              "min": 95,
+              "max": 95
+            },
+            "paintP50Ms": {
+              "median": 1.796,
+              "min": 1.742,
+              "max": 1.8
+            },
+            "paintP99Ms": {
+              "median": 2.795,
+              "min": 2.16,
+              "max": 5.181
+            },
+            "swapP50Ms": {
+              "median": 0.154,
+              "min": 0.149,
+              "max": 0.163
+            },
+            "renderP50Ms": {
+              "median": 1.589,
+              "min": 1.565,
+              "max": 1.61
+            }
+          }
+        },
+        "opengl": {
+          "summary": {
+            "hostCpuPercent": {
+              "median": 5.1,
+              "min": 3.5,
+              "max": 19.4
+            },
+            "firstPaintMs": {
+              "median": 411.496,
+              "min": 372.246,
+              "max": 424.668
+            },
+            "firstContextMs": {
+              "median": 119.57,
+              "min": 108.535,
+              "max": 144.76
+            },
+            "cpuMs": {
+              "median": 265.625,
+              "min": 125,
+              "max": 640.625
+            },
+            "cpuOneCorePercent": {
+              "median": 16.559,
+              "min": 7.8,
+              "max": 39.891
+            },
+            "workingSetMiB": {
+              "median": 131.973,
+              "min": 131.945,
+              "max": 132.105
+            },
+            "privateMiB": {
+              "median": 122.91,
+              "min": 122.59,
+              "max": 123.18
+            },
+            "managedAllocatedMiB": {
+              "median": 0.247,
+              "min": 0.247,
+              "max": 0.248
+            },
+            "paints": {
+              "median": 95,
+              "min": 95,
+              "max": 95
+            },
+            "paintP50Ms": {
+              "median": 2.379,
+              "min": 2.316,
+              "max": 2.438
+            },
+            "paintP99Ms": {
+              "median": 3.348,
+              "min": 3.231,
+              "max": 3.354
+            },
+            "flushP50Ms": {
+              "median": 0.032,
+              "min": 0.031,
+              "max": 0.032
+            },
+            "submitP50Ms": {
+              "median": 0.059,
+              "min": 0.058,
+              "max": 0.06
+            },
+            "swapP50Ms": {
+              "median": 0.025,
+              "min": 0.023,
+              "max": 0.025
+            },
+            "renderP50Ms": {
+              "median": 1.775,
+              "min": 1.756,
+              "max": 1.804
+            }
+          }
+        },
+        "angle": {
+          "summary": {
+            "hostCpuPercent": {
+              "median": 8.5,
+              "min": 4.4,
+              "max": 11.3
+            },
+            "firstPaintMs": {
+              "median": 448.029,
+              "min": 436.266,
+              "max": 454.002
+            },
+            "firstContextMs": {
+              "median": 174.727,
+              "min": 170.224,
+              "max": 182.144
+            },
+            "cpuMs": {
+              "median": 625,
+              "min": 109.375,
+              "max": 921.875
+            },
+            "cpuOneCorePercent": {
+              "median": 38.92,
+              "min": 6.834,
+              "max": 57.166
+            },
+            "workingSetMiB": {
+              "median": 116.234,
+              "min": 116.102,
+              "max": 121.77
+            },
+            "privateMiB": {
+              "median": 112.078,
+              "min": 111.91,
+              "max": 112.988
+            },
+            "managedAllocatedMiB": {
+              "median": 0.25,
+              "min": 0.25,
+              "max": 0.318
+            },
+            "paints": {
+              "median": 95,
+              "min": 95,
+              "max": 95
+            },
+            "paintP50Ms": {
+              "median": 1.676,
+              "min": 1.643,
+              "max": 1.732
+            },
+            "paintP99Ms": {
+              "median": 2.468,
+              "min": 2.393,
+              "max": 3.021
+            },
+            "flushP50Ms": {
+              "median": 0.076,
+              "min": 0.075,
+              "max": 0.081
+            },
+            "submitP50Ms": {
+              "median": 0.001,
+              "min": 0.001,
+              "max": 0.001
+            },
+            "swapP50Ms": {
+              "median": 0.065,
+              "min": 0.062,
+              "max": 0.069
+            },
+            "renderP50Ms": {
+              "median": 1.48,
+              "min": 1.453,
+              "max": 1.524
+            }
+          }
+        }
+      },
+      "pacing-resize": {
+        "opengl": {
+          "summary": {
+            "hostCpuPercent": {
+              "median": 5.6,
+              "min": 2.3,
+              "max": 7.2
+            },
+            "firstPaintMs": {
+              "median": 373.209,
+              "min": 371.275,
+              "max": 407.022
+            },
+            "firstContextMs": {
+              "median": 124.055,
+              "min": 117.377,
+              "max": 141.587
+            },
+            "cpuMs": {
+              "median": 984.375,
+              "min": 968.75,
+              "max": 1437.5
+            },
+            "cpuOneCorePercent": {
+              "median": 49.963,
+              "min": 48.546,
+              "max": 86.74
+            },
+            "workingSetMiB": {
+              "median": 135.973,
+              "min": 135.695,
+              "max": 136.336
+            },
+            "privateMiB": {
+              "median": 199.398,
+              "min": 197.145,
+              "max": 205.148
+            },
+            "managedAllocatedMiB": {
+              "median": 2.077,
+              "min": 2.067,
+              "max": 2.078
+            },
+            "paints": {
+              "median": 96,
+              "min": 96,
+              "max": 96
+            },
+            "paintP50Ms": {
+              "median": 4.15,
+              "min": 3.904,
+              "max": 4.619
+            },
+            "paintP99Ms": {
+              "median": 7.726,
+              "min": 6.417,
+              "max": 8.344
+            },
+            "flushP50Ms": {
+              "median": 0.033,
+              "min": 0.032,
+              "max": 0.035
+            },
+            "submitP50Ms": {
+              "median": 0.062,
+              "min": 0.061,
+              "max": 0.073
+            },
+            "swapP50Ms": {
+              "median": 0.026,
+              "min": 0.024,
+              "max": 0.033
+            },
+            "renderP50Ms": {
+              "median": 2.434,
+              "min": 2.354,
+              "max": 2.598
+            }
+          }
+        },
+        "angle": {
+          "summary": {
+            "hostCpuPercent": {
+              "median": 8.5,
+              "min": 6.6,
+              "max": 8.8
+            },
+            "firstPaintMs": {
+              "median": 453.811,
+              "min": 448.559,
+              "max": 455.551
+            },
+            "firstContextMs": {
+              "median": 173.873,
+              "min": 171.699,
+              "max": 182.482
+            },
+            "cpuMs": {
+              "median": 781.25,
+              "min": 718.75,
+              "max": 1031.25
+            },
+            "cpuOneCorePercent": {
+              "median": 43.626,
+              "min": 41.006,
+              "max": 58.735
+            },
+            "workingSetMiB": {
+              "median": 167.664,
+              "min": 164.965,
+              "max": 168.281
+            },
+            "privateMiB": {
+              "median": 338.164,
+              "min": 335.727,
+              "max": 357.301
+            },
+            "managedAllocatedMiB": {
+              "median": 2.061,
+              "min": 2.061,
+              "max": 2.08
+            },
+            "paints": {
+              "median": 96,
+              "min": 96,
+              "max": 96
+            },
+            "paintP50Ms": {
+              "median": 3.825,
+              "min": 3.702,
+              "max": 3.842
+            },
+            "paintP99Ms": {
+              "median": 6.098,
+              "min": 5.2,
+              "max": 6.516
+            },
+            "flushP50Ms": {
+              "median": 0.082,
+              "min": 0.078,
+              "max": 0.083
+            },
+            "submitP50Ms": {
+              "median": 0.001,
+              "min": 0.001,
+              "max": 0.001
+            },
+            "swapP50Ms": {
+              "median": 1.3,
+              "min": 1.243,
+              "max": 1.31
+            },
+            "renderP50Ms": {
+              "median": 2.286,
+              "min": 2.275,
+              "max": 2.33
+            }
+          }
+        },
+        "software": {
+          "summary": {
+            "hostCpuPercent": {
+              "median": 6.5,
+              "min": 5.2,
+              "max": 13.1
+            },
+            "firstPaintMs": {
+              "median": 261.278,
+              "min": 246.12,
+              "max": 266.55
+            },
+            "cpuMs": {
+              "median": 687.5,
+              "min": 328.125,
+              "max": 765.625
+            },
+            "cpuOneCorePercent": {
+              "median": 41.909,
+              "min": 17.828,
+              "max": 42.384
+            },
+            "workingSetMiB": {
+              "median": 69.699,
+              "min": 69.332,
+              "max": 69.809
+            },
+            "privateMiB": {
+              "median": 26.895,
+              "min": 26.324,
+              "max": 27.203
+            },
+            "managedAllocatedMiB": {
+              "median": 2.158,
+              "min": 2.158,
+              "max": 2.158
+            },
+            "paints": {
+              "median": 96,
+              "min": 96,
+              "max": 96
+            },
+            "paintP50Ms": {
+              "median": 2.961,
+              "min": 2.851,
+              "max": 2.973
+            },
+            "paintP99Ms": {
+              "median": 3.685,
+              "min": 3.429,
+              "max": 3.836
+            },
+            "swapP50Ms": {
+              "median": 0.166,
+              "min": 0.154,
+              "max": 0.17
+            },
+            "renderP50Ms": {
+              "median": 2.482,
+              "min": 2.389,
+              "max": 2.524
+            }
+          }
+        }
+      }
+    },
+    "receipt": {
+      "ownerStorePath": "2.0.0/S02-g1-windows-566/3c6880beba9111e6e1a7eeeee5ffae445eaeba40/20261209T181224",
+      "manifestName": "SHA256SUMS",
+      "verifiedFileCount": 176,
+      "manifestSha256": "1fd8690a4a28fb0a908822d819c0aa0f1816e211f6467b809a77e58f00c45caf"
+    }
+  },
   "schemaVersion": 1,
   "metricPolicy": "Compare like-for-like software, hardware/display/driver, runtime, versions and workload. Callback and submission durations do not measure screen presentation.",
   "stableSource": {
