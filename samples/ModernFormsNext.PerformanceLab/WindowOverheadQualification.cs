@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.Drawing;
 using System.Text.Json;
+using System.Runtime.InteropServices;
 using ModernFormsNext.Diagnostics;
 using ModernFormsNext.WindowKit.Backend;
 using IOPath = System.IO.Path;
@@ -12,7 +13,7 @@ internal static class WindowOverheadQualification
 {
     private sealed record Observation(string Phase, ProcessSample Process, int OpenWindows);
 
-    internal static int Run(string backend, string outputPath)
+    internal static int Run(string backend, string outputPath, bool retention = false)
     {
         var requested = backend switch
         {
@@ -40,7 +41,8 @@ internal static class WindowOverheadQualification
         using var timer = new Timer { Interval = 25 };
 
         Form? secondary = null;
-        PerformanceFrameMetrics firstPrimary = default, firstSecondary = default;
+        PerformanceFrameMetrics firstPrimary = default, firstSecondary = default, dpiFrame = default;
+        double secondaryCloseMs = 0, primaryCloseMs = 0;
         LabEnvironment? environment = null;
         Exception? failure = null;
         var scenarioClock = Stopwatch.StartNew();
@@ -68,18 +70,36 @@ internal static class WindowOverheadQualification
                         firstSecondary = FirstFrame(secondary!, firstPrimary.SourceId);
                         if (!firstSecondary.Completed || !Settled()) return;
                         Record("two-windows", 2);
-                        secondary!.Close();
-                        secondary.Dispose();
-                        secondary = null;
+                        if (retention)
+                        {
+                            ApplySyntheticDpi(secondary!.PlatformHandle.Handle);
+                            break;
+                        }
+                        CloseSecondary();
+                        phase = 2;
                         break;
 
                     case 2:
+                        dpiFrame = profiler.Capture().Frames.FirstOrDefault(frame =>
+                            frame.Completed && frame.SourceId == firstSecondary.SourceId &&
+                            frame.Sequence > firstSecondary.Sequence &&
+                            frame.RenderInfo is { Boundary: PerformanceFrameBoundary.NativePaint, Scale: 1.5 });
+                        if (!dpiFrame.Completed || !Settled()) return;
+                        if (secondary!.RenderingDiagnostics.FailureReason != RenderingFailureReason.None)
+                            throw new InvalidOperationException("The selected renderer failed during synthetic DPI.");
+                        Record("secondary-dpi-144", 2);
+                        CloseSecondary();
+                        break;
+
+                    case 3:
                         if (!Settled()) return;
                         Record("secondary-closed", 1);
                         // Environment queries stay outside the measured phases.
                         environment = WindowsEnvironment.Read(primary.PlatformHandle.Handle);
                         timer.Stop();
+                        long closing = Stopwatch.GetTimestamp();
                         primary.Close();
+                        primaryCloseMs = Stopwatch.GetElapsedTime(closing).TotalMilliseconds;
                         break;
                 }
                 phaseStart = Stopwatch.GetTimestamp();
@@ -95,19 +115,48 @@ internal static class WindowOverheadQualification
         try { Application.Run(primary); }
         finally { secondary?.Dispose(); }
         if (failure is not null) throw failure;
-        if (phase != 3 || environment is null)
+        if (phase != 4 || environment is null)
             throw new InvalidOperationException("The multiwindow diagnostic did not finish.");
 
         Record("both-closed", 0);
+        if (retention)
+        {
+            long closed = Stopwatch.GetTimestamp();
+            foreach (int seconds in new[] { 5, 15 })
+            {
+                var delay = TimeSpan.FromSeconds(seconds) - Stopwatch.GetElapsedTime(closed);
+                if (delay > TimeSpan.Zero) Thread.Sleep(delay);
+                Record($"both-closed-idle-{seconds}s", 0);
+            }
+        }
         Directory.CreateDirectory(output);
-        using var stream = new FileStream(IOPath.Combine(output, "window-overhead.json"), FileMode.CreateNew);
+        using var stream = new FileStream(IOPath.Combine(output, retention ? "window-retention.json" : "window-overhead.json"), FileMode.CreateNew);
+        if (retention)
+        {
+            JsonSerializer.Serialize(stream, new {
+                Schema = 1, Workload = workload.WorkloadVersion, RequestedBackend = backend, Environment = environment,
+                ProcessId = process.Id, Stopwatch.Frequency, FirstCompleteNativePaints = new[] { firstPrimary, firstSecondary },
+                SyntheticDpiFrame = dpiFrame, SecondaryCloseMs = secondaryCloseMs, PrimaryCloseMs = primaryCloseMs,
+                Phases = observations
+            }, new JsonSerializerOptions { WriteIndented = true });
+            return 0;
+        }
         JsonSerializer.Serialize(stream, new {
             Schema = 1, Workload = workload.WorkloadVersion, RequestedBackend = backend, Environment = environment,
             FirstCompleteNativePaints = new[] { firstPrimary, firstSecondary }, Phases = observations
         }, new JsonSerializerOptions { WriteIndented = true });
         return 0;
 
-        bool Settled() => Stopwatch.GetElapsedTime(phaseStart).TotalMilliseconds >= 450;
+        bool Settled() => Stopwatch.GetElapsedTime(phaseStart).TotalMilliseconds >= (retention ? 1000 : 450);
+
+        void CloseSecondary()
+        {
+            long closing = Stopwatch.GetTimestamp();
+            secondary!.Close();
+            secondary.Dispose();
+            secondaryCloseMs = Stopwatch.GetElapsedTime(closing).TotalMilliseconds;
+            secondary = null;
+        }
 
         void Record(string label, int windows) => observations.Add(new(label, ProcessSample.Capture(process), windows));
 
@@ -137,4 +186,25 @@ internal static class WindowOverheadQualification
                 frame.Work.ControlsRepainted > 0);
         }
     }
+
+    private static void ApplySyntheticDpi(nint window)
+    {
+        if (!GetWindowRect(window, out var bounds))
+            throw new InvalidOperationException("The secondary window does not have a native rectangle.");
+        const int dpi = 144;
+        // Deliver the notification to the owned HWND without changing display settings.
+        SendMessage(window, 0x02E0, (nuint)((dpi << 16) | dpi), ref bounds); // WM_DPICHANGED
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct NativeRect
+    {
+        internal int Left, Top, Right, Bottom;
+    }
+
+    [DllImport("user32.dll")] [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool GetWindowRect(nint hwnd, out NativeRect bounds);
+
+    [DllImport("user32.dll", EntryPoint = "SendMessageW")]
+    private static extern nint SendMessage(nint hwnd, uint message, nuint value, ref NativeRect bounds);
 }
