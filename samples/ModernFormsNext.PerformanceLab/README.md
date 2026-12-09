@@ -154,3 +154,25 @@ fresh output folder for each process. Check `rendering.activeMode` and
 report CPU-side initialization, flush, submit, and swap where measured. Physical
 presentation timestamps, GPU execution, and VRAM need separate instrumentation.
 [S02-f3 evidence](../../docs/development/2.0.0/MODERNFORMSNEXT-2.0.0-S02-F3-REPORT.md)
+
+## Two-window overhead diagnostic
+
+Build PerformanceLab for Windows x64. For the optional ANGLE test, supply
+`-p:EnableAngleQualification=true` during the build and use the same local build
+for all three backends.
+
+```powershell
+dotnet ./ModernFormsNext.PerformanceLab.dll --window-overhead software --output ./window-overhead-software
+dotnet ./ModernFormsNext.PerformanceLab.dll --window-overhead opengl --output ./window-overhead-wgl
+dotnet ./ModernFormsNext.PerformanceLab.dll --window-overhead angle --output ./window-overhead-angle
+```
+
+Each invocation uses a fresh process, two real framework windows and the same
+96-control layout. It records distinct completed native paints, active renderers
+and the process CPU, private bytes, working set and managed allocations before
+bootstrap, at one and two open windows, after closing the second window and
+after closing both. The phases use a minimum 450 ms observation interval.
+The final close sample is immediate and includes the environment read performed
+before disposing the last HWND. Use controlled repeated, interleaved runs and
+longer post-close sampling for cost estimates. The output neither measures
+driver-only memory nor reports a VRAM or compositor presentation value.

@@ -16,6 +16,7 @@ internal static class Program
         if (args is ["--help"])
         {
             Console.WriteLine(Usage);
+            Console.WriteLine("       ModernFormsNext.PerformanceLab --window-overhead software|opengl|angle --output <new directory>");
             return 0;
         }
 
@@ -23,6 +24,10 @@ internal static class Program
         {
             if (args is ["--gpu-probe", var mode, "--output", var folder])
                 return GpuQualification.Run(mode, folder);
+            if (args is ["--window-retention", var retainedBackend, "--output", var retentionPath])
+                return WindowOverheadQualification.Run(retainedBackend, retentionPath, retention: true);
+            if (args is ["--window-overhead", var backend, "--output", var overheadPath])
+                return WindowOverheadQualification.Run(backend, overheadPath);
             var options = ParseOptions(args);
             using var process = Process.GetCurrentProcess();
             var initial = ProcessSample.Capture(process);
