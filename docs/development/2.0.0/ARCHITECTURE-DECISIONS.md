@@ -213,3 +213,19 @@ Use one render-finished semaphore per swapchain image in the isolated probe. Reu
 ### Experimental SkiaSharp restore
 
 Prefer released upstream bindings and the official package graph when qualified. For an internal experimental profile, prefer explicit rewritten companion IDs if separate distribution becomes necessary. Lock the full graph, validate source provenance and compare the selected RID asset to the deployed native bytes. Production changes require owner review of physical Android qualification, signing and rollback. [Comparison and evidence](https://github.com/ProGraMajster/ModernFormsNext/pull/630)
+
+### S02-h scoped bulk mutations
+
+Use `Control.BeginBulkUpdate()` around short synchronous changes on the control's owning dispatcher. The scope reuses the control's `SuspendLayout` nesting and the application's existing damage batch. Only the target control's layout is suspended. Dirty regions for every affected window on that dispatcher are retained. The final scope resumes layout and delivers that damage through the existing window path. Changes made as part of a theme commit use the same invalidation batch.
+
+```csharp
+using (panel.BeginBulkUpdate())
+{
+    panel.Controls.Clear();
+    panel.Controls.Add(new Label { Text = "Updated content" });
+}
+```
+
+Keep the scope within a synchronous operation. Layout, focus, resource changes, binding, accessibility and native view callbacks keep their existing contracts. The scope covers application-generated invalidation requests. Existing platform paint callbacks can still execute. Do large asynchronous updates in bounded dispatcher batches. A disposing target releases the scope without requesting another layout.
+
+The targeted instrumentation comparison issued 250 equivalent layout requests and 250 invalidations. The ordinary path delivered 250 of each. The nested update delivered one layout and one window invalidation. The tests also cover an existing manual suspension, a throwing mutation and a throwing layout-resuming callback. Physical complex-control, DPI and timing comparisons require separate evidence. [Issue #438](https://github.com/ProGraMajster/ModernFormsNext/issues/438)
