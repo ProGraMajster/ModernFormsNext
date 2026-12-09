@@ -62,6 +62,32 @@ internal static partial class Program
             Require(!timeout.TimerEnabled && timeout.Wakeups == 1 && !pending.Disposed &&
                 timeout.Queue.Close(0, unresolved: false).Unresolved, "Timeout discarded an unproven presentation lease.");
             checks.Add("Retirement timeout stops retries and retains unproven ownership");
+
+            var sessionBudget = new WindowsVulkanSessionBudget(3);
+            var firstTimeout = new RetirementPolicyFixture(1);
+            var secondTimeout = new RetirementPolicyFixture(1);
+            var healthy = new RetirementPolicyFixture(1);
+            Require(sessionBudget.TryReserve(firstTimeout) && sessionBudget.TryReserve(secondTimeout) &&
+                sessionBudget.TryReserve(healthy), "The bounded test could not admit three independent owners.");
+            var heldA = firstTimeout.Add();
+            var heldB = secondTimeout.Add();
+            var healthyFrame = healthy.Add();
+            heldA.GraphicsRetired = heldB.GraphicsRetired = true;
+            healthyFrame.Complete();
+            firstTimeout.Clock.Milliseconds = secondTimeout.Clock.Milliseconds = 2_001;
+            firstTimeout.Queue.Tick();
+            secondTimeout.Queue.Tick();
+            healthy.Queue.Tick();
+            Require(firstTimeout.Queue.Close(0, unresolved: false).Unresolved &&
+                secondTimeout.Queue.Close(0, unresolved: false).Unresolved &&
+                !heldA.Disposed && !heldB.Disposed && healthyFrame.Disposed && healthy.Queue.CanAcquire(false),
+                "A timed-out queue reclaimed unproven work or prevented a peer from retiring.");
+            Require(sessionBudget.Count == 3 && !sessionBudget.TryReserve(new object()) && sessionBudget.TryReserve(healthy),
+                "Admission replaced an existing owner or blocked an admitted window.");
+            sessionBudget.Release(healthy);
+            Require(sessionBudget.Count == 2 && sessionBudget.TryReserve(new object()) && sessionBudget.Count == 3,
+                "Only proven close should make capacity available.");
+            checks.Add("Two quarantines retain distinct owners, healthy progress and capacity released after proof");
         }
         catch (Exception error) {
             failure = error.ToString();
