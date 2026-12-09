@@ -74,6 +74,35 @@ version before comparing them with a saved baseline.
 
 [Windows display-device counters](https://learn.microsoft.com/en-us/windows/win32/api/wingdi/nf-wingdi-getdevicecaps)
 
+## CollectionView cache attribution
+
+Use the `virtualized-cache-changing`, `virtualized-cache-constant` and
+`virtualized-cache-retained` scenarios for the #570 controls. The second keeps
+each item string identical while using the normal detach and text clear
+sequence. The third preserves that single constant visual value across
+recycling while the framework still detaches the row and clears bindings.
+
+All 27 Windows trials on Software, WGL and ANGLE recorded 120 measured frames,
+3,360 compositions, 3,240 repaints, 120 hits and 238 CPU backing allocations.
+The measured frames recorded zero releases in the paint scope and 238 releases
+in `threadWorkSincePreviousFrame`. The retained-text control reduced
+between-frame invalidation requests from 8,392 to 7,914. It kept the same
+paint and backing counts.
+
+The default container owner detaches rows before recycling. Visibility
+retirement can release the CPU-backed bitmap before the next paint acquires
+it. Existing bounds updates dirty both the parent composition and the moving
+row even at unchanged size. These routes explain why suppressing text changes
+alone leaves buffer turnover and repaints intact. Investigate composition-only
+movement separately from retaining a detached row's bitmap under a measured
+budget. Validate clipping, DPI, animation, focus and native content before
+changing shared behavior. The counters leave actual GPU uploads and residency
+unknown.
+
+The owner store contains 86 verified files in
+`2.0.0/S02-g1-collection-cache-570/ffb0267f7dcaeb4532d7759e45de877aa090040f/20261209`.
+Its manifest SHA-256 is `e44d31a67cd43c62c1d7b6585b9ea17947493a3c23297e3961b3742def2001bd`.
+
 ## S02-d experiments
 
 The same executable can run the existing immediate scheduling path and an
