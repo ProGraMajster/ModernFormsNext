@@ -7,6 +7,11 @@ namespace ModernFormsNext;
 public partial class Control
 {
     private RectangleF? lastCompositedArea;
+
+    // Application controls can inspect Location during OnPaint. Only framework painters
+    // whose raster output depends on local coordinates can reuse it after a move.
+    internal virtual bool PaintsInLocalCoordinates => GetType() == typeof(Control);
+
     // Cached control surfaces and input geometry are device-space. Convert all four corners
     // so rotations, negative scales and animated presentation bounds remain conservative.
     private RectangleF DamageToParent(RectangleF rectangle)
@@ -132,9 +137,14 @@ public partial class Control
                         clip.Top - offsetY - child.ScaledTop, clip.Right - offsetX - child.ScaledLeft,
                         clip.Bottom - offsetY - child.ScaledTop));
                 var args = new PaintEventArgs(buffer.Info, canvas, Scaling);
-                child.RaisePaintBackground(args);
-                child.RaisePaint(args);
-                canvas.Flush();
+                bool wasPainting = child.GetState(States.BackBufferPainting);
+                child.SetState(States.BackBufferPainting, true);
+                try {
+                    child.RaisePaintBackground(args);
+                    child.RaisePaint(args);
+                    canvas.Flush();
+                }
+                finally { child.SetState(States.BackBufferPainting, wasPainting); }
                 measurement.Complete();
             } else {
                 PerformanceRecorder.Count(PerformanceCounterKind.ControlCacheHits, control: child);

@@ -1,4 +1,4 @@
-﻿using ModernFormsNext.Accessibility;
+using ModernFormsNext.Accessibility;
 using ModernFormsNext.DataBinding;
 using ModernFormsNext.Diagnostics;
 using ModernFormsNext.Help;
@@ -1235,14 +1235,17 @@ namespace ModernFormsNext
         /// Marks the specified portion of the control as needing to be redrawn.
         /// </summary>
         /// <param name="rectangle">The damaged rectangle in control-local device pixels, as used by painting.</param>
-        public void Invalidate (Rectangle rectangle)
+        public void Invalidate (Rectangle rectangle) => InvalidateCore (rectangle, contentChanged: true);
+
+        private void InvalidateCore (Rectangle rectangle, bool contentChanged)
         {
             NotifyNativePresentationInvalidated();
             if (!Created)
                 return;
 
             PerformanceRecorder.Count (PerformanceCounterKind.InvalidationRequests, control: this);
-            SetState (States.IsDirty, true);
+            if (contentChanged)
+                SetState (States.IsDirty, true);
             RecordPerformanceRegion (PerformanceRegionKind.InvalidationRequest);
 
             InvalidateWindowRegion (rectangle);

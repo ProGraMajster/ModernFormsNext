@@ -41,6 +41,105 @@ public sealed class WindowRenderingDamageTests
         window.adapter.Dispose();
     }
 
+    [Fact]
+    public void MovingFrameworkControlReusesItsPixelsAndRecomposesTheOldAndNewAreas()
+    {
+        using var root = new VisibleRoot { Size = new System.Drawing.Size(50, 24) };
+        var child = new Control { Bounds = new System.Drawing.Rectangle(4, 4, 12, 12) };
+        child.Style.BackgroundColor = SKColors.Crimson;
+        root.Controls.Add(child);
+        root.CreateControl();
+        using var bitmap = new SKBitmap(50, 24);
+        using var canvas = new SKCanvas(bitmap);
+
+        Paint();
+        Assert.Equal(SKColors.Crimson, bitmap.GetPixel(8, 8));
+        Assert.False(child.NeedsPaint);
+        var original = child.GetBackBuffer();
+
+        child.Left = 24;
+        Assert.False(child.NeedsPaint);
+        Assert.Same(original, child.GetBackBuffer());
+        Paint();
+        Assert.Equal(SKColors.White, bitmap.GetPixel(8, 8));
+        Assert.Equal(SKColors.Crimson, bitmap.GetPixel(28, 8));
+
+        child.Style.BackgroundColor = SKColors.Blue;
+        child.Invalidate();
+        Assert.True(child.NeedsPaint);
+        Paint();
+        Assert.Equal(SKColors.Blue, bitmap.GetPixel(28, 8));
+        child.Width = 18;
+        Assert.True(child.NeedsPaint);
+
+        void Paint()
+        {
+            canvas.Clear(SKColors.White);
+            root.PaintChildren(new PaintEventArgs(bitmap.Info, canvas, 1));
+            canvas.Flush();
+        }
+    }
+
+    [Fact]
+    public void MovingAnApplicationPainterStillReevaluatesPositionDependentPixels()
+    {
+        using var root = new VisibleRoot { Size = new System.Drawing.Size(50, 24) };
+        var child = new PositionPainter { Bounds = new System.Drawing.Rectangle(4, 4, 12, 12) };
+        root.Controls.Add(child);
+        root.CreateControl();
+        using var bitmap = new SKBitmap(50, 24);
+        using var canvas = new SKCanvas(bitmap);
+        var args = new PaintEventArgs(bitmap.Info, canvas, 1);
+        root.PaintChildren(args);
+        Assert.Equal(SKColors.Crimson, bitmap.GetPixel(8, 8));
+        child.Left = 24;
+        root.PaintChildren(args);
+        Assert.Equal(SKColors.Blue, bitmap.GetPixel(28, 8));
+    }
+
+    [Fact]
+    public void RecycledStorageIsBoundedAndNeverRestoresThePreviousItemsPixels()
+    {
+        using var root = new VisibleRoot { Size = new System.Drawing.Size(50, 24) };
+        var child = new Control { Size = new System.Drawing.Size(12, 12) };
+        root.Controls.Add(child);
+        root.CreateControl();
+        var original = child.GetBackBuffer();
+        original.Erase(SKColors.Crimson);
+        long bytes = (long)original.RowBytes * original.Height;
+        Assert.False(child.TryTakeBackBuffer(bytes - 1, out _));
+
+        Assert.True(child.TryTakeBackBuffer(bytes, out var storage));
+        try
+        {
+            child.Width += 1;
+            Assert.False(child.TryRestoreBackBuffer(storage));
+            child.Width -= 1;
+            Assert.True(child.TryRestoreBackBuffer(storage));
+            storage = default;
+        }
+        finally
+        {
+            if (storage.Bitmap is not null)
+                storage.Dispose();
+        }
+
+        Assert.Same(original, child.GetBackBuffer());
+        Assert.Equal(0, original.GetPixel(6, 6).Alpha);
+        Assert.True(child.NeedsPaint);
+    }
+
+    private sealed class VisibleRoot : Control
+    {
+        public override bool Visible { get => true; set => base.Visible = value; }
+    }
+
+    private sealed class PositionPainter : Control
+    {
+        protected override void OnPaint(PaintEventArgs e) =>
+            e.Canvas.Clear(Left < 20 ? SKColors.Crimson : SKColors.Blue);
+    }
+
     private sealed class ProbeWindow : WindowBase
     {
         internal readonly List<string> Order = [];

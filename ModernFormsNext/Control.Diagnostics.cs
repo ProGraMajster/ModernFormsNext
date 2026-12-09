@@ -20,12 +20,14 @@ public partial class Control
             PerformanceCounterKind.SurfaceAllocations, PerformanceCounterKind.SurfaceReleases, this));
     }
 
-    private void ReleasePerformanceBackBuffer()
+    private void ReleasePerformanceBackBuffer() => TakePerformanceBackBuffer().Dispose();
+
+    private PerformanceResourceToken TakePerformanceBackBuffer()
     {
         if (!Properties.TryGetValue(s_performanceBackBufferProperty, out PerformanceResourceToken lease))
-            return;
+            return default;
         Properties.RemoveObject(s_performanceBackBufferProperty);
-        lease.Dispose();
+        return lease;
     }
 
     internal void RecordPerformanceRegion(PerformanceRegionKind kind)

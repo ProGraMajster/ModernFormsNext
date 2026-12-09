@@ -4758,6 +4758,152 @@
     },
     "report": "PERFORMANCE-BENCHMARKS.md"
   },
+  "controlCompositionCache570": {
+    "evidenceType": "Matched Windows control-cache diagnostic and separate GL command traces",
+    "classification": "Draft optimization candidate and opt-in recycling experiment",
+    "issueNumber": 570,
+    "baselinePullRequest": 644,
+    "baselineSource": "ffb0267f7dcaeb4532d7759e45de877aa090040f",
+    "candidateSource": "fa4048c392db314160e99a9a6a2853e4724ad8e0",
+    "workloadVersion": "virtualized-cache-changing-100k-fixed-56px-v1",
+    "matchedRuns": 27,
+    "framesPerRun": 120,
+    "runsPerVariantPerBackend": 3,
+    "maxCpuBeforeMatchedRunsPercent": 20.6,
+    "environment": {
+      "windowsBuild": 26300,
+      "adapter": "NVIDIA GeForce RTX 5090",
+      "driver": "621.47",
+      "runtime": ".NET 10.0.15 x64",
+      "managedSkia": "4.158.1",
+      "nativeSkia": "158.0",
+      "windowDpi": 96,
+      "reportedRefreshHz": 144
+    },
+    "offscreenRasterPixelSha256": "9c00c1b8dd3a9493ea05ef09bc29c62633b8825856f185e436a772567bcc0180",
+    "nativeTransfer": {
+      "runs": 6,
+      "runsPerVariantPerBackend": 1,
+      "api": "glTexSubImage2D",
+      "measuredCallsPerRun": 240,
+      "uncompressedPayloadBytesPerRun": 310579200,
+      "driverPhysicalTransferBytes": null
+    },
+    "postIdleGpuCacheResidency": null,
+    "receipt": {
+      "ownerStorePath": "2.0.0/S02-g1-control-composition-cache-570/fa4048c392db314160e99a9a6a2853e4724ad8e0/20261209",
+      "manifestName": "SHA256SUMS",
+      "verifiedFileCount": 124,
+      "manifestSha256": "61ef2ec72720978945efec4ffe66c1df378851efa01b64b652ffdd8b0b312e36"
+    },
+    "report": "MODERNFORMSNEXT-2.0.0-S02-G1-CONTROL-CACHE-REPORT.md",
+    "controlCountersPerRun": {
+      "baseline": {
+        "compositions": 3360,
+        "repaints": 3240,
+        "cacheHits": 120,
+        "bitmapAllocationsInPaint": 238,
+        "bitmapReleasesInPaint": 0,
+        "bitmapReleasesBetweenPaints": 238
+      },
+      "positionOnly": {
+        "compositions": 3360,
+        "repaints": 598,
+        "cacheHits": 2762,
+        "bitmapAllocationsInPaint": 238,
+        "bitmapReleasesInPaint": 0,
+        "bitmapReleasesBetweenPaints": 238
+      },
+      "positionOnlyAndRecycling": {
+        "compositions": 3360,
+        "repaints": 598,
+        "cacheHits": 2762,
+        "bitmapAllocationsInPaint": 2,
+        "bitmapReleasesInPaint": 0,
+        "bitmapReleasesBetweenPaints": 0
+      }
+    },
+    "processMedians": {
+      "software": {
+        "baseline": {
+          "cpuMs": 1234.375,
+          "ramAtEndMiB": 105.742,
+          "privateAtEndMiB": 63.422,
+          "managedAllocationMiB": 25.151,
+          "wddmPeakDedicatedMiB": null,
+          "wddmPeakSharedMiB": null
+        },
+        "positionOnly": {
+          "cpuMs": 1218.75,
+          "ramAtEndMiB": 96.566,
+          "privateAtEndMiB": 54.461,
+          "managedAllocationMiB": 5.522,
+          "wddmPeakDedicatedMiB": null,
+          "wddmPeakSharedMiB": null
+        },
+        "positionOnlyAndRecycling": {
+          "cpuMs": 1218.75,
+          "ramAtEndMiB": 96.777,
+          "privateAtEndMiB": 54.598,
+          "managedAllocationMiB": 5.485,
+          "wddmPeakDedicatedMiB": null,
+          "wddmPeakSharedMiB": null
+        }
+      },
+      "wgl": {
+        "baseline": {
+          "cpuMs": 1281.25,
+          "ramAtEndMiB": 169.145,
+          "privateAtEndMiB": 155.074,
+          "managedAllocationMiB": 24.854,
+          "wddmPeakDedicatedMiB": 28.52,
+          "wddmPeakSharedMiB": 22.672
+        },
+        "positionOnly": {
+          "cpuMs": 1109.375,
+          "ramAtEndMiB": 158.918,
+          "privateAtEndMiB": 144.777,
+          "managedAllocationMiB": 5.266,
+          "wddmPeakDedicatedMiB": 28.52,
+          "wddmPeakSharedMiB": 22.672
+        },
+        "positionOnlyAndRecycling": {
+          "cpuMs": 1531.25,
+          "ramAtEndMiB": 159.035,
+          "privateAtEndMiB": 145.453,
+          "managedAllocationMiB": 5.21,
+          "wddmPeakDedicatedMiB": 28.52,
+          "wddmPeakSharedMiB": 22.672
+        }
+      },
+      "angleD3d11": {
+        "baseline": {
+          "cpuMs": 1203.125,
+          "ramAtEndMiB": 153.062,
+          "privateAtEndMiB": 143.734,
+          "managedAllocationMiB": 24.765,
+          "wddmPeakDedicatedMiB": 31.27,
+          "wddmPeakSharedMiB": 6.758
+        },
+        "positionOnly": {
+          "cpuMs": 1281.25,
+          "ramAtEndMiB": 143.145,
+          "privateAtEndMiB": 133.223,
+          "managedAllocationMiB": 5.254,
+          "wddmPeakDedicatedMiB": 31.27,
+          "wddmPeakSharedMiB": 6.758
+        },
+        "positionOnlyAndRecycling": {
+          "cpuMs": 1062.5,
+          "ramAtEndMiB": 143.316,
+          "privateAtEndMiB": 134.316,
+          "managedAllocationMiB": 5.225,
+          "wddmPeakDedicatedMiB": 31.27,
+          "wddmPeakSharedMiB": 6.758
+        }
+      }
+    }
+  },
   "nativeDirect3D12Framework": {
     "evidenceType": "Correctness",
     "integrationBase": "90cb99a6ce7aebb97dd8ba30e01c56dad669fe53",

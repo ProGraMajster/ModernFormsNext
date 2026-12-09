@@ -42,7 +42,7 @@ public partial class Control
         //TopLevel                = 0x00080000,
         //IsAccessible            = 0x00100000,
         //OwnCtlBrush             = 0x00200000,
-        //ExceptionWhilePainting  = 0x00400000,
+        BackBufferPainting = 0x00400000,
         LayoutIsDirty = 0x00800000,
         //CheckedHost             = 0x01000000,
         //HostedInDialog          = 0x02000000,

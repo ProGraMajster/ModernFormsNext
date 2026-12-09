@@ -78,6 +78,8 @@ public abstract partial class ItemsControl
             Style.ParentStyle = owner.Style;
         }
 
+        internal override bool PaintsInLocalCoordinates => HasFrameworkLabelRenderer;
+
         protected override void OnPaintBackground(PaintEventArgs e)
         {
             base.OnPaintBackground(e);
@@ -135,7 +137,12 @@ public abstract partial class ItemsControl
             owner.Controls.Add(container);
             if (version == owner.itemsVersion && ReferenceEquals(Generator, owner.generator) &&
                 ReferenceEquals(container.Parent, owner) && !container.IsDisposed && !owner.disposingItems)
+            {
                 container.RefreshItemContainerBindings();
+                if (version == owner.itemsVersion && ReferenceEquals(Generator, owner.generator) &&
+                    ReferenceEquals(container.Parent, owner))
+                    owner.RestoreRecycledItemBuffer(container);
+            }
         }
 
         private bool CanCompletePreparation(long version, Control container, int index)
@@ -165,7 +172,12 @@ public abstract partial class ItemsControl
             }
             if (ReferenceEquals(container.Parent, owner))
             {
-                try { owner.Controls.Remove(container); }
+                try
+                {
+                    if (hasBinding && container is DefaultItemContainer && ReferenceEquals(Generator, owner.generator))
+                        owner.ParkRecycledItemBuffer(container);
+                    owner.Controls.Remove(container);
+                }
                 catch (Exception failure) { (failures ??= []).Add(failure); }
             }
             // Focus/ParentChanged/binding callbacks may move the retired row to a newer tree.

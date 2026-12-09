@@ -33,6 +33,7 @@ internal readonly struct PerformanceResourceToken : IDisposable
     private readonly long token;
     internal PerformanceResourceToken(WeakReference<PerformanceProfiler> owner, long token)
     { this.owner = owner; this.token = token; }
+    internal bool IsTracked => owner is not null;
     public void Dispose()
     {
         if (owner is not null && owner.TryGetTarget(out var profiler)) profiler.ReleaseResource(token);
