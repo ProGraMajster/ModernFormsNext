@@ -118,3 +118,9 @@ On RTX 5090, each engine at `fa1257a12b754ad73371060f8891f3b75ffba4c3` opened a 
 These were two serial correctness trials with synchronization validation. The samples show process memory during teardown and idle, and do not establish comparative production performance or driver-only residency. The healthy retirement path reached zero retained owners. The separate timeout scenario remains the evidence for held owners, fallback and peer progress.
 
 The first startup lacked the local validation layer path and exercised Software fallback. Both final trials set the verified layer path. The exact fixture SHA-256 is `00a5037c2f684924350be93295689982fd4bc97ba1072003b86190a1aac7e580`. The owner store contains 11 verified files in `2.0.0/S02-f9-windows-large-multiwindow/fa1257a12b754ad73371060f8891f3b75ffba4c3/20261209`. Its `SHA256SUMS` digest is `cf2e1ae9f98e353f434f613b0e256082afa2a16e281021d0329a755f999e25b7`.
+
+### Deterministic late-proof observation
+
+A simulated timeout kept an owner in the fixture budget. Later graphics completion by itself left the frame and the owner retained. Once the independent presentation proof arrived, the existing close poll retired the frame. Admission opened only after the owner released its reservation explicitly. This verifies the queue rule and owner handoff with a deterministic clock. The native Windows target still requires lifetime identity and a qualified reaper to perform that handoff outside the fixture.
+
+The source is `8587d0b762cf386debe4ea991fa73a263b464b41`. The two-file owner-store receipt is under `2.0.0/S02-f9-windows-late-proof/8587d0b762cf386debe4ea991fa73a263b464b41`. The `SHA256SUMS` digest is `c3958bcad8a4463a632d9187aec0cf82d7e9c13e79835dec5644662fcf8f6f6d`.
