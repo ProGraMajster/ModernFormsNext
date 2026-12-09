@@ -213,3 +213,13 @@ Use one render-finished semaphore per swapchain image in the isolated probe. Reu
 ### Experimental SkiaSharp restore
 
 Prefer released upstream bindings and the official package graph when qualified. For an internal experimental profile, prefer explicit rewritten companion IDs if separate distribution becomes necessary. Lock the full graph, validate source provenance and compare the selected RID asset to the deployed native bytes. Production changes require owner review of physical Android qualification, signing and rollback. [Comparison and evidence](https://github.com/ProGraMajster/ModernFormsNext/pull/630)
+
+### S02-h deferred first reveal
+
+Issue #439 starts from the common Form preparation path. `WindowBase.TryPrepareShow` owns request version and reentrancy. `Form.PrepareToShow` runs managed layout, one-shot Load, then layout again for Load mutations. Position is finalized before visibility commitment. The existing sequence is Load, visible notification, native show and activation, then Shown. Hidden re-entry and canceled modal attempts retain their current ownership rules.
+
+An opt-in Windows policy should request a backend capability for preparing the first complete frame without exposing it. Readiness is scoped to the current visibility version, size, DPI and surface generation. A complete render from that generation may release the reveal. If the backend lacks a concealed target, initialization fails, or the bounded UI readiness budget expires, complete the ordinary show with a diagnostic. Hide, close, reentrant show and geometry changes invalidate the pending request. Keep focus and modal owner input on the existing show path and release cancellation exactly once. Initial preparation covers synchronous layout and theming. Asynchronous application work runs through the normal dispatcher.
+
+Production Windows Software, WGL and ANGLE need independent capability and compositor checks. Showing the ordinary HWND or painting a headless snapshot provides evidence for different parts of startup. A contained Windows proof needs user-visible first-frame readback and the themed layout marker before a public API change. Android visibility is hosted by Activity and Surface/Texture lifecycles. Android launch and splash qualification is a separate platform decision.
+
+The characterization test verifies that modeless and modal Load install the final theme and layout while the host is still hidden. The first headless frame after the ordinary show contains that layout and styling. This test establishes the starting contract for a Windows reveal experiment. [Issue #439](https://github.com/ProGraMajster/ModernFormsNext/issues/439)
