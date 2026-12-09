@@ -16,15 +16,17 @@ using IOPath = System.IO.Path;
 
 namespace ModernFormsNext.GpuQualification;
 
-[Instrumentation(Name = "com.modernformsnext.ganeshvulkanframework.Runner",
-    TargetPackage = "com.modernformsnext.ganeshvulkanframework", FunctionalTest = true)]
+[Instrumentation(Name = HostQualificationIdentity.Package + ".Runner",
+    TargetPackage = HostQualificationIdentity.Package, FunctionalTest = true)]
 public sealed class GaneshInstrumentation : Instrumentation
 {
     private readonly List<string> checks = [];
     private readonly Stopwatch time = new();
     private string? fault;
-    private bool deny, closeHost;
-    private string renderer = "vulkan";
+    private bool deny, closeHost, pictureStress;
+    private readonly List<PictureSample> pictureSamples = [];
+    private sealed record PictureSample(int Revisions, int Session, long Generation, long PssKiB, double ElapsedSeconds);
+    private string renderer = HostQualificationIdentity.DefaultRenderer;
     private string tag = "local";
     private const string LogTag = "MfnGaneshHost";
 
@@ -38,7 +40,8 @@ public sealed class GaneshInstrumentation : Instrumentation
         fault = arguments?.GetString("fault");
         deny = arguments?.GetString("deny") == "true";
         closeHost = arguments?.GetString("close-host") == "true";
-        renderer = arguments?.GetString("renderer") ?? "vulkan";
+        pictureStress = arguments?.GetString("picture-stress") == "true";
+        renderer = arguments?.GetString("renderer") ?? HostQualificationIdentity.DefaultRenderer;
         tag = arguments?.GetString("trial") ?? "local";
         Start();
     }
@@ -60,14 +63,19 @@ public sealed class GaneshInstrumentation : Instrumentation
             } else if (GaneshActivity.Fault == AndroidVulkanFault.Initialize) {
                 WaitForPolicy();
             } else {
-                Wait(() => Ui(() => Main.ExperimentalRenderingDiagnostics is { ActiveEngine: GpuRenderingEngine.Ganesh,
-                    ActiveTechnology: GpuTechnology.Vulkan }), "ganesh-vulkan-framework-active");
+                Wait(() => Ui(() => Main.ExperimentalRenderingDiagnostics is { ActiveEngine: var activeEngine,
+                    ActiveTechnology: GpuTechnology.Vulkan } && activeEngine == GaneshActivity.Engine), "requested-vulkan-framework-active");
                 WaitPixel(() => Main.PointToScreen(new(8, 8)), GaneshForm.First, "first-composed-form-marker");
                 WaitPixel(() => Center(Main.Picture), GaneshForm.ImageColor, "picturebox-color");
                 if (GaneshActivity.Fault == AndroidVulkanFault.None) {
                     ExerciseControls();
+                    if (GaneshActivity.Engine == GpuRenderingEngine.Graphite) ExercisePictureRevision();
                     ExerciseOverlay();
                     ExerciseLifecycle();
+                    if (pictureStress) {
+                        Require(GaneshActivity.Engine == GpuRenderingEngine.Graphite, "Picture stress requires Graphite.");
+                        ExercisePictureStress();
+                    }
                 } else {
                     ExerciseFault();
                 }
@@ -100,7 +108,8 @@ public sealed class GaneshInstrumentation : Instrumentation
                 Passed = passed, Failure = failure, Fault = fault ?? "None", DenyFallback = deny, Renderer = renderer, CloseHost = closeHost,
                 Model = Build.Model, Android = Build.VERSION.Release, Architecture = System.Runtime.InteropServices.RuntimeInformation.ProcessArchitecture.ToString(),
                 evidence?.Device, evidence?.DriverVersion, evidence?.DeviceApiVersion, evidence?.Injected,
-                evidence?.Frames, evidence?.Sessions, evidence?.Retirements, evidence?.Aborted, evidence?.UnexpectedRetirement, Checks = checks
+                evidence?.Frames, evidence?.Sessions, evidence?.Retirements, evidence?.Aborted, evidence?.UnexpectedRetirement,
+                PictureSamples = pictureSamples, Checks = checks
             }, new JsonSerializerOptions { WriteIndented = true });
             string dest = IOPath.Combine(TargetContext!.GetExternalFilesDir(null)!.AbsolutePath, tag + ".json");
             File.WriteAllText(dest, json);
@@ -130,8 +139,8 @@ public sealed class GaneshInstrumentation : Instrumentation
         Wait(() => Ui(() => renderer switch {
             "software" => Main.RenderingDiagnostics.ActiveMode == RenderingMode.Software,
             "gles" => Main.RenderingDiagnostics.ActiveHardwareBackend == HardwareRenderingBackend.OpenGLES,
-            _ => Main.ExperimentalRenderingDiagnostics is { ActiveEngine: GpuRenderingEngine.Ganesh,
-                ActiveTechnology: GpuTechnology.Vulkan }
+            _ => Main.ExperimentalRenderingDiagnostics is { ActiveEngine: var activeEngine,
+                ActiveTechnology: GpuTechnology.Vulkan } && activeEngine == GaneshActivity.Engine
         }), "requested-host-renderer-active");
         WaitPixel(() => Main.PointToScreen(new(8, 8)), GaneshForm.First, "host-close-preflight-pixels");
         Wait(() => Ui(() => Main.Factory.View is { IsAttachedToWindow: true }), "host-close-native-peer-attached");
@@ -145,7 +154,7 @@ public sealed class GaneshInstrumentation : Instrumentation
         Wait(() => Ui(() => Main.ClosedInPaint && handles.peer.Handle == IntPtr.Zero
             && handles.root.Handle == IntPtr.Zero && handles.container.Handle == IntPtr.Zero),
             "repeated-host-dispose-retired-native-hierarchy");
-        if (renderer == "vulkan")
+        if (renderer is "vulkan" or "graphite")
             Check(Ui(() => Evidence.Aborted == 1), "host-close-discarded-the-borrowed-vulkan-image");
     }
 
@@ -188,6 +197,81 @@ public sealed class GaneshInstrumentation : Instrumentation
             Ui(() => { Main.Moving.Left += 34; return true; });
             WaitPixel(() => Center(Main.Moving), GaneshForm.Second, "panel-animation-step-" + step);
         }
+    }
+
+    private void ExercisePictureRevision()
+    {
+        Ui(() => { Main.UpdatePicture(GaneshForm.PopupColor); return true; });
+        WaitPixel(() => Center(Main.Picture), GaneshForm.PopupColor, "picture-revision-refreshes-graphite-texture");
+        Ui(() => { Main.UpdatePicture(GaneshForm.ImageColor); return true; });
+        WaitPixel(() => Center(Main.Picture), GaneshForm.ImageColor, "original-picture-restored-after-graphite-revision");
+    }
+
+    private void ExercisePictureStress()
+    {
+        // Cross the provider's 256-entry bound on one generation, then repeat
+        // image replacement on two successors without changing the recorder API.
+        var picture = Ui(() => Main.Picture);
+        var original = Ui(() => picture.Image);
+        var container = Ui(() => (FrameLayout)Host().Parent!.Parent!);
+        var originalLayout = Ui(() => container.LayoutParameters);
+        SKBitmap? previous = null;
+        int revisions = 0;
+        var stressTime = Stopwatch.StartNew();
+
+        void Sample()
+        {
+            var frame = Ui(() => Evidence.Frames[^1]);
+            pictureSamples.Add(new(revisions, frame.Session, frame.Generation, global::Android.OS.Debug.Pss,
+                stressTime.Elapsed.TotalSeconds));
+        }
+
+        Sample();
+        try {
+            foreach (int block in new[] { 288, 96, 96 }) {
+                var generation = Ui(() => Evidence.Frames[^1]);
+                for (int step = 0; step < block; step++) {
+                    int revision = revisions + 1;
+                    var color = new SKColor((byte)revision, (byte)(revision >> 8), 211);
+                    var next = new SKBitmap(32, 32);
+                    next.Erase(color);
+                    var frameCount = Ui(() => {
+                        int count = Evidence.Frames.Count;
+                        picture.Image = next;
+                        return count;
+                    });
+                    previous?.Dispose();
+                    previous = next;
+                    Wait(() => Ui(() => Evidence.Frames.Count > frameCount &&
+                        Evidence.Frames[^1].Session == generation.Session &&
+                        Evidence.Frames[^1].Generation == generation.Generation),
+                        "picture-stress-present-" + revision, intervalMilliseconds: 12);
+                    if (step % 32 == 31)
+                        WaitPixel(() => Center(picture), color, "picture-stress-composed-" + revision);
+                    revisions++;
+                    if (step % 96 == 95) Sample();
+                }
+
+                bool restore = revisions == 480;
+                Ui(() => {
+                    container.LayoutParameters = restore ? originalLayout :
+                        new FrameLayout.LayoutParams(container.Width - 16, container.Height - 24);
+                    return true;
+                });
+                Wait(() => Ui(() => Evidence.Frames[^1].Generation > generation.Generation &&
+                    Evidence.Frames[^1].Session == generation.Session), "picture-stress-successor-" + revisions);
+                Sample();
+            }
+        }
+        finally {
+            Ui(() => {
+                picture.Image = original;
+                container.LayoutParameters = originalLayout;
+                return true;
+            });
+            previous?.Dispose();
+        }
+        WaitPixel(() => Center(picture), GaneshForm.ImageColor, "picture-stress-original-restored");
     }
 
     private void ExerciseOverlay()
@@ -327,6 +411,13 @@ public sealed class GaneshInstrumentation : Instrumentation
         Check(!Evidence.HasUnresolvedSession && Evidence.UnexpectedRetirement is null &&
             Evidence.Retirements.All(r => r.Created == r.Destroyed && r.ValidationErrors == 0 && !r.Unresolved),
             "all-vulkan-retirement-and-validation-checks");
+        if (GaneshActivity.Engine == GpuRenderingEngine.Graphite) {
+            Check(Evidence.Frames.All(f => f.Start is null && f.End is null), "graphite-engine-owns-mutable-image-state");
+            if (!closeHost && GaneshActivity.Fault == AndroidVulkanFault.None)
+                Check(Evidence.Sessions >= 2 && Evidence.Frames.Count > 10, "graphite-native-surface-generations");
+            return;
+        }
+
         Check(Evidence.Frames.All(f => f.Start is { } start &&
             f.End is { Layout: (uint)Silk.NET.Vulkan.ImageLayout.PresentSrcKhr } end &&
             start.QueueFamily == end.QueueFamily &&
@@ -419,13 +510,14 @@ public sealed class GaneshInstrumentation : Instrumentation
         return result;
     }
 
-    private void Wait(Func<bool> ready, string label, Func<string>? details = null)
+    private void Wait(Func<bool> ready, string label, Func<string>? details = null, int intervalMilliseconds = 100)
     {
         var attempt = Stopwatch.StartNew();
         do {
             if (ready()) { checks.Add(label); return; }
-            Thread.Sleep(100);
-        } while (attempt.Elapsed < TimeSpan.FromSeconds(7) && time.Elapsed < TimeSpan.FromSeconds(34));
+            Thread.Sleep(intervalMilliseconds);
+        } while (attempt.Elapsed < TimeSpan.FromSeconds(7) &&
+            time.Elapsed < TimeSpan.FromSeconds(pictureStress ? 90 : 34));
         var diagnostic = Ui(() => GaneshActivity.Form?.ExperimentalRenderingDiagnostics);
         throw new TimeoutException($"{label}. {details?.Invoke()} {diagnostic}");
     }

@@ -1,0 +1,28 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <RuntimeFrameworkVersion>10.0.15</RuntimeFrameworkVersion>
+    <OutputType>Exe</OutputType>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <CandidateVersion>4.159.0-mfn.wsi.2</CandidateVersion>
+    <CandidatePrefix Condition="'$(Profile)' == 'rewritten'">ModernFormsNext.Experimental.</CandidatePrefix>
+    <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="Program.cs" />
+    <PackageReference Include="$(CandidatePrefix)SkiaSharp.NativeAssets.Win32" Version="[$(CandidateVersion)]" />
+    <PackageReference Include="$(CandidatePrefix)SkiaSharp.HarfBuzz" Version="[$(CandidateVersion)]" />
+    <PackageReference Include="SkiaSharp.NativeAssets.Linux" Version="[$(CandidateVersion)]" Condition="'$(Profile)' == 'mapped'" />
+    <PackageReference Include="Topten.RichTextKit" Version="[0.6.175]" Condition="'$(Profile)' == 'mapped'" />
+    <PackageReference Include="HarfBuzzSharp.NativeAssets.Linux" Version="[15.0.0.1]" Condition="'$(Profile)' == 'mapped'" />
+    <PackageReference Include="ModernFormsNext.Experimental.RichTextKit" Version="[$(CandidateVersion)]" Condition="'$(Profile)' == 'rewritten'" />
+    <PackageReference Include="SkiaSharp.HarfBuzz" Version="[4.158.1]" Condition="'$(MixedGraph)' == 'true'" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(QualificationSdk)' != ''">
+    <AdditionalNativeLibraryDirectories Include="$(QualificationCrt);$(QualificationSdk)/um/x64;$(QualificationSdk)/ucrt/x64" />
+  </ItemGroup>
+  <Import Project="PairGate.targets" />
+</Project>
