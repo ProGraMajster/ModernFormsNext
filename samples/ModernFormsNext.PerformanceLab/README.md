@@ -103,6 +103,12 @@ The owner store contains 86 verified files in
 `2.0.0/S02-g1-collection-cache-570/ffb0267f7dcaeb4532d7759e45de877aa090040f/20261209`.
 Its manifest SHA-256 is `e44d31a67cd43c62c1d7b6585b9ea17947493a3c23297e3961b3742def2001bd`.
 
+The follow-up qualification kept the changing-content scenario identical and
+ran it with `MFN_LAB_RECYCLED_BUFFERS` unset or set to `1`. Run each variant in a
+fresh process with its own results directory. The opt-in retains bitmap storage
+for default rows within one realization pass. The original measurements above
+describe the historical #644 source. [Control cache qualification](../../docs/development/2.0.0/MODERNFORMSNEXT-2.0.0-S02-G1-CONTROL-CACHE-REPORT.md).
+
 ## S02-d experiments
 
 The same executable can run the existing immediate scheduling path and an

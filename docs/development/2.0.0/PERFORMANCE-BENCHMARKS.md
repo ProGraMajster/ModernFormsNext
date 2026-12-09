@@ -175,6 +175,15 @@ available. Neither framework repaint counts nor estimates establish physical
 transfer counts. Compare several controlled trials before changing the cache
 contract. [Shared cache issue](https://github.com/ProGraMajster/ModernFormsNext/issues/570)
 
+### Position-only composition and recycled bitmap storage
+
+The #570 Windows comparison reproduced 598 repaints per 120 frames with
+position-only composition, compared with 3,240 in the #644 baseline. A
+separate opt-in recycling variant changed bitmap storage allocation from
+238 to 2 with unchanged composition and repaint counts. The WGL and ANGLE
+traces measured identical upload counts and payload sizes across the three
+variants. The WGL CPU result keeps recycling opt-in. [Control cache qualification](MODERNFORMSNEXT-2.0.0-S02-G1-CONTROL-CACHE-REPORT.md).
+
 ### S02-f8 framework correctness
 
 The pinned Windows x64 Direct3D 12 Form showed nine successful presents per
