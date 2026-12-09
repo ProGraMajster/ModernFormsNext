@@ -43,7 +43,7 @@ internal sealed class Direct3D12Session : IDisposable
         this.qualification = qualification;
         try {
             factory = DXGI.CreateDXGIFactory1<IDXGIFactory6>();
-            adapter = SelectHardware(factory);
+            adapter = SelectHardware(factory, qualification.Intel);
             DeviceName = adapter.Description1.Description;
             qualification.DeviceName = DeviceName;
             device = D3D12CreateDevice<ID3D12Device2>(adapter, FeatureLevel.Level_12_0);
@@ -195,24 +195,34 @@ internal sealed class Direct3D12Session : IDisposable
 
     private void Wait(ulong value)
     {
-        CheckDevice();
-        if (fence!.CompletedValue >= value) return;
-        var result = fence.SetEventOnCompletion(value, fenceReached.SafeWaitHandle.DangerousGetHandle());
-        if (result.Failure) throw MapFailure(GpuTargetFailure.PresentationFailed, "D3D12 fence registration failed.", result: result);
-        long started = Stopwatch.GetTimestamp();
-        while (fence.CompletedValue < value) {
-            TimeSpan remaining = FenceTimeout - Stopwatch.GetElapsedTime(started);
-            if (remaining <= TimeSpan.Zero || !fenceReached.WaitOne(remaining))
-                throw MapFailure(GpuTargetFailure.PresentationFailed, $"Timed out retiring D3D12 fence {value}.");
-            CheckDevice();
+        try {
+            if (WaitForFence(device!, fence!, value, fenceReached, FenceTimeout)) return;
         }
-        CheckDevice();
+        catch (SharpGenException error) {
+            throw MapFailure(GpuTargetFailure.PresentationFailed, "D3D12 fence wait failed.", error);
+        }
+        throw MapFailure(GpuTargetFailure.PresentationFailed, $"Timed out retiring D3D12 fence {value}.");
     }
 
-    private void CheckDevice()
+    // Keep the fence and its registered event alive together, including after a timeout.
+    internal static bool WaitForFence(ID3D12Device device, ID3D12Fence fence, ulong value,
+        AutoResetEvent reached, TimeSpan timeout)
     {
-        var reason = device!.DeviceRemovedReason;
-        if (reason.Failure) throw MapFailure(GpuTargetFailure.ContextLost, "The Direct3D device was removed.", result: reason);
+        device.DeviceRemovedReason.CheckError();
+        if (fence.CompletedValue >= value) {
+            device.DeviceRemovedReason.CheckError();
+            return true;
+        }
+        fence.SetEventOnCompletion(value, reached.SafeWaitHandle.DangerousGetHandle()).CheckError();
+        long started = Stopwatch.GetTimestamp();
+        while (fence.CompletedValue < value) {
+            TimeSpan remaining = timeout - Stopwatch.GetElapsedTime(started);
+            if (remaining <= TimeSpan.Zero || !reached.WaitOne(remaining)) break;
+            device.DeviceRemovedReason.CheckError();
+        }
+        ulong completed = fence.CompletedValue;
+        device.DeviceRemovedReason.CheckError();
+        return completed >= value;
     }
 
     private void ReadRemovalDiagnostics()
@@ -241,16 +251,18 @@ internal sealed class Direct3D12Session : IDisposable
         }
     }
 
-    private static IDXGIAdapter1 SelectHardware(IDXGIFactory6 factory)
+    internal static IDXGIAdapter1 SelectHardware(IDXGIFactory6 factory, bool intel)
     {
+        int vendor = intel ? 0x8086 : 0x10DE;
+        string model = intel ? "UHD Graphics 770" : "RTX 5090";
         for (int i = 0; factory.EnumAdapterByGpuPreference(i, GpuPreference.HighPerformance, out IDXGIAdapter1? candidate).Success; i++) {
             if (candidate is null) break;
             var info = candidate.Description1;
-            if (!info.Flags.HasFlag(AdapterFlags.Software) && info.VendorId == 0x10DE &&
-                info.Description.Contains("RTX 5090", StringComparison.OrdinalIgnoreCase)) return candidate;
+            if (!info.Flags.HasFlag(AdapterFlags.Software) && info.VendorId == vendor &&
+                info.Description.Contains(model, StringComparison.OrdinalIgnoreCase)) return candidate;
             candidate.Dispose();
         }
-        throw new GpuTargetException(GpuTargetFailure.HardwareUnavailable, "The qualification RTX 5090 was not found.");
+        throw new GpuTargetException(GpuTargetFailure.HardwareUnavailable, $"The qualification adapter {model} was not found.");
     }
 
     internal readonly record struct PresentResult(int Index, uint State, bool FlushSucceeded, bool SemaphoresScheduled,

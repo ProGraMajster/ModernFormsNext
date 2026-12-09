@@ -11,7 +11,7 @@ using static Vortice.Direct3D12.D3D12;
 
 namespace ModernFormsNext.GpuQualification;
 
-internal static class Program
+internal static partial class Program
 {
     private const string NativeHash = "8e47413425d46eb3207ff6c75a46e4aa012c7faa93bc554da4f6421e052ab112";
     private const string ManagedHash = "ac85ce96b323c18ec5c5b93a909d27bc0051e5511550bdfd2f1c72edb49180d3";
@@ -21,7 +21,7 @@ internal static class Program
     {
         if (!OperatingSystem.IsWindows() || RuntimeInformation.ProcessArchitecture != Architecture.X64 ||
             args.Length is < 1 or > 2 || !TryReadMode(args.Length == 2 ? args[1] : "", out var mode)) {
-            Console.Error.WriteLine("Usage: <unused evidence.json> [--probe-debug|--debug|--gpu-validation|--fault-initialize|--fault-present|--fault-resize|--fault-drawable|--fault-removal|--close-during-paint]");
+            Console.Error.WriteLine("Usage: <unused evidence.json> [--probe-debug|--probe-rtx|--probe-intel|--debug|--debug-intel|--composition-rtx|--composition-intel|--gpu-validation|--fault-initialize|--fault-present|--fault-resize|--fault-drawable|--fault-removal|--close-during-paint]");
             return 2;
         }
 
@@ -54,7 +54,10 @@ internal static class Program
                 }
             }
 
-            var qualification = new Direct3D12Qualification(mode.Debug, mode.Fault, mode.SimulateRemoval);
+            if (mode.AdapterProbe) return ProbeAdapter(output, json, mode.Intel, dredResult.Code);
+            if (mode.Composition) return ProbeComposition(output, json, mode.Intel);
+
+            var qualification = new Direct3D12Qualification(mode.Debug, mode.Fault, mode.SimulateRemoval, mode.Intel);
             var selection = new ExperimentalGpuSelection(GpuRenderingEngine.Ganesh, GpuTechnology.Direct3D12,
                 window => Direct3D12Target.CreateProvider(window, qualification));
             var backend = new GpuRenderingBackend(
@@ -144,7 +147,12 @@ internal static class Program
         mode = value switch {
             "" => new(),
             "--probe-debug" => new(Probe: true),
+            "--probe-rtx" => new(Debug: true, AdapterProbe: true),
+            "--probe-intel" => new(Debug: true, AdapterProbe: true, Intel: true),
             "--debug" => new(Debug: true),
+            "--debug-intel" => new(Debug: true, Intel: true),
+            "--composition-rtx" => new(Debug: true, Composition: true),
+            "--composition-intel" => new(Debug: true, Intel: true, Composition: true),
             "--gpu-validation" => new(Debug: true, GpuValidation: true),
             "--close-during-paint" => new(Debug: true, CloseWhilePainting: true),
             "--fault-initialize" => new(Fault: FaultPoint.Initialize),
@@ -154,7 +162,7 @@ internal static class Program
             "--fault-removal" => new(Debug: true, Fault: FaultPoint.Present, SimulateRemoval: true),
             _ => default
         };
-        return value is "" or "--probe-debug" or "--debug" or "--gpu-validation" or
+        return value is "" or "--probe-debug" or "--probe-rtx" or "--probe-intel" or "--debug" or "--debug-intel" or "--composition-rtx" or "--composition-intel" or "--gpu-validation" or
             "--fault-initialize" or "--fault-present" or "--fault-resize" or "--fault-drawable" or "--fault-removal" or "--close-during-paint";
     }
 
@@ -164,5 +172,6 @@ internal static class Program
     }
 
     private readonly record struct Mode(bool Probe = false, bool Debug = false, bool GpuValidation = false,
-        FaultPoint Fault = FaultPoint.None, bool SimulateRemoval = false, bool CloseWhilePainting = false);
+        FaultPoint Fault = FaultPoint.None, bool SimulateRemoval = false, bool CloseWhilePainting = false,
+        bool AdapterProbe = false, bool Intel = false, bool Composition = false);
 }
