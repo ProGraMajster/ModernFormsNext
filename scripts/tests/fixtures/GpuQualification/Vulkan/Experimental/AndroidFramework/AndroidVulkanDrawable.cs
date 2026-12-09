@@ -3,6 +3,7 @@ using Android.Graphics;
 using Android.Runtime;
 using Android.Views;
 using Android.Widget;
+using ModernFormsNext.Rendering;
 using ModernFormsNext.WindowKit.Backend.Android.Rendering;
 using ModernFormsNext.WindowKit.Platform;
 using Silk.NET.Vulkan;
@@ -20,6 +21,7 @@ internal sealed unsafe class AndroidVulkanDrawable : IAndroidGpuDrawable
     private readonly AndroidSkiaHostView host;
     private readonly Func<bool> isCurrent;
     private readonly AndroidVulkanEvidence evidence;
+    private readonly GpuRenderingEngine engine;
     private readonly TextureView view;
     private readonly Listener listener;
     private SurfaceTexture? texture, boundTexture;
@@ -36,7 +38,8 @@ internal sealed unsafe class AndroidVulkanDrawable : IAndroidGpuDrawable
     public AndroidGpuSwapObservation? LastSwap { get; private set; }
     public void ClearSwapObservation() => LastSwap = null;
 
-    internal AndroidVulkanDrawable(FrameLayout root, AndroidSkiaHostView host, Func<bool> isCurrent, AndroidVulkanEvidence evidence)
+    internal AndroidVulkanDrawable(FrameLayout root, AndroidSkiaHostView host, Func<bool> isCurrent,
+        AndroidVulkanEvidence evidence, GpuRenderingEngine engine)
     {
         if (!root.IsHardwareAccelerated || evidence.HasUnresolvedSession)
             throw new GpuTargetException(GpuTargetFailure.UnsupportedConfiguration,
@@ -45,6 +48,7 @@ internal sealed unsafe class AndroidVulkanDrawable : IAndroidGpuDrawable
         this.host = host;
         this.isCurrent = isCurrent;
         this.evidence = evidence;
+        this.engine = engine;
         view = new TextureView(root.Context!) {
             Focusable = false, Clickable = false, ImportantForAccessibility = ImportantForAccessibility.No
         };
@@ -151,7 +155,9 @@ internal sealed unsafe class AndroidVulkanDrawable : IAndroidGpuDrawable
         nativeWindow = ANativeWindow_fromSurface(JNIEnv.Handle, producer.Handle);
         if (nativeWindow == 0) throw new InvalidOperationException("ANativeWindow_fromSurface did not return a reference.");
         session = new("VK_KHR_android_surface", CreateSurface,
-            device => VulkanProbe.CreateGaneshPresenter(device, evidence.BeforeSubmit),
+            device => engine == GpuRenderingEngine.Graphite
+                ? VulkanProbe.CreateGraphitePresenter(device, evidence.BeforeSubmit)
+                : VulkanProbe.CreateGaneshPresenter(device, evidence.BeforeSubmit),
             evidence.BeforeOperation, retainUnprovenRetirement: true);
         evidence.BeginSession();
         needsSwapchain = true;

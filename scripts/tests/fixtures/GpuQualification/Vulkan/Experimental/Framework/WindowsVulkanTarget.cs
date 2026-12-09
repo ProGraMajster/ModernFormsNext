@@ -12,7 +12,7 @@ internal sealed unsafe class WindowsVulkanTarget(ITopLevelImpl window, nint hwnd
     : IGpuRenderTarget
 {
     internal readonly record struct FrameObservation(long Generation, uint ImageIndex, int Width, int Height,
-        double Scale, int ValidationErrors, VulkanProbe.TrackedImageState? StartState,
+        double Scale, int ValidationErrors, uint ContextApiVersion, VulkanProbe.TrackedImageState? StartState,
         VulkanProbe.TrackedImageState? EndState, bool Suboptimal, bool ExplicitState);
 
     internal readonly record struct Retirement(int Created, int Destroyed, int Aborted, int ValidationErrors);
@@ -21,13 +21,17 @@ internal sealed unsafe class WindowsVulkanTarget(ITopLevelImpl window, nint hwnd
         Action<VulkanProbe.PresentationStep>? BeforeOperation = null,
         Action? BeforeInitialize = null, Action<Retirement>? Retire = null,
         Func<bool>? ReportSuboptimal = null, int FrameLimit = 0,
-        Action<WindowsVulkanRetirement.Observation>? ObserveQueue = null);
+        Action<WindowsVulkanRetirement.Observation>? ObserveQueue = null,
+        Func<bool>? ObserveRetirement = null, bool UseCoreDriverProperties = false);
 
     private static readonly WindowProc windowProc = DrawableWindowProc;
     private static readonly Lazy<ushort> drawableClass = new(RegisterDrawable);
-    // An unproven queue is retained until this standalone process exits.
-    // Suppress further queued sessions so faults cannot accumulate generations.
-    private static WindowsVulkanTarget? quarantined;
+    // Reserve capacity before creating a queued session. A later timeout
+    // keeps the original reservation, so two failures cannot overwrite an owner.
+    private static readonly WindowsVulkanSessionBudget sessionBudget = new(3);
+    private bool quarantined;
+
+    internal static int ReservedSessions => sessionBudget.Count;
     private nint drawable;
     private WindowsVulkanRetirement? retirement;
     private Timer? retirementTimer;
@@ -57,10 +61,10 @@ internal sealed unsafe class WindowsVulkanTarget(ITopLevelImpl window, nint hwnd
         bool initializing = session is null;
         try {
             if (initializing) callbacks.BeforeInitialize?.Invoke();
-            if (callbacks.FrameLimit != 0) {
-                if (quarantined is not null)
-                    throw new InvalidOperationException("A previous Vulkan session still owns unproven native work.");
-                retirement ??= CreateRetirementQueue();
+            if (callbacks.FrameLimit != 0 && retirement is null) {
+                if (!sessionBudget.TryReserve(this))
+                    throw new InvalidOperationException("The queued Vulkan session budget is exhausted.");
+                retirement = CreateRetirementQueue();
             }
             bool changedSize = bounds.Right != width || bounds.Bottom != height;
             double requestedScale = window.RenderScaling;
@@ -77,7 +81,8 @@ internal sealed unsafe class WindowsVulkanTarget(ITopLevelImpl window, nint hwnd
                 throw new InvalidOperationException("The Vulkan drawable could not be resized.");
             }
             session ??= new("VK_KHR_win32_surface", CreateSurface, callbacks.CreateBackend, callbacks.BeforeOperation,
-                callbacks.ReportSuboptimal, retainUnprovenRetirement: retirement is not null);
+                callbacks.ReportSuboptimal, retainUnprovenRetirement: retirement is not null,
+                useCoreDriverProperties: callbacks.UseCoreDriverProperties);
             if (replacingGeneration) {
                 session.ReplaceSwapchain();
                 width = checked((int)session.Extent.Width);
@@ -147,7 +152,7 @@ internal sealed unsafe class WindowsVulkanTarget(ITopLevelImpl window, nint hwnd
             }
             if (lease.Suboptimal) hasSwapchain = false;
             attemptedOutOfDateRecovery = false;
-            callbacks.Observe(new(generation, index, width, height, scale, session!.ValidationErrors,
+            callbacks.Observe(new(generation, index, width, height, scale, session!.ValidationErrors, session.ContextApiVersion,
                 lease.StartState, lease.EndState, lease.Suboptimal, explicitState));
             explicitState = !explicitState;
             return true;
@@ -174,7 +179,8 @@ internal sealed unsafe class WindowsVulkanTarget(ITopLevelImpl window, nint hwnd
     private WindowsVulkanRetirement CreateRetirementQueue()
     {
         var timer = new Timer { Interval = 4 };
-        var queue = new WindowsVulkanRetirement(callbacks.FrameLimit, RequestPaint, enabled => timer.Enabled = enabled);
+        var queue = new WindowsVulkanRetirement(callbacks.FrameLimit, RequestPaint, enabled => timer.Enabled = enabled,
+            observeRetirement: callbacks.ObserveRetirement);
         timer.Tick += (_, _) => queue.Tick();
         retirementTimer = timer;
         return queue;
@@ -201,7 +207,7 @@ internal sealed unsafe class WindowsVulkanTarget(ITopLevelImpl window, nint hwnd
     {
         // Hide the child before GpuRenderingBackend invalidates the parent for Software.
         if (drawable != 0) ShowWindow(drawable, 0);
-        if (ReferenceEquals(quarantined, this)) return;
+        if (quarantined) return;
         try {
             try { frame?.Dispose(); }
             catch (VulkanProbe.RetirementUnprovenException) when (retirement is not null) {
@@ -214,21 +220,28 @@ internal sealed unsafe class WindowsVulkanTarget(ITopLevelImpl window, nint hwnd
                 retirement = null;
                 var outcome = queue.Close(session?.SynchronizationReuses ?? 0, session?.HasUnresolvedRetirement == true);
                 if (outcome.Unresolved) {
-                    quarantined = this;
+                    quarantined = true;
                     retirement = queue;
                 }
                 callbacks.ObserveQueue?.Invoke(outcome);
                 if (outcome.Unresolved) return;
             }
             if (session is { } owned) {
+                try { owned.Dispose(); }
+                catch when (callbacks.FrameLimit != 0) {
+                    quarantined = true;
+                    throw;
+                }
                 session = null;
-                owned.Dispose();
+                sessionBudget.Release(this);
                 callbacks.Retire?.Invoke(new(owned.SwapchainsCreated, owned.SwapchainsDestroyed, aborted, owned.ValidationErrors));
                 owned.CheckValidation();
+            } else {
+                sessionBudget.Release(this);
             }
         }
         finally {
-            if (drawable != 0 && !ReferenceEquals(quarantined, this)) {
+            if (drawable != 0 && !quarantined) {
                 DestroyWindow(drawable);
                 drawable = 0;
             }

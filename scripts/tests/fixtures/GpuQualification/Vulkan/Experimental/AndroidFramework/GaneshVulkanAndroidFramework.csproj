@@ -5,6 +5,8 @@
     <AssemblyName>ModernFormsNext.WindowKit.Backend.Android.Tests</AssemblyName>
     <ApplicationId>com.modernformsnext.ganeshvulkanframework</ApplicationId>
     <ApplicationTitle>ModernFormsNext Ganesh Vulkan Framework</ApplicationTitle>
+    <ApplicationId Condition="'$(GraphiteQualification)' == 'true'">com.modernformsnext.graphitevulkanframework</ApplicationId>
+    <ApplicationTitle Condition="'$(GraphiteQualification)' == 'true'">ModernFormsNext Graphite Vulkan Framework</ApplicationTitle>
     <SupportedOSPlatformVersion>30.0</SupportedOSPlatformVersion>
     <RuntimeIdentifier>android-arm64</RuntimeIdentifier>
     <AndroidPackageFormats>apk</AndroidPackageFormats>
@@ -17,6 +19,7 @@
     <IsPackable>false</IsPackable>
     <IsPublishable>false</IsPublishable>
     <DefineConstants>$(DefineConstants);UNIFIED_VULKAN_QUALIFICATION</DefineConstants>
+    <DefineConstants Condition="'$(GraphiteQualification)' == 'true'">$(DefineConstants);GRAPHITE_HOST_QUALIFICATION</DefineConstants>
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="../Android/UnifiedVulkanQualificationApp.cs" Link="UnifiedVulkanQualificationApp.cs" />
