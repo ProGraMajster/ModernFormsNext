@@ -16,6 +16,7 @@ internal static class Program
         if (args is ["--help"])
         {
             Console.WriteLine(Usage);
+            Console.WriteLine("       Collection diagnostics: virtualized-cache-changing | virtualized-cache-constant | virtualized-cache-retained");
             Console.WriteLine("       ModernFormsNext.PerformanceLab --window-overhead software|opengl|angle --output <new directory>");
             return 0;
         }
@@ -78,6 +79,9 @@ internal static class Program
         {
             "startup" => new StartupScenario(),
             "virtualized-scroll" => new VirtualizedScrollScenario(),
+            "virtualized-cache-changing" => new VirtualizedScrollScenario(CollectionCacheWorkload.Changing),
+            "virtualized-cache-constant" => new VirtualizedScrollScenario(CollectionCacheWorkload.Constant),
+            "virtualized-cache-retained" => new VirtualizedScrollScenario(CollectionCacheWorkload.Retained),
             "pacing-idle" => new PacingScenario(PacingWorkload.Idle),
             "pacing-tree" => new PacingScenario(PacingWorkload.Tree),
             "pacing-animation" => new PacingScenario(PacingWorkload.Animation),

@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+  <ItemGroup>
+    <Reference Include="SkiaSharp" HintPath="$(SkiaManaged)" />
+    <None Include="$(SkiaNative)" Link="libSkiaSharp.dll" CopyToOutputDirectory="Always" />
+  </ItemGroup>
+  <Target Name="VerifyGlyphProbeInputs" BeforeTargets="ResolveReferences">
+    <Error Condition="!Exists('$(SkiaManaged)') Or !Exists('$(SkiaNative)')"
+           Text="Supply the pinned Windows Skia managed and native input paths." />
+  </Target>
+</Project>
