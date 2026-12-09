@@ -20,7 +20,7 @@ namespace ModernFormsNext.RenderingQualification;
 /// <summary>Runs paired workloads against the real Android Form rendering path.</summary>
 [Activity(Name = "com.modernformsnext.renderingqualification.ProductionActivity", MainLauncher = true,
     Exported = true, ConfigurationChanges = ConfigChanges.Orientation | ConfigChanges.ScreenSize | ConfigChanges.Density)]
-public sealed class ProductionActivity : AndroidWindowActivity
+public sealed partial class ProductionActivity : AndroidWindowActivity
 {
     private const string LogTag = "MfnRenderQualification";
     private static bool configured;
@@ -40,7 +40,7 @@ public sealed class ProductionActivity : AndroidWindowActivity
         trial = Intent?.GetStringExtra("trial") ?? "local";
         nativeInstrumentation = Intent?.GetBooleanExtra("native-instrumentation", false) == true;
         if (trial.Length is < 1 or > 64 || trial.Any(c => !char.IsAsciiLetterOrDigit(c) && c != '-') ||
-            scenario is not ("mixed" or "idle" or "resize" or "lifecycle"))
+            scenario is not ("mixed" or "idle" or "resize" or "lifecycle" or "retention"))
             throw new ArgumentException("Invalid qualification trial or scenario.");
 
         if (!configured)
@@ -75,6 +75,11 @@ public sealed class ProductionActivity : AndroidWindowActivity
         if (scenario == "lifecycle")
         {
             Mfn.Run(nativeInstrumentation ? new Form() : new InteractionForm());
+            return;
+        }
+        if (scenario == "retention")
+        {
+            StartRetentionProbe();
             return;
         }
         recorderOffset = Stopwatch.GetTimestamp();
