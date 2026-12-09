@@ -21,7 +21,7 @@ A clean swap compared two dependency stacks in the same workload and runtime. It
 
 ### Windows diagnostics after S02-c qualification
 
-Repeated measurements indicated a higher cost for the first use of glyphs in the title path on Windows. An empty title equalized the first paint time without changing decorations. ETW identified UI and tiered JIT thread as two main CPU sources during scrolling. The CPU increase was smaller and variable in new pairs, and the previous measurement was preserved. Isolating scenarios and traces have a separate position `targetedSoftware4xInvestigation` in the registry. We preserve raw trials, their sums, and ETW excerpts covering only the application. Raw ETL files remain in local artifacts because they include system-wide data. [Report S02-c](MODERNFORMSNEXT-2.0.0-S02-C-REPORT.md#ukierunkowana-diagnostyka-windows) · [Diagnostic archive](https://github.com/ProGraMajster/ModernFormsNext/blob/e2f3040d7c626e6afb6988624fd255c6a80b467e/docs/development/2.0.0/evidence/performance-s02-c-targeted.zip).
+Repeated measurements indicated a higher cost for the first use of glyphs in the title path on Windows. An empty title equalized the first paint time without changing decorations. ETW identified UI and tiered JIT thread as two main CPU sources during scrolling. The CPU increase was smaller and variable in new pairs, and the previous measurement was preserved. Isolating scenarios and traces have a separate position `targetedSoftware4xInvestigation` in the registry. We preserve raw trials, their sums, and ETW excerpts covering only the application. Raw ETL files remain in local artifacts because they include system-wide data. [Report S02-c](MODERNFORMSNEXT-2.0.0-S02-C-REPORT.md#targeted-windows-diagnostics) · [Diagnostic archive](https://github.com/ProGraMajster/ModernFormsNext/blob/e2f3040d7c626e6afb6988624fd255c6a80b467e/docs/development/2.0.0/evidence/performance-s02-c-targeted.zip).
 
 ## S02-d — UI scheduling and presentation
 
@@ -149,7 +149,7 @@ establish lifetime after window close. Use native transfer and residency capture
 alongside the framework counters for the next #570 measurement. The sample
 count supports instrumentation validation only. [Registry](performance-benchmarks.json)
 
-### Next #570 controlled cache comparison
+### Priority #570 controlled cache comparison
 
 Reuse the stable 4.158.1 WGL and ANGLE runners and then apply the same cases to
 Android EGL and any qualified Vulkan backend. Keep the image dimensions,
@@ -230,3 +230,5 @@ SkiaSharp 4.158.1 and experimental m159 within distinct comparison groups.
 Four native lifecycle cases passed before the slot comparison on the same RTX 5090, validation mode, build, and pinned experimental SkiaSharp pair. Across three short trials per configuration, the median accepted queue rate was 143.2 and 144.8 frames/s for Ganesh and 127.9 and 144.6 frames/s for Graphite at one and two slots respectively. The diagnostic registry includes every trial and the CPU Canvas timings. Physical presentation timing and the 1.12.1 release baseline require separate measurements. [Workload and evidence](MODERNFORMSNEXT-2.0.0-VULKAN-SHARED-LIFECYCLE.md#slot-comparison) · [Registry](performance-benchmarks.json)
 
 The two-window diagnostic records separate native paint sources and open and close process samples for #566 on Software, WGL and ANGLE. Three runs verified the instrumentation. Controlled paired comparisons, GPU residency and attribution remain open. Separately, the multiwindow timeout cases verified bounded ownership. [Two-window diagnostic](https://github.com/ProGraMajster/ModernFormsNext/pull/634) · [Multiwindow timeout results](https://github.com/ProGraMajster/ModernFormsNext/pull/633)
+
+[Direct3D 12 adapter and composition qualification](https://github.com/ProGraMajster/ModernFormsNext/pull/643) and [the first-use glyph and CollectionView diagnostic fixtures](https://github.com/ProGraMajster/ModernFormsNext/pull/644) have separate evidence entries. Retain the rejected #572 candidate as historical evidence. Use the corrected integrated resize reference for new Windows comparisons.

@@ -1,6 +1,6 @@
 # ModernFormsNext 2.0.0 — Android Vulkan without swapchain maintenance
 
-The isolated ARM64 SurfaceView fixture completed seven physical cases on 8 December 2026. Image reacquisition and previous-swapchain retirement were confirmed in core mode on Mali-G52 and Adreno 750. Terminal retirement remains unproven in core mode on both devices. The NX769J maintenance1 control retired all resources tracked by the probe across resize, Activity recreation and close. [Draft #631](https://github.com/ProGraMajster/ModernFormsNext/pull/631)
+The isolated ARM64 SurfaceView fixture completed seven physical cases on 8 December 2026. Image reacquisition and previous-swapchain retirement were confirmed in core mode on Mali-G52 and Adreno 750. Terminal retirement remains unproven in core mode on both devices. The NX769J maintenance1 control retired all resources tracked by the probe across resize, Activity recreation and close. [Integrated #631](https://github.com/ProGraMajster/ModernFormsNext/pull/631)
 
 The tested source is `f1cb11264839ab91d7e1f05a7ee8e45c4bfb878c`. The signed APK SHA-256 is `5b4069a05c8b971e7c2889486302916ea254e215305ae4a65990e6e5cc00ab82`. The Release ARM64 build completed with zero warnings and zero errors, and the APK passed 16 KiB package alignment. ADB verified the installed APK digest on both devices. The probe runs independently of the framework and used Khronos synchronization validation 1.4.363.1 in all seven cases.
 

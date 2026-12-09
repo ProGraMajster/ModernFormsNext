@@ -1,4 +1,4 @@
-# Strategia testowania ModernFormsNext 2.0.0
+# ModernFormsNext 2.0.0 testing strategy
 
 Evidence scope and release conditions describe [MASTER-PLAN.md](MASTER-PLAN.md) and per-issue data in [ISSUES-AUDIT.md](ISSUES-AUDIT.md) and [implementation-plan.json](implementation-plan.json).
 
@@ -20,7 +20,7 @@ The first filter is an example to be replaced with a specific class. Required `b
 | TestHost, fake clock i raster snapshot | Repeatable states, lifecycle, layout, and focus in controlled scope, logical interactions, axes/DPI, and deterministic animations. |
 | Windows native i out-of-process UIA | Real HWND, boundaries, events, backend, DPI, and windows activation, COM OLE DnD, touchpad/IME on device. |
 | Android emulator | Replayable lifecycle, routing, and UI assertions, specific API, and configuration. |
-| Android fizyczny | Touch and device, real keyboard, system IME/TalkBack, scale, refresh, focus/recreate. List specific model and version. |
+| Physical Android | Touch and device, real keyboard, system IME/TalkBack, scale, refresh, focus/recreate. List specific model and version. |
 | Visual Studio with installed VSIX | Isolated profile, version, package hash, exact editor, and Integrated/Separate, real project, and save/recovery. |
 | PerformanceLab | Raw measurement in units and environment data, baseline and candidate of the same scenario and artifact versions. |
 | CI and package qualification | Exact head and base, full scope of requirements, lib/ and runtimes/ contents, provenance, fresh projects and their execution. |
@@ -41,7 +41,7 @@ Record unknown or unavailable combinations as a separate result with justificati
 | S08 | Series, scales, and primitives, Line/Area, Bar/Column, Pie/Donut, decimation, accessibility, package, and memory. Diagrams, connectors, and export separately. | Windows and physical Android. Keyboard and touch support, themes, tooltip, and animation. Measurement of large series on software and GPU in the declared configuration. |
 | S09 | One candidate and full qualification NuGet/VSIX/template, build/security/migration. Android APK hash and compliant software/GPU. | Physical Android #537 and #538, touch/scroll #454, keyboard #109/#402, lifecycle, NativeViewHost, TalkBack. Full matrix and agreement required for status change. |
 
-## Regresje S02-b
+## S02-b regressions
 
 Consumer `ModernFormsNext.Testing` reproduces common control behavior on actual CLR .NET 10 and 11. Packages come from the local feed of the same candidate. Resource and theme changes are compared with full repaint in the same environment without new pixel tolerances. Touch simulation uses a production adapter, and Win32 message testing uses an actual HWND. Physical devices, IME, and native DnD maintain separate criteria. [S02-b evidence](MODERNFORMSNEXT-2.0.0-S02-B-REPORT.md) · [Instrukcja konsumenta](../../testing/testhost.md#candidate-package-smoke)
 
@@ -60,6 +60,10 @@ correlate submission with the compositor token.
 [S02-e report](MODERNFORMSNEXT-2.0.0-S02-E-REPORT.md)
 
 Measure cold and warm separately. Distinguish: startup, first window, and first presented frame, layout, raster, time to presentation, p50/p95/p99, dropped/stale frames, idle/active CPU, memory, and allocations. 1k/10k/50k tests for controls have different ranges and are not a single number. The report includes OS, CPU/GPU, driver, monitor, Hz/DPI, power profile, configuration, backend, and package identity. Ordinary CPU time does not replace input-to-visible measurement. Agree on tolerance with the owner after repetitions. Retain the existing requirement 0 B for the hot-path profiler. [Interpreting performance metrics](../../performance-diagnostics.md) · [#168](https://github.com/ProGraMajster/ModernFormsNext/issues/168)
+
+## Required first-use glyph requalification
+
+Before owner release approval, repeat #561 on the exact candidate under controlled load. Record complete first-use and repeated text intervals separately. Measure font manager, typeface, blob and draw boundaries and collect scoped DirectWrite attribution with symbols where available. Confirm output parity and keep the shipped default font and rendering quality. Compare the final application with the preserved v1.12.1 baseline.
 
 ## Targeted GPU qualification and CI
 

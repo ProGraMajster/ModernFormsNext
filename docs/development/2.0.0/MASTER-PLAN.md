@@ -299,7 +299,7 @@ The following decisions and environments require approval:
 - Budget after measurement on selected hardware, including precision touchpad, 60–144 Hz modes, and physical Android devices. Selection of initial GPU backends after prototypes. Total no-go requires evidence and approval.
 - Precedence matrix, public binding/template seam, and definition of common scroll/grid/progress scenarios before consumer APIs.
 - Scope of code-executing tools, qualification matrix, and responsibility for product admission.
-- Disposition of #16, #44, #46, and activation of #40. Corrections to Project fields and scope shifts require separate decisions. [Decyzje](ARCHITECTURE-DECISIONS.md)
+- Disposition of #16, #44, #46, and activation of #40. Corrections to Project fields and scope shifts require separate decisions. [Decisions](ARCHITECTURE-DECISIONS.md)
 
 ## Documents and reference point
 
@@ -343,7 +343,7 @@ After each completed PR and stage, fetch the develop state and issue, board, and
 | S02-f10 | Integrated in [#586](https://github.com/ProGraMajster/ModernFormsNext/pull/586) as the Windows x64 experimental shared retirement. All four native lifecycle cases and twelve diagnostic slot-comparison trials passed on RTX 5090. Two controlled Windows multiwindow timeout cases passed in [Integrated #633](https://github.com/ProGraMajster/ModernFormsNext/pull/633). The direct core-only Android terminal path has a technical NO-GO. [Report](MODERNFORMSNEXT-2.0.0-VULKAN-SHARED-LIFECYCLE.md) · [Android WSI](MODERNFORMSNEXT-2.0.0-VULKAN-CORE-WSI.md) |
 | S02-g1 | #572 resize correction is integrated. Continue #570 cache/upload measurements using the exact resize revision. Keep #566 CPU/memory and #571 EGL separate. |
 | S02-g2 | Qualify the release matrix after #566, S02-g1, and the agreed Windows and Android Vulkan integrations. Require evidence for each approved backend and software fallback. |
-| S02-g3 | Proposed D3D12 hardware, compatibility and equivalent workload comparison after S02-f8. |
+| S02-g3 | D3D12 Ganesh adapter, fence and composition evidence on RTX 5090 and Intel UHD 770 in [Draft #643](https://github.com/ProGraMajster/ModernFormsNext/pull/643). Genuine removal, session quarantine and physical DPI require separate qualification. |
 
 ### Vulkan feasibility and release scope
 
