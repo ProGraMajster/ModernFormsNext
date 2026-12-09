@@ -23,9 +23,9 @@ public sealed class GaneshInstrumentation : Instrumentation
     private readonly List<string> checks = [];
     private readonly Stopwatch time = new();
     private string? fault;
-    private bool deny, closeHost, pictureStress;
+    private bool deny, closeHost, pictureStress, pictureSoak;
     private readonly List<PictureSample> pictureSamples = [];
-    private sealed record PictureSample(int Revisions, int Session, long Generation, long PssKiB, double ElapsedSeconds);
+    private sealed record PictureSample(string Phase, int Revisions, int Session, long Generation, long PssKiB, double ElapsedSeconds);
     private string renderer = HostQualificationIdentity.DefaultRenderer;
     private string tag = "local";
     private const string LogTag = "MfnGaneshHost";
@@ -40,7 +40,8 @@ public sealed class GaneshInstrumentation : Instrumentation
         fault = arguments?.GetString("fault");
         deny = arguments?.GetString("deny") == "true";
         closeHost = arguments?.GetString("close-host") == "true";
-        pictureStress = arguments?.GetString("picture-stress") == "true";
+        pictureSoak = arguments?.GetString("picture-soak") == "true";
+        pictureStress = pictureSoak || arguments?.GetString("picture-stress") == "true";
         renderer = arguments?.GetString("renderer") ?? HostQualificationIdentity.DefaultRenderer;
         tag = arguments?.GetString("trial") ?? "local";
         Start();
@@ -107,9 +108,9 @@ public sealed class GaneshInstrumentation : Instrumentation
             var json = JsonSerializer.Serialize(new {
                 Passed = passed, Failure = failure, Fault = fault ?? "None", DenyFallback = deny, Renderer = renderer, CloseHost = closeHost,
                 Model = Build.Model, Android = Build.VERSION.Release, Architecture = System.Runtime.InteropServices.RuntimeInformation.ProcessArchitecture.ToString(),
-                evidence?.Device, evidence?.DriverVersion, evidence?.DeviceApiVersion, evidence?.Injected,
+                evidence?.Device, evidence?.DriverVersion, evidence?.DeviceApiVersion, evidence?.MaintenanceExtension, evidence?.Injected,
                 evidence?.Frames, evidence?.Sessions, evidence?.Retirements, evidence?.Aborted, evidence?.UnexpectedRetirement,
-                PictureSamples = pictureSamples, Checks = checks
+                PictureSamples = pictureSamples, GraphiteCaches = evidence?.GraphiteCaches, Checks = checks
             }, new JsonSerializerOptions { WriteIndented = true });
             string dest = IOPath.Combine(TargetContext!.GetExternalFilesDir(null)!.AbsolutePath, tag + ".json");
             File.WriteAllText(dest, json);
@@ -131,6 +132,7 @@ public sealed class GaneshInstrumentation : Instrumentation
         launch.PutExtra("fault", fault);
         launch.PutExtra("deny", deny);
         launch.PutExtra("renderer", renderer);
+        launch.PutExtra("picture-soak", pictureSoak);
         return launch;
     }
 
@@ -219,21 +221,23 @@ public sealed class GaneshInstrumentation : Instrumentation
         int revisions = 0;
         var stressTime = Stopwatch.StartNew();
 
-        void Sample()
+        int[] blocks = pictureSoak ? [288, 288, 288, 288, 288, 288, 288, 288] : [288, 96, 96];
+        void Sample(string phase)
         {
             var frame = Ui(() => Evidence.Frames[^1]);
-            pictureSamples.Add(new(revisions, frame.Session, frame.Generation, global::Android.OS.Debug.Pss,
+            pictureSamples.Add(new(phase, revisions, frame.Session, frame.Generation, global::Android.OS.Debug.Pss,
                 stressTime.Elapsed.TotalSeconds));
         }
 
-        Sample();
+        Sample("before-revisions");
         try {
-            foreach (int block in new[] { 288, 96, 96 }) {
+            foreach (int block in blocks) {
                 var generation = Ui(() => Evidence.Frames[^1]);
                 for (int step = 0; step < block; step++) {
                     int revision = revisions + 1;
                     var color = new SKColor((byte)revision, (byte)(revision >> 8), 211);
-                    var next = new SKBitmap(32, 32);
+                    int edge = pictureSoak ? 96 : 32;
+                    var next = new SKBitmap(edge, edge);
                     next.Erase(color);
                     var frameCount = Ui(() => {
                         int count = Evidence.Frames.Count;
@@ -249,10 +253,10 @@ public sealed class GaneshInstrumentation : Instrumentation
                     if (step % 32 == 31)
                         WaitPixel(() => Center(picture), color, "picture-stress-composed-" + revision);
                     revisions++;
-                    if (step % 96 == 95) Sample();
+                    if (step % 96 == 95) Sample("image-revisions");
                 }
 
-                bool restore = revisions == 480;
+                bool restore = revisions == (pictureSoak ? 2304 : 480);
                 Ui(() => {
                     container.LayoutParameters = restore ? originalLayout :
                         new FrameLayout.LayoutParams(container.Width - 16, container.Height - 24);
@@ -260,7 +264,7 @@ public sealed class GaneshInstrumentation : Instrumentation
                 });
                 Wait(() => Ui(() => Evidence.Frames[^1].Generation > generation.Generation &&
                     Evidence.Frames[^1].Session == generation.Session), "picture-stress-successor-" + revisions);
-                Sample();
+                Sample("successor-generation");
             }
         }
         finally {
@@ -272,6 +276,17 @@ public sealed class GaneshInstrumentation : Instrumentation
             previous?.Dispose();
         }
         WaitPixel(() => Center(picture), GaneshForm.ImageColor, "picture-stress-original-restored");
+        if (pictureSoak) {
+            Sample("idle-start");
+            for (int slice = 0; slice < 3; slice++) {
+                Thread.Sleep(10_000);
+                Sample("idle");
+            }
+            var completed = Ui(() => Evidence.GraphiteCaches.ToArray());
+            Check(completed.Any(c => c.Evictions > 0) &&
+                completed.All(c => c.PeakEntries <= 256 && c.EntriesAfterDispose == 0),
+                "graphite-provider-eviction-and-recorder-release");
+        }
     }
 
     private void ExerciseOverlay()
@@ -517,7 +532,7 @@ public sealed class GaneshInstrumentation : Instrumentation
             if (ready()) { checks.Add(label); return; }
             Thread.Sleep(intervalMilliseconds);
         } while (attempt.Elapsed < TimeSpan.FromSeconds(7) &&
-            time.Elapsed < TimeSpan.FromSeconds(pictureStress ? 90 : 34));
+            time.Elapsed < TimeSpan.FromSeconds(pictureSoak ? 280 : pictureStress ? 90 : 34));
         var diagnostic = Ui(() => GaneshActivity.Form?.ExperimentalRenderingDiagnostics);
         throw new TimeoutException($"{label}. {details?.Invoke()} {diagnostic}");
     }

@@ -13,7 +13,7 @@ internal sealed unsafe class WindowsVulkanTarget(ITopLevelImpl window, nint hwnd
 {
     internal readonly record struct FrameObservation(long Generation, uint ImageIndex, int Width, int Height,
         double Scale, int ValidationErrors, uint ContextApiVersion, VulkanProbe.TrackedImageState? StartState,
-        VulkanProbe.TrackedImageState? EndState, bool Suboptimal, bool ExplicitState);
+        VulkanProbe.TrackedImageState? EndState, bool Suboptimal, bool ExplicitState, string? MaintenanceExtension);
 
     internal readonly record struct Retirement(int Created, int Destroyed, int Aborted, int ValidationErrors);
     internal sealed record Callbacks(Action<FrameObservation> Observe,
@@ -149,7 +149,7 @@ internal sealed unsafe class WindowsVulkanTarget(ITopLevelImpl window, nint hwnd
             if (lease.Suboptimal) hasSwapchain = false;
             attemptedOutOfDateRecovery = false;
             callbacks.Observe(new(generation, index, width, height, scale, session!.ValidationErrors, session.ContextApiVersion,
-                lease.StartState, lease.EndState, lease.Suboptimal, explicitState));
+                lease.StartState, lease.EndState, lease.Suboptimal, explicitState, session.MaintenanceExtension));
             explicitState = !explicitState;
             return true;
         }
