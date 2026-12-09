@@ -185,7 +185,10 @@ Owner-local automation assembled the five unsigned packages twice from the same
 verified inputs and matched all package hashes. It validated the .NET lock
 payload hashes, managed identity and source revision, runtime native digest and
 text companions. The Windows NuGet CycloneDX 1.5 inventory records dependency
-edges and hashes. The native compiler build, per-RID native dependency
+edges and hashes. The 11 components and dependency references passed the
+CycloneDX 1.5 schema and graph checks. A deliberately altered native digest
+in a trimmed runtime receipt was rejected before assembly output was accepted.
+The native compiler build, per-RID native dependency
 inventory, signing, support policy and publication remain separate gates.
 [Reproduction](../../../scripts/tests/fixtures/GpuQualification/SkiaDistribution/README.md#verify-an-unsigned-private-candidate)
 
