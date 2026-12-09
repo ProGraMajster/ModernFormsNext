@@ -137,9 +137,14 @@ public partial class Control
                         clip.Top - offsetY - child.ScaledTop, clip.Right - offsetX - child.ScaledLeft,
                         clip.Bottom - offsetY - child.ScaledTop));
                 var args = new PaintEventArgs(buffer.Info, canvas, Scaling);
-                child.RaisePaintBackground(args);
-                child.RaisePaint(args);
-                canvas.Flush();
+                bool wasPainting = child.GetState(States.BackBufferPainting);
+                child.SetState(States.BackBufferPainting, true);
+                try {
+                    child.RaisePaintBackground(args);
+                    child.RaisePaint(args);
+                    canvas.Flush();
+                }
+                finally { child.SetState(States.BackBufferPainting, wasPainting); }
                 measurement.Complete();
             } else {
                 PerformanceRecorder.Count(PerformanceCounterKind.ControlCacheHits, control: child);

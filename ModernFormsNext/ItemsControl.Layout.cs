@@ -54,7 +54,19 @@ public abstract partial class ItemsControl
                 ScrollCoordinate(Math.Ceiling(contentExtent.Height) + origin.Y + PresentationPadding.Top)));
             var range = layout.GetRealizedRange(in context);
             CaptureFocusedOccurrence();
-            currentGenerator.Realize(range, sourceCount);
+            if (RetainRecycledItemBuffers)
+            {
+                // Buffer storage can only cross detach/attach within this realization.
+                // Keep all recycling, binding, focus and disposal decisions in the generator.
+                retainingRecycledItemBuffers = true;
+                try { currentGenerator.Realize(range, sourceCount); }
+                finally
+                {
+                    retainingRecycledItemBuffers = false;
+                    ReleaseRecycledItemBuffers();
+                }
+            }
+            else currentGenerator.Realize(range, sourceCount);
             if (!IsItemsPassCurrent(version, currentGenerator)) return false;
             var anchor = CaptureAnchor();
             bool measuredChange = false;

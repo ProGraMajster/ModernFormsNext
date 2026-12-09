@@ -73,6 +73,8 @@ internal sealed class VirtualizedScrollScenario(CollectionCacheWorkload cache = 
 
         view = cache == CollectionCacheWorkload.Retained ? new ConstantVisualCollection() : new CollectionView();
         view.Dock = DockStyle.Fill;
+        view.RetainRecycledItemBuffers = cache != CollectionCacheWorkload.Original &&
+            Environment.GetEnvironmentVariable("MFN_LAB_RECYCLED_BUFFERS") == "1";
         view.ItemSize = new Size(360, ItemHeight);
         view.CacheItemCount = CacheItems;
         view.ItemsSource = rows;
