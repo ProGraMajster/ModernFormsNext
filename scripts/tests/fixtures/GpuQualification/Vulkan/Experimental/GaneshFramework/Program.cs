@@ -19,6 +19,8 @@ internal static partial class Program
     private static int Main(string[] args)
     {
         if (args is ["--retirement", ..]) return RunRetirement(args);
+        if (args is ["--retirement-multiwindow", var multiwindowPath, "ganesh" or "graphite"])
+            return RunMultiwindowRetirement(multiwindowPath, args[2]);
         if (args is ["--retirement-policy", var outputPath]) return RunRetirementPolicy(outputPath);
         if (!OperatingSystem.IsWindows() || RuntimeInformation.ProcessArchitecture != Architecture.X64 ||
             args.Length is < 1 or > 3 || !Enum.TryParse(args.Length > 1 ? args[1] : "None", ignoreCase: true, out Fault fault) ||

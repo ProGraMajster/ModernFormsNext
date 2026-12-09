@@ -1,0 +1,12 @@
+<Project>
+  <PropertyGroup>
+    <PairGateScript>$(MSBuildThisFileDirectory)pair_gate.py</PairGateScript>
+    <PairGateManifest>$(MSBuildThisFileDirectory)$(Profile)/pair.json</PairGateManifest>
+  </PropertyGroup>
+  <Target Name="ValidateSkiaPair" BeforeTargets="PrepareForBuild">
+    <Exec Command="python &quot;$(PairGateScript)&quot; restore &quot;$(ProjectAssetsFile)&quot; &quot;$(PairGateManifest)&quot; &quot;$(RuntimeIdentifier)&quot;" />
+  </Target>
+  <Target Name="ValidateSkiaPublishedPair" AfterTargets="Publish" Condition="'$(RuntimeIdentifier)' == 'win-x64' And '$(IncludeNativeLibrariesForSelfExtract)' != 'true'">
+    <Exec Command="python &quot;$(PairGateScript)&quot; deploy &quot;$(PublishDir).&quot; &quot;$(PairGateManifest)&quot; win-x64" />
+  </Target>
+</Project>
