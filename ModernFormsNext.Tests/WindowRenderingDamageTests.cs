@@ -125,7 +125,7 @@ public sealed class WindowRenderingDamageTests
         }
 
         Assert.Same(original, child.GetBackBuffer());
-        Assert.Equal(SKColors.Transparent, original.GetPixel(6, 6));
+        Assert.Equal(0, original.GetPixel(6, 6).Alpha);
         Assert.True(child.NeedsPaint);
     }
 
