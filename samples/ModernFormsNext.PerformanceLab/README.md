@@ -205,3 +205,19 @@ The final close sample is immediate and includes the environment read performed
 before disposing the last HWND. Use controlled repeated, interleaved runs and
 longer post-close sampling for cost estimates. The output neither measures
 driver-only memory nor reports a VRAM or compositor presentation value.
+
+## Window composition snapshot experiment
+
+Use the same Release binary for the legacy and opt-in trials. The static
+scenario keeps 80 labels unchanged while requesting full Form paints. The
+changing CollectionView scenario exercises a frequently updated client layer.
+
+```powershell
+dotnet ./ModernFormsNext.PerformanceLab.dll --scenario composition-static --backend opengl --output ./static-legacy
+dotnet ./ModernFormsNext.PerformanceLab.dll --scenario composition-static --backend opengl --composition snapshots --output ./static-snapshots
+```
+
+The optional compositionSnapshots JSON section reports creations, reused
+images, releases, and cache-owned bytes. These counters describe immutable
+CPU images. Use independent native instrumentation to measure texture
+transfers or GPU residency.
