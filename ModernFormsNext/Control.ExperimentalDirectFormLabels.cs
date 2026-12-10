@@ -8,7 +8,7 @@ public partial class Control
 {
     internal const string ExperimentalDirectFormLabelsSwitch = "ModernFormsNext.Experimental.DirectFormLabels";
 
-    private bool TryComposeDirectFormLabels(Control client, PaintEventArgs frame, float offsetX, float offsetY)
+    private bool TryComposeDirectFormClient(Control client, PaintEventArgs frame, float offsetX, float offsetY)
     {
         if (this is not ControlAdapter { ParentForm: Form form } || form.GetType() != typeof(Form) ||
             !ReferenceEquals(form.Controls, client.Controls) || frame.Scaling != 1d ||
@@ -18,67 +18,26 @@ public partial class Control
             frame.Info.ColorSpace is not null || !client.CanComposeWithoutIsolation())
             return false;
 
-        // A stock Form has already painted the background on the frame. The stock client area
-        // normally clears its private transparent bitmap and draws its children over that buffer.
-        // Remove that group only when every participating child can fully cover its own pixels.
-        var children = client.Controls.GetAllControls().ToArray();
-        LabelRenderer? renderer = null;
-        foreach (var child in children) {
-            if (!child.Visible || child.Width <= 0 || child.Height <= 0)
-                continue;
-            if (!child.IsDirectFormLabel())
-                return false;
-            renderer ??= RenderManager.GetRenderer<LabelRenderer>(child);
-            if (renderer?.GetType() != typeof(LabelRenderer))
-                return false;
-        }
-        if (renderer is null)
+        // The native probe found small byte differences when Ganesh blends glyph edges
+        // directly. Keep that content on the raster path while allowing adjacent
+        // qualified opaque layers to draw directly into the active target.
+        var diagnostics = form.RenderingDiagnostics;
+        bool software = diagnostics.ActiveMode == RenderingMode.Software ||
+            diagnostics.RequestedMode == RenderingMode.Software;
+        bool directText = software && frame.Info.ColorType == SKImageInfo.PlatformColorType;
+        var directLayers = new HashSet<Control>(ReferenceEqualityComparer.Instance);
+        if (!client.TrySelectDirectLayers(directLayers, directText, out bool hasLayer) ||
+            !hasLayer || (!software && directLayers.Count == 0))
             return false;
 
-        // Dispose any legacy backing left by earlier ineligible frames. If the scene later
-        // requires isolation, the existing bitmap path repaints both the client and the labels.
+        // The stock Form has painted its background. Each projected layer completely
+        // covers its local rectangle, so the transparent client group needs no backing.
         client.FreeBackBuffer();
         var canvas = frame.Canvas;
         canvas.Save();
         try {
             canvas.Translate(offsetX + client.ScaledLeft, offsetY + client.ScaledTop);
-            canvas.ClipRect(new SKRect(0, 0, client.ScaledWidth, client.ScaledHeight));
-            foreach (var child in children) {
-                if (!IsVisibleForPainting(child))
-                    continue;
-                if (child.Width <= 0 || child.Height <= 0) {
-                    PerformanceRecorder.Count(PerformanceCounterKind.ZeroSizeControlsSkipped, control: child);
-                    continue;
-                }
-
-                var label = (Label)child;
-                label.FreeBackBuffer();
-                var bounds = SKRect.Create(label.ScaledLeft, label.ScaledTop, label.ScaledWidth, label.ScaledHeight);
-                var clip = canvas.LocalClipBounds;
-                if (bounds.Right <= clip.Left || bounds.Left >= clip.Right ||
-                    bounds.Bottom <= clip.Top || bounds.Top >= clip.Bottom)
-                    continue;
-
-                using var measurement = PerformanceRecorder.Measure(PerformanceActivityKind.Render, label);
-                canvas.Save();
-                try {
-                    canvas.ClipRect(bounds);
-                    canvas.Translate(bounds.Left, bounds.Top);
-                    var info = new SKImageInfo(label.ScaledWidth, label.ScaledHeight,
-                        SKImageInfo.PlatformColorType, SKAlphaType.Premul);
-                    var paint = new PaintEventArgs(info, canvas, frame.Scaling);
-
-                    // Both painters work in local device pixels. The rectangular opaque
-                    // background guard makes the clipped clear equivalent to the bitmap draw.
-                    label.RaisePaintBackground(paint);
-                    label.RaisePaint(paint);
-                    label.lastCompositedArea = label.DevicePresentationArea;
-                    PerformanceRecorder.Count(PerformanceCounterKind.ControlsComposited, control: label);
-                    measurement.Complete();
-                } finally {
-                    canvas.Restore();
-                }
-            }
+            client.PaintDirectChildren(frame, directLayers);
         } finally {
             canvas.Restore();
         }
@@ -87,17 +46,92 @@ public partial class Control
         return true;
     }
 
+    private bool TrySelectDirectLayers(HashSet<Control> directLayers, bool directText, out bool hasLayer)
+    {
+        hasLayer = false;
+        foreach (var child in Controls.GetAllControls()) {
+            if (!child.Visible || child.Width <= 0 || child.Height <= 0)
+                continue;
+
+            hasLayer = true;
+            var type = child.GetType();
+            if (type != typeof(Panel) && type != typeof(Label) && type != typeof(Button) && type != typeof(PictureBox))
+                return false;
+            if (!child.HasOpaqueRectangularBacking())
+                return false;
+
+            var renderer = RenderManager.GetRenderer<Renderer>(child)?.GetType();
+            if (type == typeof(Panel) && renderer == typeof(PanelRenderer)) {
+                if (((Panel)child).AutoScroll || !child.TrySelectDirectLayers(directLayers, directText, out _))
+                    return false;
+                directLayers.Add(child);
+                continue;
+            }
+
+            // Restrict independent raster layers to exact trusted stock leaves. A custom
+            // painter could expose transparent pixels or change the composition while painting.
+            if (child.Controls.GetAllControls().Any())
+                return false;
+
+            if (type == typeof(Label) && renderer == typeof(LabelRenderer)) {
+                var label = (Label)child;
+                if (label.Image is null && label.ImageList is null && child.EffectiveTextBrush is null &&
+                    (directText || string.IsNullOrWhiteSpace(label.Text)))
+                    directLayers.Add(child);
+            } else if (!(type == typeof(Button) && renderer == typeof(ButtonRenderer)) &&
+                       !(type == typeof(PictureBox) && renderer == typeof(PictureBoxRenderer))) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    private void PaintDirectChildren(PaintEventArgs parent, HashSet<Control> layers)
+    {
+        var info = new SKImageInfo(ScaledWidth, ScaledHeight, parent.Info.ColorType, parent.Info.AlphaType);
+        parent.Canvas.ClipRect(new SKRect(0, 0, info.Width, info.Height));
+        PaintChildren(new DirectCompositionPaintEventArgs(info, parent.Canvas, parent.Scaling, layers));
+    }
+
+    private void DrawDirectLayer(DirectCompositionPaintEventArgs parent, float offsetX, float offsetY)
+    {
+        FreeBackBuffer();
+        var canvas = parent.Canvas;
+        var info = new SKImageInfo(ScaledWidth, ScaledHeight, parent.Info.ColorType, parent.Info.AlphaType);
+        using var measurement = PerformanceRecorder.Measure(PerformanceActivityKind.Render, this);
+        canvas.Save();
+        try {
+            canvas.Translate(offsetX + ScaledLeft, offsetY + ScaledTop);
+            canvas.ClipRect(new SKRect(0, 0, info.Width, info.Height));
+            var args = new DirectCompositionPaintEventArgs(info, canvas, parent.Scaling, parent.Layers);
+            RaisePaintBackground(args);
+            RaisePaint(args);
+            lastCompositedArea = DevicePresentationArea;
+            PerformanceRecorder.Count(PerformanceCounterKind.ControlsComposited, control: this);
+            measurement.Complete();
+        } finally {
+            canvas.Restore();
+        }
+    }
+
     private bool CanComposeWithoutIsolation()
         => Created && !IsDisposed && DeviceDpi == DpiHelper.LogicalDpi && ScaledWidth > 0 && ScaledHeight > 0 &&
             ClipGeometry is null && ShadowLocalArea.IsEmpty && !HasDistinctPresentationBounds &&
             EffectiveOpacity == 1f && EffectiveRotation == 0f && EffectiveScaleX == 1f && EffectiveScaleY == 1f &&
             EffectiveTranslationX == 0f && EffectiveTranslationY == 0f && !ShouldSerializeInteractionEffects();
 
-    private bool IsDirectFormLabel()
-        => this is Label { Image: null, ImageList: null } && GetType() == typeof(Label) &&
-            CanComposeWithoutIsolation() && !behaviors.HasFlag(ControlBehaviors.Transparent) &&
-            !Controls.GetAllControls().Any() && EffectiveTextBrush is null &&
+    private bool HasOpaqueRectangularBacking()
+        => CanComposeWithoutIsolation() && !behaviors.HasFlag(ControlBehaviors.Transparent) &&
             EffectiveBackgroundBrush is null && EffectiveBorderBrush is null &&
             CurrentStyle.GetBackgroundColor().Alpha == byte.MaxValue &&
             CurrentStyle.Border.GetWidth() == 0 && CurrentStyle.Border.GetRadius() == 0;
+
+    // This frame-local set marks only the layers that bypass their own bitmap. The
+    // normal child order, culling, callbacks and fallback are shared by PaintChildren.
+    private sealed class DirectCompositionPaintEventArgs(SKImageInfo info, SKCanvas canvas,
+        double scaling, HashSet<Control> layers) : PaintEventArgs(info, canvas, scaling)
+    {
+        internal HashSet<Control> Layers { get; } = layers;
+    }
 }

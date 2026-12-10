@@ -2,8 +2,11 @@ using System.Drawing;
 using ModernFormsNext.Diagnostics;
 using ModernFormsNext.Drawing;
 using ModernFormsNext.Renderers;
+using ModernFormsNext.Rendering;
+using ModernFormsNext.WindowKit.Platform;
 using SkiaSharp;
 using Xunit;
+using Rect = ModernFormsNext.WindowKit.Rect;
 
 namespace ModernFormsNext.Testing.Tests;
 
@@ -124,6 +127,77 @@ public sealed class ExperimentalDirectFormLabelTests
         }
     }
 
+    [Fact]
+    public void MixedFormDrawsOpaquePanelsAndUsesExistingRasterLeaves()
+    {
+        AppContext.TryGetSwitch(Control.ExperimentalDirectFormLabelsSwitch, out bool original);
+        try {
+            AppContext.SetSwitch(Control.ExperimentalDirectFormLabelsSwitch, false);
+            using var host = ModernFormsTestHost.Create();
+            using var image = new SKBitmap(8, 8);
+            image.Erase(SKColors.Crimson);
+            var form = new Form { UseSystemDecorations = true };
+            var panel = form.Controls.Add(new Panel { Bounds = new Rectangle(8, 8, 94, 70), BackColor = SKColors.Teal });
+            var label = panel.Controls.Add(NewLabel(SKColors.White, new Rectangle(54, 2, 70, 24), "Clipped label"));
+            var nested = panel.Controls.Add(new Panel { Bounds = new Rectangle(9, 8, 45, 50), BackColor = SKColors.Beige });
+            var picture = nested.Controls.Add(new PictureBox {
+                Bounds = new Rectangle(2, 3, 35, 29), Image = image, BackColor = SKColors.DarkBlue
+            });
+            var button = form.Controls.Add(new Button {
+                Bounds = new Rectangle(89, 39, 68, 34), Text = "Go", BackColor = SKColors.Goldenrod
+            });
+            button.Style.Border.Radius = 0;
+            button.Style.Border.Width = 0;
+            var window = host.Show(form, 172, 102);
+            using var profiler = PerformanceProfiler.Start();
+            using var raster = window.CaptureRenderedSnapshot();
+            Assert.Equal(6, Assert.Single(profiler.Capture().Frames).Work.ControlsRepainted);
+
+            AppContext.SetSwitch(Control.ExperimentalDirectFormLabelsSwitch, true);
+            button.Invalidate();
+            picture.Invalidate();
+            using var mixed = window.CaptureRenderedSnapshot();
+            Assert.Equal(2, profiler.Capture().Frames[^1].Work.ControlsRepainted);
+            Assert.Equal(raster.CopyPixels(), mixed.CopyPixels());
+
+            // A non-opaque layer can change blending across the enclosing group.
+            label.Opacity = .6f;
+            panel.Invalidate();
+            using var isolated = window.CaptureRenderedSnapshot();
+            Assert.True(profiler.Capture().Frames[^1].Work.ControlsRepainted >= 3);
+            AppContext.SetSwitch(Control.ExperimentalDirectFormLabelsSwitch, false);
+            using var isolatedReference = window.CaptureRenderedSnapshot();
+            Assert.Equal(isolatedReference.CopyPixels(), isolated.CopyPixels());
+        } finally {
+            AppContext.SetSwitch(Control.ExperimentalDirectFormLabelsSwitch, original);
+        }
+    }
+
+    [Fact]
+    public void HardwareGlyphLayerKeepsRasterWhileItsPanelDrawsDirectly()
+    {
+        AppContext.TryGetSwitch(Control.ExperimentalDirectFormLabelsSwitch, out bool original);
+        try {
+            AppContext.SetSwitch(Control.ExperimentalDirectFormLabelsSwitch, false);
+            using var host = ModernFormsTestHost.Create();
+            var form = new Form(new HardwarePolicyOnRasterBackend()) { UseSystemDecorations = true };
+            var panel = form.Controls.Add(new Panel { Bounds = new Rectangle(8, 8, 108, 48), BackColor = SKColors.Beige });
+            var label = panel.Controls.Add(NewLabel(SKColors.Navy, new Rectangle(3, 4, 98, 26), "Raster glyphs"));
+            var window = host.Show(form, 132, 70);
+            using var profiler = PerformanceProfiler.Start();
+            using var raster = window.CaptureRenderedSnapshot();
+            Assert.Equal(3, Assert.Single(profiler.Capture().Frames).Work.ControlsRepainted);
+
+            AppContext.SetSwitch(Control.ExperimentalDirectFormLabelsSwitch, true);
+            label.Invalidate();
+            using var mixed = window.CaptureRenderedSnapshot();
+            Assert.Equal(1, profiler.Capture().Frames[^1].Work.ControlsRepainted);
+            Assert.Equal(raster.CopyPixels(), mixed.CopyPixels());
+        } finally {
+            AppContext.SetSwitch(Control.ExperimentalDirectFormLabelsSwitch, original);
+        }
+    }
+
     private static SKBitmap PaintOpaqueFrame(Form form, SKImageInfo info, bool direct)
     {
         AppContext.SetSwitch(Control.ExperimentalDirectFormLabelsSwitch, direct);
@@ -144,4 +218,23 @@ public sealed class ExperimentalDirectFormLabelTests
 
     private sealed class DerivedRenderer : LabelRenderer;
     private sealed class DerivedLabel : Label;
+
+    // Test the composition decision while retaining TestHost's real raster framebuffer.
+    private sealed class HardwarePolicyOnRasterBackend : IRenderingBackend
+    {
+        private readonly SoftwareRenderingBackend raster = new(new RenderingSelection(RenderingMode.Software));
+        public ActiveRenderingSelection Active => new(RenderingMode.Hardware, HardwareRenderingBackend.OpenGL);
+        public IWindowRenderSurface CreateSurface(ITopLevelImpl window) => new HardwarePolicyOnRasterSurface(raster.CreateSurface(window));
+    }
+
+    private sealed class HardwarePolicyOnRasterSurface(IWindowRenderSurface raster) : IWindowRenderSurface
+    {
+        public RenderingDiagnostics Diagnostics => raster.Diagnostics with {
+            RequestedMode = RenderingMode.Hardware,
+            ActiveMode = RenderingMode.Hardware,
+            ActiveHardwareBackend = HardwareRenderingBackend.OpenGL
+        };
+        public IRenderFrame? AcquireFrame(Rect damage) => raster.AcquireFrame(damage);
+        public void Dispose() => raster.Dispose();
+    }
 }

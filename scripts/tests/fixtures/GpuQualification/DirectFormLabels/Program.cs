@@ -22,6 +22,7 @@ internal static class Program
     private static readonly SKColor canvasColor = new(31, 39, 51);
     private static readonly SKColor movingColor = new(63, 91, 157);
     private static readonly SKColor clippedColor = new(78, 114, 81);
+    private static readonly SKColor panelColor = new(146, 207, 183);
     private static readonly Phase[] phases = [
         new("legacy-original", false, false), new("direct-original", true, false),
         new("direct-relocated", true, true), new("legacy-relocated", false, true)
@@ -30,9 +31,12 @@ internal static class Program
     [STAThread]
     public static int Main(string[] args)
     {
+        bool mixed = args.LastOrDefault() == "--mixed";
+        if (mixed)
+            args = args[..^1];
         if (args is not [var variant, "--output", var directory, "--source-commit", var commit] ||
             variant is not ("wgl" or "angle") || commit.Length != 40 || !commit.All(Uri.IsHexDigit)) {
-            Console.Error.WriteLine("Usage: DirectFormLabelsQualification wgl|angle --output <new directory> --source-commit <40-digit SHA>");
+            Console.Error.WriteLine("Usage: DirectFormLabelsQualification wgl|angle --output <new directory> --source-commit <40-digit SHA> [--mixed]");
             return 2;
         }
 
@@ -82,6 +86,11 @@ internal static class Program
             var moving = form.Controls.Add(MakeLabel(original, "Original text", movingColor));
             var overlap = form.Controls.Add(MakeLabel(new(100, 33, 82, 28), "Overlap", new(129, 73, 52)));
             form.Controls.Add(MakeLabel(new(-12, 116, 72, 32), "Clipped", clippedColor));
+            if (mixed) {
+                var panel = form.Controls.Add(new Panel { Bounds = new(206, 132, 93, 30), BackColor = panelColor });
+                panel.Style.Border.Radius = 0;
+                panel.Style.Border.Width = 0;
+            }
             var client = moving.Parent ?? throw new InvalidOperationException("The stock Form client is missing.");
             Require(ReferenceEquals(overlap.Parent, client), "Labels do not share the stock Form client.");
 
@@ -133,9 +142,7 @@ internal static class Program
                         diagnostics.Value.FallbackPolicy == RenderingFallbackPolicy.Disabled &&
                         diagnostics.Value.FailureReason == RenderingFailureReason.None,
                         $"The {phase.Name} frame did not use the requested native hardware renderer.");
-                    var observed = recent.FirstOrDefault(frame => phase.Direct
-                        ? frame.Work.ControlsRepainted == 0 && frame.Work.ControlCacheHits == 0 && frame.Work.ControlsComposited >= 3
-                        : frame.Work.ControlsRepainted >= 4 && frame.Work.ControlsComposited >= 4);
+                    var observed = recent.FirstOrDefault(frame => MatchesRoute(frame.Work, phase.Direct, mixed));
                     Require(observed.Sequence > previousSequence,
                         $"The {phase.Name} frame did not execute the expected direct or raster route.");
                     if (receipts.Count != 0) {
@@ -145,7 +152,7 @@ internal static class Program
                     }
 
                     byte[] pixels = NativeScreen.CopyBgr(hwnd, client.PointToScreen(Point.Empty), CropWidth, CropHeight);
-                    var marks = InspectPixels(pixels, phase, out int inkPixels);
+                    var marks = InspectPixels(pixels, phase, mixed, out int inkPixels);
                     string fileName = phase.Name + ".bgr";
                     File.WriteAllBytes(IOPath.Combine(output, fileName), pixels);
                     crops.Add(pixels);
@@ -182,7 +189,7 @@ internal static class Program
         passed &= failure is null && receipts.Count == phases.Length;
         var json = new JsonSerializerOptions { WriteIndented = true, Converters = { new JsonStringEnumConverter() } };
         File.WriteAllText(IOPath.Combine(output, "qualification.json"), JsonSerializer.Serialize(new {
-            Pass = passed, Variant = variant, ExpectedRenderer = expectedRenderer, SourceCommit = commit, FrameworkAssembly = assemblyInfo, FrameworkAssemblySha256 = assemblyHash,
+            Pass = passed, Variant = variant, Mixed = mixed, ExpectedRenderer = expectedRenderer, SourceCommit = commit, FrameworkAssembly = assemblyInfo, FrameworkAssemblySha256 = assemblyHash,
             FixtureAssemblySha256 = fixtureHash, StartedUtc = startedUtc,
             OperatingSystem = Environment.OSVersion.VersionString, Runtime = Environment.Version.ToString(),
             ProcessArchitecture = System.Runtime.InteropServices.RuntimeInformation.ProcessArchitecture.ToString(),
@@ -213,14 +220,26 @@ internal static class Program
             frame.RenderInfo.FallbackPolicy == RenderingFallbackPolicy.Disabled &&
             frame.RenderInfo.Renderer == expectedRenderer && frame.RenderInfo.Scale == 1d;
 
-    private static MarkerColors InspectPixels(byte[] pixels, Phase phase, out int inkPixels)
+    private static bool MatchesRoute(PerformanceWorkMetrics work, bool direct, bool mixed)
+    {
+        if (!direct)
+            return work.ControlsRepainted >= (mixed ? 5 : 4) &&
+                work.ControlsComposited >= (mixed ? 5 : 4);
+
+        return work.ControlsRepainted == (mixed ? 3 : 0) && work.ControlCacheHits == 0 &&
+            work.ControlsComposited >= (mixed ? 4 : 3);
+    }
+
+    private static MarkerColors InspectPixels(byte[] pixels, Phase phase, bool mixed, out int inkPixels)
     {
         SKColor old = ReadPixel(pixels, original.Left + 4, original.Top + 4);
         SKColor next = ReadPixel(pixels, relocated.Left + 4, relocated.Top + 4);
         SKColor clipped = ReadPixel(pixels, 4, 121);
+        SKColor? panel = mixed ? ReadPixel(pixels, 211, 137) : null;
         Require(old == (phase.Relocated ? canvasColor : movingColor) &&
             next == (phase.Relocated ? movingColor : canvasColor) &&
-            clipped == clippedColor, $"The composed crop had unexpected markers in {phase.Name}: {old}, {next}, {clipped}.");
+            clipped == clippedColor && (!mixed || panel == panelColor),
+            $"The composed crop had unexpected markers in {phase.Name}: {old}, {next}, {clipped}, {panel}.");
 
         var label = phase.Relocated ? relocated : original;
         // Stay clear of the separate overlapped label so only the moving Label supplies ink.
@@ -233,7 +252,7 @@ internal static class Program
                     inkPixels++;
             }
         Require(inkPixels >= 8, $"The moving Label did not contain visible text ink in {phase.Name}.");
-        return new(old.ToString(), next.ToString(), clipped.ToString());
+        return new(old.ToString(), next.ToString(), clipped.ToString(), panel?.ToString());
     }
 
     private static SKColor ReadPixel(byte[] pixels, int x, int y)
@@ -249,7 +268,7 @@ internal static class Program
     }
 
     private sealed record Phase(string Name, bool Direct, bool Relocated);
-    private sealed record MarkerColors(string Original, string Relocated, string Clipped);
+    private sealed record MarkerColors(string Original, string Relocated, string Clipped, string? Panel);
     private sealed record Receipt(string Phase, bool Direct, bool Relocated, long SourceId, long Sequence,
         long? BackingGeneration, string? PixelFormat, string Renderer, PerformanceFrameBoundary FrameBoundary, double Scale,
         long ControlsVisited, long ControlsRepainted,

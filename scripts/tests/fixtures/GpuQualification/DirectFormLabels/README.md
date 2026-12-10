@@ -19,3 +19,5 @@ dotnet $dll angle --output "$out/angle" --source-commit $sha
 ~~~
 
 The build includes the pinned desktop ANGLE asset. The tool verifies the framework assembly's source revision before it opens a window. Keep the JSON receipt and the four top-down BGR24 crops together in the owner evidence store.
+
+On the mixed-form candidate, append `--mixed` to each invocation and use a separate results directory. This adds an opaque stock Panel alongside the three original Labels and retains the exact crop comparison. The mixed phase requires the three text labels to rasterize, the panel to draw directly, and the client bitmap to be skipped. The default invocation retains its original all-direct glyph assertions for reproducing the first candidate.
