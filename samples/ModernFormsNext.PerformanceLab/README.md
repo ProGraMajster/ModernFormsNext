@@ -234,3 +234,5 @@ The optional compositionSnapshots JSON section reports creations, reused
 images, releases, and cache-owned bytes. These counters describe immutable
 CPU images. Use independent native instrumentation to measure texture
 transfers or GPU residency.
+
+Use `--composition adaptive-snapshots` to qualify admission based on consecutive clean frames. Keep `--composition snapshots` for the eager comparison. Compare factory time, copy bytes and native transfers in separate fields. See the [adaptive results](../../docs/development/2.0.0/MODERNFORMSNEXT-2.0.0-S02-G1-ADAPTIVE-SNAPSHOTS.md).

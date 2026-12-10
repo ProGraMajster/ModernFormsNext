@@ -6697,6 +6697,159 @@
       "manifestName": "SHA256SUMS",
       "verifiedFileCount": 90,
       "manifestSha256": "0fa8d67fc2c3ae12662d54bd16495ffa64db73c19d322d424b8b3f234d8da121"
+    },
+    "adaptiveExperiment": {
+      "sourceCommit": "5823911c09db0e07e0547ced56c4d07fabcdf47f",
+      "evidenceClass": "functional-only-competing-host-load",
+      "report": "MODERNFORMSNEXT-2.0.0-S02-G1-ADAPTIVE-SNAPSHOTS.md",
+      "archivePrefix": "2.0.0/S02-g1-adaptive-snapshots",
+      "trials": [
+        {
+          "ownerReceipt": "20261210-175652/01-opengl-composition-static-legacy/results.json",
+          "id": "01-opengl-composition-static-legacy",
+          "snapshotMetrics": null,
+          "nativePaints": 96,
+          "workloadVersion": "s02g1-static-form-80-labels-v1",
+          "backend": "OpenGL"
+        },
+        {
+          "ownerReceipt": "20261210-175652/01-opengl-composition-static-eager/results.json",
+          "id": "01-opengl-composition-static-eager",
+          "snapshotMetrics": {
+            "created": 2,
+            "reused": 208,
+            "released": 0,
+            "retainedImages": 2,
+            "ownedBytes": 2588160,
+            "copiedBytes": 2588160,
+            "deferredForStability": 0,
+            "deniedByBudget": 0
+          },
+          "nativePaints": 96,
+          "workloadVersion": "s02g1-static-form-80-labels-v1",
+          "backend": "OpenGL"
+        },
+        {
+          "ownerReceipt": "20261210-175652/01-opengl-composition-static-adaptive/results.json",
+          "id": "01-opengl-composition-static-adaptive",
+          "snapshotMetrics": {
+            "created": 2,
+            "reused": 204,
+            "released": 0,
+            "retainedImages": 2,
+            "ownedBytes": 2588160,
+            "copiedBytes": 2588160,
+            "deferredForStability": 4,
+            "deniedByBudget": 0
+          },
+          "nativePaints": 96,
+          "workloadVersion": "s02g1-static-form-80-labels-v1",
+          "backend": "OpenGL"
+        },
+        {
+          "ownerReceipt": "20261210-175652/01-opengl-virtualized-cache-changing-legacy/results.json",
+          "id": "01-opengl-virtualized-cache-changing-legacy",
+          "snapshotMetrics": null,
+          "nativePaints": 120,
+          "workloadVersion": "virtualized-cache-changing-100k-fixed-56px-v1",
+          "backend": "OpenGL"
+        },
+        {
+          "ownerReceipt": "20261210-175652/01-opengl-virtualized-cache-changing-eager/results.json",
+          "id": "01-opengl-virtualized-cache-changing-eager",
+          "snapshotMetrics": {
+            "created": 134,
+            "reused": 134,
+            "released": 132,
+            "retainedImages": 2,
+            "ownedBytes": 2588160,
+            "copiedBytes": 326991360,
+            "deferredForStability": 0,
+            "deniedByBudget": 0
+          },
+          "nativePaints": 120,
+          "workloadVersion": "virtualized-cache-changing-100k-fixed-56px-v1",
+          "backend": "OpenGL"
+        },
+        {
+          "ownerReceipt": "20261210-175652/01-opengl-virtualized-cache-changing-adaptive/results.json",
+          "id": "01-opengl-virtualized-cache-changing-adaptive",
+          "snapshotMetrics": {
+            "created": 1,
+            "reused": 131,
+            "released": 0,
+            "retainedImages": 1,
+            "ownedBytes": 130560,
+            "copiedBytes": 130560,
+            "deferredForStability": 136,
+            "deniedByBudget": 0
+          },
+          "nativePaints": 120,
+          "workloadVersion": "virtualized-cache-changing-100k-fixed-56px-v1",
+          "backend": "OpenGL"
+        },
+        {
+          "ownerReceipt": "20261210-175652/01-angle-composition-static-legacy/results.json",
+          "id": "01-angle-composition-static-legacy",
+          "snapshotMetrics": null,
+          "nativePaints": 96,
+          "workloadVersion": "s02g1-static-form-80-labels-v1",
+          "backend": "AngleD3D11"
+        },
+        {
+          "ownerReceipt": "20261210-175652/01-angle-composition-static-eager/results.json",
+          "id": "01-angle-composition-static-eager",
+          "snapshotMetrics": {
+            "created": 2,
+            "reused": 208,
+            "released": 0,
+            "retainedImages": 2,
+            "ownedBytes": 2588160,
+            "copiedBytes": 2588160,
+            "deferredForStability": 0,
+            "deniedByBudget": 0
+          },
+          "nativePaints": 96,
+          "workloadVersion": "s02g1-static-form-80-labels-v1",
+          "backend": "AngleD3D11"
+        },
+        {
+          "ownerReceipt": "20261210-175652/01-angle-composition-static-adaptive/results.json",
+          "id": "01-angle-composition-static-adaptive",
+          "snapshotMetrics": {
+            "created": 2,
+            "reused": 204,
+            "released": 0,
+            "retainedImages": 2,
+            "ownedBytes": 2588160,
+            "copiedBytes": 2588160,
+            "deferredForStability": 4,
+            "deniedByBudget": 0
+          },
+          "nativePaints": 96,
+          "workloadVersion": "s02g1-static-form-80-labels-v1",
+          "backend": "AngleD3D11"
+        },
+        {
+          "ownerReceipt": "20261210-175915/01-angle-virtualized-cache-changing-adaptive/results.json",
+          "id": "01-angle-virtualized-cache-changing-adaptive",
+          "snapshotMetrics": {
+            "created": 1,
+            "reused": 131,
+            "released": 0,
+            "retainedImages": 1,
+            "ownedBytes": 130560,
+            "copiedBytes": 130560,
+            "deferredForStability": 136,
+            "deniedByBudget": 0
+          },
+          "nativePaints": 120,
+          "workloadVersion": "virtualized-cache-changing-100k-fixed-56px-v1",
+          "backend": "AngleD3D11"
+        }
+      ],
+      "controlledCpuComparison": null,
+      "nativeUploadBytes": null
     }
   }
 }
