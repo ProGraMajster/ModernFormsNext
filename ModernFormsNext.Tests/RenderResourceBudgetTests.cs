@@ -49,12 +49,35 @@ public sealed class RenderResourceBudgetTests
         Assert.Null(replacement.TryReserve(RenderResourceDomain.Gpu, 1));
         Assert.Equal(100, budget.Charged.Gpu);
 
-        generation.ConfirmOwnerDestroyed();
+        generation.ConfirmGpuOwnerDestroyed();
         Assert.Equal(default, budget.Charged);
         Assert.Equal(default, owner.Charged);
         Assert.Null(generation.TryReserve(RenderResourceDomain.Gpu, 1));
         var newTexture = replacement.TryReserve(RenderResourceDomain.Gpu, 100)!;
         newTexture.CancelAllocation();
+        Assert.Equal(default, budget.Charged);
+    }
+
+    [Fact]
+    public void NativeTeardownLeavesSeparatelyOwnedCpuSnapshotCharged()
+    {
+        var budget = new RenderResourceBudget(new(new(100, 100), new(100, 100)));
+        var owner = budget.CreateOwner();
+        var original = owner.OpenGeneration();
+        var cpuImage = original.TryReserve(RenderResourceDomain.Cpu, 100)!;
+        var gpuImage = original.TryReserve(RenderResourceDomain.Gpu, 100)!;
+        cpuImage.MarkAllocated();
+        gpuImage.MarkAllocated();
+        original.Quarantine();
+
+        original.ConfirmGpuOwnerDestroyed();
+        Assert.Equal(new RenderResourceBytes(100, 0), budget.Charged);
+        var replacement = owner.OpenGeneration();
+        Assert.Null(replacement.TryReserve(RenderResourceDomain.Cpu, 1));
+        var pendingTexture = replacement.TryReserve(RenderResourceDomain.Gpu, 100)!;
+        pendingTexture.CancelAllocation();
+
+        cpuImage.ReleaseCpuOwnership();
         Assert.Equal(default, budget.Charged);
     }
 

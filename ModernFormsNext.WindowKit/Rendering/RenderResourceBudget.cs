@@ -99,14 +99,19 @@ internal sealed class RenderResourceBudget
                 lock (owner.budget.gate) quarantined = true;
             }
 
-            /// <summary>Release remaining charges after teardown of the actual native owner.</summary>
-            internal void ConfirmOwnerDestroyed()
+            /// <summary>Close admission and refund GPU charges after teardown of the native owner.</summary>
+            /// <remarks>Independently owned CPU images keep their charges until their wrappers are released.</remarks>
+            internal void ConfirmGpuOwnerDestroyed()
             {
                 lock (owner.budget.gate) {
                     closed = true;
-                    foreach (var reservation in reservations)
+                    reservations.RemoveWhere(reservation => {
+                        if (reservation.Domain != RenderResourceDomain.Gpu)
+                            return false;
+
                         Refund(reservation);
-                    reservations.Clear();
+                        return true;
+                    });
                 }
             }
 

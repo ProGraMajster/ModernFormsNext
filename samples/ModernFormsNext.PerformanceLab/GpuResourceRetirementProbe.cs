@@ -45,10 +45,13 @@ internal static class GpuResourceRetirementProbe
             }, new JsonSerializerOptions { WriteIndented = true });
             return 0;
         }
-        catch {
+        catch (Exception error) {
             // A failed probe exits the owning context. Keep the failed generation
             // charged throughout unwinding so it cannot make new work admissible.
             generation.Quarantine();
+            JsonSerializer.Serialize(output, new {
+                backend, fences.Version, fences.Renderer, remaining = budget.Charged, failure = error.Message
+            }, new JsonSerializerOptions { WriteIndented = true });
             throw;
         }
     }
@@ -143,7 +146,6 @@ internal static class GpuResourceRetirementProbe
         private readonly FenceSync insert;
         private readonly ClientWaitSync poll;
         private readonly DeleteSync delete;
-        private readonly Flush flush;
 
         internal string Version { get; }
         internal string Renderer { get; }
@@ -163,16 +165,12 @@ internal static class GpuResourceRetirementProbe
             insert = Load<FenceSync>(native, "glFenceSync");
             poll = Load<ClientWaitSync>(native, "glClientWaitSync");
             delete = Load<DeleteSync>(native, "glDeleteSync");
-            flush = Load<Flush>(native, "glFlush");
         }
 
         internal Fence Insert()
         {
             nint sync = insert(0x9117, 0); // GL_SYNC_GPU_COMMANDS_COMPLETE
             Require(sync != 0, "Could not insert a GL fence.");
-            // Publish the command containing the fence to the owning context.
-            // glFlush submits; it does not wait for GPU completion.
-            flush();
             return new Fence(sync, poll, delete);
         }
 
@@ -187,7 +185,6 @@ internal static class GpuResourceRetirementProbe
         [UnmanagedFunctionPointer(CallingConvention.Winapi)] private delegate nint FenceSync(uint condition, uint flags);
         [UnmanagedFunctionPointer(CallingConvention.Winapi)] internal delegate uint ClientWaitSync(nint sync, uint flags, ulong timeout);
         [UnmanagedFunctionPointer(CallingConvention.Winapi)] internal delegate void DeleteSync(nint sync);
-        [UnmanagedFunctionPointer(CallingConvention.Winapi)] private delegate void Flush();
     }
 
     private sealed class Fence(nint handle, GlFences.ClientWaitSync poll, GlFences.DeleteSync delete) : IDisposable
@@ -197,7 +194,11 @@ internal static class GpuResourceRetirementProbe
             var clock = Stopwatch.StartNew();
             int pending = 0;
             while (clock.Elapsed < TimeSpan.FromSeconds(2)) {
-                uint status = poll(handle, flags: 0, timeout: 0);
+                // Publish this fence's command stream on the first observation.
+                // ANGLE's D3D11 query honors this flag on GetData. Every poll still
+                // has a zero timeout, including the first.
+                const uint flushCommands = 0x0001; // GL_SYNC_FLUSH_COMMANDS_BIT
+                uint status = poll(handle, flags: pending == 0 ? flushCommands : 0, timeout: 0);
                 if (status is 0x911A or 0x911C) // GL_ALREADY_SIGNALED, GL_CONDITION_SATISFIED
                     return new(pending + 1, pending, clock.Elapsed.TotalMilliseconds);
                 Require(status == 0x911B, $"GL poll failed with status 0x{status:X}.");
