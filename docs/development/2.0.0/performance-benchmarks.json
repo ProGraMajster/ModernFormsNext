@@ -5147,6 +5147,56 @@
         "manifestSha256": "5c14d7f0648b7b905ae8bdddaeb147bc9a058e33ee88d413bb4394b820b4e745",
         "verifiedFileCount": 6
       }
+    },
+    "wglRecycleAttribution": {
+      "classification": "Paired CPU and native-command diagnostic",
+      "source": "e11c5ce7cb51f69c374a062e6040450e95e3fd9d",
+      "runs": 8,
+      "framesPerRun": 120,
+      "maxCpuBeforeTrialPercent": 19.9,
+      "medianByVariant": {
+        "geometry": {
+          "processCpuMs": 1132.8125,
+          "uiCpuMs": 382.8125,
+          "clrWorkerCpuMs": 679.6875,
+          "nvidiaWorkerCpuMs": 62.5,
+          "otherWorkerCpuMs": 0.0,
+          "processMinusThreadCpuMs": 0.0,
+          "wallMs": 3284.03205
+        },
+        "retention": {
+          "processCpuMs": 1164.0625,
+          "uiCpuMs": 414.0625,
+          "clrWorkerCpuMs": 671.875,
+          "nvidiaWorkerCpuMs": 70.3125,
+          "otherWorkerCpuMs": 0.0,
+          "processMinusThreadCpuMs": 0.0,
+          "wallMs": 3292.5733
+        }
+      },
+      "medianPairedDeltaMs": {
+        "processCpuMs": 15.625,
+        "uiCpuMs": -15.625,
+        "clrWorkerCpuMs": -7.8125,
+        "nvidiaWorkerCpuMs": 7.8125,
+        "otherWorkerCpuMs": 0.0,
+        "processMinusThreadCpuMs": 0.0,
+        "wallMs": 44.447149999999965
+      },
+      "pairedProcessCpuDeltasMs": [
+        46.875,
+        203.125,
+        -46.875,
+        -15.625
+      ],
+      "textureUploadCallsPerRun": 240,
+      "uncompressedTextureUploadBytesPerRun": 310579200,
+      "receipt": {
+        "ownerStorePath": "2.0.0/S02-g1-upload-prototypes-570/wgl-cpu-20261210",
+        "manifestName": "SHA256SUMS",
+        "manifestSha256": "651c3f20172c13902fb2a5ce6d3d971f1ab4126e450917de28f1ad4a9b37d16b",
+        "verifiedFileCount": 65
+      }
     }
   },
   "nativeDirect3D12Framework": {

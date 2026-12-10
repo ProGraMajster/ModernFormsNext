@@ -6,7 +6,7 @@
 
 `DrawClippedBackBuffer` extracts a subset when the destination clip is smaller. A subset shares writable source storage. The subsequent SkiaSharp `DrawBitmap` creates an image with immutable contents, and Skia copies the mutable bitmap's pixel payload. The untransformed full-extent path and transform paths can copy the full source. Ganesh's texture proxy cache uses pixel generation/identity and subset bounds, so a fresh immutable copy may require a new upload when identical logical content is drawn again. Holding a privately owned image by content revision preserves that identity. [SkiaSharp canvas](https://github.com/mono/SkiaSharp/blob/v4.158.1/binding/SkiaSharp/SKCanvas.cs) · [Skia raster factory](https://github.com/mono/skia/blob/d7c42e1fa90e1c586172ca1c3d674b3515d1a5a1/src/image/SkImage_RasterFactories.cpp) · [Ganesh image cache](https://skia.googlesource.com/skia/+/38e02077b216bcd02806bedbef1676ac519f1935/src/gpu/ganesh/image/GrImageUtils.cpp)
 
-On the #645 collection workload at 96 DPI, the window adapter has two managed root children. `FormClientArea` is 960 × 640 pixels and the managed `FormTitleBar` is 960 × 34. Their full RGBA payloads are **2,457,600 B** and **130,560 B** per frame. The sum over 120 frames exactly accounts for **310,579,200 B** and the two draws per frame match the observed **240** calls. The client-area bitmap accounts for 95.0% of those bytes. This attribution follows the root layout and total matching. A simultaneous named-draw and native-command trace provides an independent check.
+On the #645 collection workload at 96 DPI, the window adapter has two managed root children. `FormClientArea` is 960 × 640 pixels and the managed `FormTitleBar` is 960 × 34. Their full RGBA payloads are **2,457,600 B** and **130,560 B** per frame. The sum over 120 frames exactly accounts for **310,579,200 B** and the two draws per frame match the observed **240** calls. The client-area bitmap accounts for 95.0% of those bytes. The follow-up WGL trace recorded 120 named draws of each ancestor at those exact dimensions alongside the same native command count and total payload.
 
 Both WGL and ANGLE present full backing surfaces on that path. Changing a small child region can still replace the large client-area upload. The framework's clipped bitmap path helps when the receiving canvas actually has a small local clip. CPU copy payload estimates, GL API payloads, GPU residency and physical transfers represent different measurements. GL interception did not measure physical PCIe traffic.
 
@@ -72,7 +72,39 @@ The manifest SHA-256 is `5c14d7f0648b7b905ae8bdddaeb147bc9a058e33ee88d413bb4394b
 
 ## Recycling CPU attribution
 
-The prior #645 WGL recycling series increased the process CPU median from 1,109.38 to 1,531.25 ms. The sums of per-frame instrumented render intervals had medians of 330.18 and 332.88 ms, respectively. Flush, submit and present call intervals were also close. These elapsed-time scopes leave CPU consumed by other process threads unattributed. Bitmap clearing, runtime activity and native driver workers need a paired process-thread measurement before assigning a cause or enabling recycling.
+The prior #645 WGL series measured 1,109.38 ms of median process CPU for
+position-only composition and 1,531.25 ms with recycling. The follow-up ran
+four alternating pairs on the same 120-frame changing-content workload.
+Each trial used a fresh process. The highest pretrial CPU reading in the
+completed series was 19.9%.
+
+| CPU time, per-trial median (ms) | Geometry only | Geometry and recycling |
+| --- | ---: | ---: |
+| Process total | 1,132.81 | 1,164.06 |
+| UI thread | 382.81 | 414.06 |
+| CLR-origin worker threads | 679.69 | 671.88 |
+| NVIDIA OpenGL-origin worker threads | 62.50 | 70.31 |
+
+The process CPU differences with recycling enabled were
++46.88, +203.12, -46.88 and -15.62 ms across the
+four pairs. The median paired difference was
++15.62 ms. The previous 38% increase
+did not recur. Most of the measured process CPU was on threads whose start
+addresses belonged to `coreclr.dll`, with similar median CPU in both variants.
+Thread start addresses identify the starting module. Stack sampling would be
+needed to separate JIT compilation, garbage collection and other runtime work
+or to assign a cause to the original series.
+[Windows thread start address API](https://learn.microsoft.com/en-us/windows/win32/api/winternl/nf-winternl-ntqueryinformationthread).
+
+All eight trials recorded 3,360 compositions, 598 repaints and 2,762 cache
+hits. In-frame bitmap allocations changed from 238 to 2, and releases between
+frames from 238 to 0. Both variants issued 240 `glTexSubImage2D` data calls
+carrying 310,579,200 bytes. Recycling remains opt-in pending repeatable
+qualification with steady-state and additional renderer workloads.
+
+The completed and preliminary receipts are in
+`2.0.0/S02-g1-upload-prototypes-570/wgl-cpu-20261210`. The archive contains 65
+verified files. Its manifest SHA-256 is `651c3f20172c13902fb2a5ce6d3d971f1ab4126e450917de28f1ad4a9b37d16b`.
 
 ## Integration decision
 
