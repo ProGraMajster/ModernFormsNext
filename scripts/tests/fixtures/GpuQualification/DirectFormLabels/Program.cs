@@ -121,7 +121,8 @@ internal static class Program
                         return;
                     }
 
-                    var recent = profiler.Capture().Frames.Where(frame => frame.Sequence > previousSequence).ToArray();
+                    var recent = profiler.Capture().Frames.Where(frame => frame.Sequence > previousSequence &&
+                        frame.RenderInfo.Boundary == PerformanceFrameBoundary.NativePaint).ToArray();
                     if (recent.Length == 0)
                         return;
                     diagnostics = form.RenderingDiagnostics;
@@ -205,7 +206,7 @@ internal static class Program
         => new() { Bounds = bounds, Text = text, ForeColor = SKColors.White, BackColor = background };
 
     private static bool IsExactFrame(PerformanceFrameMetrics frame, HardwareRenderingBackend requested, string expectedRenderer)
-        => frame.Completed && frame.RenderInfo.Boundary == PerformanceFrameBoundary.SharedRender &&
+        => frame.Completed && frame.RenderInfo.Boundary == PerformanceFrameBoundary.NativePaint &&
             !frame.RenderInfo.IsOffscreen && frame.RenderInfo.ActiveMode == RenderingMode.Hardware &&
             frame.RenderInfo.Acceleration == PerformanceAcceleration.Hardware &&
             frame.RenderInfo.RequestedHardwareBackend == requested && frame.RenderInfo.ActiveHardwareBackend == requested &&
