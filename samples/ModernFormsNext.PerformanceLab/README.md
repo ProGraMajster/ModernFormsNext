@@ -205,3 +205,16 @@ The final close sample is immediate and includes the environment read performed
 before disposing the last HWND. Use controlled repeated, interleaved runs and
 longer post-close sampling for cost estimates. The output neither measures
 driver-only memory nor reports a VRAM or compositor presentation value.
+
+## Offscreen texture upload probes
+
+The existing Windows context fixture can exercise five composition variants
+without showing its HWND. Create a fresh receipt path for each run. For ANGLE,
+set `MFN_GPU_PROBE_ANGLE_DIRECTORY` to the qualified Windows native directory.
+
+```powershell
+dotnet run -c Release --project samples/ModernFormsNext.PerformanceLab -- --composition-probe wgl damage small --output artifacts/wgl-damage-small.json
+```
+
+Receipts include payload sizes for observed native 2D texture data commands,
+process memory and a separate pixel-parity replay. See the [experiment report](../../docs/development/2.0.0/MODERNFORMSNEXT-2.0.0-S02-G1-TEXTURE-UPLOADS.md).
