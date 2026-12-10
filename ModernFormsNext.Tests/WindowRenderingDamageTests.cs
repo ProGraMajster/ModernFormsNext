@@ -1,4 +1,5 @@
 using System.Reflection;
+using ModernFormsNext.Renderers;
 using ModernFormsNext.WindowKit;
 using ModernFormsNext.WindowKit.Platform;
 using ModernFormsNext.WindowKit.Controls.Platform.Surfaces;
@@ -95,6 +96,68 @@ public sealed class WindowRenderingDamageTests
         child.Left = 24;
         root.PaintChildren(args);
         Assert.Equal(SKColors.Blue, bitmap.GetPixel(28, 8));
+    }
+
+    [Fact]
+    public void MovingAClippedNestedControlExposesLocalPixelsAndUpdatesTheAncestorCache()
+    {
+        using var root = new VisibleRoot { Size = new System.Drawing.Size(50, 24) };
+        var parent = root.Controls.Add(new Control { Bounds = new System.Drawing.Rectangle(8, 2, 28, 20) });
+        parent.Style.BackgroundColor = SKColors.White;
+        var child = parent.Controls.Add(new Control { Bounds = new System.Drawing.Rectangle(20, 2, 16, 12) });
+        child.Style.BackgroundColor = SKColors.Crimson;
+        var foreground = parent.Controls.Add(new Control { Bounds = new System.Drawing.Rectangle(9, 3, 5, 6) });
+        foreground.Style.BackgroundColor = SKColors.Blue;
+
+        root.CreateControl();
+        using var bitmap = new SKBitmap(50, 24);
+        using var canvas = new SKCanvas(bitmap);
+        var args = new PaintEventArgs(bitmap.Info, canvas, 1);
+        root.PaintChildren(args);
+        Assert.Equal(SKColors.Crimson, bitmap.GetPixel(32, 6));
+        Assert.False(child.NeedsPaint);
+        var childBuffer = child.GetBackBuffer();
+
+        child.Left = 3;
+        Assert.False(child.NeedsPaint);
+        Assert.True(parent.NeedsPaint);
+        root.PaintChildren(args);
+        canvas.Flush();
+        Assert.Same(childBuffer, child.GetBackBuffer());
+        Assert.Equal(SKColors.White, bitmap.GetPixel(32, 6));
+        Assert.Equal(SKColors.Crimson, bitmap.GetPixel(26, 6));
+        Assert.Equal(SKColors.Blue, bitmap.GetPixel(19, 6));
+    }
+
+    [Fact]
+    public void RestoringTheStockLabelRendererCannotReusePixelsFromACustomRenderer()
+    {
+        using var root = new VisibleRoot { Size = new System.Drawing.Size(50, 24) };
+        var label = root.Controls.Add(new Label { Bounds = new System.Drawing.Rectangle(4, 4, 12, 12) });
+        label.Style.BackgroundColor = SKColors.Crimson;
+        root.CreateControl();
+        using var bitmap = new SKBitmap(50, 24);
+        using var canvas = new SKCanvas(bitmap);
+        var args = new PaintEventArgs(bitmap.Info, canvas, 1);
+        Renderer original = RenderManager.GetRenderer<Renderer>(label)!;
+        try
+        {
+            RenderManager.SetRenderer<Label>(new CustomLabelRenderer());
+            root.PaintChildren(args);
+            Assert.Equal(SKColors.Blue, bitmap.GetPixel(8, 8));
+
+            RenderManager.SetRenderer<Label>(new LabelRenderer());
+            label.Left = 24;
+            Assert.True(label.NeedsPaint);
+            root.PaintChildren(args);
+            Assert.Equal(SKColors.Crimson, bitmap.GetPixel(28, 8));
+        }
+        finally { RenderManager.SetRenderer<Label>(original); }
+    }
+
+    private sealed class CustomLabelRenderer : LabelRenderer
+    {
+        protected override void Render(Label control, PaintEventArgs e) => e.Canvas.Clear(SKColors.Blue);
     }
 
     private sealed class VisibleRoot : Control

@@ -1,4 +1,4 @@
-using ModernFormsNext.Accessibility;
+﻿using ModernFormsNext.Accessibility;
 using ModernFormsNext.DataBinding;
 using ModernFormsNext.Diagnostics;
 using ModernFormsNext.Help;
