@@ -40,7 +40,7 @@ public sealed class ProductionActivity : AndroidWindowActivity
         trial = Intent?.GetStringExtra("trial") ?? "local";
         nativeInstrumentation = Intent?.GetBooleanExtra("native-instrumentation", false) == true;
         if (trial.Length is < 1 or > 64 || trial.Any(c => !char.IsAsciiLetterOrDigit(c) && c != '-') ||
-            scenario is not ("mixed" or "idle" or "resize" or "lifecycle"))
+            scenario is not ("mixed" or "idle" or "resize" or "lifecycle" or "geometry"))
             throw new ArgumentException("Invalid qualification trial or scenario.");
 
         if (!configured)
@@ -83,7 +83,8 @@ public sealed class ProductionActivity : AndroidWindowActivity
         });
         handler = new Handler(Looper.MainLooper!);
         var startup = Counters.Read();
-        var form = new WorkloadForm();
+        bool geometry = scenario == "geometry";
+        var form = new WorkloadForm(verifyGeometry: geometry);
         int steps = 0, warmup = 0, drain = 0;
         long firstSequence = 0, startSequence = 0;
         var workloadStart = default(Counters);
@@ -135,6 +136,7 @@ public sealed class ProductionActivity : AndroidWindowActivity
                 }
                 if (startSequence == 0)
                 {
+                    if (geometry) form.VerifyPositionOnlyMove();
                     if (warmup++ < 45)
                     {
                         if (scenario == "mixed") form.Step(warmup);
@@ -146,7 +148,7 @@ public sealed class ProductionActivity : AndroidWindowActivity
                 }
                 if (steps < (scenario == "resize" ? 80 : 140))
                 {
-                    if (scenario == "mixed") form.Step(steps + 45);
+                    if (scenario == "mixed" || geometry) form.Step(steps + 45);
                     if (resizeWindow is not null)
                     {
                         // Positioning sends the new size through the existing native popup layout.
@@ -164,7 +166,8 @@ public sealed class ProductionActivity : AndroidWindowActivity
                 var frames = capture.Frames.Where(f => f.Sequence > startSequence && f.Completed &&
                     f.RenderInfo.Backend == "Android" && f.RenderInfo.ActiveMode == expected).ToArray();
                 if ((scenario != "idle" && frames.Length == 0) || capture.RecorderFailures != 0 || capture.DroppedFrames != 0 ||
-                    (scenario == "mixed" && form.Items.GetVirtualizationSnapshot().ReusedContainerCount == 0))
+                    ((scenario == "mixed" || geometry) && form.Items.GetVirtualizationSnapshot().ReusedContainerCount == 0) ||
+                    (geometry && !form.GeometryReuseVerified))
                     throw new InvalidOperationException("Frame, profiler, or virtualization evidence is incomplete.");
                 if (scenario == "resize" && !frames.GroupBy(f => f.SourceId).Any(group =>
                     group.Select(f => (f.RenderInfo.PixelWidth, f.RenderInfo.PixelHeight)).Distinct().Count() >= 4))
@@ -172,7 +175,7 @@ public sealed class ProductionActivity : AndroidWindowActivity
                 using var display = Window?.DecorView?.Display?.GetMode();
                 Save(new {
                     trial, mode, scenario, steps, workload = $"android-production-{scenario}-{(scenario == "resize" ? "v2" : "v1")}",
-                    corpus = TextCorpus.Version,
+                    corpus = TextCorpus.Version, form.GeometryReuseVerified,
                     firstPaintMs = firstPaint, startupCpuMs = startupEnd.CpuMs - startup.CpuMs,
                     measurement = end.Difference(workloadStart), diagnostics, runtime = RuntimeInformation.FrameworkDescription,
                     architecture = RuntimeInformation.ProcessArchitecture.ToString(), android = Build.VERSION.Release, model = Build.Model,
