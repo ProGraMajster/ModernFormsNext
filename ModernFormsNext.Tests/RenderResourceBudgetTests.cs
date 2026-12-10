@@ -1,0 +1,102 @@
+using ModernFormsNext.WindowKit.Rendering;
+using Xunit;
+
+namespace ModernFormsNext.Tests;
+
+public sealed class RenderResourceBudgetTests
+{
+    [Fact]
+    public void PendingGpuResourcesConstrainReplacementAndPeerOwnersUntilCompletion()
+    {
+        var budget = new RenderResourceBudget(new(new(200, 200), new(300, 240)));
+        var owner = budget.CreateOwner();
+        var original = owner.OpenGeneration();
+        var replacement = owner.OpenGeneration();
+        var peer = budget.CreateOwner().OpenGeneration();
+
+        var texture = original.TryReserve(RenderResourceDomain.Gpu, 180)!;
+        texture.MarkAllocated();
+        texture.BeginGpuRetirement();
+
+        Assert.Equal(180, owner.Charged.Gpu);
+        Assert.Null(replacement.TryReserve(RenderResourceDomain.Gpu, 21));
+        Assert.Null(peer.TryReserve(RenderResourceDomain.Gpu, 61));
+
+        var cpu = replacement.TryReserve(RenderResourceDomain.Cpu, 200)!;
+        cpu.MarkAllocated();
+        Assert.Equal(new RenderResourceBytes(200, 180), budget.Charged);
+        cpu.ReleaseCpuOwnership();
+
+        texture.ConfirmGpuRetirement();
+        Assert.Equal(default, budget.Charged);
+        Assert.NotNull(replacement.TryReserve(RenderResourceDomain.Gpu, 200));
+    }
+
+    [Fact]
+    public void QuarantinedGenerationRetainsCreditsUntilOwnerTeardown()
+    {
+        var budget = new RenderResourceBudget(new(new(200, 100), new(300, 100)));
+        var owner = budget.CreateOwner();
+        var generation = owner.OpenGeneration();
+        var replacement = owner.OpenGeneration();
+        var texture = generation.TryReserve(RenderResourceDomain.Gpu, 100)!;
+        texture.MarkAllocated();
+        texture.BeginGpuRetirement();
+
+        generation.Quarantine();
+        Assert.Throws<InvalidOperationException>(texture.ConfirmGpuRetirement);
+        Assert.Null(generation.TryReserve(RenderResourceDomain.Cpu, 1));
+        Assert.Null(replacement.TryReserve(RenderResourceDomain.Gpu, 1));
+        Assert.Equal(100, budget.Charged.Gpu);
+
+        generation.ConfirmOwnerDestroyed();
+        Assert.Equal(default, budget.Charged);
+        Assert.Equal(default, owner.Charged);
+        Assert.Null(generation.TryReserve(RenderResourceDomain.Gpu, 1));
+        var newTexture = replacement.TryReserve(RenderResourceDomain.Gpu, 100)!;
+        newTexture.CancelAllocation();
+        Assert.Equal(default, budget.Charged);
+    }
+
+    [Fact]
+    public void ConcurrentAdmissionAcrossOwnersDoesNotOverspendTheProcessBudget()
+    {
+        var budget = new RenderResourceBudget(new(new(0, 100), new(0, 100)));
+        var reservations = new RenderResourceBudget.Owner.Generation.Reservation?[24];
+        Parallel.For(0, reservations.Length, i => {
+            var owner = budget.CreateOwner();
+            reservations[i] = owner.OpenGeneration().TryReserve(RenderResourceDomain.Gpu, 10);
+        });
+
+        Assert.Equal(10, reservations.Count(reservation => reservation is not null));
+        Assert.Equal(100, budget.Charged.Gpu);
+        Parallel.ForEach(reservations, reservation => reservation?.CancelAllocation());
+        Assert.Equal(default, budget.Charged);
+    }
+
+    [Fact]
+    public void LowerLimitsPreserveLiveChargesAndFailedAllocationCanBeCanceled()
+    {
+        var budget = new RenderResourceBudget(new(new(100, 100), new(200, 200)));
+        var first = budget.CreateOwner().OpenGeneration();
+        var second = budget.CreateOwner().OpenGeneration();
+
+        var live = first.TryReserve(RenderResourceDomain.Cpu, 60)!;
+        live.MarkAllocated();
+        var candidate = second.TryReserve(RenderResourceDomain.Cpu, 50)!;
+        budget.UpdateLimits(new(new(64, 80), new(90, 160)));
+        Assert.Equal(110, budget.Charged.Cpu);
+        Assert.Null(first.TryReserve(RenderResourceDomain.Cpu, 1));
+        Assert.Throws<InvalidOperationException>(live.CancelAllocation);
+
+        candidate.CancelAllocation();
+        Assert.Equal(60, budget.Charged.Cpu);
+        Assert.Null(first.TryReserve(RenderResourceDomain.Cpu, 5));
+        Assert.Null(second.TryReserve(RenderResourceDomain.Cpu, 31));
+
+        var admitted = second.TryReserve(RenderResourceDomain.Cpu, 30)!;
+        admitted.CancelAllocation();
+        live.ReleaseCpuOwnership();
+        Assert.Equal(default, budget.Charged);
+    }
+}
