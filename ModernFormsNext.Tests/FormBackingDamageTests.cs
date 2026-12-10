@@ -96,7 +96,7 @@ public sealed class FormBackingDamageTests
         platform.Gpu = gpu;
         var backend = new GpuRenderingBackend(new(RenderingMode.Hardware, HardwareRenderingBackend.OpenGL),
             enableRetainedComposition: true);
-        using var surface = backend.CreateSurface(implementation);
+        using var surface = Assert.IsType<GpuRenderingBackend.WindowSurface>(backend.CreateSurface(implementation));
         var full = new Rect(platform.LogicalSize);
         var small = new Rect(4, 6, 12, 14);
 
