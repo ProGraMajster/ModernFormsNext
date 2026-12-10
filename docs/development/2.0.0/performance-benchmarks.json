@@ -6277,6 +6277,58 @@
         "status": "draft",
         "url": "https://github.com/ProGraMajster/ModernFormsNext/pull/655"
       }
-    ]
+    ],
+    "continuationCheckpoint": {
+      "candidates": [
+        {
+          "pullRequest": 658,
+          "head": "7323d09e4418d4792cd44396f03ff8f2a6110bf2",
+          "status": "draft",
+          "outcome": "separated-foundation-draft",
+          "url": "https://github.com/ProGraMajster/ModernFormsNext/pull/658"
+        },
+        {
+          "pullRequest": 656,
+          "head": "2f1f54558a13f228f0d0a59cacefa87a30799df1",
+          "status": "draft",
+          "outcome": "adaptive-functional-only-competing-host-load",
+          "url": "https://github.com/ProGraMajster/ModernFormsNext/pull/656",
+          "evidenceCommit": "5823911c09db0e07e0547ced56c4d07fabcdf47f",
+          "report": "https://github.com/ProGraMajster/ModernFormsNext/blob/2f1f54558a13f228f0d0a59cacefa87a30799df1/docs/development/2.0.0/MODERNFORMSNEXT-2.0.0-S02-G1-ADAPTIVE-SNAPSHOTS.md"
+        },
+        {
+          "pullRequest": 657,
+          "head": "548fbc40b30fc9be5752f50db8126c799c3e5203",
+          "status": "draft",
+          "outcome": "windows-partial-and-egl-resize-correctness",
+          "url": "https://github.com/ProGraMajster/ModernFormsNext/pull/657",
+          "evidenceCommit": "8e538e1"
+        },
+        {
+          "pullRequest": 655,
+          "head": "5cb12425ecfd640b145ef71f681eef0182c53d61",
+          "status": "draft",
+          "outcome": "windows-mixed-native-exact-parity",
+          "url": "https://github.com/ProGraMajster/ModernFormsNext/pull/655",
+          "evidenceCommit": "bf616151f3b4655808782adacb426470192b2574"
+        },
+        {
+          "issue": 652,
+          "pullRequest": 659,
+          "status": "draft",
+          "candidateHead": "17147dc6b972123a64118f7cd48cb443b85b029b",
+          "evidenceCommit": "93b5661f645b50c3d9373061aa832f61d5e120e2",
+          "outcome": "offscreen-real-wgl-and-angle-fence-proof",
+          "report": "https://github.com/ProGraMajster/ModernFormsNext/blob/17147dc6b972123a64118f7cd48cb443b85b029b/docs/development/2.0.0/MODERNFORMSNEXT-2.0.0-S02-G1-GL-RESOURCE-RETIREMENT.md"
+        }
+      ],
+      "officialBaseline": "v1.12.1",
+      "controlledAdaptiveComparison": null,
+      "adaptiveNativeTransfers": null,
+      "resourceReceipt": "2.0.0/S02-g1-resource-ownership/20261210-181028-real-gl",
+      "resourceManifestSha256": "372b2ef336b5ea92eb34c14f789b3c1652b59636ceea784d8da8861900bdcba8",
+      "independentReceipt": "2.0.0/independent-draft-qualification/183721a-20261210",
+      "independentManifestSha256": "d3f9d871a546ab5a3da8da02e197ba19868b489fa1e8752090208e87ad9c3191"
+    }
   }
 }

@@ -223,3 +223,11 @@ Use one render-finished semaphore per swapchain image in the isolated probe. Reu
 ### Experimental SkiaSharp restore
 
 Prefer released upstream bindings and the official package graph when qualified. For an internal experimental profile, prefer explicit rewritten companion IDs if separate distribution becomes necessary. Lock the full graph, validate source provenance and compare the selected RID asset to the deployed native bytes. Production changes require owner review of physical Android qualification, signing and rollback. [Comparison and evidence](https://github.com/ProGraMajster/ModernFormsNext/pull/630)
+
+### S02-g1 Qualified composition boundaries
+
+Review shared visual revisions separately from adaptive snapshot admission. Admit complete images only after repeated stability and require longer stability after poorly reused copies. Preserve previous CPU allocations independently from the live GPU generation. A context-specific completion witness permits release of a pending GPU charge. The renderer can select raster layers or full scene repaint when resource admission is declined. [Snapshot results](https://github.com/ProGraMajster/ModernFormsNext/blob/2f1f54558a13f228f0d0a59cacefa87a30799df1/docs/development/2.0.0/MODERNFORMSNEXT-2.0.0-S02-G1-ADAPTIVE-SNAPSHOTS.md) · [Resource proof](https://github.com/ProGraMajster/ModernFormsNext/blob/17147dc6b972123a64118f7cd48cb443b85b029b/docs/development/2.0.0/MODERNFORMSNEXT-2.0.0-S02-G1-GL-RESOURCE-RETIREMENT.md)
+
+For WGL and ANGLE partial painting, own a retained surface and copy the full result to the native drawable. On ANGLE, refresh the EGL surface when its native dimensions diverge from the HWND before creating the next Skia backing. Preserve the context and existing Software fallback. Treat partial presentation as a separate backend contract. [#657](https://github.com/ProGraMajster/ModernFormsNext/pull/657)
+
+Use stock painter reuse for compatible opaque direct panels. Preserve exact baseline comparisons, with raster text and isolated leaves in mixed scenes where the native result needs that behavior. Preserve both the historical direct-glyph failure and the mixed-form success. Perform native checks for further control roles and visual effects before widening admission. [#655](https://github.com/ProGraMajster/ModernFormsNext/pull/655)

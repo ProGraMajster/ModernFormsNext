@@ -395,6 +395,16 @@ Use #570 and its experimental measures to define the comparisons. Keep #58/#114 
 
 [Architecture and migration plan](MODERNFORMSNEXT-2.0.0-RENDERING-ENGINE-2.md) · [Composition dependencies](DEPENDENCY-GRAPH.md#rendering-composition-dependencies) · [Benchmark plan and evidence](PERFORMANCE-BENCHMARKS.md#rendering-composition-qualification)
 
+### S02-g1 qualification checkpoint
+
+The integrated architecture is recorded in [#654](https://github.com/ProGraMajster/ModernFormsNext/pull/654). Review the visual revisions separately in [#658](https://github.com/ProGraMajster/ModernFormsNext/pull/658) before considering release use of the adaptive snapshot experiment in [#656](https://github.com/ProGraMajster/ModernFormsNext/pull/656). The real static and changing controls demonstrate that repeated stability is a useful admission gate. Use comparable low-load trials and instrument native transfers before assigning a performance benefit.
+
+[#657](https://github.com/ProGraMajster/ModernFormsNext/pull/657) traces the ANGLE resize problem to the stale EGL drawable observed at swap. The reviewed candidate recreates the window surface before wrapping the resized buffer and keeps the GL context. Windows coverage includes retained WGL, retained ANGLE, and direct ANGLE. Android EGL still needs epoch-scoped logical damage at the host ingress. D3D12 and Vulkan require a complete presentation and resource lifetime contract before retaining separate paint storage.
+
+[#655](https://github.com/ProGraMajster/ModernFormsNext/pull/655) proves a scoped mixed Form with byte-identical native output. Stock opaque panels can draw directly. Text that differs in GPU glyph comparisons uses the existing raster layer. Keep ordered, isolated composition for incompatible painters and blending. Expand retained visual metadata only as consumers need it, with independent own-content and child-composition revisions. The next large-control proof uses the real 100,000-item CollectionView after the mixed composition and ownership gates. DataGridView, TreeView and #338 retain their own correctness and recording gates.
+
+The internal resource ledger has real WGL and ANGLE completion evidence for one owned Ganesh context. Live loss, checked teardown and cross-backend integration remain required before broad admission. Independent S03–S08 work follows its existing approvals and qualification. [Resource proof](https://github.com/ProGraMajster/ModernFormsNext/blob/17147dc6b972123a64118f7cd48cb443b85b029b/docs/development/2.0.0/MODERNFORMSNEXT-2.0.0-S02-G1-GL-RESOURCE-RETIREMENT.md) · [Tracker](STAGE-TRACKER.md#composition-and-independent-qualification-checkpoint)
+
 ## Stages of #16
 
 | Wave | Scope |

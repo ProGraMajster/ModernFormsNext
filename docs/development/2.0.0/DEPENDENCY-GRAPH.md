@@ -152,6 +152,21 @@ The graph orders the production contract tests and the dependent recording decis
 
 [Architecture and migration plan](MODERNFORMSNEXT-2.0.0-RENDERING-ENGINE-2.md) · [S02-g1 direction](MASTER-PLAN.md#rendering--composition-engine-20)
 
+### Shared composition implementation dependencies
+
+| Surface | Dependency and integration boundary |
+| --- | --- |
+| Control content and backing revisions | [#658](https://github.com/ProGraMajster/ModernFormsNext/pull/658) keeps the shared revision foundation reviewable independently. [#656](https://github.com/ProGraMajster/ModernFormsNext/pull/656) consumes the completed bitmap revision. Preserve remaining paint work from reentrant invalidation. |
+| WindowBase and PaintEventArgs | Combine damage selection from [#657](https://github.com/ProGraMajster/ModernFormsNext/pull/657) with the final-canvas snapshot scope from [#656](https://github.com/ProGraMajster/ModernFormsNext/pull/656). Pass a frame snapshot capability only to drawing on that same final canvas. Isolated raster children own their own pixel lifetime. |
+| Mixed composition | [#655](https://github.com/ProGraMajster/ModernFormsNext/pull/655) shares child order and painters. A directly drawn opaque panel can coexist with isolated raster leaves. Groups requiring isolation keep the flattened fallback until equivalent behavior is qualified. |
+| Resource ownership | The WindowKit ledger can supply independent caps to snapshots, retained backings and promoted textures. Connect it to backend-specific context ownership and completion before returning GPU credits. [Native GL evidence](https://github.com/ProGraMajster/ModernFormsNext/blob/17147dc6b972123a64118f7cd48cb443b85b029b/docs/development/2.0.0/MODERNFORMSNEXT-2.0.0-S02-G1-GL-RESOURCE-RETIREMENT.md) |
+| Rendering and presentation | Android needs canonical damage ingress scoped to a native host epoch. DXGI flip-discard and Vulkan image reacquisition continue to require a complete image or independently proven repair. |
+| Large controls and recording | Gate collection promotion on stable retained layers and ownership. Measure #338 on immutable inputs and real completion once those contracts can supply them. |
+
+The pairwise merge previews for #655, #656, and #657 find overlapping lab CLI entries, lab documentation and benchmark registry additions. Preserve both metrics branches and all probe entry points when composing them. The preview combines the shared production source paths without a textual conflict.
+
+Experimental prototypes can proceed in parallel under their gates. Production candidates still need a merged-base test of shared Control, WindowBase, damage, and PaintEventArgs paths.
+
 ## Technical critical paths
 
 Software and scroll paths converge in #454. GPU and Android are separate release conditions. The Experimental status changes after the full matrix and owner acceptance.

@@ -84,6 +84,21 @@ Both experimental SkiaSharp profiles and official rollback passed on two Android
 
 [Architecture and migration plan](MODERNFORMSNEXT-2.0.0-RENDERING-ENGINE-2.md) · [Performance registry](performance-benchmarks.json)
 
+### Composition and independent qualification checkpoint
+
+| Draft | Current evidence | Remaining gate |
+| --- | --- | --- |
+| [#658](https://github.com/ProGraMajster/ModernFormsNext/pull/658) | Separate production revision foundation. 171 focused tests. | Required exact-head build after the Designer persistence timeout is reviewed. |
+| [#656](https://github.com/ProGraMajster/ModernFormsNext/pull/656) | Adaptive admission passed 61 focused tests and ten real-window counter runs. | Controlled timings and attributed native transfers. |
+| [#657](https://github.com/ProGraMajster/ModernFormsNext/pull/657) | WGL retained, ANGLE retained and ANGLE direct each passed eleven owned-pixel samples with native grow and shrink. | Native Android EGL ingress, D3D12 and Vulkan retained lifetimes keep their separate gates. |
+| [#655](https://github.com/ProGraMajster/ModernFormsNext/pull/655) | Mixed WGL and ANGLE each passed four exact-crop phases. Button, PictureBox and nested panels retain headless evidence. | More native control and effect cases, retained layer metadata and real large-control rollout. |
+| [#659](https://github.com/ProGraMajster/ModernFormsNext/pull/659) | Independent CPU and GPU caps with actual Ganesh fence checks. | Live loss, backend integration and checked teardown. |
+| [#635](https://github.com/ProGraMajster/ModernFormsNext/pull/635) | 61 focused precedence checks. | Owner contract review before #174. |
+| [#636](https://github.com/ProGraMajster/ModernFormsNext/pull/636) | 43 focused checks and 12 native or synthetic-DPI Form cases. | Physical DPI and controlled timing. |
+| [#637](https://github.com/ProGraMajster/ModernFormsNext/pull/637) | 173 focused checks. | Native first-reveal implementation and compositor proof. |
+| [#647](https://github.com/ProGraMajster/ModernFormsNext/pull/647) | 57 focused checks and signed ARM64 test APK. | Physical keyboard and device qualification. |
+| [#648](https://github.com/ProGraMajster/ModernFormsNext/pull/648) | Exact Release fixture builds. | Controlled binding comparisons on a quiet host. |
+
 ## S03
 
 Value, data, layout and platform contracts.

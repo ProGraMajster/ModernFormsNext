@@ -822,7 +822,96 @@
                     "url": "https://github.com/ProGraMajster/ModernFormsNext/pull/655"
                   }
                 ],
-                "resourceOwnershipStudy": "MODERNFORMSNEXT-2.0.0-S02-G1-RESOURCE-OWNERSHIP.md"
+                "resourceOwnershipStudy": "MODERNFORMSNEXT-2.0.0-S02-G1-RESOURCE-OWNERSHIP.md",
+                "continuationCheckpoint": {
+                  "integratedArchitecture": "183721a3ad11797fd50bc6eb4411a3fb20318384",
+                  "candidates": [
+                    {
+                      "pullRequest": 658,
+                      "head": "7323d09e4418d4792cd44396f03ff8f2a6110bf2",
+                      "status": "draft",
+                      "outcome": "separated-foundation-draft",
+                      "url": "https://github.com/ProGraMajster/ModernFormsNext/pull/658"
+                    },
+                    {
+                      "pullRequest": 656,
+                      "head": "2f1f54558a13f228f0d0a59cacefa87a30799df1",
+                      "status": "draft",
+                      "outcome": "adaptive-functional-only-competing-host-load",
+                      "url": "https://github.com/ProGraMajster/ModernFormsNext/pull/656",
+                      "evidenceCommit": "5823911c09db0e07e0547ced56c4d07fabcdf47f",
+                      "report": "https://github.com/ProGraMajster/ModernFormsNext/blob/2f1f54558a13f228f0d0a59cacefa87a30799df1/docs/development/2.0.0/MODERNFORMSNEXT-2.0.0-S02-G1-ADAPTIVE-SNAPSHOTS.md"
+                    },
+                    {
+                      "pullRequest": 657,
+                      "head": "548fbc40b30fc9be5752f50db8126c799c3e5203",
+                      "status": "draft",
+                      "outcome": "windows-partial-and-egl-resize-correctness",
+                      "url": "https://github.com/ProGraMajster/ModernFormsNext/pull/657",
+                      "evidenceCommit": "8e538e1"
+                    },
+                    {
+                      "pullRequest": 655,
+                      "head": "5cb12425ecfd640b145ef71f681eef0182c53d61",
+                      "status": "draft",
+                      "outcome": "windows-mixed-native-exact-parity",
+                      "url": "https://github.com/ProGraMajster/ModernFormsNext/pull/655",
+                      "evidenceCommit": "bf616151f3b4655808782adacb426470192b2574"
+                    },
+                    {
+                      "issue": 652,
+                      "pullRequest": 659,
+                      "status": "draft",
+                      "candidateHead": "17147dc6b972123a64118f7cd48cb443b85b029b",
+                      "evidenceCommit": "93b5661f645b50c3d9373061aa832f61d5e120e2",
+                      "outcome": "offscreen-real-wgl-and-angle-fence-proof",
+                      "report": "https://github.com/ProGraMajster/ModernFormsNext/blob/17147dc6b972123a64118f7cd48cb443b85b029b/docs/development/2.0.0/MODERNFORMSNEXT-2.0.0-S02-G1-GL-RESOURCE-RETIREMENT.md"
+                    }
+                  ],
+                  "independentDrafts": [
+                    {
+                      "pullRequest": 635,
+                      "head": "d329eded72d6f1150af1623bc3cf6b2d87f8b109",
+                      "status": "draft",
+                      "outcome": "precedence-focused-checks-pass",
+                      "url": "https://github.com/ProGraMajster/ModernFormsNext/pull/635"
+                    },
+                    {
+                      "pullRequest": 636,
+                      "head": "d1ce94958072ccb5e7fdc93f13ded5975d492a86",
+                      "status": "draft",
+                      "outcome": "native-and-synthetic-dpi-form-checks-pass",
+                      "url": "https://github.com/ProGraMajster/ModernFormsNext/pull/636"
+                    },
+                    {
+                      "pullRequest": 637,
+                      "head": "48f0adca2ea2cee75198a6cbefffb876cb0be6d7",
+                      "status": "draft",
+                      "outcome": "focused-checks-pass-native-reveal-implementation-pending",
+                      "url": "https://github.com/ProGraMajster/ModernFormsNext/pull/637"
+                    },
+                    {
+                      "pullRequest": 647,
+                      "head": "3a5b96d8174fd20fefe98dd22713817d1e016bd7",
+                      "status": "draft",
+                      "outcome": "focused-and-apk-checks-pass-physical-input-pending",
+                      "url": "https://github.com/ProGraMajster/ModernFormsNext/pull/647"
+                    },
+                    {
+                      "pullRequest": 648,
+                      "head": "bdb75f92388ce72b98517844c9092ca7218ae05e",
+                      "status": "draft",
+                      "outcome": "exact-release-build-pass-controlled-timing-pending",
+                      "url": "https://github.com/ProGraMajster/ModernFormsNext/pull/648"
+                    }
+                  ],
+                  "nextDependencies": {
+                    "androidDamage": "host-epoch-damage-ingress",
+                    "gpuRetirement": "checked-native-teardown-and-live-ownership",
+                    "largeControls": "mixed-retained-visual-contract",
+                    "recording": "immutable-input-and-resource-retirement"
+                  }
+                }
               },
               "earlyWork": {
                 "waveId": "S02-g1-a",
