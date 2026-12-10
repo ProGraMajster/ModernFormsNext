@@ -236,3 +236,11 @@ SkiaSharp 4.158.1 and experimental m159 within distinct comparison groups.
 Four native lifecycle cases passed before the slot comparison on the same RTX 5090, validation mode, build, and pinned experimental SkiaSharp pair. Across three short trials per configuration, the median accepted queue rate was 143.2 and 144.8 frames/s for Ganesh and 127.9 and 144.6 frames/s for Graphite at one and two slots respectively. The diagnostic registry includes every trial and the CPU Canvas timings. Physical presentation timing and the 1.12.1 release baseline require separate measurements. [Workload and evidence](MODERNFORMSNEXT-2.0.0-VULKAN-SHARED-LIFECYCLE.md#slot-comparison) · [Registry](performance-benchmarks.json)
 
 The two-window diagnostic records separate native paint sources and open and close process samples for #566 on Software, WGL and ANGLE. Three runs verified the instrumentation. Controlled paired comparisons, GPU residency and attribution remain open. Separately, the multiwindow timeout cases verified bounded ownership. [Two-window diagnostic](https://github.com/ProGraMajster/ModernFormsNext/pull/634) · [Multiwindow timeout results](https://github.com/ProGraMajster/ModernFormsNext/pull/633)
+
+### S02-g1 bounded immutable Form snapshots
+
+Three paired trials per workload compared the existing and candidate final
+composition on WGL and ANGLE. Static Forms reused the two root images.
+The changing 100,000-item CollectionView recreated the client image each
+frame and produced mixed CPU results. The entries are controlled diagnostics
+from the same exact build. [Snapshot results](MODERNFORMSNEXT-2.0.0-S02-G1-WINDOW-COMPOSITION-SNAPSHOTS.md)
