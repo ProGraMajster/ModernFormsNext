@@ -1,10 +1,10 @@
+using System.Diagnostics;
 using System.Drawing;
 using System.Runtime.InteropServices;
 using System.Text.Json;
 using ModernFormsNext.Diagnostics;
 using ModernFormsNext.Rendering;
 using ModernFormsNext.WindowKit.Backend;
-using ModernFormsNext.WindowKit.Threading;
 using SkiaSharp;
 
 namespace ModernFormsNext.PerformanceLab;
@@ -38,85 +38,137 @@ internal static class RetainedFormQualification
         var fixedControl = form.Controls.Add(new Control { Bounds = new Rectangle(240, 110, 30, 24) });
         fixedControl.Style.BackgroundColor = SKColors.Blue;
 
+        using var profiler = PerformanceProfiler.Start();
+        using var timer = new Timer { Interval = 60 };
+        var clock = new Stopwatch();
+        var phases = new List<PerformanceRenderInfo>(4);
+        var pixelSamples = new List<PixelSample>(8);
+        var initialColor = probe.Style.BackgroundColor;
+        long previous = 0;
+        bool requested = false;
+        int phase = 0;
+        nint hwnd = 0, child = 0;
+        string childClass = selection == HardwareRenderingBackend.OpenGL
+            ? "ModernFormsNext.WglSurface" : "ModernFormsNext.AngleSurface";
         Exception? failure = null;
-        form.Shown += (_, _) => Dispatcher.UIThread.Post(() => {
+        PerformanceRenderInfo? lastCandidate = null;
+        PixelSample[] lastPixels = [];
+
+        form.Shown += (_, _) => {
+            hwnd = form.PlatformHandle.Handle;
+            clock.Start();
+            timer.Start();
+        };
+        timer.Tick += (_, _) => {
             try {
-                using var profiler = PerformanceProfiler.Start();
-                nint hwnd = form.PlatformHandle.Handle;
-                string childClass = selection == HardwareRenderingBackend.OpenGL
-                    ? "ModernFormsNext.WglSurface" : "ModernFormsNext.AngleSurface";
-                var initial = Paint(form.Invalidate);
-                Require(initial.Redraw == PerformanceRedraw.FullSurface, "The initial frame must initialize the complete backing.");
-                nint child = FindWindowEx(hwnd, 0, childClass, null);
-                Require(child != 0, "The hardware child HWND is missing.");
-                RequirePixel(hwnd, initial.Scale, 35, 38, SKColors.Crimson);
-                RequirePixel(hwnd, initial.Scale, 251, 121, SKColors.Blue);
-
-                probe.Style.BackgroundColor = SKColors.DarkOrange;
-                var partial = Paint(probe.Invalidate);
-                Require(partial.Redraw == PerformanceRedraw.PartialSurface &&
-                    partial.BackingGeneration == initial.BackingGeneration,
-                    "A localized visible control color change did not use the qualified partial paint.");
-                RequirePixel(hwnd, partial.Scale, 35, 38, SKColors.DarkOrange);
-                RequirePixel(hwnd, partial.Scale, 251, 121, SKColors.Blue);
-
-                var exposure = Paint(() => {
-                    Require(InvalidateRect(child, 0, false) && UpdateWindow(child),
-                        "Could not dispatch an independent drawable exposure.");
-                });
-                Require(exposure.Redraw == PerformanceRedraw.FullSurface, "Child-window exposure requires a full paint.");
-                RequirePixel(hwnd, exposure.Scale, 35, 38, SKColors.DarkOrange);
-                RequirePixel(hwnd, exposure.Scale, 251, 121, SKColors.Blue);
-
-                var resized = Paint(() => form.ClientSize = new(384, 208));
-                Require(resized.Redraw == PerformanceRedraw.FullSurface &&
-                    resized.BackingGeneration > exposure.BackingGeneration &&
-                    resized.PixelWidth > exposure.PixelWidth,
-                    "Resize must rebuild the complete retained generation.");
-                RequirePixel(hwnd, resized.Scale, 35, 38, SKColors.DarkOrange);
-                RequirePixel(hwnd, resized.Scale, 251, 121, SKColors.Blue);
-
-                using var file = new FileStream(output, FileMode.CreateNew);
-                JsonSerializer.Serialize(file, new {
-                    backend, device = form.RenderingDiagnostics.DeviceName,
-                    initial, partial, exposure, resized,
-                    composedPixelChecks = 8,
-                    physicalScanoutTimingMeasured = false
-                }, new JsonSerializerOptions { WriteIndented = true });
-
-                PerformanceRenderInfo Paint(Action invalidate)
-                {
-                    long previous = profiler.Capture().LatestFrame?.Sequence ?? 0;
-                    invalidate();
+                Require(clock.Elapsed < TimeSpan.FromSeconds(10),
+                    $"Timed out waiting for phase {phase} to present the expected owned pixels.");
+                if (!requested) {
+                    previous = profiler.Capture().LatestFrame?.Sequence ?? 0;
+                    switch (phase) {
+                        case 0:
+                            // Keep the qualification window above unrelated desktop content. The
+                            // HWND is owned by this process and closing it removes the z-order change.
+                            Require(SetWindowPos(hwnd, -1, 0, 0, 0, 0, 0x0013),
+                                "Could not raise the qualification window.");
+                            form.Invalidate();
+                            break;
+                        case 1:
+                            probe.Style.BackgroundColor = SKColors.DarkOrange;
+                            probe.Invalidate();
+                            break;
+                        case 2:
+                            Require(InvalidateRect(child, 0, false) && UpdateWindow(child),
+                                "Could not dispatch an independent drawable exposure.");
+                            break;
+                        case 3:
+                            form.ClientSize = new(384, 208);
+                            break;
+                    }
                     Require(UpdateWindow(hwnd), "Could not dispatch the parent paint.");
-                    var frame = profiler.Capture().LatestFrame ??
-                        throw new InvalidOperationException("No completed frame was recorded.");
-                    Require(frame.Sequence > previous && frame.RenderInfo.ActiveHardwareBackend == selection,
-                        "The expected hardware frame did not complete.");
-                    return frame.RenderInfo;
+                    requested = true;
+                    return;
+                }
+
+                Require(form.RenderingDiagnostics.FailureReason == RenderingFailureReason.None,
+                    $"The renderer could not present: {form.RenderingDiagnostics.FailureDetails}");
+                var frame = profiler.Capture().Frames.LastOrDefault(candidate => candidate.Sequence > previous &&
+                    candidate.Completed && candidate.RenderInfo.Boundary == PerformanceFrameBoundary.NativePaint &&
+                    candidate.RenderInfo.ActiveHardwareBackend == selection);
+                if (frame.Sequence <= previous)
+                    return;
+                var render = frame.RenderInfo;
+                lastCandidate = render;
+                Require(render.ActiveMode == RenderingMode.Hardware && render.FallbackPolicy == RenderingFallbackPolicy.Disabled,
+                    "The qualification must use the requested hardware renderer without fallback.");
+                if (phase == 0) child = FindWindowEx(hwnd, 0, childClass, null);
+                Require(child != 0, "The hardware child HWND is missing.");
+
+                // A completed native paint receipt is separate from the desktop bitmap becoming
+                // visible. Wait on later dispatcher ticks for the same owned window's pixels.
+                Require(DwmFlush() == 0, "Could not flush desktop composition.");
+                var movingSample = ReadPixel(hwnd, probe.PointToScreen(new Point(11, 12)),
+                    phase == 0 ? initialColor : SKColors.DarkOrange);
+                var fixedSample = ReadPixel(hwnd, fixedControl.PointToScreen(new Point(11, 11)), SKColors.Blue);
+                lastPixels = [movingSample, fixedSample];
+                if (!movingSample.Matched || !fixedSample.Matched)
+                    return;
+
+                if (phase == 1) {
+                    Require(render.Redraw == PerformanceRedraw.PartialSurface &&
+                        render.BackingGeneration == phases[0].BackingGeneration,
+                        "A localized visible control color change did not use the qualified partial paint.");
+                }
+                else {
+                    Require(render.Redraw == PerformanceRedraw.FullSurface, $"Phase {phase} requires a full paint.");
+                    if (phase == 3)
+                        Require(render.BackingGeneration > phases[2].BackingGeneration && render.PixelWidth > phases[2].PixelWidth,
+                            "Resize must rebuild the complete retained generation.");
+                }
+
+                phases.Add(render);
+                pixelSamples.Add(movingSample);
+                pixelSamples.Add(fixedSample);
+                requested = false;
+                if (++phase == 4) {
+                    timer.Stop();
+                    form.Close();
                 }
             }
-            catch (Exception error) { failure = error; }
-            finally { form.Close(); }
-        });
+            catch (Exception error) {
+                failure = error;
+                timer.Stop();
+                form.Close();
+            }
+        };
         Application.Run(form);
-        if (failure is not null) throw new InvalidOperationException("Retained Form qualification failed.", failure);
+        bool passed = failure is null && phase == 4;
+        using (var file = new FileStream(output, FileMode.CreateNew))
+            JsonSerializer.Serialize(file, new {
+                passed, backend, device = form.RenderingDiagnostics.DeviceName, phase, phases, pixelSamples,
+                lastCandidate, lastPixels, failure = failure?.Message, physicalScanoutTimingMeasured = false
+            }, new JsonSerializerOptions { WriteIndented = true });
+        if (!passed) throw new InvalidOperationException("Retained Form qualification failed.", failure);
         return 0;
     }
 
-    private static void RequirePixel(nint hwnd, double scale, int x, int y, SKColor color)
+    private static PixelSample ReadPixel(nint hwnd, Point screen, SKColor color)
     {
-        Require(DwmFlush() == 0, "Could not flush desktop composition.");
-        var point = new NativePoint { X = (int)Math.Round(x * scale), Y = (int)Math.Round(y * scale) };
-        Require(ClientToScreen(hwnd, ref point), "Could not map the pixel coordinate to the desktop.");
+        var point = new NativePoint { X = screen.X, Y = screen.Y };
+        var owner = GetAncestor(WindowFromPoint(point), 2); // GA_ROOT
+        uint expected = (uint)(color.Red | color.Green << 8 | color.Blue << 16);
+        if (owner != hwnd)
+            return new(false, false, null, expected);
+
         nint dc = GetDC(0);
         Require(dc != 0, "Could not acquire the screen DC.");
         uint read;
         try { read = GetPixel(dc, point.X, point.Y); }
         finally { ReleaseDC(0, dc); }
-        uint expected = (uint)(color.Red | color.Green << 8 | color.Blue << 16);
-        Require(read == expected, $"Unexpected screen pixel at ({x}, {y}): 0x{read:X8}, expected 0x{expected:X8}.");
+        return new(read == expected, true, read, expected);
     }
+
+    private sealed record PixelSample(bool Matched, bool Owned, uint? Actual, uint Expected);
 
     private static void Require(bool condition, string message)
     {
@@ -127,7 +179,10 @@ internal static class RetainedFormQualification
     private struct NativePoint { public int X, Y; }
 
     [DllImport("dwmapi.dll")] private static extern int DwmFlush();
-    [DllImport("user32.dll")] private static extern bool ClientToScreen(nint window, ref NativePoint point);
+    [DllImport("user32.dll")] private static extern nint WindowFromPoint(NativePoint point);
+    [DllImport("user32.dll")] private static extern nint GetAncestor(nint window, uint kind);
+    [DllImport("user32.dll")] private static extern bool SetWindowPos(nint window, nint after,
+        int x, int y, int width, int height, uint flags);
     [DllImport("user32.dll")] private static extern nint GetDC(nint window);
     [DllImport("user32.dll")] private static extern int ReleaseDC(nint window, nint context);
     [DllImport("gdi32.dll")] private static extern uint GetPixel(nint context, int x, int y);
