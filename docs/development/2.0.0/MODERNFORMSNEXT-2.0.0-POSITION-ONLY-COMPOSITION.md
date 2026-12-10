@@ -8,6 +8,8 @@ A same-size move invalidates the composition owner and retains trusted local pix
 
 The focused Windows tests cover partially visible nested controls, newly exposed pixels, cached ancestors, z-order, custom position-dependent painters and partial repaints after restoring a renderer. The same run exercised core animation, vector geometry and reentrant ItemsControl layout. It passed 86 tests.
 
+A separate focused Release run passed 87 rendering damage, parent notification, CollectionView, ItemsControl reentrancy and interaction effects tests. This run included control reparenting and container retirement callbacks that change the parent during the operation.
+
 | Backend | Environment | Observations |
 | --- | --- | --- |
 | Ganesh Direct3D 12 | RTX 5090, validation enabled | 10 frame receipts. Pixel-identical move, old location erased, resize, synthetic DPI, minimize/restore and hide/show. Zero debug errors. |
@@ -29,4 +31,4 @@ The host had one active physical display and a virtual second display. Mixed-DPI
 
 Owner archive `2.0.0/S02-g1-position-only-composition/20261210` has 15 verified files. Manifest SHA-256 `ec7f8ba205942cd1bcac589e93089d4c2b087069dbc28a2fc1cb98765fd215e2`.
 
-Owner archive `2.0.0/S02-g1-position-only-composition/20261210-native-peer-0fc4405` has nine verified files, including frame receipts, input assembly hashes and display inventory. Manifest SHA-256 `337fdc55aae167dbfabe1d65861d386e191a4040f50eec54b9e670a7d6922b22`.
+Owner archive `2.0.0/S02-g1-position-only-composition/20261210-native-peer-0fc4405` has 11 verified files, including frame receipts, input assembly hashes, display inventory and focused test results. Manifest SHA-256 `2f443de6045e5dbdf21d0ecaeb54c608feca77854415373e9112eb11a7f12eeb`.
