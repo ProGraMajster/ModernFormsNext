@@ -7,6 +7,11 @@ namespace ModernFormsNext;
 public partial class Control
 {
     private RectangleF? lastCompositedArea;
+
+    // Application controls can inspect Location during OnPaint. Only framework painters
+    // whose raster output depends on local coordinates can reuse it after a move.
+    internal virtual bool PaintsInLocalCoordinates => GetType() == typeof(Control);
+
     // Cached control surfaces and input geometry are device-space. Convert all four corners
     // so rotations, negative scales and animated presentation bounds remain conservative.
     private RectangleF DamageToParent(RectangleF rectangle)

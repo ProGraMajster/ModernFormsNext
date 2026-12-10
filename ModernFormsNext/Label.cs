@@ -28,6 +28,7 @@ namespace ModernFormsNext
         private static readonly int s_propTextImageRelation = PropertyStore.CreateKey ();
 
         private BitVector32 _labelState;
+        private bool _pixelsPaintedByFrameworkRenderer;
 
         /// <summary>
         /// Initializes a new instance of the Label class.
@@ -180,12 +181,26 @@ namespace ModernFormsNext
             }
         }
 
+        internal override bool PaintsInLocalCoordinates => GetType () == typeof (Label) && HasFrameworkLabelRenderer;
+
+        internal bool HasFrameworkLabelRenderer =>
+            _pixelsPaintedByFrameworkRenderer &&
+            RenderManager.GetRenderer<Renderer> (this)?.GetType () == typeof (LabelRenderer);
+
         /// <inheritdoc/>
         protected override void OnPaint (PaintEventArgs e)
         {
             base.OnPaint (e);
 
-            RenderManager.Render (this, e);
+            var renderer = RenderManager.GetRenderer<Renderer> (this);
+            // Global renderer registration may change between paint and movement.
+            // Retain the origin of these pixels even if the stock renderer is restored.
+            bool stockPixels = renderer?.GetType () == typeof (LabelRenderer) &&
+                (_pixelsPaintedByFrameworkRenderer || e.Canvas.IsClipRect &&
+                    e.Canvas.DeviceClipBounds == new SKRectI (0, 0, e.Info.Width, e.Info.Height));
+            _pixelsPaintedByFrameworkRenderer = false;
+            renderer?.Render (this, e);
+            _pixelsPaintedByFrameworkRenderer = stockPixels;
         }
 
         /// <inheritdoc/>
