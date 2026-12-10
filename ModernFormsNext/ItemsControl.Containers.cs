@@ -78,6 +78,8 @@ public abstract partial class ItemsControl
             Style.ParentStyle = owner.Style;
         }
 
+        internal override bool PaintsInLocalCoordinates => HasFrameworkLabelRenderer;
+
         protected override void OnPaintBackground(PaintEventArgs e)
         {
             base.OnPaintBackground(e);
