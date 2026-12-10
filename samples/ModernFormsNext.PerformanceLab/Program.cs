@@ -16,6 +16,7 @@ internal static class Program
         if (args is ["--help"])
         {
             Console.WriteLine(Usage);
+            Console.WriteLine("       ModernFormsNext.PerformanceLab --composition-probe software|wgl|angle baseline|snapshot|texture|damage|layers static|small|scroll|motion|dense|dpi --output <new file>");
             Console.WriteLine("       ModernFormsNext.PerformanceLab --window-overhead software|opengl|angle --output <new directory>");
             return 0;
         }

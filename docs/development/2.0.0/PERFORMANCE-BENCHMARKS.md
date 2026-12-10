@@ -175,6 +175,14 @@ available. Neither framework repaint counts nor estimates establish physical
 transfer counts. Compare several controlled trials before changing the cache
 contract. [Shared cache issue](https://github.com/ProGraMajster/ModernFormsNext/issues/570)
 
+### S02-g1 texture upload strategies
+
+The isolated Software/WGL/ANGLE fixture compares privately owned immutable
+snapshots, a Ganesh texture budget, damage patches and direct composition.
+Its 270 offscreen trials retained equivalent pixels across all strategies.
+The findings apply to these workload and synchronous submission boundaries.
+[Texture upload report](MODERNFORMSNEXT-2.0.0-S02-G1-TEXTURE-UPLOADS.md).
+
 ### S02-f8 framework correctness
 
 The pinned Windows x64 Direct3D 12 Form showed nine successful presents per

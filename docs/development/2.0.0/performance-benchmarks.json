@@ -4758,6 +4758,378 @@
     },
     "report": "PERFORMANCE-BENCHMARKS.md"
   },
+  "controlCompositionUploadPrototypes570": {
+    "evidenceType": "Offscreen control-layer composition prototypes with native GL command receipts",
+    "classification": "Isolated synchronous diagnostic",
+    "issueNumber": 570,
+    "source": "c643760",
+    "workloads": [
+      "static",
+      "small",
+      "scroll",
+      "motion",
+      "dense",
+      "dpi"
+    ],
+    "backends": [
+      "Software",
+      "WGL",
+      "ANGLE"
+    ],
+    "totalRuns": 270,
+    "runsPerCell": 3,
+    "measuredFramesPerRun": 60,
+    "maxCpuBeforeTrialPercent": 30.0,
+    "pixelHashes": {
+      "static": "6d5fd3be4bfc720ed0716b94ad7c64bf71f049a099fe66e2fc49ed33e24bfe3a",
+      "small": "a5a5a4b02e3e54246b6f0e218a928a8b5d3af85c77ecbad7c0653db0964bda14",
+      "scroll": "305ed58673f21557f2a2e1b5c60e4ca3aceb1a382265675121df9ae68065d252",
+      "motion": "11fb96d3275b69db395f25ea9a67beb19dedf9fdd3883659bdc86c0b181ed4e8",
+      "dense": "bacfbbbaeb13173cfd24f9105954236d245b8fad040c2d51bae70ff66f18af7b",
+      "dpi": "5ea6fedc3384e9f0dc4ebbdfdc51cbc1e5e6a28ea7950c208eae69febfc41bf7"
+    },
+    "smallDamageMedians": [
+      {
+        "workload": "small",
+        "backend": "angle",
+        "variant": "baseline",
+        "trials": 3,
+        "measurements": {
+          "cpuMs": 78.125,
+          "wallMs": 70.9415,
+          "gpuMs": null,
+          "managed": 14432,
+          "workingSetBytes": 86712320,
+          "privateBytes": 101634048,
+          "uploadCalls": 120,
+          "uploadBytes": 155750400,
+          "SnapshotCopyPayload": 155750400,
+          "EstimatedPinnedTextureBytes": 0,
+          "skiaCacheBytes": 5224448,
+          "dedicatedBytes": 23203840,
+          "sharedBytes": 9936896,
+          "committedGpuBytes": 43814912
+        }
+      },
+      {
+        "workload": "small",
+        "backend": "angle",
+        "variant": "damage",
+        "trials": 3,
+        "measurements": {
+          "cpuMs": 15.625,
+          "wallMs": 8.0522,
+          "gpuMs": null,
+          "managed": 29144,
+          "workingSetBytes": 85381120,
+          "privateBytes": 106184704,
+          "uploadCalls": 61,
+          "uploadBytes": 2901696,
+          "SnapshotCopyPayload": 2901696,
+          "EstimatedPinnedTextureBytes": 0,
+          "skiaCacheBytes": 10421312,
+          "dedicatedBytes": 17047552,
+          "sharedBytes": 765952,
+          "committedGpuBytes": 39690240
+        }
+      },
+      {
+        "workload": "small",
+        "backend": "angle",
+        "variant": "layers",
+        "trials": 3,
+        "measurements": {
+          "cpuMs": 31.25,
+          "wallMs": 14.6137,
+          "gpuMs": null,
+          "managed": 3840,
+          "workingSetBytes": 79839232,
+          "privateBytes": 89874432,
+          "uploadCalls": 0,
+          "uploadBytes": 0,
+          "SnapshotCopyPayload": 0,
+          "EstimatedPinnedTextureBytes": 0,
+          "skiaCacheBytes": 2678336,
+          "dedicatedBytes": 20234240,
+          "sharedBytes": 4247552,
+          "committedGpuBytes": 34066432
+        }
+      },
+      {
+        "workload": "small",
+        "backend": "angle",
+        "variant": "snapshot",
+        "trials": 3,
+        "measurements": {
+          "cpuMs": 46.875,
+          "wallMs": 38.1903,
+          "gpuMs": null,
+          "managed": 8296,
+          "workingSetBytes": 89071616,
+          "privateBytes": 107393024,
+          "uploadCalls": 61,
+          "uploadBytes": 79173120,
+          "SnapshotCopyPayload": 79173120,
+          "EstimatedPinnedTextureBytes": 0,
+          "skiaCacheBytes": 7820288,
+          "dedicatedBytes": 27750400,
+          "sharedBytes": 9936896,
+          "committedGpuBytes": 48361472
+        }
+      },
+      {
+        "workload": "small",
+        "backend": "angle",
+        "variant": "texture",
+        "trials": 3,
+        "measurements": {
+          "cpuMs": 46.875,
+          "wallMs": 33.3009,
+          "gpuMs": null,
+          "managed": 14640,
+          "workingSetBytes": 86712320,
+          "privateBytes": 102854656,
+          "uploadCalls": 61,
+          "uploadBytes": 79173120,
+          "SnapshotCopyPayload": 79173120,
+          "EstimatedPinnedTextureBytes": 2595840,
+          "skiaCacheBytes": 5224448,
+          "dedicatedBytes": 26234880,
+          "sharedBytes": 11247616,
+          "committedGpuBytes": 48156672
+        }
+      },
+      {
+        "workload": "small",
+        "backend": "software",
+        "variant": "baseline",
+        "trials": 3,
+        "measurements": {
+          "cpuMs": 62.5,
+          "wallMs": 50.7566,
+          "gpuMs": null,
+          "managed": 14432,
+          "workingSetBytes": 36323328,
+          "privateBytes": 14348288,
+          "uploadCalls": null,
+          "uploadBytes": null,
+          "SnapshotCopyPayload": 155750400,
+          "EstimatedPinnedTextureBytes": 0,
+          "skiaCacheBytes": null,
+          "dedicatedBytes": null,
+          "sharedBytes": null,
+          "committedGpuBytes": null
+        }
+      },
+      {
+        "workload": "small",
+        "backend": "software",
+        "variant": "damage",
+        "trials": 3,
+        "measurements": {
+          "cpuMs": 15.625,
+          "wallMs": 11.2162,
+          "gpuMs": null,
+          "managed": 29144,
+          "workingSetBytes": 39038976,
+          "privateBytes": 16949248,
+          "uploadCalls": null,
+          "uploadBytes": null,
+          "SnapshotCopyPayload": 2901696,
+          "EstimatedPinnedTextureBytes": 0,
+          "skiaCacheBytes": null,
+          "dedicatedBytes": null,
+          "sharedBytes": null,
+          "committedGpuBytes": null
+        }
+      },
+      {
+        "workload": "small",
+        "backend": "software",
+        "variant": "layers",
+        "trials": 3,
+        "measurements": {
+          "cpuMs": 15.625,
+          "wallMs": 6.5337,
+          "gpuMs": null,
+          "managed": 3840,
+          "workingSetBytes": 33611776,
+          "privateBytes": 11677696,
+          "uploadCalls": null,
+          "uploadBytes": null,
+          "SnapshotCopyPayload": 0,
+          "EstimatedPinnedTextureBytes": 0,
+          "skiaCacheBytes": null,
+          "dedicatedBytes": null,
+          "sharedBytes": null,
+          "committedGpuBytes": null
+        }
+      },
+      {
+        "workload": "small",
+        "backend": "software",
+        "variant": "snapshot",
+        "trials": 3,
+        "measurements": {
+          "cpuMs": 31.25,
+          "wallMs": 29.3625,
+          "gpuMs": null,
+          "managed": 8296,
+          "workingSetBytes": 38879232,
+          "privateBytes": 16932864,
+          "uploadCalls": null,
+          "uploadBytes": null,
+          "SnapshotCopyPayload": 79173120,
+          "EstimatedPinnedTextureBytes": 0,
+          "skiaCacheBytes": null,
+          "dedicatedBytes": null,
+          "sharedBytes": null,
+          "committedGpuBytes": null
+        }
+      },
+      {
+        "workload": "small",
+        "backend": "software",
+        "variant": "texture",
+        "trials": 3,
+        "measurements": {
+          "cpuMs": 31.25,
+          "wallMs": 27.4221,
+          "gpuMs": null,
+          "managed": 8296,
+          "workingSetBytes": 39030784,
+          "privateBytes": 17137664,
+          "uploadCalls": null,
+          "uploadBytes": null,
+          "SnapshotCopyPayload": 79173120,
+          "EstimatedPinnedTextureBytes": 0,
+          "skiaCacheBytes": null,
+          "dedicatedBytes": null,
+          "sharedBytes": null,
+          "committedGpuBytes": null
+        }
+      },
+      {
+        "workload": "small",
+        "backend": "wgl",
+        "variant": "baseline",
+        "trials": 3,
+        "measurements": {
+          "cpuMs": 109.375,
+          "wallMs": 75.3499,
+          "gpuMs": 81.59225599999999,
+          "managed": 14432,
+          "workingSetBytes": 99323904,
+          "privateBytes": 108765184,
+          "uploadCalls": 120,
+          "uploadBytes": 155750400,
+          "SnapshotCopyPayload": 155750400,
+          "EstimatedPinnedTextureBytes": 0,
+          "skiaCacheBytes": 5224448,
+          "dedicatedBytes": 31219712,
+          "sharedBytes": 21127168,
+          "committedGpuBytes": 52412416
+        }
+      },
+      {
+        "workload": "small",
+        "backend": "wgl",
+        "variant": "damage",
+        "trials": 3,
+        "measurements": {
+          "cpuMs": 31.25,
+          "wallMs": 8.614,
+          "gpuMs": 14.755616,
+          "managed": 29144,
+          "workingSetBytes": 95301632,
+          "privateBytes": 116338688,
+          "uploadCalls": 61,
+          "uploadBytes": 2901696,
+          "SnapshotCopyPayload": 2901696,
+          "EstimatedPinnedTextureBytes": 0,
+          "skiaCacheBytes": 10421312,
+          "dedicatedBytes": 39362560,
+          "sharedBytes": 21127168,
+          "committedGpuBytes": 60555264
+        }
+      },
+      {
+        "workload": "small",
+        "backend": "wgl",
+        "variant": "layers",
+        "trials": 3,
+        "measurements": {
+          "cpuMs": 31.25,
+          "wallMs": 14.3851,
+          "gpuMs": 22.204256,
+          "managed": 3840,
+          "workingSetBytes": 85860352,
+          "privateBytes": 93851648,
+          "uploadCalls": 0,
+          "uploadBytes": 0,
+          "SnapshotCopyPayload": 0,
+          "EstimatedPinnedTextureBytes": 0,
+          "skiaCacheBytes": 2678336,
+          "dedicatedBytes": 30261248,
+          "sharedBytes": 10117120,
+          "committedGpuBytes": 40443904
+        }
+      },
+      {
+        "workload": "small",
+        "backend": "wgl",
+        "variant": "snapshot",
+        "trials": 3,
+        "measurements": {
+          "cpuMs": 46.875,
+          "wallMs": 41.1445,
+          "gpuMs": 47.299679999999995,
+          "managed": 8296,
+          "workingSetBytes": 101892096,
+          "privateBytes": 116207616,
+          "uploadCalls": 61,
+          "uploadBytes": 79173120,
+          "SnapshotCopyPayload": 79173120,
+          "EstimatedPinnedTextureBytes": 0,
+          "skiaCacheBytes": 7820288,
+          "dedicatedBytes": 34238464,
+          "sharedBytes": 21098496,
+          "committedGpuBytes": 53334016
+        }
+      },
+      {
+        "workload": "small",
+        "backend": "wgl",
+        "variant": "texture",
+        "trials": 3,
+        "measurements": {
+          "cpuMs": 46.875,
+          "wallMs": 45.7275,
+          "gpuMs": 51.666112,
+          "managed": 14640,
+          "workingSetBytes": 99160064,
+          "privateBytes": 108888064,
+          "uploadCalls": 61,
+          "uploadBytes": 79173120,
+          "SnapshotCopyPayload": 79173120,
+          "EstimatedPinnedTextureBytes": 2595840,
+          "skiaCacheBytes": 5224448,
+          "dedicatedBytes": 34242560,
+          "sharedBytes": 21127168,
+          "committedGpuBytes": 55435264
+        }
+      }
+    ],
+    "physicalBusTransferBytes": null,
+    "productionPerformanceComparison": null,
+    "receipt": {
+      "ownerStorePath": "2.0.0/S02-g1-upload-prototypes-570/20261210",
+      "manifestName": "SHA256SUMS",
+      "manifestSha256": "77aabc79e5211bc9dc12af62b3ce20ea5d23142a1fecbe781f1a54e91ac981b0",
+      "verifiedFileCount": 546
+    },
+    "report": "MODERNFORMSNEXT-2.0.0-S02-G1-TEXTURE-UPLOADS.md"
+  },
   "nativeDirect3D12Framework": {
     "evidenceType": "Correctness",
     "integrationBase": "90cb99a6ce7aebb97dd8ba30e01c56dad669fe53",
