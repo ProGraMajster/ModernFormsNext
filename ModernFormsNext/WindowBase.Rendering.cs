@@ -6,14 +6,14 @@ namespace ModernFormsNext;
 public abstract partial class WindowBase
 {
     private CompositionSnapshotCache? compositionSnapshots;
-    private (HardwareRenderingBackend? Backend, long? Generation, double Scale) compositionTarget;
+    private (HardwareRenderingBackend? Backend, long? Generation, double Scale, CompositionSnapshotAdmission Admission) compositionTarget;
 
-    internal bool EnableCompositionSnapshotExperiment { get; set; }
+    internal CompositionSnapshotAdmission? CompositionSnapshotExperiment { get; set; }
     internal CompositionSnapshotMetrics? CompositionSnapshotsForDiagnostics => compositionSnapshots?.Metrics;
 
     private CompositionSnapshotCache? PrepareCompositionSnapshots(IRenderFrame frame)
     {
-        if (!EnableCompositionSnapshotExperiment || backendClosed) {
+        if (CompositionSnapshotExperiment is not { } admission || backendClosed) {
             ReleaseCompositionSnapshots();
             return null;
         }
@@ -24,13 +24,13 @@ public abstract partial class WindowBase
             return null;
         }
 
-        var target = (rendering.ActiveHardwareBackend, rendering.BackingGeneration, frame.Scale);
+        var target = (rendering.ActiveHardwareBackend, rendering.BackingGeneration, frame.Scale, admission);
         if (compositionTarget != target) {
             ReleaseCompositionSnapshots();
             compositionTarget = target;
         }
 
-        return compositionSnapshots ??= new CompositionSnapshotCache(maxEntries: 8, byteBudget: 8 * 1024 * 1024);
+        return compositionSnapshots ??= new CompositionSnapshotCache(maxEntries: 8, byteBudget: 8 * 1024 * 1024, admission: admission);
     }
 
     private void ReleaseCompositionSnapshots()

@@ -53,11 +53,13 @@ public sealed class CompositionSnapshotCacheTests
 
         Assert.Equal(SKColors.Crimson, bitmap.GetPixel(8, 8));
         Assert.Equal(SKColors.Blue, bitmap.GetPixel(28, 8));
-        Assert.Equal(new CompositionSnapshotMetrics(1, 1, 0, 1, 576), cache.Metrics);
+        Assert.Equal(new CompositionSnapshotMetrics(1, 1, 0, 1, 576) { CopiedBytes = 576, DeniedByBudget = 2 },
+            cache.Metrics with { CreationWallMs = 0 });
         first.Visible = false;
         second.Visible = false;
         PaintFrame(root, cache, canvas);
-        Assert.Equal(new CompositionSnapshotMetrics(1, 1, 1, 0, 0), cache.Metrics);
+        Assert.Equal(new CompositionSnapshotMetrics(1, 1, 1, 0, 0) { CopiedBytes = 576, DeniedByBudget = 2 },
+            cache.Metrics with { CreationWallMs = 0 });
     }
 
     [Fact]
@@ -74,7 +76,83 @@ public sealed class CompositionSnapshotCacheTests
         canvas.ClipRect(new SKRect(4, 4, 10, 10));
         PaintFrame(root, cache, canvas);
         Assert.Equal(SKColors.Crimson, bitmap.GetPixel(8, 8));
-        Assert.Equal(new CompositionSnapshotMetrics(1, 0, 1, 0, 0), cache.Metrics);
+        Assert.Equal(new CompositionSnapshotMetrics(1, 0, 1, 0, 0) { CopiedBytes = 576 },
+            cache.Metrics with { CreationWallMs = 0 });
+    }
+
+    [Fact]
+    public void AdaptiveAdmissionCopiesTheStableLayerAndKeepsTheChangingLayerOnTheBitmapPath()
+    {
+        using var root = new VisibleRoot { Size = new Size(48, 24) };
+        AddChild(root, 4, SKColors.Crimson);
+        var changing = AddChild(root, 24, SKColors.Blue);
+        root.CreateControl();
+        using var cache = new CompositionSnapshotCache(maxEntries: 4, byteBudget: 4096,
+            admission: CompositionSnapshotAdmission.Adaptive);
+        using var bitmap = new SKBitmap(48, 24);
+        using var canvas = new SKCanvas(bitmap);
+
+        for (int frame = 0; frame < 12; frame++) {
+            var color = frame % 2 == 0 ? SKColors.Blue : SKColors.Lime;
+            changing.Style.BackgroundColor = color;
+            changing.Invalidate();
+            PaintFrame(root, cache, canvas);
+            Assert.Equal(SKColors.Crimson, bitmap.GetPixel(8, 8));
+            Assert.Equal(color, bitmap.GetPixel(28, 8));
+        }
+
+        Assert.Equal(1, cache.Metrics.Created);
+        Assert.Equal(9, cache.Metrics.Reused);
+        Assert.Equal(14, cache.Metrics.DeferredForStability);
+        Assert.Equal(576, cache.Metrics.CopiedBytes);
+    }
+
+    [Fact]
+    public void EarlyRetirementRequiresSixStableFramesBeforeReentry()
+    {
+        using var root = new VisibleRoot { Size = new Size(48, 24) };
+        var child = AddChild(root, 4, SKColors.Crimson);
+        root.CreateControl();
+        using var cache = new CompositionSnapshotCache(maxEntries: 4, byteBudget: 4096,
+            admission: CompositionSnapshotAdmission.Adaptive);
+        using var bitmap = new SKBitmap(48, 24);
+        using var canvas = new SKCanvas(bitmap);
+
+        for (int frame = 0; frame < 3; frame++)
+            PaintFrame(root, cache, canvas);
+        Assert.Equal(1, cache.Metrics.Created);
+
+        child.Style.BackgroundColor = SKColors.Blue;
+        child.Invalidate();
+        for (int frame = 0; frame < 5; frame++)
+            PaintFrame(root, cache, canvas);
+        Assert.Equal(1, cache.Metrics.Created);
+        Assert.Equal(1, cache.Metrics.Released);
+        Assert.Equal(SKColors.Blue, bitmap.GetPixel(8, 8));
+
+        PaintFrame(root, cache, canvas);
+        Assert.Equal(2, cache.Metrics.Created);
+        Assert.Equal(576, cache.Metrics.OwnedBytes);
+    }
+
+    [Fact]
+    public void AdaptiveAdmissionRequiresAnotherFrameForAMajorityOfTheByteBudget()
+    {
+        using var root = new VisibleRoot { Size = new Size(48, 24) };
+        AddChild(root, 4, SKColors.Crimson);
+        root.CreateControl();
+        using var cache = new CompositionSnapshotCache(maxEntries: 2, byteBudget: 1000,
+            admission: CompositionSnapshotAdmission.Adaptive);
+        using var bitmap = new SKBitmap(48, 24);
+        using var canvas = new SKCanvas(bitmap);
+
+        for (int frame = 0; frame < 3; frame++)
+            PaintFrame(root, cache, canvas);
+        Assert.Equal(0, cache.Metrics.Created);
+
+        PaintFrame(root, cache, canvas);
+        Assert.Equal(1, cache.Metrics.Created);
+        Assert.Equal(576, cache.Metrics.OwnedBytes);
     }
 
     private static void PaintFrame(Control root, CompositionSnapshotCache cache, SKCanvas canvas)

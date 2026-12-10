@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using ModernFormsNext.Diagnostics;
+using ModernFormsNext.Rendering;
 using ModernFormsNext.WindowKit.Backend;
 using IOPath = System.IO.Path;
 
@@ -19,7 +20,7 @@ internal static class Program
             Console.WriteLine("       ModernFormsNext.PerformanceLab --composition-probe software|wgl|angle baseline|snapshot|texture|damage|layers static|small|scroll|motion|dense|dpi --output <new file>");
             Console.WriteLine("       Collection diagnostics: virtualized-cache-changing | virtualized-cache-constant | virtualized-cache-retained");
             Console.WriteLine("       ModernFormsNext.PerformanceLab --window-overhead software|opengl|angle --output <new directory>");
-            Console.WriteLine("       Composition experiment: --scenario composition-static --composition snapshots");
+            Console.WriteLine("       Composition experiment: --scenario composition-static --composition snapshots|adaptive-snapshots");
             return 0;
         }
 
@@ -119,15 +120,16 @@ internal static class Program
             (!int.TryParse(warmup, System.Globalization.CultureInfo.InvariantCulture, out warmupMs) ||
              warmupMs is < 0 or > 8000 || pacing is null || scenario is StartupScenario || scenario.AllowsEmptyMeasurement))
             throw new ArgumentException("A warmup of up to 8000 ms requires a working pacing scenario.");
-        bool compositionSnapshots = arguments.GetValueOrDefault("--composition") switch
+        CompositionSnapshotAdmission? compositionSnapshots = arguments.GetValueOrDefault("--composition") switch
         {
-            null => false,
-            "snapshots" => true,
-            _ => throw new ArgumentException("Choose the snapshots composition experiment.")
+            null => null,
+            "snapshots" => CompositionSnapshotAdmission.Eager,
+            "adaptive-snapshots" => CompositionSnapshotAdmission.Adaptive,
+            _ => throw new ArgumentException("Choose snapshots or adaptive-snapshots.")
         };
         return new(scenario, backend, output, pacing, warmupMs, compositionSnapshots);
     }
 
     private sealed record LabOptions(BenchmarkScenario Scenario, RenderingOptions Rendering, string Output, string? Pacing, int WarmupMs,
-        bool CompositionSnapshots);
+        CompositionSnapshotAdmission? CompositionSnapshots);
 }

@@ -18,7 +18,7 @@ internal sealed class BenchmarkRun(
     long recorderStartUpper,
     string? pacingMode,
     int warmupMs,
-    bool compositionSnapshots)
+    CompositionSnapshotAdmission? compositionSnapshots)
 {
     private readonly UiTimer timer = new();
     private LabWindow window = null!;
@@ -72,7 +72,7 @@ internal sealed class BenchmarkRun(
         {
             Text = $"ModernFormsNext PerformanceLab — {scenario.Id}",
             ClientSize = new Size(960, 640),
-            EnableCompositionSnapshotExperiment = compositionSnapshots
+            CompositionSnapshotExperiment = compositionSnapshots
         })
         {
             window.Controls.Add(scenario.CreateContent());
