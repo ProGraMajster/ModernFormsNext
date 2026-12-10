@@ -129,6 +129,16 @@ before destroying or reusing dependencies. Graphite uses the same diagnostic WSI
 host with a separate recorder. Keep backend selection and lifecycle in their
 existing platform ownership boundaries. [Qualification and limits](MODERNFORMSNEXT-2.0.0-GANESH-VULKAN-PRESENTATION.md)
 
+### S02-g1 Rendering & Composition Engine 2.0
+
+The owner approved an incremental extension of the existing rendering contracts. Maintain canonical Control, layout, input and accessibility state. Use lightweight retained visual data to decide what is invalidated and which verified resource is reusable.
+
+Select verified immutable CPU snapshots, GPU resources, partial redraw or direct Skia composition at the visual level. GPU-native direct drawing is a primary direction. Preserve full repaint for render targets lacking reliable backing contents, custom paint when pixel compatibility is uncertain, and Software fallback. Keep generation ownership, CPU/GPU budget enforcement, and asynchronous retirement explicit at the existing boundary.
+
+Controls and borrowed canvases remain thread-affine. Research an opt-in immutable frame handoff in #338 once the tested lifecycle contract can enforce bounded backpressure and deterministic release. Supported renderer selection remains subject to #46 and its production gates.
+
+[Architecture and migration plan](MODERNFORMSNEXT-2.0.0-RENDERING-ENGINE-2.md) · [#650](https://github.com/ProGraMajster/ModernFormsNext/issues/650) · [#651](https://github.com/ProGraMajster/ModernFormsNext/issues/651) · [#652](https://github.com/ProGraMajster/ModernFormsNext/issues/652) · [#653](https://github.com/ProGraMajster/ModernFormsNext/issues/653)
+
 ## D04. Value rules and selector resolution
 
 - **Status.** `ControlStyle` works with CLR setters, scoped `DynamicResource`, base styles, style states, and presentation transition. ADR ThemeManager specifies priority of explicit scope over default manager resources. It does not imply the full order for every property.

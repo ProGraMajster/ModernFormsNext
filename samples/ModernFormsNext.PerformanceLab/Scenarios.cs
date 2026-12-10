@@ -41,7 +41,9 @@ internal sealed class StartupScenario : BenchmarkScenario
     internal override void Begin(BenchmarkRun run) => run.Complete();
 }
 
-internal sealed class VirtualizedScrollScenario : BenchmarkScenario
+internal enum CollectionCacheWorkload { Original, Changing, Constant, Retained }
+
+internal sealed class VirtualizedScrollScenario(CollectionCacheWorkload cache = CollectionCacheWorkload.Original) : BenchmarkScenario
 {
     private const int ItemCount = 100_000;
     private const int ItemHeight = 28;
@@ -52,22 +54,28 @@ internal sealed class VirtualizedScrollScenario : BenchmarkScenario
     private const int MeasuredSteps = 120;
     private CollectionView view = null!;
 
-    internal override string Id => "virtualized-scroll";
-    internal override string WorkloadVersion => "collection-100k-fixed-56px-v1";
+    private const string ConstantText = "Entry 000000";
+    private bool Constant => cache is CollectionCacheWorkload.Constant or CollectionCacheWorkload.Retained;
+    internal override string Id => cache switch {
+        CollectionCacheWorkload.Changing => "virtualized-cache-changing",
+        CollectionCacheWorkload.Constant => "virtualized-cache-constant",
+        CollectionCacheWorkload.Retained => "virtualized-cache-retained",
+        _ => "virtualized-scroll"
+    };
+    internal override string WorkloadVersion => cache == CollectionCacheWorkload.Original
+        ? "collection-100k-fixed-56px-v1" : Id + "-100k-fixed-56px-v1";
 
     internal override Control CreateContent()
     {
         var rows = new string[ItemCount];
         for (int index = 0; index < rows.Length; index++)
-            rows[index] = FormattableString.Invariant($"Entry {index:D6}");
+            rows[index] = Constant ? ConstantText : FormattableString.Invariant($"Entry {index:D6}");
 
-        view = new CollectionView
-        {
-            Dock = DockStyle.Fill,
-            ItemSize = new Size(360, ItemHeight),
-            CacheItemCount = CacheItems,
-            ItemsSource = rows
-        };
+        view = cache == CollectionCacheWorkload.Retained ? new ConstantVisualCollection() : new CollectionView();
+        view.Dock = DockStyle.Fill;
+        view.ItemSize = new Size(360, ItemHeight);
+        view.CacheItemCount = CacheItems;
+        view.ItemsSource = rows;
         return view;
     }
 
@@ -126,8 +134,18 @@ internal sealed class VirtualizedScrollScenario : BenchmarkScenario
                 final.ReusedContainerCount <= initial.ReusedContainerCount)
                 throw new InvalidOperationException("Expected movement and bounded container recycling were not observed.");
 
+            if (Constant && view.GetItemContainer(final.RealizedRange.StartIndex)?.Text != ConstantText)
+                throw new InvalidOperationException("The realized viewport did not keep its expected constant text.");
+
             run.Complete(new(ItemCount, ItemHeight, CacheItems, warmup, MeasuredSteps,
                 StepPixels, StepIntervalMilliseconds, startPosition, scroll.Value, initial, final));
         }
+    }
+
+    // This diagnostic keeps one constant visual value across detach/reattach.
+    // ItemsControl still clears bindings, retires item identity and reassigns the container.
+    private sealed class ConstantVisualCollection : CollectionView
+    {
+        protected override void ClearItemContainer(Control container, object? item, int index) { }
     }
 }

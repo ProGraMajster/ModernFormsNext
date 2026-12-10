@@ -14,7 +14,18 @@ using Mfn = ModernFormsNext.Application;
 
 namespace ModernFormsNext.GpuQualification;
 
-[Activity(Name = "com.modernformsnext.ganeshvulkanframework.GaneshActivity", MainLauncher = true, Exported = true,
+internal static class HostQualificationIdentity
+{
+#if GRAPHITE_HOST_QUALIFICATION
+    internal const string Package = "com.modernformsnext.graphitevulkanframework";
+    internal const string DefaultRenderer = "graphite";
+#else
+    internal const string Package = "com.modernformsnext.ganeshvulkanframework";
+    internal const string DefaultRenderer = "vulkan";
+#endif
+}
+
+[Activity(Name = HostQualificationIdentity.Package + ".GaneshActivity", MainLauncher = true, Exported = true,
     Theme = "@android:style/Theme.Material.Light.NoActionBar",
     ConfigurationChanges = global::Android.Content.PM.ConfigChanges.Orientation |
         global::Android.Content.PM.ConfigChanges.ScreenSize | global::Android.Content.PM.ConfigChanges.Density)]
@@ -24,7 +35,8 @@ public sealed class GaneshActivity : Activity
     internal static AndroidVulkanEvidence Evidence { get; private set; } = null!;
     internal static AndroidVulkanFault Fault { get; private set; }
     internal static bool DenyFallback { get; private set; }
-    internal static string Renderer { get; private set; } = "vulkan";
+    internal static string Renderer { get; private set; } = HostQualificationIdentity.DefaultRenderer;
+    internal static GpuRenderingEngine Engine => Renderer == "graphite" ? GpuRenderingEngine.Graphite : GpuRenderingEngine.Ganesh;
     internal static GaneshForm? Form { get; private set; }
     internal bool Resumed { get; private set; }
     private AndroidActivityHost? host;
@@ -36,22 +48,22 @@ public sealed class GaneshActivity : Activity
             Fault = Enum.TryParse(Intent?.GetStringExtra("fault"), true, out AndroidVulkanFault fault) && Enum.IsDefined(fault)
                 ? fault : AndroidVulkanFault.None;
             DenyFallback = Intent?.GetBooleanExtra("deny", false) == true;
-            Renderer = Intent?.GetStringExtra("renderer") ?? "vulkan";
+            Renderer = Intent?.GetStringExtra("renderer") ?? HostQualificationIdentity.DefaultRenderer;
             Evidence = new(Fault);
             AndroidWindowKit.Initialize(new AndroidWindowKitOptions(this));
         }
         Current = this;
         Window?.AddFlags(WindowManagerFlags.KeepScreenOn);
         host = new AndroidActivityHost(this, savedInstanceState,
-            (root, view, isCurrent) => new AndroidVulkanDrawable(root, view, isCurrent, Evidence));
+            (root, view, isCurrent) => new AndroidVulkanDrawable(root, view, isCurrent, Evidence, Engine));
 
         if (!host.BeginStartup()) return;
-        var selection = new ExperimentalGpuSelection(GpuRenderingEngine.Ganesh, GpuTechnology.Vulkan,
+        var selection = new ExperimentalGpuSelection(Engine, GpuTechnology.Vulkan,
             window => window.TryGetFeature(typeof(IGpuRenderTargetProvider)) as IGpuRenderTargetProvider);
         IRenderingBackend backend = Renderer switch {
             "software" => new SoftwareRenderingBackend(new RenderingSelection(RenderingMode.Software)),
             "gles" => new GpuRenderingBackend(new RenderingSelection(RenderingMode.Hardware, HardwareRenderingBackend.OpenGLES)),
-            "vulkan" => new GpuRenderingBackend(new RenderingSelection(RenderingMode.Hardware,
+            "vulkan" or "graphite" => new GpuRenderingBackend(new RenderingSelection(RenderingMode.Hardware,
                 FallbackPolicy: DenyFallback ? RenderingFallbackPolicy.Disabled : RenderingFallbackPolicy.Software), selection),
             _ => throw new ArgumentException("Unknown qualification renderer.")
         };
@@ -117,7 +129,7 @@ internal sealed class GaneshForm : Form
 
     internal GaneshForm(IRenderingBackend backend) : base(backend)
     {
-        Text = "Ganesh Vulkan qualification";
+        Text = $"{GaneshActivity.Engine} Vulkan qualification";
         UseSystemDecorations = true;
         UpdateButton = Controls.Add(new Button { Bounds = new(10, 25, 110, 40), Text = "Update" });
         Editor = Controls.Add(new TextBox { Bounds = new(130, 25, 170, 40) });
@@ -142,6 +154,12 @@ internal sealed class GaneshForm : Form
             Status.Text = "Updated after native tap";
             Invalidate();
         };
+    }
+
+    internal void UpdatePicture(SKColor color)
+    {
+        tile.Erase(color);
+        Picture.Invalidate();
     }
 
     internal PopupWindow OpenQualificationPopup()

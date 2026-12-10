@@ -122,3 +122,49 @@ the owner selects a delivery option. [S02-f6 and private evidence receipt](MODER
 ### Mixed-restore work item
 
 Evaluate a single curated NuGet source mapped to the pinned IDs against explicitly rebuilt companion packages for distinct IDs. Require an unambiguous restored graph plus verification of deployed managed and RID-specific native bytes. The next task covers both dependency resolution and the MSBuild restore/publish gate. Plan A retains preference for qualified official artifacts. [Work item and acceptance](MODERNFORMSNEXT-2.0.0-VULKAN-SHARED-LIFECYCLE.md#separate-work-item-for-mixed-restore)
+
+### Mixed-restore qualification
+
+The consumer fixture at `51486a8138ed49404a33452f01569c0b4f49b10c` creates local unsigned packages from the reviewed m159 pair. It verifies source hashes before packing, writes an exact version and SHA-256 manifest and performs locked restores in isolated caches. The mapped profile keeps the standard SkiaSharp IDs with an exclusive source mapping and uses signed RichTextKit 0.6.175. The rewritten profile uses distinct experimental IDs, a pinned SkiaSharp.HarfBuzz companion and a RichTextKit package that retains the signed upstream assembly bytes, original manifest and Apache-2.0 attribution. Both profiles use official HarfBuzzSharp 15.0.0.1. [Consumer fixture](../../../scripts/tests/fixtures/GpuQualification/SkiaDistribution/README.md) · [NuGet source mapping](https://learn.microsoft.com/en-us/nuget/consume-packages/package-source-mapping)
+
+| Qualification | Mapped IDs | Rewritten IDs |
+| --- | --- | --- |
+| Windows x64 framework-dependent and self-contained | Restore, publish and smoke passed | Restore, publish and smoke passed |
+| Windows x64 trimmed, embedded single-file and NativeAOT | Publish and smoke passed | Publish and smoke passed |
+| Android ARM64 | Locked restore, APK build, native asset checks and 16 KiB APK alignment passed | Locked restore, APK build, native asset checks and 16 KiB APK alignment passed |
+
+The Windows consumers ran direct SkiaSharp drawing, SkiaSharp.HarfBuzz shaping and RichTextKit rendering. Their loaded native library matched `e70758f087da790b60cd8ad5778acfcc082df492d48517375d2d2bad544bede9`. Single-file verification used a fresh extraction directory for each run. NativeAOT used .NET 10.0.12 and the validated Windows sysroot. The linker logged missing debug PDB warnings and produced runnable executables. The Android package inspections found one ARM64 SkiaSharp library and one ARM64 HarfBuzz library. Android execution is a follow-up.
+
+The mixed-ID negative case restored both sets and the MSBuild gate rejected the official SkiaSharp package before execution. The deploy check rejected a modified DLL and a duplicate DLL. The source mapping rejected an identical package offered only by an unmapped feed. The rollback trial restored the official 4.158.1 package set in a clean cache and loaded the official native asset.
+
+**Recommendation.** Prefer Plan A when released SkiaSharp includes the required interop and passes the framework matrix. For a narrowly scoped internal Plan B, use the rewritten companion graph with explicitly selected IDs, mapping, locked restore and publish validation. The mapped profile is viable for the tested closed graph. It retains RichTextKit's Linux dependencies, introduces a dependency-only SkiaSharp Linux package and required the Android profile to exclude Linux HarfBuzz assets. Keeping those accommodations in arbitrary consumer graphs would be fragile. Give both profiles strict RID support. A production decision still needs physical 16 KiB Android execution, more downstream consumers, exact signing and source custody, complete dependency notices and SBOM, and a maintenance owner. The next section records the Android rollback evidence.
+
+The owner evidence store contains 69 verified files in `2.0.0/S02-skia-distribution-restore/51486a8138ed49404a33452f01569c0b4f49b10c`. The `SHA256SUMS` digest is `7159dcdacee4b18d28971f5b6555c841ef89a98d48d005064dce925b1d76d7b2`.
+
+### Physical Android qualification
+
+NX769J (Android 16, Adreno 750) and M2003J15SC (Android 12, Mali-G52) completed the mapped profile, the renamed `ModernFormsNext.Experimental.SkiaSharp` companion profile, and rollback over the same test app to official SkiaSharp 4.158.1. Both phones use 4 KiB pages. Each APK came from an isolated locked restore. The fixture shaped text with SkiaSharp.HarfBuzz, rendered RichTextKit into a raster surface, checked the resulting ink and sampled Skia and HarfBuzz symbols from modules already loaded by the process. Both devices returned identical native hashes for each profile. The receipt includes the exact application digests, lock graphs and PID-scoped output. [Fixture source](../../../scripts/tests/fixtures/GpuQualification/SkiaDistribution/README.md)
+
+| Profile | Signed APK SHA-256 | Native Skia version | Physical result |
+| --- | --- | --- | --- |
+| Mapped | `0cc38ba278a24769c690ed34def0a9b770a5ceacfe789b4e0911b06b123d335e` | `159.0` | Both devices passed |
+| Rewritten with distinct IDs | `5efcbe4c1c3e3141e032cdeef66f8d751879dc4a5cac22a7c2250e2f0393bc27` | `159.0` | Both devices passed |
+| Official rollback | `959c71e4a9161818e4af5120fea6670b737a0c44adc77084f688dc6ff13bf71a` | `158.0` | Both devices passed |
+
+- Both experimental profiles loaded `libSkiaSharp.so` SHA-256 `62696b86782cd1f577817c85668f82fbe25c96cf488eda452b56051a82d300d1`.
+- Official rollback loaded `libSkiaSharp.so` SHA-256 `1e2ec7981729c9fbc5a1d605bd27212d5688569b50cf18c3bf074a58e6d874a9`.
+- The three profiles loaded `libHarfBuzzSharp.so` SHA-256 `764dac6f49b03086aee7f43c83f2c24266d0766685cc63600c5e2c462ce7f0e7`.
+
+The fixture source is `0d628f2edac83c8380b984cfa2ee822067d51f25`. The physical archive contains 62 verified files in `2.0.0/S02-skia-distribution-android/0d628f2edac83c8380b984cfa2ee822067d51f25/physical-20261208`. The `SHA256SUMS` digest is `ebd77f2bd7f2c4d8b88ac21cda9e6ae83c5a1beb1892d0651cf68adb2c6f1e53`. The earlier five-mode Windows results apply to the previous qualification package IDs. The new IDs passed a fresh Windows x64 locked restore, framework-dependent publish and runtime test with the same native SHA-256. The remaining Windows publish shapes still use the earlier evidence. No physical 16 KiB runtime is represented.
+
+### Private distribution build plan
+
+1. Keep official SkiaSharp as the default. Start the optional workflow from an explicitly dispatched review candidate. Verify the approved SkiaSharp commit, native gitlink, patch hashes, source signatures where available, and exact SDK, compiler, Windows SDK, NDK, GN, Ninja and DEPS. Build the managed assembly once and the RID matrix independently on clean pinned workers. Archive toolchain fingerprints and cache only checksum-verified inputs.
+2. Start the candidate matrix with `win-x64` and `android-arm64` (ABI `arm64-v8a`). Inspect ELF load segments and APK alignment for 16 KiB compatibility, then run on physical 4 KiB and 16 KiB devices before declaring both supported. Windows x86/ARM64 and Android x86_64/armeabi-v7a require their own drivers, ABI/interop checks, and signed qualification. Fail explicitly on an unsupported RID.
+3. Build twice on independent clean workers. Normalize archive ordering, entry timestamps and managed source paths, lock all inputs, and compare unsigned payloads and symbols by hash. Document any native toolchain variance before accepting a candidate. Sign NuGet packages only after review with a protected signing identity and timestamp service. Publish neither unsigned payloads nor signing keys. Record package, native asset and symbol hashes, source pins, build parameters and runner identity in signed provenance.
+4. Generate a CycloneDX or SPDX SBOM per RID from both managed dependencies and the native components actually built. Retain the MIT/BSD/Apache notices, review redistribution rights for each input, and account for Vulkan headers, image codecs, text libraries and optional ANGLE. Attach the SBOM and resolved license inventory to the candidate manifest. Keep signing and SBOM jobs independent of consumers.
+5. Keep unique `ModernFormsNext.Experimental.SkiaSharp` and companion IDs and exact versions mapped to a curated private source. Validate both the package graph and deployed output. Reject mixed official/experimental graphs, unknown transitive companions, duplicates, incompatible assembly identity or ABI, and mismatches between APK contents and loaded libraries. Qualify consumers for locked restore, Windows deployment shapes, Android ARM64, SkiaSharp.HarfBuzz and RichTextKit. Renew physical and compatibility evidence for payload, signing or dependency changes.
+6. Assign a maintainer and backup for security advisories, inventory affected package hashes and RIDs, and gate an updated pin on targeted qualification. Record bundle revocation, expired credentials and security triage in the candidate ledger. Keep patch review, build automation, credentials and any feed publication subject to the owner's distribution approval.
+7. Roll back by restoring the last known-good official lock and approved source mapping in a clean cache, removing experimental managed and native packages together, and republishing the consumer with unchanged application identity. Verify APK digests, native library origins, text and pixels on physical devices. Preserve a documented package lock and supported renderer matrix for the official fallback.
+
+The private build workflow and signing gate remain design work. The production package graph continues to use its existing official dependencies.
