@@ -6,10 +6,12 @@ using SkiaSharp;
 namespace ModernFormsNext.Rendering;
 
 /// <summary>Resolves an explicit GPU request per window and retains the existing raster adapter as fallback.</summary>
-internal sealed class GpuRenderingBackend(RenderingSelection requested, ExperimentalGpuSelection? experimental = null)
+internal sealed class GpuRenderingBackend(RenderingSelection requested, ExperimentalGpuSelection? experimental = null,
+    bool enableRetainedComposition = false)
     : IRenderingBackend
 {
     private readonly object sync = new();
+    private bool UseRetainedComposition => enableRetainedComposition && experimental is null;
     private readonly Dictionary<ActiveRenderingSelection, int> activeWindows = new();
 
     public ActiveRenderingSelection Active
@@ -67,7 +69,10 @@ internal sealed class GpuRenderingBackend(RenderingSelection requested, Experime
             FallbackPolicy = requested.FallbackPolicy
         };
         private GpuTechnology? attemptedTechnology;
-        private bool attemptedRecovery, terminal, closed, drawing;
+        private bool attemptedRecovery, terminal, closed, drawing, missedPaint;
+        private (long Generation, Size LogicalSize, double Scale, int Width, int Height)? completeBacking;
+
+        internal bool RetainedCompositionEnabled => policy.UseRetainedComposition;
         private long lastGeneration, generationOffset;
 
         public RenderingDiagnostics Diagnostics
@@ -109,15 +114,26 @@ internal sealed class GpuRenderingBackend(RenderingSelection requested, Experime
             }
         }
 
-        public IRenderFrame? AcquireFrame(Rect damage)
+        public IRenderFrame? AcquireFrame(Rect damage) => AcquireFrame(damage, retainComposition: false);
+
+        internal IRenderFrame? AcquireFrame(Rect damage, bool retainComposition)
         {
             VerifyAccess();
             ObjectDisposedException.ThrowIf(closed, this);
             // User callbacks can pump messages. The window has one native back buffer;
             // other windows may paint on the same UI thread using their own context.
-            if (drawing) return null;
+            if (drawing) {
+                // BeginPaint may consume a nested region while a prior lease is active.
+                if (RetainedCompositionEnabled) missedPaint = true;
+                return null;
+            }
             if (terminal) return AcquireSoftware(damage);
 
+            retainComposition &= RetainedCompositionEnabled;
+            var previousBacking = completeBacking;
+            completeBacking = null;
+            bool leased = false;
+            if (RetainedCompositionEnabled) drawing = true;
             try {
                 if (target is null) {
                     var provider = Provider;
@@ -129,14 +145,30 @@ internal sealed class GpuRenderingBackend(RenderingSelection requested, Experime
                 }
                 Size size = window.ClientSize;
                 double scale = window.RenderScaling;
-                if (target.BeginFrame() is not { } native) return null;
-                drawing = true;
+                var activeTarget = target;
+                if (closed) return null;
+                var acquired = retainComposition ? activeTarget.BeginFrame(retainComposition: true) : activeTarget.BeginFrame();
+                if (acquired is not { } native) return null;
+                if (closed) { activeTarget.EndFrame(present: false); return null; }
+                drawing = leased = true;
                 lastGeneration = generationOffset + native.Generation;
-                return new Frame(this, native, size, scale, lastGeneration, requested, attemptedTechnology!.Value,
+                var full = new Rect(size);
+                var paint = full;
+                // The native proof covers stored pixels. The shared proof also covers lost
+                // paint callbacks, geometry and the expected device extent.
+                if (retainComposition && native.PreservesPreviousFrame && !missedPaint &&
+                    previousBacking == (lastGeneration, size, scale, native.ImageInfo.Width, native.ImageInfo.Height)) {
+                    var clipped = damage.Intersect(full);
+                    if (clipped.Width > 0 && clipped.Height > 0) paint = clipped;
+                }
+                return new Frame(this, native, size, scale, lastGeneration, paint, requested, attemptedTechnology!.Value,
                     experimental?.Engine ?? GpuRenderingEngine.Ganesh);
             }
             catch (GpuTargetException error) {
                 return HandleFailure(error) ? null : AcquireSoftware(damage);
+            }
+            finally {
+                if (RetainedCompositionEnabled && !leased) FinishDrawing();
             }
         }
 
@@ -179,10 +211,12 @@ internal sealed class GpuRenderingBackend(RenderingSelection requested, Experime
             return hadTarget;
         }
 
-        private void FinishFrame(GpuTargetFrame native, GpuTechnology technology, bool present)
+        private void FinishFrame(GpuTargetFrame native, Size size, double scale, GpuTechnology technology, bool present)
         {
             try {
                 if (target!.EndFrame(present && !closed) && !closed) {
+                    if (present && RetainedCompositionEnabled && !missedPaint)
+                        completeBacking = (lastGeneration, size, scale, native.ImageInfo.Width, native.ImageInfo.Height);
                     diagnostics = diagnostics with {
                         DeviceName = native.DeviceName, Vendor = native.Vendor, DriverVersion = native.DriverVersion
                     };
@@ -190,9 +224,16 @@ internal sealed class GpuRenderingBackend(RenderingSelection requested, Experime
                 }
             }
             catch (GpuTargetException error) when (!closed) { HandleFailure(error); }
-            finally {
-                drawing = false;
-                if (closed) RetireTarget();
+            finally { FinishDrawing(); }
+        }
+
+        private void FinishDrawing()
+        {
+            drawing = false;
+            if (closed) RetireTarget();
+            else if (missedPaint) {
+                missedPaint = false;
+                window.Invalidate(new Rect(window.ClientSize));
             }
         }
 
@@ -228,7 +269,7 @@ internal sealed class GpuRenderingBackend(RenderingSelection requested, Experime
         }
 
         private sealed class Frame(WindowSurface owner, GpuTargetFrame native, Size size, double scale,
-            long generation, RenderingSelection requested, GpuTechnology technology, GpuRenderingEngine engine) : IRenderFrame
+            long generation, Rect paint, RenderingSelection requested, GpuTechnology technology, GpuRenderingEngine engine) : IRenderFrame
         {
             private bool completed, released;
             private void VerifyDrawing()
@@ -241,8 +282,7 @@ internal sealed class GpuRenderingBackend(RenderingSelection requested, Experime
             public SKImageInfo ImageInfo { get { VerifyDrawing(); return native.ImageInfo; } }
             public Size LogicalSize { get { VerifyDrawing(); return size; } }
             public double Scale { get { VerifyDrawing(); return scale; } }
-            // A double-buffered drawable may expose different backing after every swap.
-            public Rect Damage { get { VerifyDrawing(); return new Rect(size); } }
+            public Rect Damage { get { VerifyDrawing(); return paint; } }
             public PerformanceRenderInfo RenderInfo
             {
                 get {
@@ -257,7 +297,8 @@ internal sealed class GpuRenderingBackend(RenderingSelection requested, Experime
                             _ => $"Skia {engine} ({technology})"
                         },
                         Acceleration = PerformanceAcceleration.Hardware,
-                        Boundary = PerformanceFrameBoundary.SharedRender, Redraw = PerformanceRedraw.FullSurface,
+                        Boundary = PerformanceFrameBoundary.SharedRender,
+                        Redraw = paint == new Rect(size) ? PerformanceRedraw.FullSurface : PerformanceRedraw.PartialSurface,
                         LogicalWidth = (int)size.Width, LogicalHeight = (int)size.Height,
                         PixelWidth = native.ImageInfo.Width, PixelHeight = native.ImageInfo.Height,
                         PixelFormat = native.ImageInfo.ColorType == SKColorType.Bgra8888 ? "BGRA8888" : "RGBA8888",
@@ -272,7 +313,7 @@ internal sealed class GpuRenderingBackend(RenderingSelection requested, Experime
                 if (released) return;
                 owner.VerifyAccess();
                 released = true;
-                owner.FinishFrame(native, technology, completed);
+                owner.FinishFrame(native, size, scale, technology, completed);
             }
         }
     }
