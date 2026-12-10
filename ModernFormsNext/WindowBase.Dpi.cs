@@ -43,6 +43,7 @@ public abstract partial class WindowBase
         dpiScaling = scale;
         dpiChange = change;
         experimentalFramePacer?.RetireDamage();
+        ReleaseCompositionSnapshots();
         using var batch = Application.BeginVisualInvalidationBatch();
         List<Exception> failures = [];
         // Keep processing still-current descendants and final layout after an observer failure.

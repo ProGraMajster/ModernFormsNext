@@ -5,6 +5,40 @@ namespace ModernFormsNext;
 
 public abstract partial class WindowBase
 {
+    private CompositionSnapshotCache? compositionSnapshots;
+    private (HardwareRenderingBackend? Backend, long? Generation, double Scale) compositionTarget;
+
+    internal bool EnableCompositionSnapshotExperiment { get; set; }
+    internal CompositionSnapshotMetrics? CompositionSnapshotsForDiagnostics => compositionSnapshots?.Metrics;
+
+    private CompositionSnapshotCache? PrepareCompositionSnapshots(IRenderFrame frame)
+    {
+        if (!EnableCompositionSnapshotExperiment || backendClosed) {
+            ReleaseCompositionSnapshots();
+            return null;
+        }
+
+        var rendering = frame.RenderInfo;
+        if (rendering.ActiveMode != RenderingMode.Hardware) {
+            ReleaseCompositionSnapshots();
+            return null;
+        }
+
+        var target = (rendering.ActiveHardwareBackend, rendering.BackingGeneration, frame.Scale);
+        if (compositionTarget != target) {
+            ReleaseCompositionSnapshots();
+            compositionTarget = target;
+        }
+
+        return compositionSnapshots ??= new CompositionSnapshotCache(maxEntries: 8, byteBudget: 8 * 1024 * 1024);
+    }
+
+    private void ReleaseCompositionSnapshots()
+    {
+        compositionSnapshots?.Dispose();
+        compositionSnapshots = null;
+    }
+
     /// <summary>Gets copied diagnostics for the rendering policy and the active renderer of this window.</summary>
     /// <remarks>Read on the UI thread. The property does not create a graphics context or render a frame.</remarks>
     public RenderingDiagnostics RenderingDiagnostics => renderSurface.Diagnostics;
