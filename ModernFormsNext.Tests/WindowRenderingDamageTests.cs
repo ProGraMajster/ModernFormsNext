@@ -135,6 +135,7 @@ public sealed class WindowRenderingDamageTests
         using var root = new VisibleRoot { Size = new System.Drawing.Size(50, 24) };
         var label = root.Controls.Add(new Label { Bounds = new System.Drawing.Rectangle(4, 4, 12, 12) });
         label.Style.BackgroundColor = SKColors.Crimson;
+        var descendant = label.Controls.Add(new Control { Size = new System.Drawing.Size(2, 2) });
         root.CreateControl();
         using var bitmap = new SKBitmap(50, 24);
         using var canvas = new SKCanvas(bitmap);
@@ -147,6 +148,14 @@ public sealed class WindowRenderingDamageTests
             Assert.Equal(SKColors.Blue, bitmap.GetPixel(8, 8));
 
             RenderManager.SetRenderer<Label>(new LabelRenderer());
+            descendant.Invalidate();
+            using (new SKAutoCanvasRestore(canvas, true))
+            {
+                canvas.ClipRect(new SKRect(4, 4, 10, 16));
+                root.PaintChildren(args);
+            }
+            Assert.Equal(SKColors.Blue, label.GetBackBuffer().GetPixel(9, 6));
+
             label.Left = 24;
             Assert.True(label.NeedsPaint);
             root.PaintChildren(args);

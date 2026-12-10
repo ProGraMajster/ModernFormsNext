@@ -195,9 +195,12 @@ namespace ModernFormsNext
             var renderer = RenderManager.GetRenderer<Renderer> (this);
             // Global renderer registration may change between paint and movement.
             // Retain the origin of these pixels even if the stock renderer is restored.
+            bool stockPixels = renderer?.GetType () == typeof (LabelRenderer) &&
+                (_pixelsPaintedByFrameworkRenderer || e.Canvas.IsClipRect &&
+                    e.Canvas.DeviceClipBounds == new SKRectI (0, 0, e.Info.Width, e.Info.Height));
             _pixelsPaintedByFrameworkRenderer = false;
             renderer?.Render (this, e);
-            _pixelsPaintedByFrameworkRenderer = renderer?.GetType () == typeof (LabelRenderer);
+            _pixelsPaintedByFrameworkRenderer = stockPixels;
         }
 
         /// <inheritdoc/>
