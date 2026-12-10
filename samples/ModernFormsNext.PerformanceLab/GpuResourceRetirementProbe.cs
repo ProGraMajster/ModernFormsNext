@@ -136,7 +136,7 @@ internal static class GpuResourceRetirementProbe
     }
 
     private sealed record ProbeResult(RenderResourceBytes BeforeRetirement, RenderResourceBytes AfterTexture,
-        bool ReplacementDeniedWhileInFlight, bool PeerDeniedWhileInFlight, FenceReceipt TextureCompletion,
+        bool ReplacementDeniedBeforeObservedCompletion, bool PeerDeniedBeforeObservedCompletion, FenceReceipt TextureCompletion,
         FenceReceipt TargetCompletion, string ReadbackPixel);
 
     private sealed record FenceReceipt(int Calls, int Pending, double ElapsedMs);
