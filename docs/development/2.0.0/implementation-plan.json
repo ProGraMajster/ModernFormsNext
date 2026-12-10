@@ -619,8 +619,8 @@
           "substeps": [
             {
               "waveId": "S02-g1",
-              "title": "Shared GPU performance optimization",
-              "status": "proposed",
+              "title": "Rendering & Composition Engine 2.0",
+              "status": "in-progress",
               "dependsOn": [
                 "S02-f3"
               ],
@@ -632,6 +632,161 @@
                 "S02-f6"
               ],
               "dependencyException": "A documented owner-approved platform exclusion can replace the corresponding integration requirement.",
+              "renderingCompositionEngine": {
+                "architecture": "MODERNFORMSNEXT-2.0.0-RENDERING-ENGINE-2.md",
+                "status": "owner-approved-initial-implementation",
+                "existingIssues": [
+                  46,
+                  338,
+                  570,
+                  58,
+                  114,
+                  55,
+                  454,
+                  561,
+                  566,
+                  571
+                ],
+                "newIssues": [
+                  650,
+                  651,
+                  652,
+                  653
+                ],
+                "sourcePullRequests": [
+                  {
+                    "pullRequest": 644,
+                    "url": "https://github.com/ProGraMajster/ModernFormsNext/pull/644",
+                    "head": "402b073b90e3881f74de38aa97878c15f6d9ea77",
+                    "mergeCommit": "17f5fe23b22fa2e40feb59b84b1a7f1e92cf3865",
+                    "status": "integrated",
+                    "evidenceClass": "diagnostic"
+                  },
+                  {
+                    "pullRequest": 645,
+                    "url": "https://github.com/ProGraMajster/ModernFormsNext/pull/645",
+                    "head": "e11c5ce7cb51f69c374a062e6040450e95e3fd9d",
+                    "mergeCommit": null,
+                    "status": "draft",
+                    "evidenceClass": "historical-opt-in-experiment"
+                  },
+                  {
+                    "pullRequest": 646,
+                    "url": "https://github.com/ProGraMajster/ModernFormsNext/pull/646",
+                    "head": "da979e8d3cb1a1bb2e4c8580dd7becfaae21353b",
+                    "mergeCommit": null,
+                    "status": "draft",
+                    "evidenceClass": "production-geometry-correctness"
+                  },
+                  {
+                    "pullRequest": 649,
+                    "url": "https://github.com/ProGraMajster/ModernFormsNext/pull/649",
+                    "head": "80506b8cb7f2a2f687e108690b9e7eda43cc5c08",
+                    "mergeCommit": "d3116e203074b19d54d7ce8b61af5dfc5e39b02c",
+                    "status": "integrated",
+                    "evidenceClass": "experimental-prototype-and-controlled-diagnostic"
+                  }
+                ],
+                "steps": [
+                  {
+                    "id": "visual-revisions",
+                    "issue": 650,
+                    "dependsOn": [],
+                    "acceptance": "Separate content, presentation geometry, composition and resource validity across existing paint paths."
+                  },
+                  {
+                    "id": "immutable-cpu-snapshots",
+                    "issue": 650,
+                    "dependsOn": [
+                      "visual-revisions"
+                    ],
+                    "acceptance": "Own immutable sources, invalidate stale content and preserve the conservative custom paint path."
+                  },
+                  {
+                    "id": "real-form-damage",
+                    "issue": 651,
+                    "dependsOn": [
+                      "immutable-cpu-snapshots"
+                    ],
+                    "acceptance": "Match full-render pixels with platform-safe retained backing or use the full-pass fallback."
+                  },
+                  {
+                    "id": "resource-ownership-and-budgets",
+                    "issue": 652,
+                    "dependsOn": [
+                      "immutable-cpu-snapshots"
+                    ],
+                    "acceptance": "Set independent bounded CPU and GPU budgets. Protect in-flight resources and retire them against the exact generation."
+                  },
+                  {
+                    "id": "direct-composition",
+                    "issue": 653,
+                    "dependsOn": [
+                      "real-form-damage",
+                      "resource-ownership-and-budgets"
+                    ],
+                    "acceptance": "Prove a narrow real-control GPU-native path using the existing Skia renderer with an equivalent fallback."
+                  },
+                  {
+                    "id": "retained-layers-and-adaptive-policy",
+                    "issue": 653,
+                    "dependsOn": [
+                      "direct-composition"
+                    ],
+                    "acceptance": "Select proven strategies per visual within one form. Preserve clipping, effects, focus, z-order, animation and native peers."
+                  },
+                  {
+                    "id": "large-control-rollout",
+                    "issue": 653,
+                    "dependsOn": [
+                      "retained-layers-and-adaptive-policy"
+                    ],
+                    "acceptance": "Exercise the versioned workloads in #114, shared virtualization in #55 and existing scroll qualification in #454."
+                  },
+                  {
+                    "id": "immutable-recording-research",
+                    "issue": 338,
+                    "dependsOn": [
+                      "resource-ownership-and-budgets"
+                    ],
+                    "acceptance": "Measure packet handoff, upload scheduling, pacing and backpressure before any optional thread model decision."
+                  },
+                  {
+                    "id": "accepted-backend-qualification",
+                    "issue": 46,
+                    "dependsOn": [
+                      "large-control-rollout",
+                      "immutable-recording-research"
+                    ],
+                    "acceptance": "Exercise accepted paths in S02-g2/g3. A documented no-go for threading can satisfy the research decision."
+                  }
+                ],
+                "strategies": [
+                  "immutable-cpu-snapshot",
+                  "gpu-resource-cache",
+                  "partial-damage",
+                  "gpu-native-direct-composition"
+                ],
+                "primaryDirection": "gpu-native-direct-composition",
+                "independentWork": [
+                  "S02-h",
+                  "S03",
+                  "S04",
+                  "S05",
+                  "S06",
+                  "S07",
+                  "S08"
+                ],
+                "applicableReleaseWaves": [
+                  "S02-g2",
+                  "S02-g3"
+                ],
+                "productionGate": "gpu-qualified",
+                "stableComparisonSource": "v1.12.1",
+                "stableComparisonCommit": "7c8e25c4955b3a1cfedae5c7355e076735f7bd9d",
+                "defaultRenderer": "Software",
+                "androidSupportStatus": "Experimental"
+              },
               "earlyWork": {
                 "waveId": "S02-g1-a",
                 "status": "integrated",

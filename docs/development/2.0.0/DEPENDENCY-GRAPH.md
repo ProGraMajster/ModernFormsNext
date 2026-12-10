@@ -74,7 +74,7 @@ flowchart LR
   Stable["#579 · Stable SkiaSharp 4.158.1"]
   Cache["D · #570 · Shared caches and uploads"]
   Egl["#571 · Android surface and retention"]
-  G1["S02-g1 · Early optimization on integrated backends"]
+  G1["S02-g1 · Rendering and Composition Engine 2.0"]
   HReq["#435 or #436 plus baseline-perf, as applicable"]
   H["S02-h · Independent PRs"]
   S3Req["S01 and specific issue prerequisites"]
@@ -109,6 +109,7 @@ flowchart LR
   Gate --> FApproved --> G1Done
   F3 --> Windows --> G1
   F3 --> G1 --> G1Done --> G2
+  Cache -.->|Attribution and workload evidence| G1
   Windows --> Resize --> Cache
   Stable --> Cache
   G1 -.->|Independent follow-up| Egl
@@ -120,6 +121,36 @@ flowchart LR
 S02-f5 integrated after #583. S02-f6 integrated after exact physical Android host and teardown replay. #586 integrated the Windows x64 S02-f10 slice. Draft #631 confirmed physical Android core WSI and the NX769J maintenance1 control. The direct core-only profile has a technical NO-GO for terminal retirement. This limits the available Android configurations. The physical maintenance1-backed Graphite and Android profile checks passed in draft. Windows multiwindow retirement and #566 diagnostics contribute independent evidence. [Android scope](MODERNFORMSNEXT-2.0.0-VULKAN-CORE-WSI.md) [Shared lifecycle and compatibility](MODERNFORMSNEXT-2.0.0-VULKAN-SHARED-LIFECYCLE.md) Production adoption on each platform requires a passing decision from `vulkan-feasibility`. [Form qualification and Android scope](MODERNFORMSNEXT-2.0.0-GANESH-VULKAN-FRAMEWORK.md) Early S02-g1, S02-h and S03 can follow their own issue dependencies and owner approvals in parallel. The local Graphite experiments cover an actual Windows form and the separate Android SurfaceView lifecycle. The production Vulkan gate stays blocked. Graphite image-provider diagnostics can proceed independently. Record the exact resize revision for production #570 comparisons. [Experimental framework integration](MODERNFORMSNEXT-2.0.0-GRAPHITE-FRAMEWORK.md) S02-g2 requires #566, the approved integrations, and validated common optimizations on every accepted backend. Removing Vulkan from either platform requires technical evidence and separate owner approval. [GPU delivery](MASTER-PLAN.md#gpu-delivery-in-s02) · [Vulkan interop](MODERNFORMSNEXT-2.0.0-VULKAN-INTEROP-STRATEGY.md) · [Graphite research](MODERNFORMSNEXT-2.0.0-GRAPHITE-RESEARCH.md)
 
 The Ganesh tracks share the candidate flush and submit operations. Vulkan release synchronization and DXGI retirement have separate proof requirements. S02-f9 covers Graphite. #570 initial stable Windows diagnostics are independent of new backend integration. [Ganesh interop](MODERNFORMSNEXT-2.0.0-GANESH-PRESENTATION-INTEROP.md) · [DXGI presentation](MODERNFORMSNEXT-2.0.0-DIRECT3D12-PRESENTATION.md)
+
+### Rendering composition dependencies
+
+```mermaid
+flowchart LR
+  Starting["#570 · Attribution and prototype evidence"]
+  Revisions["#650 · Visual revisions"]
+  Snapshots["#650 · Immutable CPU snapshots"]
+  Damage["#651 · Real Form damage"]
+  Budget["#652 · Ownership and CPU/GPU budgets"]
+  Direct["#653 · GPU-native direct drawing"]
+  Layers["#653 · Adaptive retained composition"]
+  Large["#653 · Large-control rollout"]
+  Recording["#338 · Immutable packets and pacing decision"]
+  Matrix["#46 · Accepted backend evidence in S02-g2/g3"]
+  Starting -.-> Revisions
+  Revisions --> Snapshots
+  Snapshots --> Damage
+  Snapshots --> Budget
+  Damage --> Direct
+  Budget --> Direct
+  Direct --> Layers --> Large
+  Budget --> Recording
+  Recording --> Matrix
+  Large --> Matrix
+```
+
+The graph orders the production contract tests and the dependent recording decision. After shared lifecycle boundaries are verified, guarded frame-packet research can proceed alongside real-control work. Existing #338 presentation measurement, #566 Windows overhead and #571 Android EGL work can continue independently. S02-g2/g3 retain their backend-specific prerequisites. Targeted early qualification can use currently integrated renderers.
+
+[Architecture and migration plan](MODERNFORMSNEXT-2.0.0-RENDERING-ENGINE-2.md) · [S02-g1 direction](MASTER-PLAN.md#rendering--composition-engine-20)
 
 ## Technical critical paths
 

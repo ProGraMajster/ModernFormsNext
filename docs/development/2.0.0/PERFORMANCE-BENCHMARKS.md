@@ -199,6 +199,18 @@ smoke matrix. Ganesh Vulkan presented eight checked frames on Windows and
 These are correctness and startup diagnostics. Record comparative workload
 data separately after the supported integration. [Vulkan WSI qualification](MODERNFORMSNEXT-2.0.0-GANESH-VULKAN-PRESENTATION.md)
 
+### Rendering composition qualification
+
+Keep the exact `v1.12.1` published consumer as the official release reference. Compare the integrated develop baseline and each candidate using an equivalent versioned workload and exact renderer/engine and runtime. Use like-for-like release comparisons only where the stable consumer can exercise the same behavior. The S02-a baseline remains historical.
+
+The [#644](https://github.com/ProGraMajster/ModernFormsNext/pull/644) diagnostic measures glyph first use and real CollectionView paint behavior. The [#645](https://github.com/ProGraMajster/ModernFormsNext/pull/645) paired experiment records geometry and opt-in recycling, including its initial WGL CPU result. The [#646](https://github.com/ProGraMajster/ModernFormsNext/pull/646) geometry receipt establishes scoped correctness. The [#649](https://github.com/ProGraMajster/ModernFormsNext/pull/649) probes distinguish offscreen pixel parity, native transfer commands, WDDM accounting, and paired WGL recycling CPU results. Upload byte counts describe observed command payloads. Complete real Form, hardware and release comparisons separately.
+
+Use PerformanceLab and TestHost for matched real Form workloads including 100,000-item CollectionView, DataGridView, TreeView, mixed controls, text/images, static and animated UI, scrolling, sparse and full invalidation, high DPI, native peers and popups, multiple windows and long runs. Schedule matched trials serially on available RTX 5090, Intel UHD 770 and physical Android devices for their approved renderer paths.
+
+Record repaint, composition, cache hits, allocations/releases, native texture upload counts and payloads, CPU/GPU time, RAM, attributable VRAM, managed allocations and collection, frame pacing, measured presentation and input latency where available. Preserve pixel checks, medians and distributions, raw receipts, environment metadata and explicit unavailable values. Retain regressions and report evidence boundaries per renderer.
+
+[Architecture and migration plan](MODERNFORMSNEXT-2.0.0-RENDERING-ENGINE-2.md) · [Evidence registry](performance-benchmarks.json)
+
 ### Planned GPU comparison
 
 After the approved platform integrations and shared optimization, S02-g2

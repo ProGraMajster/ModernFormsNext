@@ -1,6 +1,148 @@
 {
   "schemaVersion": 1,
   "metricPolicy": "Compare like-for-like software, hardware/display/driver, runtime, versions and workload. Callback and submission durations do not measure screen presentation.",
+  "integratedQualificationCheckpoint": {
+    "integrationBase": "04d13dc6f0f8f79a8b135d4fa60e6d2a072aefd3",
+    "pullRequests": [
+      {
+        "pullRequest": 631,
+        "head": "a0aa3ff050004637acd604414cc9a50c51c4047a",
+        "mergeCommit": "2a0d6df36544943898ba8fdbb35ce7a2c39d2b63",
+        "requiredCheck": "https://github.com/ProGraMajster/ModernFormsNext/actions/runs/48139901903/job/147738359856"
+      },
+      {
+        "pullRequest": 629,
+        "head": "1cee9d4a399d2ee36ec39fe7c07689ed032884de",
+        "mergeCommit": "cb53930e8530dda44b52fbdf35d77327e905ab63",
+        "requiredCheck": "https://github.com/ProGraMajster/ModernFormsNext/actions/runs/48358514645/job/148498266164"
+      },
+      {
+        "pullRequest": 633,
+        "head": "f2a2f0adf0530496e20eb302d9aeddacffc2373e",
+        "mergeCommit": "cdc86a7f1e4896956ad733ba9250cbd433fbf44e",
+        "requiredCheck": "https://github.com/ProGraMajster/ModernFormsNext/actions/runs/48363381581/job/148515708676"
+      },
+      {
+        "pullRequest": 630,
+        "head": "bf3e80c23996c292f7b7446cec3bc39fd3aa0c23",
+        "mergeCommit": "79a39eb1a32cd8b37f2937e8aa7968fe8d68d71e",
+        "requiredCheck": "https://github.com/ProGraMajster/ModernFormsNext/actions/runs/48367122987/job/148528997536"
+      },
+      {
+        "pullRequest": 634,
+        "head": "eadb5918efd2288327284c07dc6d4ce2d51053df",
+        "mergeCommit": "04d13dc6f0f8f79a8b135d4fa60e6d2a072aefd3",
+        "requiredCheck": "https://github.com/ProGraMajster/ModernFormsNext/actions/runs/48371269774/job/148543855991"
+      }
+    ],
+    "integratedEvidenceIndex": {
+      "629": {
+        "report": "MODERNFORMSNEXT-2.0.0-GRAPHITE-SHARED-HOST.md",
+        "kind": "functional-qualification",
+        "registryRecord": "graphiteSharedVulkanHost",
+        "coverage": "RTX 5090 Form and Adreno 750 Android host, injected fallback, 480 picture revisions",
+        "evidence": {
+          "ownerStorePath": "2.0.0/S02-f9-graphite-android/a458f526f668101c8ea66ffb2a4d965a2a34f5cd/physical-20261208",
+          "manifestName": "SHA256SUMS",
+          "verifiedFileCount": 59,
+          "manifestSha256": "20bbe6c1556ef82bfe61978f975e1251ce680c6c784e05130de263e1f7272d22",
+          "implementationCommit": "a458f526f668101c8ea66ffb2a4d965a2a34f5cd"
+        },
+        "implementationStatus": "integrated",
+        "pullRequest": "https://github.com/ProGraMajster/ModernFormsNext/pull/629",
+        "mergeCommit": "cb53930e8530dda44b52fbdf35d77327e905ab63"
+      },
+      "630": {
+        "report": "MODERNFORMSNEXT-2.0.0-SKIASHARP-EXPERIMENTAL-DISTRIBUTION.md",
+        "kind": "package-qualification",
+        "profiles": [
+          "mapped",
+          "rewritten",
+          "official rollback"
+        ],
+        "physicalAndroidDevices": 2,
+        "physical16KiBExecution": "unqualified",
+        "evidence": {
+          "ownerStorePath": "2.0.0/S02-skia-distribution-android/0d628f2edac83c8380b984cfa2ee822067d51f25/physical-20261208",
+          "manifestName": "SHA256SUMS",
+          "verifiedFileCount": 62,
+          "manifestSha256": "ebd77f2bd7f2c4d8b88ac21cda9e6ae83c5a1beb1892d0651cf68adb2c6f1e53",
+          "implementationCommit": "0d628f2edac83c8380b984cfa2ee822067d51f25"
+        },
+        "implementationStatus": "integrated",
+        "pullRequest": "https://github.com/ProGraMajster/ModernFormsNext/pull/630",
+        "mergeCommit": "79a39eb1a32cd8b37f2937e8aa7968fe8d68d71e"
+      },
+      "631": {
+        "report": "MODERNFORMSNEXT-2.0.0-VULKAN-CORE-WSI.md",
+        "kind": "compatibility-and-retirement",
+        "physicalCases": 7,
+        "coreOnlyTerminal": "unproven on Mali-G52 and Adreno 750",
+        "extMaintenance1Control": {
+          "acceptedPresents": 60,
+          "retiredPresentFences": 60,
+          "destroyedSwapchains": 4,
+          "sessions": 2
+        },
+        "evidence": {
+          "ownerStorePath": "2.0.0/S02-f10-android-core-wsi/f1cb11264839ab91d7e1f05a7ee8e45c4bfb878c/physical-20261208",
+          "manifestName": "SHA256SUMS",
+          "verifiedFileCount": 106,
+          "manifestSha256": "fd1af6c86defbbc08fbb51c26a08ccc7fafee087873a50221e0181d844dc9c6d",
+          "implementationCommit": "f1cb11264839ab91d7e1f05a7ee8e45c4bfb878c",
+          "apkSha256": "5b4069a05c8b971e7c2889486302916ea254e215305ae4a65990e6e5cc00ab82",
+          "physicalCaseCount": 7
+        },
+        "implementationStatus": "integrated",
+        "pullRequest": "https://github.com/ProGraMajster/ModernFormsNext/pull/631",
+        "mergeCommit": "2a0d6df36544943898ba8fdbb35ce7a2c39d2b63"
+      },
+      "633": {
+        "report": "MODERNFORMSNEXT-2.0.0-VULKAN-MULTIWINDOW-RETIREMENT.md",
+        "kind": "controlled-lifetime-diagnostic",
+        "controlledWindowsCases": [
+          "Ganesh",
+          "Graphite"
+        ],
+        "healthyPeerPresents": {
+          "atFault": 59,
+          "atClose": 67
+        },
+        "quarantinedOwnersAtClose": 2,
+        "evidence": {
+          "ownerStorePath": "2.0.0/S02-f10-vulkan-multiwindow/b520caedcf17ca1e52b03297aea462ff043ec5eb/physical-20261208",
+          "manifestName": "SHA256SUMS",
+          "verifiedFileCount": 20,
+          "manifestSha256": "89cbe64c7678342e2865e559ddec232dae4489116cccdfd5bae03ee50ddbddce",
+          "implementationCommit": "b520caedcf17ca1e52b03297aea462ff043ec5eb"
+        },
+        "implementationStatus": "integrated",
+        "pullRequest": "https://github.com/ProGraMajster/ModernFormsNext/pull/633",
+        "mergeCommit": "cdc86a7f1e4896956ad733ba9250cbd433fbf44e"
+      },
+      "634": {
+        "report": "MODERNFORMSNEXT-2.0.0-S02-G1-A-REPORT.md",
+        "kind": "instrumentation-smoke",
+        "workload": "flow-96-controls-v1",
+        "backends": [
+          "software",
+          "opengl",
+          "angle"
+        ],
+        "evidence": {
+          "ownerStorePath": "2.0.0/S02-g1-window-overhead/fac72174b6cdbc9e30cc81972314ddf5abf8ebec/smoke-20261208",
+          "manifestName": "SHA256SUMS",
+          "verifiedFileCount": 8,
+          "manifestSha256": "b80fcdf4553891880c44de1190eafd826c0eed7bb2618f97684afabe9451c039",
+          "implementationCommit": "fac72174b6cdbc9e30cc81972314ddf5abf8ebec"
+        },
+        "implementationStatus": "integrated",
+        "pullRequest": "https://github.com/ProGraMajster/ModernFormsNext/pull/634",
+        "mergeCommit": "04d13dc6f0f8f79a8b135d4fa60e6d2a072aefd3",
+        "recordedWindowsPerBackend": 2
+      }
+    }
+  },
   "stableSource": {
     "tag": "v1.12.1",
     "commit": "7c8e25c4955b3a1cfedae5c7355e076735f7bd9d",
@@ -5986,5 +6128,119 @@
       "verifiedFileCount": 7,
       "manifestSha256": "d1c265e814ba1c95cd3561e56db64e2aa08a5571e983e5c45e425a3c5e88ec91"
     }
+  },
+  "renderingCompositionEngine": {
+    "stage": "S02-g1",
+    "architecture": "MODERNFORMSNEXT-2.0.0-RENDERING-ENGINE-2.md",
+    "stableSourceKey": "stableSource",
+    "historicalDevelopmentSourceKey": "historicalDevelopmentBaseline",
+    "compare": [
+      "exact-published-v1.12.1",
+      "integrated-develop",
+      "individual-candidate"
+    ],
+    "projection": "planned-matched-real-form-qualification",
+    "sources": [
+      {
+        "pullRequest": 644,
+        "url": "https://github.com/ProGraMajster/ModernFormsNext/pull/644",
+        "head": "402b073b90e3881f74de38aa97878c15f6d9ea77",
+        "mergeCommit": "17f5fe23b22fa2e40feb59b84b1a7f1e92cf3865",
+        "status": "integrated",
+        "evidenceClass": "diagnostic",
+        "issueNumbers": [
+          561,
+          570
+        ],
+        "controlledGlyphTrials": 21,
+        "collectionViewTrials": 27,
+        "metricsSource": "https://github.com/ProGraMajster/ModernFormsNext/pull/644",
+        "productionPerformanceComparison": null
+      },
+      {
+        "pullRequest": 645,
+        "url": "https://github.com/ProGraMajster/ModernFormsNext/pull/645",
+        "head": "e11c5ce7cb51f69c374a062e6040450e95e3fd9d",
+        "mergeCommit": null,
+        "status": "draft",
+        "evidenceClass": "historical-opt-in-experiment",
+        "issueNumbers": [
+          570,
+          652
+        ],
+        "candidateDisposition": "historical-opt-in-recycling-only",
+        "report": "https://github.com/ProGraMajster/ModernFormsNext/blob/e11c5ce7cb51f69c374a062e6040450e95e3fd9d/docs/development/2.0.0/MODERNFORMSNEXT-2.0.0-S02-G1-CONTROL-CACHE-REPORT.md",
+        "productionPerformanceComparison": null
+      },
+      {
+        "pullRequest": 646,
+        "url": "https://github.com/ProGraMajster/ModernFormsNext/pull/646",
+        "head": "da979e8d3cb1a1bb2e4c8580dd7becfaae21353b",
+        "mergeCommit": null,
+        "status": "draft",
+        "evidenceClass": "production-geometry-correctness",
+        "issueNumbers": [
+          570,
+          650
+        ],
+        "report": null,
+        "productionPerformanceComparison": null
+      },
+      {
+        "pullRequest": 649,
+        "url": "https://github.com/ProGraMajster/ModernFormsNext/pull/649",
+        "head": "80506b8cb7f2a2f687e108690b9e7eda43cc5c08",
+        "mergeCommit": "d3116e203074b19d54d7ce8b61af5dfc5e39b02c",
+        "status": "integrated",
+        "evidenceClass": "experimental-prototype-and-controlled-diagnostic",
+        "issueNumbers": [
+          570,
+          651,
+          652,
+          653
+        ],
+        "benchmarkEntry": "controlCompositionUploadPrototypes570",
+        "report": "MODERNFORMSNEXT-2.0.0-S02-G1-TEXTURE-UPLOADS.md",
+        "productionPerformanceComparison": null
+      }
+    ],
+    "realFormWorkloads": [
+      "100000-item CollectionView",
+      "DataGridView",
+      "TreeView",
+      "large mixed control tree",
+      "text and images",
+      "animation and scrolling",
+      "idle UI",
+      "small content edits",
+      "full repaint",
+      "high DPI",
+      "multiwindow",
+      "NativeViewHost and popup",
+      "long-running stability"
+    ],
+    "hardwareTargets": [
+      "Windows RTX 5090",
+      "Windows Intel UHD 770",
+      "available physical Android devices"
+    ],
+    "comparableMetrics": [
+      "CPU",
+      "GPU where measurable",
+      "RAM",
+      "attributable VRAM",
+      "managed allocation and GC",
+      "repaint",
+      "composition",
+      "cache hits",
+      "allocation and release",
+      "native upload count and payload",
+      "frame pacing",
+      "reliable presentation",
+      "input latency",
+      "pixel parity"
+    ],
+    "realFormComparison": null,
+    "releasePerformanceComparison": null
   }
 }

@@ -54,7 +54,7 @@ Baseline measurements, software migration and GPU acceleration.
 | S02-f9 | Windows and physical Android checks passed in [Draft #629](https://github.com/ProGraMajster/ModernFormsNext/pull/629) | NX769J passed lifecycle, NativeViewHost, popup, IME, fallback and bounded image churn. Long-soak GPU memory and broader driver qualification remain open. |
 | S02-f10 | Integrated in [#586](https://github.com/ProGraMajster/ModernFormsNext/pull/586) | Four Windows lifecycle cases and twelve diagnostic trials passed. Draft #631 confirmed Android core WSI and previous-swapchain retirement on Mali-G52 and Adreno 750. Direct core-only terminal retirement has a technical NO-GO. Maintenance1-backed work can proceed independently. [Draft #633](https://github.com/ProGraMajster/ModernFormsNext/pull/633) passed the controlled Windows multiwindow timeout and peer tests. [Report](MODERNFORMSNEXT-2.0.0-VULKAN-SHARED-LIFECYCLE.md) · [Android WSI](MODERNFORMSNEXT-2.0.0-VULKAN-CORE-WSI.md) |
 | S02-g3 | Accepted S02-f8 integration | Proposed matched hardware and compatibility qualification. |
-| S02-g1 | Approved analysis on integrated backends and final requirements on all accepted backends | [Draft #634](https://github.com/ProGraMajster/ModernFormsNext/pull/634) passed the #566 diagnostic smoke. #570 and #571 remain independent measurements. |
+| S02-g1 | Approved incremental architecture and targeted qualification on integrated backends | Rendering & Composition Engine 2.0 is in progress. See [the slice tracker](#rendering-composition-slice-tracker). #566 and #571 retain independent evidence gates. |
 | S02-g2 | #566, S02-g1, and agreed Vulkan/other backend integrations | Cross-hardware compatibility and comparative evidence including software fallback. |
 
 | Path | Current checkpoint | Next evidence |
@@ -67,6 +67,22 @@ Baseline measurements, software migration and GPU acceleration.
 Both experimental SkiaSharp profiles and official rollback passed on two Android devices in [Draft #630](https://github.com/ProGraMajster/ModernFormsNext/pull/630). Supported distribution, signing and physical 16 KiB evidence remain open.
 
 [Technical dependencies](DEPENDENCY-GRAPH.md#proposed-gpu-substeps)
+
+### Rendering composition slice tracker
+
+| Scope | Current status | Next evidence |
+| --- | --- | --- |
+| [#644](https://github.com/ProGraMajster/ModernFormsNext/pull/644) Diagnostics | Integrated | Reuse glyph and collection in-process instrumentation. Keep first-use requalification in #561. |
+| [#645](https://github.com/ProGraMajster/ModernFormsNext/pull/645) Bitmap recycling | Historical opt-in experiment | Preserve the successful pixel checks, allocation results and observed CPU spread. Any production recycler needs the #652 budget and controlled evidence. |
+| [#646](https://github.com/ProGraMajster/ModernFormsNext/pull/646) Geometry | Draft | Use the independent production slice and the exact qualified head. Preserve per-backend correctness coverage. |
+| [#649](https://github.com/ProGraMajster/ModernFormsNext/pull/649) Upload prototypes | Integrated experimental diagnostics | Use matched offscreen experiments and separate real-window WGL attribution to plan real Form changes. |
+| [#650](https://github.com/ProGraMajster/ModernFormsNext/issues/650) Revisions and snapshots | Approved initial implementation | Focused state, pixel and ownership checks. |
+| [#651](https://github.com/ProGraMajster/ModernFormsNext/issues/651) Partial damage | Planned after #650 | Real Form pixel equivalence, old-region invalidation and reliable fallbacks. |
+| [#652](https://github.com/ProGraMajster/ModernFormsNext/issues/652) Resource ownership | Planned after #650 | Independent budgets, recency accounting, generation retirement and multiwindow teardown. |
+| [#653](https://github.com/ProGraMajster/ModernFormsNext/issues/653) Adaptive composition | Planned after #651 and #652 | Direct real-control drawing, safe retained layers and matched large-control trials. |
+| [#338](https://github.com/ProGraMajster/ModernFormsNext/issues/338) and [#46](https://github.com/ProGraMajster/ModernFormsNext/issues/46) Research and hardware gates | Open | Measure command handoff and pacing on the qualified contracts. Keep production backend-specific gates open pending comparable evidence. |
+
+[Architecture and migration plan](MODERNFORMSNEXT-2.0.0-RENDERING-ENGINE-2.md) · [Performance registry](performance-benchmarks.json)
 
 ## S03
 
