@@ -1,4 +1,5 @@
 using System.Reflection;
+using ModernFormsNext.Renderers;
 using ModernFormsNext.WindowKit;
 using ModernFormsNext.WindowKit.Platform;
 using ModernFormsNext.WindowKit.Controls.Platform.Surfaces;
@@ -39,6 +40,144 @@ public sealed class WindowRenderingDamageTests
         proxy.Paint!(new Rect(0, 0, 20, 16));
         Assert.Equal(1, backing.Unlocks);
         window.adapter.Dispose();
+    }
+
+    [Fact]
+    public void MovingFrameworkControlReusesItsPixelsAndRecomposesTheOldAndNewAreas()
+    {
+        using var root = new VisibleRoot { Size = new System.Drawing.Size(50, 24) };
+        var child = new Control { Bounds = new System.Drawing.Rectangle(4, 4, 12, 12) };
+        child.Style.BackgroundColor = SKColors.Crimson;
+        root.Controls.Add(child);
+        root.CreateControl();
+        using var bitmap = new SKBitmap(50, 24);
+        using var canvas = new SKCanvas(bitmap);
+
+        Paint();
+        Assert.Equal(SKColors.Crimson, bitmap.GetPixel(8, 8));
+        Assert.False(child.NeedsPaint);
+        var original = child.GetBackBuffer();
+
+        child.Left = 24;
+        Assert.False(child.NeedsPaint);
+        Assert.Same(original, child.GetBackBuffer());
+        Paint();
+        Assert.Equal(SKColors.White, bitmap.GetPixel(8, 8));
+        Assert.Equal(SKColors.Crimson, bitmap.GetPixel(28, 8));
+
+        child.Style.BackgroundColor = SKColors.Blue;
+        child.Invalidate();
+        Assert.True(child.NeedsPaint);
+        Paint();
+        Assert.Equal(SKColors.Blue, bitmap.GetPixel(28, 8));
+        child.Width = 18;
+        Assert.True(child.NeedsPaint);
+
+        void Paint()
+        {
+            canvas.Clear(SKColors.White);
+            root.PaintChildren(new PaintEventArgs(bitmap.Info, canvas, 1));
+            canvas.Flush();
+        }
+    }
+
+    [Fact]
+    public void MovingAnApplicationPainterStillReevaluatesPositionDependentPixels()
+    {
+        using var root = new VisibleRoot { Size = new System.Drawing.Size(50, 24) };
+        var child = new PositionPainter { Bounds = new System.Drawing.Rectangle(4, 4, 12, 12) };
+        root.Controls.Add(child);
+        root.CreateControl();
+        using var bitmap = new SKBitmap(50, 24);
+        using var canvas = new SKCanvas(bitmap);
+        var args = new PaintEventArgs(bitmap.Info, canvas, 1);
+        root.PaintChildren(args);
+        Assert.Equal(SKColors.Crimson, bitmap.GetPixel(8, 8));
+        child.Left = 24;
+        root.PaintChildren(args);
+        Assert.Equal(SKColors.Blue, bitmap.GetPixel(28, 8));
+    }
+
+    [Fact]
+    public void MovingAClippedNestedControlExposesLocalPixelsAndUpdatesTheAncestorCache()
+    {
+        using var root = new VisibleRoot { Size = new System.Drawing.Size(50, 24) };
+        var parent = root.Controls.Add(new Control { Bounds = new System.Drawing.Rectangle(8, 2, 28, 20) });
+        parent.Style.BackgroundColor = SKColors.White;
+        var child = parent.Controls.Add(new Control { Bounds = new System.Drawing.Rectangle(20, 2, 16, 12) });
+        child.Style.BackgroundColor = SKColors.Crimson;
+        var foreground = parent.Controls.Add(new Control { Bounds = new System.Drawing.Rectangle(9, 3, 5, 6) });
+        foreground.Style.BackgroundColor = SKColors.Blue;
+
+        root.CreateControl();
+        using var bitmap = new SKBitmap(50, 24);
+        using var canvas = new SKCanvas(bitmap);
+        var args = new PaintEventArgs(bitmap.Info, canvas, 1);
+        root.PaintChildren(args);
+        Assert.Equal(SKColors.Crimson, bitmap.GetPixel(32, 6));
+        Assert.False(child.NeedsPaint);
+        var childBuffer = child.GetBackBuffer();
+
+        child.Left = 3;
+        Assert.False(child.NeedsPaint);
+        Assert.True(parent.NeedsPaint);
+        root.PaintChildren(args);
+        canvas.Flush();
+        Assert.Same(childBuffer, child.GetBackBuffer());
+        Assert.Equal(SKColors.White, bitmap.GetPixel(32, 6));
+        Assert.Equal(SKColors.Crimson, bitmap.GetPixel(26, 6));
+        Assert.Equal(SKColors.Blue, bitmap.GetPixel(19, 6));
+    }
+
+    [Fact]
+    public void RestoringTheStockLabelRendererCannotReusePixelsFromACustomRenderer()
+    {
+        using var root = new VisibleRoot { Size = new System.Drawing.Size(50, 24) };
+        var label = root.Controls.Add(new Label { Bounds = new System.Drawing.Rectangle(4, 4, 12, 12) });
+        label.Style.BackgroundColor = SKColors.Crimson;
+        var descendant = label.Controls.Add(new Control { Size = new System.Drawing.Size(2, 2) });
+        root.CreateControl();
+        using var bitmap = new SKBitmap(50, 24);
+        using var canvas = new SKCanvas(bitmap);
+        var args = new PaintEventArgs(bitmap.Info, canvas, 1);
+        Renderer original = RenderManager.GetRenderer<Renderer>(label)!;
+        try
+        {
+            RenderManager.SetRenderer<Label>(new CustomLabelRenderer());
+            root.PaintChildren(args);
+            Assert.Equal(SKColors.Blue, bitmap.GetPixel(8, 8));
+
+            RenderManager.SetRenderer<Label>(new LabelRenderer());
+            descendant.Invalidate();
+            using (new SKAutoCanvasRestore(canvas, true))
+            {
+                canvas.ClipRect(new SKRect(4, 4, 10, 16));
+                root.PaintChildren(args);
+            }
+            Assert.Equal(SKColors.Blue, label.GetBackBuffer().GetPixel(9, 6));
+
+            label.Left = 24;
+            Assert.True(label.NeedsPaint);
+            root.PaintChildren(args);
+            Assert.Equal(SKColors.Crimson, bitmap.GetPixel(28, 8));
+        }
+        finally { RenderManager.SetRenderer<Label>(original); }
+    }
+
+    private sealed class CustomLabelRenderer : LabelRenderer
+    {
+        protected override void Render(Label control, PaintEventArgs e) => e.Canvas.Clear(SKColors.Blue);
+    }
+
+    private sealed class VisibleRoot : Control
+    {
+        public override bool Visible { get => true; set => base.Visible = value; }
+    }
+
+    private sealed class PositionPainter : Control
+    {
+        protected override void OnPaint(PaintEventArgs e) =>
+            e.Canvas.Clear(Left < 20 ? SKColors.Crimson : SKColors.Blue);
     }
 
     private sealed class ProbeWindow : WindowBase
