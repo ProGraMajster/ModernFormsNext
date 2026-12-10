@@ -16,6 +16,7 @@ internal static class Program
         if (args is ["--help"])
         {
             Console.WriteLine(Usage);
+            Console.WriteLine("       ModernFormsNext.PerformanceLab --composition-probe software|wgl|angle baseline|snapshot|texture|damage|layers static|small|scroll|motion|dense|dpi --output <new file>");
             Console.WriteLine("       Collection diagnostics: virtualized-cache-changing | virtualized-cache-constant | virtualized-cache-retained");
             Console.WriteLine("       ModernFormsNext.PerformanceLab --window-overhead software|opengl|angle --output <new directory>");
             Console.WriteLine("       Composition experiment: --scenario composition-static --composition snapshots");
@@ -24,6 +25,8 @@ internal static class Program
 
         try
         {
+            if (args is ["--composition-probe", var engine, var variant, var workload, "--output", var probeOutput])
+                return CompositionUploadProbe.Run(engine, variant, workload, IOPath.GetFullPath(probeOutput));
             if (args is ["--gpu-probe", var mode, "--output", var folder])
                 return GpuQualification.Run(mode, folder);
             if (args is ["--window-overhead", var backend, "--output", var overheadPath])
