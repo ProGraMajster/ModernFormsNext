@@ -56,6 +56,20 @@ Managed and memory columns use MiB. The WGL query brackets the GL workload; the 
 | ANGLE | damage | 8.05 | 15.62 | Unavailable | 0.03 | 81.43 | 101.27 | 16.26 | 61 |
 | ANGLE | layers | 14.61 | 31.25 | Unavailable | 0.00 | 76.14 | 85.71 | 19.30 | 0 |
 
+## Graphite Vulkan correctness smoke
+
+The same scene strategies were replayed on an offscreen Graphite Vulkan recorder
+from stable SkiaSharp 4.158.1, with the existing image-provider cache and Vulkan
+validation enabled. The RTX 5090 completed all five strategies for both small
+damage and scrolling. All ten four-frame digests matched the raster reference.
+The texture variant explicitly pinned 2,595,840 bytes. Observed Graphite budgeted
+usage ranged from 4,765,100 to 5,813,676 bytes across this run. This smoke used
+synchronous Graphite submission and provides no Vulkan transfer-command count.
+
+The scratch qualification sources and receipts are in
+`2.0.0/S02-g1-upload-prototypes-570/graphite-smoke-20261210`.
+The manifest SHA-256 is `5c14d7f0648b7b905ae8bdddaeb147bc9a058e33ee88d413bb4394b820b4e745`.
+
 ## Recycling CPU attribution
 
 The prior #645 WGL recycling series increased the process CPU median from 1,109.38 to 1,531.25 ms. The sums of per-frame instrumented render intervals had medians of 330.18 and 332.88 ms, respectively. Flush, submit and present call intervals were also close. These elapsed-time scopes leave CPU consumed by other process threads unattributed. Bitmap clearing, runtime activity and native driver workers need a paired process-thread measurement before assigning a cause or enabling recycling.
@@ -66,7 +80,7 @@ Start with A for already separated, infrequently changing layers. Use a generati
 
 Keep B and D experimental. Prototype D on a few verified layers before considering broader composition. Dense static scenes favored snapshot reuse over replaying all primitives here. Broad direct composition needs a bounded layout/interaction and native-overlay parity proof.
 
-Ganesh and Graphite need engine-specific resource retirement under the existing frame contracts. Graphite's recorder-specific texture conversion and submission handoff require explicit tests. Generation change, context loss and eviction must retire references after confirmed completion and route to Software under the existing fallback policy. The experiments qualify neither async lifetime, presentation, nor real Android/Graphite transfer behavior.
+Ganesh and Graphite need engine-specific resource retirement under the existing frame contracts. Graphite's Vulkan transfer commands and asynchronous submission handoff require separate qualification. Generation change, context loss and eviction must retire references after confirmed completion and route to Software under the existing fallback policy. The experiments qualify neither async lifetime, presentation, nor real Android or Graphite transfer behavior.
 
 ## Evidence
 

@@ -5128,7 +5128,26 @@
       "manifestSha256": "77aabc79e5211bc9dc12af62b3ce20ea5d23142a1fecbe781f1a54e91ac981b0",
       "verifiedFileCount": 546
     },
-    "report": "MODERNFORMSNEXT-2.0.0-S02-G1-TEXTURE-UPLOADS.md"
+    "report": "MODERNFORMSNEXT-2.0.0-S02-G1-TEXTURE-UPLOADS.md",
+    "graphiteVulkanSmoke": {
+      "class": "Offscreen synchronous correctness",
+      "workloads": [
+        "small",
+        "scroll"
+      ],
+      "variantsPerWorkload": 5,
+      "matchingPixelDigests": 10,
+      "textureVariantPinnedImageBytes": 2595840,
+      "minGraphiteBudgetedBytes": 4765100,
+      "maxGraphiteBudgetedBytes": 5813676,
+      "vulkanTransferCalls": null,
+      "receipt": {
+        "ownerStorePath": "2.0.0/S02-g1-upload-prototypes-570/graphite-smoke-20261210",
+        "manifestName": "SHA256SUMS",
+        "manifestSha256": "5c14d7f0648b7b905ae8bdddaeb147bc9a058e33ee88d413bb4394b820b4e745",
+        "verifiedFileCount": 6
+      }
+    }
   },
   "nativeDirect3D12Framework": {
     "evidenceType": "Correctness",
