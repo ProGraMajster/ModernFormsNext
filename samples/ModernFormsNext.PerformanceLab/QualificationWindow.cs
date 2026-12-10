@@ -10,7 +10,7 @@ internal sealed class QualificationWindow : IDisposable
     private static bool registered;
     private bool disposed;
 
-    internal QualificationWindow()
+    internal QualificationWindow(bool show = true)
     {
         // DPI awareness belongs only to the qualification process.
         SetProcessDpiAwarenessContext(new nint(-4));
@@ -30,7 +30,7 @@ internal sealed class QualificationWindow : IDisposable
             DestroyWindow(Handle);
             throw new Win32Exception();
         }
-        ShowWindow(Handle, 5);
+        if (show) ShowWindow(Handle, 5);
         Pump();
     }
 

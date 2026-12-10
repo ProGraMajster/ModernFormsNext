@@ -47,7 +47,9 @@ internal sealed class FrameworkQualificationForm : Form
     private double expectedDpi;
     private NativeRect extentBeforeZero;
     private FrameworkFrameObservation beforeResize;
-    private ulong originalLabel;
+    private ulong originalLabel, labelBeforeMove;
+    private Point labelOldCorner;
+    private SKBitmap? labelBackingBeforeMove;
     private SKColor markerColor = firstColor;
 
     internal bool Passed { get; private set; }
@@ -82,7 +84,8 @@ internal sealed class FrameworkQualificationForm : Form
         panel = Controls.Add(new Panel { Bounds = new(24, 24, 396, 98), BackColor = new(42, 48, 64) });
         button = panel.Controls.Add(new Button { Bounds = new(8, 8, 115, 32), Text = "Update" });
         label = panel.Controls.Add(new Label {
-            Bounds = new(8, 52, 200, 30), Text = "Ready", ForeColor = SKColors.White
+            Bounds = new(8, 52, 200, 30), Text = "Ready", ForeColor = SKColors.White,
+            BackColor = new(65, 49, 89)
         });
         text = panel.Controls.Add(new TextBox { Bounds = new(132, 8, 150, 32) });
         picture = panel.Controls.Add(new PictureBox {
@@ -197,9 +200,23 @@ internal sealed class FrameworkQualificationForm : Form
                 Require(entries[0] == "Updated after click" && LabelPixels() != originalLabel, "Updated content did not present.");
                 Require(collection.RealizedRange.StartIndex > scrollStart, "The canonical CollectionView scroll did not move the realized range.");
                 checks.Add("Native click, focus, text entry, content invalidation and CollectionView scrolling presented.");
+                labelBeforeMove = LabelPixels();
+                labelOldCorner = label.PointToScreen(new(2, 2));
+                labelBackingBeforeMove = label.GetBackBuffer();
+                label.Left += 74;
+                Require(!label.NeedsPaint, "A position-only stock Label move marked its pixels dirty.");
+                previousFrame = frames.Count;
+                phase = 13;
+                break;
+            case 13:
+                DwmFlush();
+                if (ReadPixel(labelOldCorner) != ColorValue(panel.BackColor) || LabelPixels() != labelBeforeMove) return;
+                Require(ReferenceEquals(labelBackingBeforeMove, label.GetBackBuffer()),
+                    "A position-only move replaced the Label bitmap.");
+                checks.Add("The stock Label reused its bitmap, preserved its presented pixels and erased the vacated region.");
                 animation.Left += 10;
                 previousFrame = frames.Count;
-                phase++;
+                phase = 2;
                 break;
             case 2:
                 if (CenterPixel(animation) != ColorValue(secondColor)) return;
