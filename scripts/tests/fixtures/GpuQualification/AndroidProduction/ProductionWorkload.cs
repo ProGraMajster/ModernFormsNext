@@ -14,7 +14,10 @@ internal sealed class WorkloadForm : Form
     internal CollectionView Items { get; }
     private readonly WorkloadArtwork artwork;
 
-    internal WorkloadForm()
+    private readonly Label? positionMarker;
+    internal bool GeometryReuseVerified { get; private set; }
+
+    internal WorkloadForm(bool verifyGeometry = false)
     {
         Items = Controls.Add(new CollectionView {
             Dock = DockStyle.Fill, ItemSize = new(280, 28), CacheItemCount = 2,
@@ -25,6 +28,13 @@ internal sealed class WorkloadForm : Form
             Dock = DockStyle.Top, Height = 116, Multiline = true, Font = new Font("sans-serif", 13),
             Text = string.Join("\n", TextCorpus.Cases.Take(8).Select(item => item.Text))
         });
+        if (verifyGeometry)
+        {
+            var strip = Controls.Add(new Panel { Dock = DockStyle.Bottom, Height = 40 });
+            positionMarker = strip.Controls.Add(new Label {
+                Bounds = new(8, 8, 58, 24), BackColor = new(65, 49, 89), Text = "Move"
+            });
+        }
         var tree = Controls.Add(new Panel { Dock = DockStyle.Bottom, Height = 110 });
         for (int row = 0; row < 12; row++)
         {
@@ -32,6 +42,25 @@ internal sealed class WorkloadForm : Form
             for (int column = 0; column < 16; column++)
                 band.Controls.Add(new Label { Bounds = new(20 * column, 0, 19, 15), Text = (row + column).ToString() });
         }
+    }
+
+    internal void VerifyPositionOnlyMove()
+    {
+        if (GeometryReuseVerified || positionMarker is not { } marker)
+            return;
+        // The isolated app uses reflection to observe the framework's internal
+        // bitmap state without extending the Android package's public API.
+        const System.Reflection.BindingFlags flags = System.Reflection.BindingFlags.Instance |
+            System.Reflection.BindingFlags.NonPublic;
+        var dirty = typeof(Control).GetProperty("NeedsPaint", flags)!;
+        var getBuffer = typeof(Control).GetMethod("GetBackBuffer", flags)!;
+        if ((bool)dirty.GetValue(marker)!)
+            return;
+        var bitmap = getBuffer.Invoke(marker, null);
+        marker.Left += 96;
+        if ((bool)dirty.GetValue(marker)! || !ReferenceEquals(bitmap, getBuffer.Invoke(marker, null)))
+            throw new InvalidOperationException("The moved stock Label did not keep its clean bitmap.");
+        GeometryReuseVerified = true;
     }
 
     internal void Step(int index)
