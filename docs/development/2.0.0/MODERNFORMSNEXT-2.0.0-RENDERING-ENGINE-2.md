@@ -62,6 +62,8 @@ Establish per-window shares and an aggregate budget per CPU pool or GPU device, 
 
 Investigate the #645 recycler independently with an explicit size cap, version and bounded age/entry count. Pool storage only after ownership returns and reset or fully paint its valid contents before reuse. Recycle logical content by content identity and data changes. Test oversize entries, close/dispose, pressure, device change and UI-thread cost. Keep #646's geometry reuse path a separate correctness baseline.
 
+[Ganesh and Graphite resource ownership study](MODERNFORMSNEXT-2.0.0-S02-G1-RESOURCE-OWNERSHIP.md)
+
 ## Recording and threading
 
 Prototype immutable frame packets under #338 after the synchronous paths and resource ownership are measurable. Compare direct UI-thread drawing, an immutable command/display list and Skia recording on the UI thread, then evaluate backend-thread recording/submission where platform contracts and measurements support it. Use a frame identity, surface generation, bounded damage, ordered commands/resources, and owned leases. Recording can contain values, copies or immutable resources. Capture work on the UI thread whenever it depends on layout, input, native host geometry, callbacks or mutable painter state. A receiving thread cannot depend on live controls, a borrowed canvas or mutable pixel storage.

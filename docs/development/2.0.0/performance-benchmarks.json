@@ -6176,15 +6176,16 @@
         "pullRequest": 646,
         "url": "https://github.com/ProGraMajster/ModernFormsNext/pull/646",
         "head": "da979e8d3cb1a1bb2e4c8580dd7becfaae21353b",
-        "mergeCommit": null,
-        "status": "draft",
+        "mergeCommit": "ea52e1833fe436411fcac9771d2426221baa3aa8",
+        "status": "integrated",
         "evidenceClass": "production-geometry-correctness",
         "issueNumbers": [
           570,
           650
         ],
-        "report": null,
-        "productionPerformanceComparison": null
+        "report": "https://github.com/ProGraMajster/ModernFormsNext/blob/ea52e1833fe436411fcac9771d2426221baa3aa8/docs/development/2.0.0/MODERNFORMSNEXT-2.0.0-POSITION-ONLY-COMPOSITION.md",
+        "productionPerformanceComparison": null,
+        "requiredBuild": "https://github.com/ProGraMajster/ModernFormsNext/actions/runs/48585303305/job/149290030819"
       },
       {
         "pullRequest": 649,
@@ -6241,6 +6242,41 @@
       "pixel parity"
     ],
     "realFormComparison": null,
-    "releasePerformanceComparison": null
+    "releasePerformanceComparison": null,
+    "implementationCandidates": [
+      {
+        "pullRequest": 656,
+        "issue": 650,
+        "head": "ee0356a3b29b4dd6bd549c39fe6c5381ff11213e",
+        "evidenceClass": "controlled-real-form-diagnostic",
+        "outcome": "targeted-pixel-tests-and-matched-windows-diagnostic",
+        "report": "https://github.com/ProGraMajster/ModernFormsNext/blob/ee0356a3b29b4dd6bd549c39fe6c5381ff11213e/docs/development/2.0.0/MODERNFORMSNEXT-2.0.0-S02-G1-WINDOW-COMPOSITION-SNAPSHOTS.md",
+        "implementationCommit": "9c1a80f3f56a58fd9cbe61017aa55cff23f0b10b",
+        "status": "draft",
+        "url": "https://github.com/ProGraMajster/ModernFormsNext/pull/656"
+      },
+      {
+        "pullRequest": 657,
+        "issue": 651,
+        "head": "aae8f4297a5a526c618868dc2252bea4311a6e82",
+        "evidenceClass": "native-functional-correctness",
+        "outcome": "wgl-passed-angle-resize-failed",
+        "report": "https://github.com/ProGraMajster/ModernFormsNext/blob/aae8f4297a5a526c618868dc2252bea4311a6e82/docs/development/2.0.0/MODERNFORMSNEXT-2.0.0-S02-G1-RETAINED-FORM-DAMAGE.md",
+        "implementationCommit": "fd5dc306c417be206e210a16e53d09e04a3a86f7",
+        "status": "draft",
+        "url": "https://github.com/ProGraMajster/ModernFormsNext/pull/657"
+      },
+      {
+        "pullRequest": 655,
+        "issue": 653,
+        "head": "5e137d2c88a48b374247e3079b2ab4a3b54fd10b",
+        "evidenceClass": "native-functional-correctness",
+        "outcome": "headless-parity-passed-wgl-and-angle-native-glyph-parity-failed",
+        "report": "https://github.com/ProGraMajster/ModernFormsNext/blob/5e137d2c88a48b374247e3079b2ab4a3b54fd10b/docs/development/2.0.0/MODERNFORMSNEXT-2.0.0-S02-G1-DIRECT-FORM-LABELS.md",
+        "implementationCommit": "dad7d3cf6adffc1844753257b744b195f7f3d75e",
+        "status": "draft",
+        "url": "https://github.com/ProGraMajster/ModernFormsNext/pull/655"
+      }
+    ]
   }
 }
