@@ -684,6 +684,11 @@ namespace ModernFormsNext.WindowKit.Backend.Windows.Win32
                 case WindowsMessage.WM_PAINT:
                     {
                         _gpuTarget?.PrepareDrawableForPaint();
+                        // BeginPaint can clip the entire parent DC out behind the GPU child HWND.
+                        // A retained GPU surface needs logical update bounds before that GDI clip.
+                        RECT retainedUpdate = default;
+                        bool hasRetainedUpdate = _gpuTarget?.HasRetainedBacking == true &&
+                            GetUpdateRect(hWnd, out retainedUpdate, false);
                         if (BeginPaint(hWnd, out PAINTSTRUCT ps) is var paintDc && paintDc != IntPtr.Zero)
                         {
                             _gpuTarget?.ClearPresentation();
@@ -692,7 +697,7 @@ namespace ModernFormsNext.WindowKit.Backend.Windows.Win32
                             try
                             {
                                 var f = RenderScaling;
-                                var r = ps.rcPaint;
+                                var r = hasRetainedUpdate ? retainedUpdate : ps.rcPaint;
                                 Paint?.Invoke(new Rect(r.left / f, r.top / f, (r.right - r.left) / f,
                                     (r.bottom - r.top) / f));
                                 performance.Complete();

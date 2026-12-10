@@ -42,6 +42,7 @@ internal sealed class WindowsGlRenderTarget(nint parent, GpuTechnology technolog
     internal readonly record struct Presentation(PixelSize Size, TimeSpan? InitializationCpuTime,
         TimeSpan FlushCpuTime, TimeSpan SubmitCpuTime, TimeSpan SwapCpuTime, bool CopiedRetainedBacking);
     internal void ClearPresentation() => LastPresentation = null;
+    internal bool HasRetainedBacking => retainedSurface is not null;
 
     public GpuTargetFrame? BeginFrame() => BeginFrame(false);
 
