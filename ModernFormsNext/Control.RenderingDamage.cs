@@ -8,6 +8,29 @@ public partial class Control
 {
     private RectangleF? lastCompositedArea;
 
+    // These stamps are local to the dispatcher. A control's own content can stay unchanged
+    // while a descendant forces a write to its flattened ancestor bitmap.
+    internal uint RenderContentRevision { get; private set; }
+    internal uint RenderCompositionRevision { get; private set; }
+    internal uint CachedPixelRevision { get; private set; }
+
+    private bool NeedsFullRender => GetState(States.RenderContentDirty | States.RenderCompositionDirty | States.RenderBackBufferDirty);
+
+    private void MarkRenderContentDirty()
+    {
+        RenderContentRevision++;
+        SetState(States.RenderContentDirty, true);
+    }
+
+    private void MarkRenderCompositionDirty()
+    {
+        RenderCompositionRevision++;
+        SetState(States.RenderCompositionDirty, true);
+    }
+
+    private void InvalidateComposition()
+        => InvalidateCore(new Rectangle(Point.Empty, ScaledSize), contentChanged: false, compositionChanged: true);
+
     // Application controls can inspect Location during OnPaint. Only framework painters
     // whose raster output depends on local coordinates can reuse it after a move.
     internal virtual bool PaintsInLocalCoordinates => GetType() == typeof(Control);
@@ -90,7 +113,7 @@ public partial class Control
                 damage = RectangleF.Union(damage, previous);
                 // Old transformed pixels must be erased even if the new presentation is
                 // outside the viewport. Invalidate the existing composition owner cache.
-                parent.SetState(States.IsDirty, true);
+                parent.MarkRenderCompositionDirty();
             }
             damage = RectangleF.Intersect(damage, new RectangleF(0, 0, parent.ScaledWidth, parent.ScaledHeight));
             current = parent;
@@ -132,15 +155,29 @@ public partial class Control
                 // A child's own invalidation may affect its complete cached image. An unchanged
                 // ancestor only recomposites the damaged descendants, retaining its other pixels.
                 // Transformed children use a full cache refresh; the final composition still clips.
-                if (!child.GetState(States.IsDirty) && !child.HasRenderTransform && !child.HasDistinctPresentationBounds)
+                if (!child.NeedsFullRender && !child.HasRenderTransform && !child.HasDistinctPresentationBounds)
                     canvas.ClipRect(new SKRect(clip.Left - offsetX - child.ScaledLeft,
                         clip.Top - offsetY - child.ScaledTop, clip.Right - offsetX - child.ScaledLeft,
                         clip.Bottom - offsetY - child.ScaledTop));
                 var args = new PaintEventArgs(buffer.Info, canvas, Scaling);
-                child.RaisePaintBackground(args);
-                child.RaisePaint(args);
-                canvas.Flush();
+                // Even a clipped descendant repaint changes the ancestor's pixel identity.
+                // Advance before invoking callbacks because a failed paint can still write pixels.
+                child.CachedPixelRevision++;
+                child.SetState(States.RenderBackBufferDirty, true);
+                try {
+                    child.RaisePaint(args, includeBackground: true);
+                    canvas.Flush();
+                }
+                catch {
+                    // A descendant can complete its own paint before an ancestor fails.
+                    // Retry the ancestor's whole bitmap even if its descendants are now clean.
+                    child.SetState(States.RenderBackBufferDirty, true);
+                    throw;
+                }
                 measurement.Complete();
+                // User callbacks can hide or dispose this control, retiring the bitmap.
+                if (!ReferenceEquals(child.back_buffer, buffer))
+                    continue;
             } else {
                 PerformanceRecorder.Count(PerformanceCounterKind.ControlCacheHits, control: child);
             }
