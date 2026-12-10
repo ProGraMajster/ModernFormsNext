@@ -43,7 +43,7 @@ internal static class RetainedFormQualification
         var clock = new Stopwatch();
         var phases = new List<PerformanceRenderInfo>(4);
         var pixelSamples = new List<PixelSample>(8);
-        var initialColor = probe.Style.BackgroundColor;
+        var initialColor = SKColors.Crimson;
         long previous = 0;
         bool requested = false;
         int phase = 0;
