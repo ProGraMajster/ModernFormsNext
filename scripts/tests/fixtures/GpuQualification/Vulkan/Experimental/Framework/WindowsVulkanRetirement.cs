@@ -16,6 +16,7 @@ internal sealed class WindowsVulkanRetirement
     private readonly Action requestPaint;
     private readonly Action<bool> setWakeTimer;
     private readonly TimeProvider time;
+    private readonly Func<bool>? observeRetirement;
     private readonly int limit;
     private int peakPending, retired, backpressure, noImage, wakeups, generationDeferrals;
     private bool waitingForPaint, waitingForGeneration;
@@ -23,13 +24,14 @@ internal sealed class WindowsVulkanRetirement
     private long? imageUnavailableSince;
 
     internal WindowsVulkanRetirement(int limit, Action requestPaint, Action<bool> setWakeTimer,
-        TimeProvider? time = null)
+        TimeProvider? time = null, Func<bool>? observeRetirement = null)
     {
         if (limit is not (1 or 2)) throw new ArgumentOutOfRangeException(nameof(limit));
         this.limit = limit;
         this.requestPaint = requestPaint;
         this.setWakeTimer = setWakeTimer;
         this.time = time ?? TimeProvider.System;
+        this.observeRetirement = observeRetirement;
         pending = new(limit);
     }
 
@@ -101,7 +103,7 @@ internal sealed class WindowsVulkanRetirement
     {
         for (int i = pending.Count - 1; i >= 0; i--) {
             var item = pending[i];
-            if (item.Frame.TryRetire()) {
+            if (observeRetirement?.Invoke() != false && item.Frame.TryRetire()) {
                 pending.RemoveAt(i);
                 item.Frame.Dispose();
                 retired++;

@@ -541,7 +541,8 @@
             {
               "waveId": "S02-f9",
               "title": "Experimental Graphite Vulkan retirement and host qualification",
-              "status": "experimental-windows-native-pass-android-apk-built",
+              "status": "physical-windows-and-android-host-controlled-fault-and-picture-stress-pass",
+              "historicalStatus": "experimental-windows-native-pass-android-apk-built",
               "dependsOn": [
                 "S02-f4",
                 "S02-f10"
@@ -619,8 +620,8 @@
           "substeps": [
             {
               "waveId": "S02-g1",
-              "title": "Shared GPU performance optimization",
-              "status": "proposed",
+              "title": "Rendering & Composition Engine 2.0",
+              "status": "in-progress",
               "dependsOn": [
                 "S02-f3"
               ],
@@ -632,6 +633,197 @@
                 "S02-f6"
               ],
               "dependencyException": "A documented owner-approved platform exclusion can replace the corresponding integration requirement.",
+              "renderingCompositionEngine": {
+                "architecture": "MODERNFORMSNEXT-2.0.0-RENDERING-ENGINE-2.md",
+                "status": "owner-approved-initial-implementation",
+                "existingIssues": [
+                  46,
+                  338,
+                  570,
+                  58,
+                  114,
+                  55,
+                  454,
+                  561,
+                  566,
+                  571
+                ],
+                "newIssues": [
+                  650,
+                  651,
+                  652,
+                  653
+                ],
+                "sourcePullRequests": [
+                  {
+                    "pullRequest": 644,
+                    "url": "https://github.com/ProGraMajster/ModernFormsNext/pull/644",
+                    "head": "402b073b90e3881f74de38aa97878c15f6d9ea77",
+                    "mergeCommit": "17f5fe23b22fa2e40feb59b84b1a7f1e92cf3865",
+                    "status": "integrated",
+                    "evidenceClass": "diagnostic"
+                  },
+                  {
+                    "pullRequest": 645,
+                    "url": "https://github.com/ProGraMajster/ModernFormsNext/pull/645",
+                    "head": "e11c5ce7cb51f69c374a062e6040450e95e3fd9d",
+                    "mergeCommit": null,
+                    "status": "draft",
+                    "evidenceClass": "historical-opt-in-experiment"
+                  },
+                  {
+                    "pullRequest": 646,
+                    "url": "https://github.com/ProGraMajster/ModernFormsNext/pull/646",
+                    "head": "da979e8d3cb1a1bb2e4c8580dd7becfaae21353b",
+                    "mergeCommit": "ea52e1833fe436411fcac9771d2426221baa3aa8",
+                    "status": "integrated",
+                    "evidenceClass": "production-geometry-correctness"
+                  },
+                  {
+                    "pullRequest": 649,
+                    "url": "https://github.com/ProGraMajster/ModernFormsNext/pull/649",
+                    "head": "80506b8cb7f2a2f687e108690b9e7eda43cc5c08",
+                    "mergeCommit": "d3116e203074b19d54d7ce8b61af5dfc5e39b02c",
+                    "status": "integrated",
+                    "evidenceClass": "experimental-prototype-and-controlled-diagnostic"
+                  }
+                ],
+                "steps": [
+                  {
+                    "id": "visual-revisions",
+                    "issue": 650,
+                    "dependsOn": [],
+                    "acceptance": "Separate content, presentation geometry, composition and resource validity across existing paint paths."
+                  },
+                  {
+                    "id": "immutable-cpu-snapshots",
+                    "issue": 650,
+                    "dependsOn": [
+                      "visual-revisions"
+                    ],
+                    "acceptance": "Own immutable sources, invalidate stale content and preserve the conservative custom paint path."
+                  },
+                  {
+                    "id": "real-form-damage",
+                    "issue": 651,
+                    "dependsOn": [
+                      "immutable-cpu-snapshots"
+                    ],
+                    "acceptance": "Match full-render pixels with platform-safe retained backing or use the full-pass fallback."
+                  },
+                  {
+                    "id": "resource-ownership-and-budgets",
+                    "issue": 652,
+                    "dependsOn": [
+                      "immutable-cpu-snapshots"
+                    ],
+                    "acceptance": "Set independent bounded CPU and GPU budgets. Protect in-flight resources and retire them against the exact generation."
+                  },
+                  {
+                    "id": "direct-composition",
+                    "issue": 653,
+                    "dependsOn": [
+                      "real-form-damage",
+                      "resource-ownership-and-budgets"
+                    ],
+                    "acceptance": "Prove a narrow real-control GPU-native path using the existing Skia renderer with an equivalent fallback."
+                  },
+                  {
+                    "id": "retained-layers-and-adaptive-policy",
+                    "issue": 653,
+                    "dependsOn": [
+                      "direct-composition"
+                    ],
+                    "acceptance": "Select proven strategies per visual within one form. Preserve clipping, effects, focus, z-order, animation and native peers."
+                  },
+                  {
+                    "id": "large-control-rollout",
+                    "issue": 653,
+                    "dependsOn": [
+                      "retained-layers-and-adaptive-policy"
+                    ],
+                    "acceptance": "Exercise the versioned workloads in #114, shared virtualization in #55 and existing scroll qualification in #454."
+                  },
+                  {
+                    "id": "immutable-recording-research",
+                    "issue": 338,
+                    "dependsOn": [
+                      "resource-ownership-and-budgets"
+                    ],
+                    "acceptance": "Measure packet handoff, upload scheduling, pacing and backpressure before any optional thread model decision."
+                  },
+                  {
+                    "id": "accepted-backend-qualification",
+                    "issue": 46,
+                    "dependsOn": [
+                      "large-control-rollout",
+                      "immutable-recording-research"
+                    ],
+                    "acceptance": "Exercise accepted paths in S02-g2/g3. A documented no-go for threading can satisfy the research decision."
+                  }
+                ],
+                "strategies": [
+                  "immutable-cpu-snapshot",
+                  "gpu-resource-cache",
+                  "partial-damage",
+                  "gpu-native-direct-composition"
+                ],
+                "primaryDirection": "gpu-native-direct-composition",
+                "independentWork": [
+                  "S02-h",
+                  "S03",
+                  "S04",
+                  "S05",
+                  "S06",
+                  "S07",
+                  "S08"
+                ],
+                "applicableReleaseWaves": [
+                  "S02-g2",
+                  "S02-g3"
+                ],
+                "productionGate": "gpu-qualified",
+                "stableComparisonSource": "v1.12.1",
+                "stableComparisonCommit": "7c8e25c4955b3a1cfedae5c7355e076735f7bd9d",
+                "defaultRenderer": "Software",
+                "androidSupportStatus": "Experimental",
+                "implementationDrafts": [
+                  {
+                    "pullRequest": 656,
+                    "issue": 650,
+                    "head": "ee0356a3b29b4dd6bd549c39fe6c5381ff11213e",
+                    "evidenceClass": "controlled-real-form-diagnostic",
+                    "outcome": "targeted-pixel-tests-and-matched-windows-diagnostic",
+                    "report": "https://github.com/ProGraMajster/ModernFormsNext/blob/ee0356a3b29b4dd6bd549c39fe6c5381ff11213e/docs/development/2.0.0/MODERNFORMSNEXT-2.0.0-S02-G1-WINDOW-COMPOSITION-SNAPSHOTS.md",
+                    "implementationCommit": "9c1a80f3f56a58fd9cbe61017aa55cff23f0b10b",
+                    "status": "draft",
+                    "url": "https://github.com/ProGraMajster/ModernFormsNext/pull/656"
+                  },
+                  {
+                    "pullRequest": 657,
+                    "issue": 651,
+                    "head": "aae8f4297a5a526c618868dc2252bea4311a6e82",
+                    "evidenceClass": "native-functional-correctness",
+                    "outcome": "wgl-passed-angle-resize-failed",
+                    "report": "https://github.com/ProGraMajster/ModernFormsNext/blob/aae8f4297a5a526c618868dc2252bea4311a6e82/docs/development/2.0.0/MODERNFORMSNEXT-2.0.0-S02-G1-RETAINED-FORM-DAMAGE.md",
+                    "implementationCommit": "fd5dc306c417be206e210a16e53d09e04a3a86f7",
+                    "status": "draft",
+                    "url": "https://github.com/ProGraMajster/ModernFormsNext/pull/657"
+                  },
+                  {
+                    "pullRequest": 655,
+                    "issue": 653,
+                    "head": "5e137d2c88a48b374247e3079b2ab4a3b54fd10b",
+                    "evidenceClass": "native-functional-correctness",
+                    "outcome": "headless-parity-passed-wgl-and-angle-native-glyph-parity-failed",
+                    "report": "https://github.com/ProGraMajster/ModernFormsNext/blob/5e137d2c88a48b374247e3079b2ab4a3b54fd10b/docs/development/2.0.0/MODERNFORMSNEXT-2.0.0-S02-G1-DIRECT-FORM-LABELS.md",
+                    "implementationCommit": "dad7d3cf6adffc1844753257b744b195f7f3d75e",
+                    "status": "draft",
+                    "url": "https://github.com/ProGraMajster/ModernFormsNext/pull/655"
+                  }
+                ],
+                "resourceOwnershipStudy": "MODERNFORMSNEXT-2.0.0-S02-G1-RESOURCE-OWNERSHIP.md"
+              },
               "earlyWork": {
                 "waveId": "S02-g1-a",
                 "status": "integrated",

@@ -175,6 +175,14 @@ available. Neither framework repaint counts nor estimates establish physical
 transfer counts. Compare several controlled trials before changing the cache
 contract. [Shared cache issue](https://github.com/ProGraMajster/ModernFormsNext/issues/570)
 
+### S02-g1 texture upload strategies
+
+The isolated Software/WGL/ANGLE fixture compares privately owned immutable
+snapshots, a Ganesh texture budget, damage patches and direct composition.
+Its 270 offscreen trials retained equivalent pixels across all strategies.
+The findings apply to these workload and synchronous submission boundaries.
+[Texture upload report](MODERNFORMSNEXT-2.0.0-S02-G1-TEXTURE-UPLOADS.md).
+
 ### S02-f8 framework correctness
 
 The pinned Windows x64 Direct3D 12 Form showed nine successful presents per
@@ -190,6 +198,18 @@ smoke matrix. Ganesh Vulkan presented eight checked frames on Windows and
 18 on Android, with composed pixels and no synchronization validation errors.
 These are correctness and startup diagnostics. Record comparative workload
 data separately after the supported integration. [Vulkan WSI qualification](MODERNFORMSNEXT-2.0.0-GANESH-VULKAN-PRESENTATION.md)
+
+### Rendering composition qualification
+
+Keep the exact `v1.12.1` published consumer as the official release reference. Compare the integrated develop baseline and each candidate using an equivalent versioned workload and exact renderer/engine and runtime. Use like-for-like release comparisons only where the stable consumer can exercise the same behavior. The S02-a baseline remains historical.
+
+The [#644](https://github.com/ProGraMajster/ModernFormsNext/pull/644) diagnostic measures glyph first use and real CollectionView paint behavior. The [#645](https://github.com/ProGraMajster/ModernFormsNext/pull/645) paired experiment records geometry and opt-in recycling, including its initial WGL CPU result. The [#646](https://github.com/ProGraMajster/ModernFormsNext/pull/646) geometry receipt establishes scoped correctness. The [#649](https://github.com/ProGraMajster/ModernFormsNext/pull/649) probes distinguish offscreen pixel parity, native transfer commands, WDDM accounting, and paired WGL recycling CPU results. Upload byte counts describe observed command payloads. Complete real Form, hardware and release comparisons separately.
+
+Use PerformanceLab and TestHost for matched real Form workloads including 100,000-item CollectionView, DataGridView, TreeView, mixed controls, text/images, static and animated UI, scrolling, sparse and full invalidation, high DPI, native peers and popups, multiple windows and long runs. Schedule matched trials serially on available RTX 5090, Intel UHD 770 and physical Android devices for their approved renderer paths.
+
+Record repaint, composition, cache hits, allocations/releases, native texture upload counts and payloads, CPU/GPU time, RAM, attributable VRAM, managed allocations and collection, frame pacing, measured presentation and input latency where available. Preserve pixel checks, medians and distributions, raw receipts, environment metadata and explicit unavailable values. Retain regressions and report evidence boundaries per renderer.
+
+[Architecture and migration plan](MODERNFORMSNEXT-2.0.0-RENDERING-ENGINE-2.md) · [Evidence registry](performance-benchmarks.json)
 
 ### Planned GPU comparison
 
@@ -228,3 +248,5 @@ SkiaSharp 4.158.1 and experimental m159 within distinct comparison groups.
 Four native lifecycle cases passed before the slot comparison on the same RTX 5090, validation mode, build, and pinned experimental SkiaSharp pair. Across three short trials per configuration, the median accepted queue rate was 143.2 and 144.8 frames/s for Ganesh and 127.9 and 144.6 frames/s for Graphite at one and two slots respectively. The diagnostic registry includes every trial and the CPU Canvas timings. Physical presentation timing and the 1.12.1 release baseline require separate measurements. [Workload and evidence](MODERNFORMSNEXT-2.0.0-VULKAN-SHARED-LIFECYCLE.md#slot-comparison) · [Registry](performance-benchmarks.json)
 
 The two-window diagnostic records separate native paint sources and open and close process samples for #566 on Software, WGL and ANGLE. Three runs verified the instrumentation. Controlled paired comparisons, GPU residency and attribution remain open. Separately, the multiwindow timeout cases verified bounded ownership. [Two-window diagnostic](https://github.com/ProGraMajster/ModernFormsNext/pull/634) · [Multiwindow timeout results](https://github.com/ProGraMajster/ModernFormsNext/pull/633)
+
+The first same-build Form snapshot diagnostic is in [#656](https://github.com/ProGraMajster/ModernFormsNext/pull/656). [#657](https://github.com/ProGraMajster/ModernFormsNext/pull/657) records functional partial paint on WGL and the ANGLE resize gap. [#655](https://github.com/ProGraMajster/ModernFormsNext/pull/655) records failed native glyph parity in the direct Label candidate. Compare published v1.12.1 separately for release claims.

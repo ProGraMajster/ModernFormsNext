@@ -150,6 +150,7 @@ internal static unsafe partial class VulkanProbe
         private readonly Action<PresentationStep>? beforeOperation;
         private readonly Func<bool>? reportSuboptimal;
         private readonly bool retainUnprovenRetirement;
+        private readonly bool useCoreDriverProperties;
         private Frame? unresolvedFrame;
         private readonly Stack<FrameSynchronization> pooledSynchronization = new(2);
 
@@ -161,6 +162,7 @@ internal static unsafe partial class VulkanProbe
         internal bool HasUnresolvedRetirement => unresolvedFrame is not null;
         internal uint DriverVersion { get; private set; }
         internal uint DeviceApiVersion { get; private set; }
+        internal uint ContextApiVersion => apiVersion;
 
         internal int SwapchainsCreated { get; private set; }
         internal int SwapchainsDestroyed { get; private set; }
@@ -175,11 +177,12 @@ internal static unsafe partial class VulkanProbe
         internal PresentationSession(string platformExtension, Func<Vk, Instance, SurfaceKHR> createSurface,
             Func<PresentationDevice, IPresentationBackend>? createBackend = null,
             Action<PresentationStep>? beforeOperation = null, Func<bool>? reportSuboptimal = null,
-            bool retainUnprovenRetirement = false)
+            bool retainUnprovenRetirement = false, bool useCoreDriverProperties = false)
         {
             this.beforeOperation = beforeOperation;
             this.reportSuboptimal = reportSuboptimal;
             this.retainUnprovenRetirement = retainUnprovenRetirement;
+            this.useCoreDriverProperties = useCoreDriverProperties;
             try {
                 Initialize(platformExtension, createSurface, createBackend);
             }
@@ -193,7 +196,14 @@ internal static unsafe partial class VulkanProbe
             Func<PresentationDevice, IPresentationBackend>? createBackend)
         {
             // Android's newer format probes require a Vulkan 1.3 application contract.
-            apiVersion = OperatingSystem.IsAndroid() ? Vk.Version13 : Vk.Version11;
+            uint minimumVersion = OperatingSystem.IsAndroid() ? Vk.Version13 : Vk.Version11;
+            apiVersion = minimumVersion;
+            // The pinned Graphite ABI has no enabled-extension list. Ask for the
+            // core 1.2 driver-properties path where the loader and adapter allow it.
+            uint loaderVersion;
+            if (useCoreDriverProperties && !OperatingSystem.IsAndroid() &&
+                vk.EnumerateInstanceVersion(&loaderVersion) == VkResult.Success && loaderVersion >= Vk.Version12)
+                apiVersion = Vk.Version12;
             string[] extensions = ["VK_KHR_surface", platformExtension, "VK_KHR_get_surface_capabilities2",
                 "VK_EXT_surface_maintenance1", "VK_EXT_debug_utils", "VK_EXT_validation_features"];
             var names = SilkMarshal.StringArrayToPtr(extensions);
@@ -236,7 +246,9 @@ internal static unsafe partial class VulkanProbe
             DeviceName = Marshal.PtrToStringUTF8((nint)properties.DeviceName)!;
             DriverVersion = properties.DriverVersion;
             DeviceApiVersion = properties.ApiVersion;
-            if (properties.ApiVersion < apiVersion) throw new InvalidOperationException($"{DeviceName} does not expose the requested Vulkan API version.");
+            if (properties.ApiVersion < minimumVersion)
+                throw new InvalidOperationException($"{DeviceName} does not expose the required Vulkan API version.");
+            apiVersion = Math.Min(apiVersion, properties.ApiVersion);
             float priority = 1;
             var queueInfo = new DeviceQueueCreateInfo {
                 SType = StructureType.DeviceQueueCreateInfo, QueueCount = 1, QueueFamilyIndex = family, PQueuePriorities = &priority
@@ -625,14 +637,20 @@ internal static unsafe partial class VulkanProbe
         }
     }
 
+    internal static IPresentationBackend CreateGraphitePresenter(PresentationDevice device, Action? beforeSubmit = null)
+        => new GraphitePresenter(device, beforeSubmit);
+
     private sealed class GraphitePresenter : IPresentationBackend
     {
         private readonly SKGraphiteVkBackendContext backend;
         private SKGraphiteImageCache? cache;
         private SKGraphiteRecorder? recorder;
 
-        internal GraphitePresenter(PresentationDevice device)
+        private readonly Action? beforeSubmit;
+
+        internal GraphitePresenter(PresentationDevice device, Action? beforeSubmit = null)
         {
+            this.beforeSubmit = beforeSubmit;
             backend = new SKGraphiteVkBackendContext {
                 VkInstance = device.Instance.Handle, VkPhysicalDevice = device.PhysicalDevice.Handle,
                 VkDevice = device.Device.Handle, VkQueue = device.Queue.Handle, GraphicsQueueIndex = device.QueueFamily,
@@ -711,6 +729,7 @@ internal static unsafe partial class VulkanProbe
 
             public void Submit(bool explicitState)
             {
+                owner.beforeSubmit?.Invoke();
                 using var recording = owner.recorder!.Snap() ?? throw new InvalidOperationException("Recorder.Snap failed.");
                 using var wait = SKGraphiteBackendSemaphore.CreateVulkan(info.AcquireSemaphore)
                     ?? throw new InvalidOperationException("Could not wrap the acquire semaphore.");

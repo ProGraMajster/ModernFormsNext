@@ -74,6 +74,35 @@ version before comparing them with a saved baseline.
 
 [Windows display-device counters](https://learn.microsoft.com/en-us/windows/win32/api/wingdi/nf-wingdi-getdevicecaps)
 
+## CollectionView cache attribution
+
+Use the `virtualized-cache-changing`, `virtualized-cache-constant` and
+`virtualized-cache-retained` scenarios for the #570 controls. The second keeps
+each item string identical while using the normal detach and text clear
+sequence. The third preserves that single constant visual value across
+recycling while the framework still detaches the row and clears bindings.
+
+All 27 Windows trials on Software, WGL and ANGLE recorded 120 measured frames,
+3,360 compositions, 3,240 repaints, 120 hits and 238 CPU backing allocations.
+The measured frames recorded zero releases in the paint scope and 238 releases
+in `threadWorkSincePreviousFrame`. The retained-text control reduced
+between-frame invalidation requests from 8,392 to 7,914. It kept the same
+paint and backing counts.
+
+The default container owner detaches rows before recycling. Visibility
+retirement can release the CPU-backed bitmap before the next paint acquires
+it. Existing bounds updates dirty both the parent composition and the moving
+row even at unchanged size. These routes explain why suppressing text changes
+alone leaves buffer turnover and repaints intact. Investigate composition-only
+movement separately from retaining a detached row's bitmap under a measured
+budget. Validate clipping, DPI, animation, focus and native content before
+changing shared behavior. The counters leave actual GPU uploads and residency
+unknown.
+
+The owner store contains 86 verified files in
+`2.0.0/S02-g1-collection-cache-570/ffb0267f7dcaeb4532d7759e45de877aa090040f/20261209`.
+Its manifest SHA-256 is `e44d31a67cd43c62c1d7b6585b9ea17947493a3c23297e3961b3742def2001bd`.
+
 ## S02-d experiments
 
 The same executable can run the existing immediate scheduling path and an
@@ -154,3 +183,38 @@ fresh output folder for each process. Check `rendering.activeMode` and
 report CPU-side initialization, flush, submit, and swap where measured. Physical
 presentation timestamps, GPU execution, and VRAM need separate instrumentation.
 [S02-f3 evidence](../../docs/development/2.0.0/MODERNFORMSNEXT-2.0.0-S02-F3-REPORT.md)
+
+## Two-window overhead diagnostic
+
+Build PerformanceLab for Windows x64. For the optional ANGLE test, supply
+`-p:EnableAngleQualification=true` during the build and use the same local build
+for all three backends.
+
+```powershell
+dotnet ./ModernFormsNext.PerformanceLab.dll --window-overhead software --output ./window-overhead-software
+dotnet ./ModernFormsNext.PerformanceLab.dll --window-overhead opengl --output ./window-overhead-wgl
+dotnet ./ModernFormsNext.PerformanceLab.dll --window-overhead angle --output ./window-overhead-angle
+```
+
+Each invocation uses a fresh process, two real framework windows and the same
+96-control layout. It records distinct completed native paints, active renderers
+and the process CPU, private bytes, working set and managed allocations before
+bootstrap, at one and two open windows, after closing the second window and
+after closing both. The phases use a minimum 450 ms observation interval.
+The final close sample is immediate and includes the environment read performed
+before disposing the last HWND. Use controlled repeated, interleaved runs and
+longer post-close sampling for cost estimates. The output neither measures
+driver-only memory nor reports a VRAM or compositor presentation value.
+
+## Offscreen texture upload probes
+
+The existing Windows context fixture can exercise five composition variants
+without showing its HWND. Create a fresh receipt path for each run. For ANGLE,
+set `MFN_GPU_PROBE_ANGLE_DIRECTORY` to the qualified Windows native directory.
+
+```powershell
+dotnet run -c Release --project samples/ModernFormsNext.PerformanceLab -- --composition-probe wgl damage small --output artifacts/wgl-damage-small.json
+```
+
+Receipts include payload sizes for observed native 2D texture data commands,
+process memory and a separate pixel-parity replay. See the [experiment report](../../docs/development/2.0.0/MODERNFORMSNEXT-2.0.0-S02-G1-TEXTURE-UPLOADS.md).

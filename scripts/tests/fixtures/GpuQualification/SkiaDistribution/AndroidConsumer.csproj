@@ -1,0 +1,38 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0-android</TargetFramework>
+    <RuntimeIdentifier>android-arm64</RuntimeIdentifier>
+    <OutputType>Exe</OutputType>
+    <ApplicationId>com.modernformsnext.skiarestoreprobe</ApplicationId>
+    <ApplicationTitle>ModernFormsNext Skia Restore Probe</ApplicationTitle>
+    <AndroidPackageFormats>apk</AndroidPackageFormats>
+    <AndroidStoreUncompressedFileExtensions>.so;$(AndroidStoreUncompressedFileExtensions)</AndroidStoreUncompressedFileExtensions>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <EnableDefaultItems Condition="'$(Profile)' == 'official'">false</EnableDefaultItems>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <SupportedOSPlatformVersion>26.0</SupportedOSPlatformVersion>
+    <CandidateVersion>4.159.0-mfn.wsi.2</CandidateVersion>
+    <CandidatePrefix Condition="'$(Profile)' == 'rewritten'">ModernFormsNext.Experimental.</CandidatePrefix>
+    <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="AndroidConsumer.cs" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(Profile)' != 'official'">
+    <PackageReference Include="$(CandidatePrefix)SkiaSharp.NativeAssets.Android" Version="[$(CandidateVersion)]" />
+    <PackageReference Include="$(CandidatePrefix)SkiaSharp.HarfBuzz" Version="[$(CandidateVersion)]" />
+    <PackageReference Include="SkiaSharp.NativeAssets.Linux" Version="[$(CandidateVersion)]" Condition="'$(Profile)' == 'mapped'" />
+    <PackageReference Include="Topten.RichTextKit" Version="[0.6.175]" Condition="'$(Profile)' == 'mapped'" />
+    <PackageReference Include="HarfBuzzSharp.NativeAssets.Linux" Version="[15.0.0.1]" ExcludeAssets="all" Condition="'$(Profile)' == 'mapped'" />
+    <PackageReference Include="ModernFormsNext.Experimental.RichTextKit" Version="[$(CandidateVersion)]" Condition="'$(Profile)' == 'rewritten'" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(Profile)' == 'official'">
+    <PackageReference Include="SkiaSharp.NativeAssets.Android" Version="[4.158.1]" />
+    <PackageReference Include="SkiaSharp.HarfBuzz" Version="[4.158.1]" />
+    <PackageReference Include="SkiaSharp.NativeAssets.Linux" Version="[4.158.1]" ExcludeAssets="all" />
+    <PackageReference Include="HarfBuzzSharp.NativeAssets.Linux" Version="[15.0.0.1]" ExcludeAssets="all" />
+    <PackageReference Include="Topten.RichTextKit" Version="[0.6.175]" />
+  </ItemGroup>
+  <Import Project="PairGate.targets" Condition="'$(Profile)' != 'official'" />
+</Project>

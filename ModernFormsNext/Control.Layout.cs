@@ -649,10 +649,11 @@ public partial class Control
         UpdateLayoutPresentationBounds (oldBounds, new Rectangle (x, y, width, height));
 
         if (oldBounds != new Rectangle (x, y, width, height) && Created) {
-            // Moving/resizing changes both the old and new composition, independently of
-            // whether a child remains visible in its parent's clip after the change.
+            // Parent pixels include the old child position, including when the new bounds
+            // are clipped out. Only a size or content change needs fresh child pixels.
             Parent?.Invalidate ();
-            Invalidate ();
+            InvalidateCore (new Rectangle (Point.Empty, ScaledSize),
+                contentChanged: newSize || !PaintsInLocalCoordinates || ShouldSerializeInteractionEffects ());
         }
 
         if (oldBounds != Bounds) NotifyNativePresentationChanged();
