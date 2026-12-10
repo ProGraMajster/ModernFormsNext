@@ -167,6 +167,8 @@ The pairwise merge previews for #655, #656, and #657 find overlapping lab CLI en
 
 Experimental prototypes can proceed in parallel under their gates. Production candidates still need a merged-base test of shared Control, WindowBase, damage, and PaintEventArgs paths.
 
+The local A, C and D integration proof passed 79 Headless and 26 core tests. A raster Button below a directly drawn Panel created and reused a snapshot on the final canvas. A separate child bitmap pass did not receive that cache. The verified proof combines the lab CLI and preserves all benchmark records. GPU budget integration remains a separate consumer change.
+
 ## Technical critical paths
 
 Software and scroll paths converge in #454. GPU and Android are separate release conditions. The Experimental status changes after the full matrix and owner acceptance.

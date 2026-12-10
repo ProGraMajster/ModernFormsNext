@@ -910,6 +910,21 @@
                     "gpuRetirement": "checked-native-teardown-and-live-ownership",
                     "largeControls": "mixed-retained-visual-contract",
                     "recording": "immutable-input-and-resource-retirement"
+                  },
+                  "localCombinedProof": {
+                    "strategies": [
+                      "adaptive-snapshots",
+                      "retained-form-damage",
+                      "direct-composition"
+                    ],
+                    "sourceCommit": "e3ecc36668fb3164980d80ee71c893779622fbf8",
+                    "focusedTests": {
+                      "headless": 79,
+                      "core": 26
+                    },
+                    "ownerReceipt": "2.0.0/S02-g1-combined-proof/e3ecc36668fb3164980d80ee71c893779622fbf8",
+                    "manifestSha256": "744b5728e71f3bc4b0ae4fc446379436ce046ce0424fa83a9c588a787b776aa1",
+                    "evidenceClass": "local-integration-correctness"
                   }
                 }
               },
