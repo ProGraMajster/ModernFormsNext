@@ -6278,5 +6278,129 @@
         "url": "https://github.com/ProGraMajster/ModernFormsNext/pull/655"
       }
     ]
+  },
+  "windowsRetainedFormDamage": {
+    "stage": "S02-g1",
+    "classification": "functional-qualification",
+    "implementationStatus": "draft",
+    "pullRequest": "https://github.com/ProGraMajster/ModernFormsNext/pull/657",
+    "report": "MODERNFORMSNEXT-2.0.0-S02-G1-RETAINED-FORM-DAMAGE.md",
+    "gpu": "NVIDIA GeForce RTX 5090",
+    "dpi": 96,
+    "issues": [
+      651,
+      652,
+      46
+    ],
+    "historicalResizeFailure": {
+      "sourceCommit": "fd5dc306c417be206e210a16e53d09e04a3a86f7",
+      "status": "wgl-pass-angle-post-resize-pixel-failure",
+      "receipt": {
+        "ownerStorePath": "2.0.0/S02-g1-retained-form-damage/20261210-171602",
+        "manifestName": "SHA256SUMS",
+        "verifiedFileCount": 5,
+        "manifestSha256": "22ca60946cb7c6a88740d7e59506bd0cf0fcc6692ddc208da413467773df9793"
+      }
+    },
+    "resizeDiagnosis": {
+      "sourceCommit": "aae8f4297a5a526c618868dc2252bea4311a6e82",
+      "classification": "boundary-diagnostic",
+      "cases": [
+        "angle-geometry",
+        "angle-pixels",
+        "angle-direct-pixels"
+      ],
+      "beforeSwapEglExtent": [
+        320,
+        180
+      ],
+      "nativeWindowExtent": [
+        384,
+        208
+      ],
+      "afterSwapEglExtent": [
+        384,
+        208
+      ],
+      "expectedBeforeSwapPixelsInRetainedAndDirectPaths": true,
+      "ownedDesktopPixelCheckAfterResize": "failed",
+      "receipt": {
+        "ownerStorePath": "2.0.0/S02-g1-retained-form-damage/20261210-175247-angle-resize-trace",
+        "manifestName": "SHA256SUMS",
+        "verifiedFileCount": 8,
+        "manifestSha256": "5c7bab617b0a384f9c07bf12d4456a8bb13307fc38db1ff3d84d95894dd5d8e5"
+      }
+    },
+    "requalification": {
+      "sourceCommit": "8e538e16b43e14ce3c12ddbb179e2a9b49179694",
+      "codeCommit": "b711ff18dcc977c1fe41685ee1caa5b8997ad14e",
+      "phases": [
+        "first-paint",
+        "local-edit",
+        "child-exposure",
+        "grow",
+        "shrink"
+      ],
+      "backingGenerations": [
+        1,
+        1,
+        1,
+        2,
+        3
+      ],
+      "pixelWidths": [
+        320,
+        320,
+        320,
+        384,
+        320
+      ],
+      "cases": [
+        {
+          "backend": "wgl",
+          "retainedComposition": true,
+          "redraw": [
+            "full",
+            "partial",
+            "full",
+            "full",
+            "full"
+          ],
+          "matchingOwnedPixels": 11
+        },
+        {
+          "backend": "angle",
+          "retainedComposition": true,
+          "redraw": [
+            "full",
+            "partial",
+            "full",
+            "full",
+            "full"
+          ],
+          "matchingOwnedPixels": 11
+        },
+        {
+          "backend": "angle",
+          "retainedComposition": false,
+          "redraw": [
+            "full",
+            "full",
+            "full",
+            "full",
+            "full"
+          ],
+          "matchingOwnedPixels": 11
+        }
+      ],
+      "receipt": {
+        "ownerStorePath": "2.0.0/S02-g1-retained-form-damage/20261210-175850-angle-resize-fixed",
+        "manifestName": "SHA256SUMS",
+        "verifiedFileCount": 4,
+        "manifestSha256": "304f09720bb77c262b61122d989af51ec87da6377fdefe7a34abd83ff0ea5183"
+      }
+    },
+    "comparativePerformance": null,
+    "physicalScanoutTiming": null
   }
 }
