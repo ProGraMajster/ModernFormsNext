@@ -77,6 +77,12 @@ internal sealed class WindowsGlRenderTarget(nint parent, GpuTechnology technolog
             try {
                 InitializeGanesh(native);
                 CheckContext(native);
+                if (requested != size && native is AngleWindowContext angle && angle.WindowSurfaceSize != requested) {
+                    ReleaseDrawableBacking();
+                    angle.RefreshWindowSurface(requested);
+                    // The same EGL context now has a different default framebuffer.
+                    context!.ResetContext(GRBackendState.All);
+                }
                 if (surface is null || requested != size || requestedScale != scale)
                     ReplaceBacking(requested, requestedScale);
                 if (measureInitialization) initialization = Stopwatch.GetElapsedTime(start);
@@ -211,10 +217,7 @@ internal sealed class WindowsGlRenderTarget(nint parent, GpuTechnology technolog
 
     private void ReplaceBacking(PixelSize requested, double requestedScale)
     {
-        ReleaseRetainedBacking();
-        surface?.Dispose();
-        surface = null;
-        backing?.Dispose();
+        ReleaseDrawableBacking();
         backing = new(requested.Width, requested.Height, samples, stencilBits, new GRGlFramebufferInfo(0, 0x8058)); // GL_RGBA8
         surface = SKSurface.Create(context, backing, GRSurfaceOrigin.BottomLeft, SKColorType.Rgba8888);
         if (surface is null)
@@ -222,6 +225,15 @@ internal sealed class WindowsGlRenderTarget(nint parent, GpuTechnology technolog
         size = requested;
         scale = requestedScale;
         generation++;
+    }
+
+    private void ReleaseDrawableBacking()
+    {
+        ReleaseRetainedBacking();
+        surface?.Dispose();
+        surface = null;
+        backing?.Dispose();
+        backing = null;
     }
 
     private SKSurface? GetRetainedBacking(SKImageInfo info)
@@ -293,9 +305,7 @@ internal sealed class WindowsGlRenderTarget(nint parent, GpuTechnology technolog
                 entered = !lost && native!.TryEnterForCleanup();
                 if (!entered) context.AbandonContext(releaseResources: false);
             }
-            ReleaseRetainedBacking();
-            surface?.Dispose();
-            backing?.Dispose();
+            ReleaseDrawableBacking();
             context?.Dispose();
             gl?.Dispose();
         }

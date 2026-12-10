@@ -19,7 +19,7 @@ internal static class Program
             Console.WriteLine("       ModernFormsNext.PerformanceLab --composition-probe software|wgl|angle baseline|snapshot|texture|damage|layers static|small|scroll|motion|dense|dpi --output <new file>");
             Console.WriteLine("       Collection diagnostics: virtualized-cache-changing | virtualized-cache-constant | virtualized-cache-retained");
             Console.WriteLine("       ModernFormsNext.PerformanceLab --window-overhead software|opengl|angle --output <new directory>");
-            Console.WriteLine("       ModernFormsNext.PerformanceLab --retained-form-probe opengl|angle --output <new file>");
+            Console.WriteLine("       ModernFormsNext.PerformanceLab --retained-form-probe opengl|angle|angle-direct --output <new file>");
             return 0;
         }
 

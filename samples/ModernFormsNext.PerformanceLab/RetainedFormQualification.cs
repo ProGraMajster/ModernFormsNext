@@ -14,17 +14,18 @@ internal static class RetainedFormQualification
 {
     internal static int Run(string backend, string output)
     {
+        bool retained = backend != "angle-direct";
         var selection = backend switch {
             "opengl" => HardwareRenderingBackend.OpenGL,
-            "angle" => HardwareRenderingBackend.AngleD3D11,
-            _ => throw new ArgumentException("Choose opengl or angle for the retained Form probe.")
+            "angle" or "angle-direct" => HardwareRenderingBackend.AngleD3D11,
+            _ => throw new ArgumentException("Choose opengl, angle or angle-direct for the retained Form probe.")
         };
         if (File.Exists(output) || Directory.Exists(output))
             throw new ArgumentException("Specify a new retained Form result file.");
 
         FrameworkBootstrap.EnsureInitialized();
         var renderer = new GpuRenderingBackend(new(RenderingMode.Hardware, selection, RenderingFallbackPolicy.Disabled),
-            enableRetainedComposition: true);
+            enableRetainedComposition: retained);
         using var form = new Form(renderer) {
             Text = $"Retained Form qualification ({backend})",
             StartPosition = FormStartPosition.Manual,
@@ -37,12 +38,14 @@ internal static class RetainedFormQualification
         probe.Style.BackgroundColor = SKColors.Crimson;
         var fixedControl = form.Controls.Add(new Control { Bounds = new Rectangle(240, 110, 30, 24) });
         fixedControl.Style.BackgroundColor = SKColors.Blue;
+        var growthMarker = form.Controls.Add(new Control { Bounds = new Rectangle(334, 26, 30, 28) });
+        growthMarker.Style.BackgroundColor = SKColors.ForestGreen;
 
         using var profiler = PerformanceProfiler.Start();
         using var timer = new Timer { Interval = 60 };
         var clock = new Stopwatch();
-        var phases = new List<PerformanceRenderInfo>(4);
-        var pixelSamples = new List<PixelSample>(8);
+        var phases = new List<PerformanceRenderInfo>(5);
+        var pixelSamples = new List<PixelSample>(11);
         var initialColor = SKColors.Crimson;
         long previous = 0;
         bool requested = false;
@@ -84,6 +87,9 @@ internal static class RetainedFormQualification
                         case 3:
                             form.ClientSize = new(384, 208);
                             break;
+                        case 4:
+                            form.ClientSize = new(320, 180);
+                            break;
                     }
                     Require(UpdateWindow(hwnd), "Could not dispatch the parent paint.");
                     requested = true;
@@ -110,11 +116,13 @@ internal static class RetainedFormQualification
                 var movingSample = ReadPixel(hwnd, probe.PointToScreen(new Point(11, 12)),
                     phase == 0 ? initialColor : SKColors.DarkOrange);
                 var fixedSample = ReadPixel(hwnd, fixedControl.PointToScreen(new Point(11, 11)), SKColors.Blue);
-                lastPixels = [movingSample, fixedSample];
-                if (!movingSample.Matched || !fixedSample.Matched)
+                lastPixels = phase == 3
+                    ? [movingSample, fixedSample, ReadPixel(hwnd, growthMarker.PointToScreen(new Point(11, 12)), SKColors.ForestGreen)]
+                    : [movingSample, fixedSample];
+                if (lastPixels.Any(sample => !sample.Matched))
                     return;
 
-                if (phase == 1) {
+                if (phase == 1 && retained) {
                     Require(render.Redraw == PerformanceRedraw.PartialSurface &&
                         render.BackingGeneration == phases[0].BackingGeneration,
                         "A localized visible control color change did not use the qualified partial paint.");
@@ -123,14 +131,16 @@ internal static class RetainedFormQualification
                     Require(render.Redraw == PerformanceRedraw.FullSurface, $"Phase {phase} requires a full paint.");
                     if (phase == 3)
                         Require(render.BackingGeneration > phases[2].BackingGeneration && render.PixelWidth > phases[2].PixelWidth,
-                            "Resize must rebuild the complete retained generation.");
+                            "Growth must rebuild the complete drawable generation.");
+                    if (phase == 4)
+                        Require(render.BackingGeneration > phases[3].BackingGeneration && render.PixelWidth < phases[3].PixelWidth,
+                            "Shrink must rebuild the complete drawable generation.");
                 }
 
                 phases.Add(render);
-                pixelSamples.Add(movingSample);
-                pixelSamples.Add(fixedSample);
+                pixelSamples.AddRange(lastPixels);
                 requested = false;
-                if (++phase == 4) {
+                if (++phase == 5) {
                     timer.Stop();
                     form.Close();
                 }
@@ -142,10 +152,10 @@ internal static class RetainedFormQualification
             }
         };
         Application.Run(form);
-        bool passed = failure is null && phase == 4;
+        bool passed = failure is null && phase == 5;
         using (var file = new FileStream(output, FileMode.CreateNew))
             JsonSerializer.Serialize(file, new {
-                passed, backend, device = form.RenderingDiagnostics.DeviceName, phase, phases, pixelSamples,
+                passed, backend, retained, device = form.RenderingDiagnostics.DeviceName, phase, phases, pixelSamples,
                 lastCandidate, lastPixels, failure = failure?.Message, physicalScanoutTimingMeasured = false
             }, new JsonSerializerOptions { WriteIndented = true });
         if (!passed) throw new InvalidOperationException("Retained Form qualification failed.", failure);
