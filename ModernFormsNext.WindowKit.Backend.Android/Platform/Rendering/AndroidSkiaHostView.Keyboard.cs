@@ -113,7 +113,7 @@ public sealed partial class AndroidSkiaHostView
             nativeEvent is not null && (nativeEvent.Flags & KeyEventFlags.Canceled) != 0,
             nativeEvent is not null && (nativeEvent.UnicodeChar & unchecked((int)0x80000000)) != 0);
         return AndroidKeyboardEventDispatch.Publish(this, translated, keyInputHandler, KeyInput,
-            IsCurrent, NotifyTextStateChanged, fromInputConnection, keyboardPressState, ResetKeyboardState);
+            IsCurrent, NotifyTextStateChanged, fromInputConnection, keyboardPressState, ResetKeyboardState, (int)keyCode);
     }
 
     private bool ProcessViewKeyEvent(Keycode keyCode, NativeKeyEvent? keyEvent, bool isDown,

@@ -90,6 +90,32 @@ public sealed class AndroidKeyboardPressStateTests
     }
 
     [Fact]
+    public void NativeKeysSharingEnterCannotRetireOneAnothersPresses()
+    {
+        const int enter = 66, keypadEnter = 160;
+        var presses = new AndroidKeyboardPressState();
+        var delivered = new List<AndroidInputKeyEvent>();
+        void Send(int key, bool down) => AndroidKeyboardEventDispatch.Publish(this,
+            AndroidInputKeyMapper.FromNative(key, down, 0, 3),
+            input => { delivered.Add(input); return true; }, null, () => true, () => { },
+            pressState: presses, nativeKeyCode: key);
+
+        Send(enter, true);
+        Send(keypadEnter, false);
+        Assert.True(delivered[^1].IsCanceled);
+        Assert.Equal(1, presses.Count);
+        Send(keypadEnter, true);
+        Assert.Equal(2, presses.Count);
+        Send(enter, false);
+        Assert.False(delivered[^1].IsCanceled);
+        Assert.Equal(1, presses.Count);
+        Send(keypadEnter, false);
+        Assert.False(delivered[^1].IsCanceled);
+        Assert.Equal(0, presses.Count);
+        Assert.All(delivered, input => Assert.Equal(Key.Enter, input.PlatformKey));
+    }
+
+    [Fact]
     public void NativeCanceledReleaseRemovesPairAndCannotBecomeAnOrdinarySecondRelease()
     {
         var presses = new AndroidKeyboardPressState();
