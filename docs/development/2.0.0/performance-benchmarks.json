@@ -6302,7 +6302,7 @@
           "status": "draft",
           "outcome": "windows-partial-and-egl-resize-correctness",
           "url": "https://github.com/ProGraMajster/ModernFormsNext/pull/657",
-          "evidenceCommit": "8e538e1"
+          "evidenceCommit": "8e538e16b43e14ce3c12ddbb179e2a9b49179694"
         },
         {
           "pullRequest": 655,

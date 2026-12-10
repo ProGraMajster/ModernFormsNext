@@ -88,7 +88,7 @@ Both experimental SkiaSharp profiles and official rollback passed on two Android
 
 | Draft | Current evidence | Remaining gate |
 | --- | --- | --- |
-| [#658](https://github.com/ProGraMajster/ModernFormsNext/pull/658) | Separate production revision foundation. 171 focused tests. | Required exact-head build after the Designer persistence timeout is reviewed. |
+| [#658](https://github.com/ProGraMajster/ModernFormsNext/pull/658) | Separate production revision foundation. 171 focused tests. | Required build rerun on the same head after a Designer timeout. The case passed 10/10 and its class 98/98 on both the base and candidate. |
 | [#656](https://github.com/ProGraMajster/ModernFormsNext/pull/656) | Adaptive admission passed 61 focused tests and ten real-window counter runs. | Controlled timings and attributed native transfers. |
 | [#657](https://github.com/ProGraMajster/ModernFormsNext/pull/657) | WGL retained, ANGLE retained and ANGLE direct each passed eleven owned-pixel samples with native grow and shrink. | Native Android EGL ingress, D3D12 and Vulkan retained lifetimes keep their separate gates. |
 | [#655](https://github.com/ProGraMajster/ModernFormsNext/pull/655) | Mixed WGL and ANGLE each passed four exact-crop phases. Button, PictureBox and nested panels retain headless evidence. | More native control and effect cases, retained layer metadata and real large-control rollout. |
