@@ -17,7 +17,7 @@ public partial class Control
         Visible = 0x00000002,
         Enabled = 0x00000004,
         TabStop = 0x00000008,
-        IsDirty = 0x00000010,   // Modern.Forms addition
+        RenderContentDirty = 0x00000010,
         IsHovering = 0x00000020,   // Modern.Forms addition
         IsImplicitControl = 0x00000040,   // Modern.Forms addition
         IsSelected = 0x00000080,   // Modern.Forms addition
@@ -41,8 +41,8 @@ public partial class Control
         //CreatingHandle          = 0x00040000,
         //TopLevel                = 0x00080000,
         //IsAccessible            = 0x00100000,
-        //OwnCtlBrush             = 0x00200000,
-        //ExceptionWhilePainting  = 0x00400000,
+        RenderBackBufferDirty = 0x00200000,
+        RenderCompositionDirty = 0x00400000,
         LayoutIsDirty = 0x00800000,
         //CheckedHost             = 0x01000000,
         //HostedInDialog          = 0x02000000,
