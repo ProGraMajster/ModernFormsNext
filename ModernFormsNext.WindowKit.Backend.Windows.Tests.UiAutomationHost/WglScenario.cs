@@ -4,6 +4,7 @@ using System.Runtime.InteropServices;
 using System.Text.Json;
 using ModernFormsNext;
 using ModernFormsNext.Diagnostics;
+using ModernFormsNext.WindowKit.Backend.Windows.Win32;
 using ModernFormsNext.WindowKit.Threading;
 using SkiaSharp;
 
@@ -11,7 +12,7 @@ using SkiaSharp;
 // exercises the bounded recovery path without manufacturing a device or resetting a driver.
 internal static class WglScenario
 {
-    internal static int Run(HardwareRenderingBackend backend, bool requireHardware)
+    internal static int Run(HardwareRenderingBackend backend, bool requireHardware, bool resizeQualification = false)
     {
         try {
             Application.ConfigureRendering(new RenderingOptions {
@@ -21,7 +22,7 @@ internal static class WglScenario
                 StartPosition = FormStartPosition.Manual, Location = new(80, 80) };
             Exception? failure = null;
             first.Shown += (_, _) => Dispatcher.UIThread.Post(() => {
-                try { Check(first, backend, requireHardware); }
+                try { Check(first, backend, requireHardware, resizeQualification); }
                 catch (Exception error) { failure = error; }
                 finally { first.Close(); }
             });
@@ -35,7 +36,7 @@ internal static class WglScenario
         }
     }
 
-    private static void Check(MarkerForm first, HardwareRenderingBackend backend, bool requireHardware)
+    private static void Check(MarkerForm first, HardwareRenderingBackend backend, bool requireHardware, bool resizeQualification = false)
     {
         bool angle = backend == HardwareRenderingBackend.AngleD3D11;
         string name = angle ? "ANGLE" : "WGL";
@@ -67,7 +68,15 @@ internal static class WglScenario
         var original = RequireFrame(profiler, backend);
         if (requireHardware) RequireMarker(first, "initial hardware paint");
 
+        nint eglContext = angle && resizeQualification ? ReadAngleContext(first) : 0;
+        bool firstResizedMarker = false;
         first.ClientSize = new(410, 220);
+        if (resizeQualification) {
+            Require(UpdateWindow(hwnd), "Could not dispatch the resize exposure.");
+            RequireMarker(first, "first resized paint", extraPaint: false, growthMarker: true);
+            if (angle) Require(ReadAngleContext(first) == eglContext, "ANGLE replaced the EGL context while resizing.");
+            firstResizedMarker = true;
+        }
         Paint(first);
         var resized = RequireFrame(profiler, backend);
         Require(resized.PixelWidth > original.PixelWidth && resized.BackingGeneration > original.BackingGeneration,
@@ -132,6 +141,11 @@ internal static class WglScenario
             Require(!IsWindow(other), "Closing a window leaked its drawable.");
         }
 
+        if (resizeQualification) {
+            CheckRapidResize(first, angle, backend);
+            if (angle) CheckFailedEglRecreation();
+        }
+
         first.Activate();
         using (var popup = new PopupWindow(first) { Size = new(120, 90) }) {
             popup.Controls.Add(new Label { Text = "Popup" });
@@ -170,7 +184,7 @@ internal static class WglScenario
         if (requireHardware) RequireMarker(first, "software fallback paint");
         Console.WriteLine($"{name}:PASS:Hardware:" + JsonSerializer.Serialize(new {
             initial.DeviceName, initial.DriverVersion, resized.PixelWidth, DpiScale = scaled.Scale,
-            LateChildDamage = true, LossDuringPaint = true, Replacement = true, GdiFallback = true, MarkerVerified = requireHardware
+            FirstResizedMarker = firstResizedMarker, LateChildDamage = true, LossDuringPaint = true, Replacement = true, GdiFallback = true, MarkerVerified = requireHardware
         }));
     }
 
@@ -199,7 +213,94 @@ internal static class WglScenario
         finally { ReleaseDC(hwnd, dc); }
     }
 
-    private static void RequireMarker(Form form, string phase)
+    private static nint ReadAngleContext(MarkerForm form)
+    {
+        var egl = AngleEglApi.Instance;
+        nint context = 0;
+        form.AfterPaint = _ => context = egl.GetCurrentContext();
+        try { Paint(form); }
+        finally { form.AfterPaint = null; }
+        Require(context != 0, "The ANGLE paint did not bind an EGL context.");
+        return context;
+    }
+
+    private static void CheckRapidResize(MarkerForm first, bool angle, HardwareRenderingBackend backend)
+    {
+        using var second = new MarkerForm { Text = $"{backend} second resize window", ClientSize = new(320, 180),
+            StartPosition = FormStartPosition.Manual, Location = new(540, 80) };
+        second.Show();
+        Paint(second);
+        nint firstContext = angle ? ReadAngleContext(first) : 0;
+        nint secondContext = angle ? ReadAngleContext(second) : 0;
+        if (angle) Require(firstContext != secondContext, "The two HWNDs unexpectedly share an EGL context.");
+
+        const int steps = 32;
+        var milliseconds = new double[steps];
+        for (int i = 0; i < steps; i++) {
+            var form = i % 2 == 0 ? first : second;
+            int width = 365 + i % 7 * 9;
+            int height = 190 + i % 5 * 5;
+            nint current = 0;
+            if (angle) form.AfterPaint = _ => current = AngleEglApi.Instance.GetCurrentContext();
+            long start = Stopwatch.GetTimestamp();
+            form.ClientSize = new(width, height);
+            Require(UpdateWindow(form.PlatformHandle.Handle), "The rapid resize did not dispatch an exposure.");
+            milliseconds[i] = Stopwatch.GetElapsedTime(start).TotalMilliseconds;
+            form.AfterPaint = null;
+
+            Require(form.RenderingDiagnostics.ActiveHardwareBackend == backend, "Rapid resize lost hardware rendering.");
+            if (angle) Require(current == (i % 2 == 0 ? firstContext : secondContext),
+                "A rapid resize painted using the wrong or replaced EGL context.");
+        }
+
+        RequireMarker(first, "first HWND after rapid resize", extraPaint: false);
+        RequireMarker(second, "second HWND after rapid resize", extraPaint: false);
+        Console.WriteLine($"{backend}:RapidResize:" + JsonSerializer.Serialize(new {
+            Steps = steps, ElapsedIncludesFullResizeAndPaint = true, ElapsedMilliseconds = milliseconds
+        }));
+    }
+
+    private static void CheckFailedEglRecreation()
+    {
+        // An independent owned child allows the native EGL call to fail on a retired
+        // HWND without simulating an EGL error or disturbing the main Form renderer.
+        nint window = CreateWindowEx(0, "STATIC", null, 0x80000000, 0, 0, 320, 180, 0, 0, 0, 0);
+        Require(window != 0, "Could not create the EGL recreation probe window.");
+        try {
+            using var context = new AngleWindowContext(window);
+            context.Enter();
+            try {
+                nint priorContext = AngleEglApi.Instance.GetCurrentContext();
+                var elapsed = new double[16];
+                for (int i = 0; i < elapsed.Length; i++) {
+                    int width = 340 + i * 4;
+                    int height = 190 + i * 3;
+                    Require(SetWindowPos(window, 0, 0, 0, width, height, 0x0016), "Could not resize the native probe.");
+                    long start = Stopwatch.GetTimestamp();
+                    context.RefreshWindowSurface(new(width, height));
+                    elapsed[i] = Stopwatch.GetElapsedTime(start).TotalMilliseconds;
+                    Require(AngleEglApi.Instance.GetCurrentContext() == priorContext,
+                        "Native EGL recreation replaced its GL context.");
+                }
+                Require(DestroyWindow(window), "Could not destroy the isolated EGL window.");
+                try {
+                    context.RefreshWindowSurface(new(384, 208));
+                    throw new InvalidOperationException("EGL recreation unexpectedly accepted the retired HWND.");
+                }
+                catch (Exception error) when (error.Message.StartsWith("eglCreateWindowSurface(resize) failed with EGL error", StringComparison.Ordinal)) {
+                    Require(AngleEglApi.Instance.GetCurrentContext() == priorContext,
+                        "The failed creation left no context for cleanup.");
+                    Console.WriteLine("ANGLE:EglRecreation:" + JsonSerializer.Serialize(new {
+                        Failure = error.Message, CleanupContextCurrent = true, ElapsedMilliseconds = elapsed
+                    }));
+                }
+            }
+            finally { context.Leave(); }
+        }
+        finally { if (IsWindow(window)) DestroyWindow(window); }
+    }
+
+    private static void RequireMarker(Form form, string phase, bool extraPaint = true, bool growthMarker = false)
     {
         // Read an opaque point from the visible, composed desktop after a native paint.
         // This qualifies pixels and coordinate orientation, without timing presentation.
@@ -207,8 +308,8 @@ internal static class WglScenario
         // test window above unrelated desktop windows while sampling its pixels.
         Require(SetWindowPos(form.PlatformHandle.Handle, -1, 0, 0, 0, 0, 0x0013),
             "Could not bring the marker window into the visible desktop composition.");
-        Paint(form);
-        Point point = form.PointToScreen(new Point(50, 75));
+        if (extraPaint) Paint(form);
+        Point point = form.PointToScreen(growthMarker ? new Point(360, 150) : new Point(50, 75));
         long start = Stopwatch.GetTimestamp();
         uint pixel;
         nint visibleRoot;
@@ -250,6 +351,8 @@ internal static class WglScenario
         {
             e.Canvas.DrawRect(e.LogicalToDeviceUnits(35), e.LogicalToDeviceUnits(60),
                 e.LogicalToDeviceUnits(30), e.LogicalToDeviceUnits(30), marker);
+            e.Canvas.DrawRect(e.LogicalToDeviceUnits(350), e.LogicalToDeviceUnits(140),
+                e.LogicalToDeviceUnits(25), e.LogicalToDeviceUnits(25), marker);
             AfterPaint?.Invoke(e);
         }
         protected override void Dispose(bool disposing)
@@ -262,6 +365,8 @@ internal static class WglScenario
     [StructLayout(LayoutKind.Sequential)] private struct NativePoint { public int X, Y; }
     [StructLayout(LayoutKind.Sequential)] private struct NativeRect { public int Left, Top, Right, Bottom; }
     [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern nint FindWindowEx(nint parent, nint after, string? className, string? title);
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern nint CreateWindowEx(uint exStyle, string className,
+        string? text, uint style, int x, int y, int width, int height, nint parent, nint menu, nint instance, nint parameter);
     [DllImport("user32.dll")] private static extern bool DestroyWindow(nint window);
     [DllImport("user32.dll")] private static extern bool InvalidateRect(nint window, nint rectangle, bool erase);
     [DllImport("user32.dll")] private static extern bool UpdateWindow(nint window);

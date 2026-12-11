@@ -11,13 +11,16 @@ internal sealed class AngleWindowContext : IWindowsGlContext
     private static readonly int[] CleanupAttributes = [0x3057, 1, 0x3056, 1, None];
     private readonly AngleEglApi egl = Instance;
     private readonly AngleD3D11Adapter adapter;
+    private readonly nint window, config;
     private nint display, context, surface, cleanupSurface;
     private Binding previous;
 
     internal AngleWindowContext(nint window)
     {
+        this.window = window;
         var (display, config, adapter) = egl.AcquireDisplay();
         this.display = display;
+        this.config = config;
         this.adapter = adapter;
         var api = egl.GetClientApi();
         try {
@@ -85,6 +88,34 @@ internal sealed class AngleWindowContext : IWindowsGlContext
             throw AngleModule.Unavailable($"ANGLE did not report an OpenGL ES hardware D3D11 renderer: {renderer ?? "(unknown)"}.");
         return (adapter.Name, $"{vendor} (PCI {adapter.VendorId:X4}:{adapter.DeviceId:X4})",
             $"{version}; D3D11 feature level 0x{adapter.FeatureLevel:X4}");
+    }
+
+    internal PixelSize WindowSurfaceSize
+    {
+        get {
+            egl.Check(egl.ReadSurface(display, surface, SurfaceWidth, out int width) != 0,
+                "eglQuerySurface(width)", GpuTargetFailure.SurfaceLost);
+            egl.Check(egl.ReadSurface(display, surface, SurfaceHeight, out int height) != 0,
+                "eglQuerySurface(height)", GpuTargetFailure.SurfaceLost);
+            return new(width, height);
+        }
+    }
+
+    internal void RefreshWindowSurface(PixelSize expected)
+    {
+        // This ANGLE build can resize its DXGI buffers after posting the previous extent.
+        // Replace the stale window surface before borrowing another framebuffer, while the
+        // cleanup pbuffer keeps the existing GL context and its Ganesh owner alive.
+        egl.Check(egl.SetCurrent(display, cleanupSurface, cleanupSurface, context) != 0,
+            "eglMakeCurrent(resize cleanup)", GpuTargetFailure.ContextLost);
+        egl.Check(egl.DestroySurface(display, surface) != 0, "eglDestroySurface(resize)", GpuTargetFailure.SurfaceLost);
+        surface = egl.CreateWindowSurface(display, config, window, WindowAttributes);
+        egl.Check(surface != 0, "eglCreateWindowSurface(resize)", GpuTargetFailure.SurfaceLost);
+        egl.Check(egl.SetCurrent(display, surface, surface, context) != 0,
+            "eglMakeCurrent(resized surface)", GpuTargetFailure.SurfaceLost);
+        if (WindowSurfaceSize != expected)
+            throw new GpuTargetException(GpuTargetFailure.SurfaceLost,
+                "The refreshed ANGLE surface does not match the Windows drawable extent.", retryTarget: true);
     }
 
     public void Swap() => egl.Check(egl.SwapBuffers(display, surface) != 0, "eglSwapBuffers", GpuTargetFailure.PresentationFailed);
