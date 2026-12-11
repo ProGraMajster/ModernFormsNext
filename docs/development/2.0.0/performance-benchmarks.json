@@ -6429,6 +6429,19 @@
           "totalNativeTransferBytes": null,
           "manifestSha256": "4c02db3e06304af0d2f1387c03ac9b8cf5388ea1f7b9880a94432af51c6f1730"
         },
+        "sharedShadowCiAllocation": {
+          "pullRequest": 636,
+          "evidenceClass": "ci-failure-and-focused-repeat",
+          "candidateHead": "8191b26b3f9cf0d4fd2dd30942e293fbb1032d79",
+          "comparisonBase": "fb3a154e5e2105ab42c9bffe31bd6bb133405d0e",
+          "failedCheck": "https://github.com/ProGraMajster/ModernFormsNext/actions/runs/48845684581/job/150197296872",
+          "ciObservedBytes": 1096,
+          "thresholdBytes": 0,
+          "localIsolatedPassesPerTree": 12,
+          "localMixedCohortPassesPerTree": 3,
+          "allocationSource": null,
+          "manifestSha256": "8aa106280b42a657a9c175a0b6c8c38b53b9ac63f213a2ae68c09bf0ab126b84"
+        },
         "virtualizationAllocationDiagnostic": {
           "issue": 661,
           "thresholdBytes": 0,
