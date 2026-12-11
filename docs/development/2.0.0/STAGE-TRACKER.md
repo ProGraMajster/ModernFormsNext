@@ -84,20 +84,20 @@ Both experimental SkiaSharp profiles and official rollback passed on two Android
 
 [Architecture and migration plan](MODERNFORMSNEXT-2.0.0-RENDERING-ENGINE-2.md) · [Performance registry](performance-benchmarks.json)
 
-### Composition and independent qualification checkpoint
+### Composition and independent qualification evidence
 
-| Draft | Current evidence | Remaining gate |
+| Pull request | Recorded evidence | Current gate |
 | --- | --- | --- |
-| [#658](https://github.com/ProGraMajster/ModernFormsNext/pull/658) | Separate production revision foundation. 171 focused tests. | Required build rerun on the same head after a Designer timeout. The case passed 10/10 and its class 98/98 on both the base and candidate. |
+| [#658](https://github.com/ProGraMajster/ModernFormsNext/pull/658) | Separate production revision foundation. 171 focused tests. | Integrated. The required same-head rerun passed after the prior Designer timeout. The case passed 10/10 and its class 98/98 on both the base and candidate. |
 | [#656](https://github.com/ProGraMajster/ModernFormsNext/pull/656) | Adaptive admission passed 61 focused tests and ten real-window counter runs. | Controlled timings and attributed native transfers. |
-| [#657](https://github.com/ProGraMajster/ModernFormsNext/pull/657) | WGL retained, ANGLE retained and ANGLE direct each passed eleven owned-pixel samples with native grow and shrink. | Native Android EGL ingress, D3D12 and Vulkan retained lifetimes keep their separate gates. |
+| [#657](https://github.com/ProGraMajster/ModernFormsNext/pull/657) | WGL retained, ANGLE retained and ANGLE direct each passed eleven owned-pixel samples with native grow and shrink. | Android logical transport has a Draft in #666. Android EGL, D3D12 and Vulkan retained lifetimes keep separate gates. |
 | [#655](https://github.com/ProGraMajster/ModernFormsNext/pull/655) | Mixed WGL and ANGLE each passed four exact-crop phases. Button, PictureBox and nested panels retain headless evidence. | More native control and effect cases, retained layer metadata and real large-control rollout. |
 | [#659](https://github.com/ProGraMajster/ModernFormsNext/pull/659) | Independent CPU and GPU caps with actual Ganesh fence checks. | Live loss, backend integration and checked teardown. |
-| [#635](https://github.com/ProGraMajster/ModernFormsNext/pull/635) | 61 focused precedence checks. | Owner contract review before #174. |
+| [#635](https://github.com/ProGraMajster/ModernFormsNext/pull/635) | 61 focused precedence checks. | Accepted and integrated. The independent typed-metadata implementation remains in #665. |
 | [#636](https://github.com/ProGraMajster/ModernFormsNext/pull/636) | 43 focused checks and 12 native or synthetic-DPI Form cases. | Physical DPI and controlled timing. |
 | [#637](https://github.com/ProGraMajster/ModernFormsNext/pull/637) | 173 focused checks. | Native first-reveal implementation and compositor proof. |
 | [#647](https://github.com/ProGraMajster/ModernFormsNext/pull/647) | 57 focused checks and signed ARM64 test APK. | Physical keyboard and device qualification. |
-| [#648](https://github.com/ProGraMajster/ModernFormsNext/pull/648) | Four eligible controlled repeats in the exact Release fixture. | One load-gated refusal, matched unbound attribution and wider qualification. |
+| [#648](https://github.com/ProGraMajster/ModernFormsNext/pull/648) | Four eligible controlled repeats in the exact Release fixture. | Two load-gated attempts were retained. Matched unbound attribution and wider qualification remain open. |
 
 ## S03
 
@@ -105,7 +105,7 @@ Value, data, layout and platform contracts.
 
 | Task | Issue | Priority | Audit status | GitHub Project | Target version |
 | --- | --- | --- | --- | --- | --- |
-| S03-a | [#194](ISSUES-AUDIT.md#issue-194) | P0 | plan · partial | Backlog | 2.0.0 |
+| S03-a | [#194](ISSUES-AUDIT.md#issue-194) | P0 | current behavior documented and integrated | Backlog | 2.0.0 |
 | S03-a | [#174](ISSUES-AUDIT.md#issue-174) | P0 | plan · foundation | Backlog | 2.0.0 |
 | S03-b | [#335](ISSUES-AUDIT.md#issue-335) | P0 | plan · foundation | Backlog | 2.0.0 |
 | S03-b | [#175](ISSUES-AUDIT.md#issue-175) | P1 | plan · foundation | Backlog | 2.0.0 |

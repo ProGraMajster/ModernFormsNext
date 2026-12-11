@@ -824,6 +824,7 @@
                 ],
                 "resourceOwnershipStudy": "MODERNFORMSNEXT-2.0.0-S02-G1-RESOURCE-OWNERSHIP.md",
                 "continuationCheckpoint": {
+                  "historicalCandidateSnapshotDate": "2026-12-10",
                   "followUp": {
                     "date": "2026-12-11",
                     "visualRevisions": {

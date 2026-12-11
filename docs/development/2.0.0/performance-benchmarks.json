@@ -6279,6 +6279,7 @@
       }
     ],
     "continuationCheckpoint": {
+      "historicalCandidateSnapshotDate": "2026-12-10",
       "followUp": {
         "date": "2026-12-11",
         "officialBaseline": "v1.12.1",
