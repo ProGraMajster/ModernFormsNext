@@ -84,7 +84,9 @@ internal sealed class WindowsGlRenderTarget(nint parent, GpuTechnology technolog
                     probedRetainedResources = true;
                 }
                 retainedResources?.BeginFrame(retainComposition);
-                if (retainedResources?.IsUnderPressure == true)
+                if (retainedResources?.IsQuarantined == true)
+                    ReleaseRetainedBacking(canSubmit: false);
+                else if (retainedResources?.IsUnderPressure == true)
                     ReleaseRetainedBacking();
                 if (requested != size && native is AngleWindowContext angle && angle.WindowSurfaceSize != requested) {
                     ReleaseDrawableBacking();
