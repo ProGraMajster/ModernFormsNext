@@ -6279,6 +6279,75 @@
       }
     ],
     "continuationCheckpoint": {
+      "followUp": {
+        "date": "2026-12-11",
+        "officialBaseline": "v1.12.1",
+        "liveGlCompositionOwnership": {
+          "pullRequest": 664,
+          "evidenceClass": "offscreen-native-functional",
+          "evidenceCommit": "828a45df85974776ccb7af5456595f93569944a6",
+          "focusedTests": 26,
+          "gpu": "NVIDIA GeForce RTX 5090",
+          "runtime": ".NET 10.0.16",
+          "skiaSharp": "4.158.1",
+          "driver": "621.47",
+          "backends": [
+            "WGL",
+            "ANGLE/D3D11"
+          ],
+          "pendingOwnedGpuBytes": 131072,
+          "finalOwnedCpuBytes": 0,
+          "finalOwnedGpuBytes": 0,
+          "dedicatedResidencyBytes": null,
+          "totalNativeTransferBytes": null,
+          "manifestSha256": "32caec179ba5937cf9889ea60daede814e4a4c1e94f527bfcc17f809cef4cdb9"
+        },
+        "mixedCollectionView": {
+          "pullRequest": 663,
+          "evidenceClass": "headless-pixel-and-counters",
+          "evidenceCommit": "f9262dc42f5c9582faf722fc67fbdb1fc5d4562d",
+          "items": 100000,
+          "variants": [
+            "changing",
+            "constant"
+          ],
+          "pixelPairsPerVariant": 6,
+          "bitmapRepaints": {
+            "legacy": 42,
+            "mixed": 30
+          },
+          "compositions": {
+            "legacy": 78,
+            "mixed": 72
+          },
+          "nativeTransferBytes": null
+        },
+        "bindingBaseline": {
+          "pullRequest": 648,
+          "evidenceClass": "controlled-offscreen-diagnostic",
+          "sourceCommit": "bdb75f92388ce72b98517844c9092ca7218ae05e",
+          "runtime": ".NET 10.0.15",
+          "completedProcesses": 4,
+          "declinedProcesses": 1,
+          "passedWorkloadChecks": 28,
+          "maximumEligiblePretrialCpuPercent": 27.08,
+          "medianFirstBindingMs": 24.106,
+          "medianTenThousandActivationMs": 4026.811,
+          "medianActivationAllocatedBytes": 98816064,
+          "medianTenThousandSourceNotificationsMs": 79.766,
+          "medianTenThousandTwoWayEditsMs": 101.553,
+          "manifestSha256": "53e601f0679a94925f071cb47c981dec9a9d206fae660d01641c2c60b3c1d658"
+        },
+        "virtualizationAllocationDiagnostic": {
+          "issue": 661,
+          "thresholdBytes": 0,
+          "headlessReproductionBytes": 568,
+          "parallelBaseFailures": 2,
+          "parallelCandidateFailures": 1,
+          "parallelProcessesPerTree": 3,
+          "historicalFailureBytes": 3688
+        }
+      },
       "candidates": [
         {
           "pullRequest": 658,

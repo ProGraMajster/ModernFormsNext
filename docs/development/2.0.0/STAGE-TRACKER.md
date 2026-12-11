@@ -77,9 +77,9 @@ Both experimental SkiaSharp profiles and official rollback passed on two Android
 | [#646](https://github.com/ProGraMajster/ModernFormsNext/pull/646) Geometry | Integrated | Keep the exact native-peer and popup evidence. Physical mixed-display DPI remains open. |
 | [#649](https://github.com/ProGraMajster/ModernFormsNext/pull/649) Upload prototypes | Integrated experimental diagnostics | Use matched offscreen experiments and separate real-window WGL attribution to plan real Form changes. |
 | [#650](https://github.com/ProGraMajster/ModernFormsNext/issues/650) Revisions and snapshots | [Draft #656](https://github.com/ProGraMajster/ModernFormsNext/pull/656) | Focused tests and matched real-Form diagnostics. Tune admission for frequently changing layers. |
-| [#651](https://github.com/ProGraMajster/ModernFormsNext/issues/651) Partial damage | [Draft #657](https://github.com/ProGraMajster/ModernFormsNext/pull/657) | WGL passed the real-Form probe. The ANGLE resize phase needs a correct visible frame. |
+| [#651](https://github.com/ProGraMajster/ModernFormsNext/issues/651) Partial damage | [Draft #657](https://github.com/ProGraMajster/ModernFormsNext/pull/657) | WGL and ANGLE retained paths passed visible grow and shrink after surface recreation. The production split has its own gate in #662. |
 | [#652](https://github.com/ProGraMajster/ModernFormsNext/issues/652) Resource ownership | Policy and API study | Establish native completion, generation retirement and multiwindow teardown. [Ownership study](MODERNFORMSNEXT-2.0.0-S02-G1-RESOURCE-OWNERSHIP.md) |
-| [#653](https://github.com/ProGraMajster/ModernFormsNext/issues/653) Adaptive composition | [Draft #655](https://github.com/ProGraMajster/ModernFormsNext/pull/655) | Resolve native glyph-pixel differences before broadening direct drawing. Retained layers and large-control trials keep their prerequisites. |
+| [#653](https://github.com/ProGraMajster/ModernFormsNext/issues/653) Adaptive composition | [Draft #655](https://github.com/ProGraMajster/ModernFormsNext/pull/655) | Mixed opaque panels and raster glyph leaves passed exact native crops. Direct text quality is a separate review. The headless CollectionView slice in #663 needs visible qualification. |
 | [#338](https://github.com/ProGraMajster/ModernFormsNext/issues/338) and [#46](https://github.com/ProGraMajster/ModernFormsNext/issues/46) Research and hardware gates | Open | Measure command handoff and pacing on the qualified contracts. Keep production backend-specific gates open pending comparable evidence. |
 
 [Architecture and migration plan](MODERNFORMSNEXT-2.0.0-RENDERING-ENGINE-2.md) · [Performance registry](performance-benchmarks.json)
@@ -97,7 +97,7 @@ Both experimental SkiaSharp profiles and official rollback passed on two Android
 | [#636](https://github.com/ProGraMajster/ModernFormsNext/pull/636) | 43 focused checks and 12 native or synthetic-DPI Form cases. | Physical DPI and controlled timing. |
 | [#637](https://github.com/ProGraMajster/ModernFormsNext/pull/637) | 173 focused checks. | Native first-reveal implementation and compositor proof. |
 | [#647](https://github.com/ProGraMajster/ModernFormsNext/pull/647) | 57 focused checks and signed ARM64 test APK. | Physical keyboard and device qualification. |
-| [#648](https://github.com/ProGraMajster/ModernFormsNext/pull/648) | Exact Release fixture builds. | Controlled binding comparisons on a quiet host. |
+| [#648](https://github.com/ProGraMajster/ModernFormsNext/pull/648) | Four eligible controlled repeats in the exact Release fixture. | One load-gated refusal, matched unbound attribution and wider qualification. |
 
 ## S03
 
@@ -257,3 +257,13 @@ Aggregate Android qualification and release decision.
 | --- | --- | --- | --- | --- | --- |
 | S09-a | [#537](ISSUES-AUDIT.md#issue-537) | P1 | plan · partial | Backlog | — |
 | S09-a | [#538](ISSUES-AUDIT.md#issue-538) | P1 | plan · partial | Backlog | — |
+
+### December 11 composition follow-up
+
+| Work | Evidence | Gate |
+| --- | --- | --- |
+| [#658](https://github.com/ProGraMajster/ModernFormsNext/pull/658) | Integrated as `1877fc7`. Exact required build passed. | Adaptive admission stays opt-in in #656. |
+| [#662](https://github.com/ProGraMajster/ModernFormsNext/pull/662) | Standalone production ANGLE resize fix. | Independent native lifecycle and resize cost, then required exact-head build. |
+| [#663](https://github.com/ProGraMajster/ModernFormsNext/pull/663) | Twelve exact pixel pairs across changing and constant 100,000-item CollectionView workloads. | Native timing, upload, lifecycle and actual memory qualification. |
+| [#664](https://github.com/ProGraMajster/ModernFormsNext/pull/664) | WGL and ANGLE offscreen texture reuse, retained color and completion accounting. | Visible multiwindow, DPI and loss checks. Separate contracts on Android EGL, D3D12 and Vulkan. |
+| [#661](https://github.com/ProGraMajster/ModernFormsNext/issues/661) | Exact 568 B reproduced on base and tested merge with a parallel neighbor cohort. | Call path attribution at 0 B. |

@@ -824,6 +824,52 @@
                 ],
                 "resourceOwnershipStudy": "MODERNFORMSNEXT-2.0.0-S02-G1-RESOURCE-OWNERSHIP.md",
                 "continuationCheckpoint": {
+                  "followUp": {
+                    "date": "2026-12-11",
+                    "visualRevisions": {
+                      "pullRequest": 658,
+                      "status": "integrated",
+                      "head": "7323d09e4418d4792cd44396f03ff8f2a6110bf2",
+                      "mergeCommit": "1877fc74e055f5a246949a87c67d4a759f0294bc",
+                      "requiredCheck": "https://github.com/ProGraMajster/ModernFormsNext/actions/runs/48597448547/job/149351617053"
+                    },
+                    "adaptiveSnapshots": {
+                      "pullRequest": 656,
+                      "status": "draft",
+                      "head": "47ed1a853dc989d1e206bffcd376861893c54d90",
+                      "controlledTiming": null,
+                      "nativeTransferBytes": null
+                    },
+                    "productionAngleResize": {
+                      "pullRequest": 662,
+                      "status": "draft",
+                      "qualification": "independent-windows-lifecycle-and-resize-cost"
+                    },
+                    "resourceOwnershipBridge": {
+                      "pullRequest": 664,
+                      "status": "draft",
+                      "evidenceCommit": "828a45df85974776ccb7af5456595f93569944a6",
+                      "remaining": [
+                        "visible-windows-lifecycle",
+                        "backend-specific-retirement",
+                        "measured-residency"
+                      ]
+                    },
+                    "mixedCollectionView": {
+                      "pullRequest": 663,
+                      "status": "draft",
+                      "evidenceCommit": "f9262dc42f5c9582faf722fc67fbdb1fc5d4562d",
+                      "dependsOn": [
+                        655
+                      ],
+                      "textQuality": "separate-review-raster-fallback"
+                    },
+                    "allocationInvestigation": {
+                      "issue": 661,
+                      "status": "diagnostic",
+                      "thresholdBytes": 0
+                    }
+                  },
                   "integratedArchitecture": "183721a3ad11797fd50bc6eb4411a3fb20318384",
                   "candidates": [
                     {

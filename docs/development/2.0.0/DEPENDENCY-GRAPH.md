@@ -156,7 +156,7 @@ The graph orders the production contract tests and the dependent recording decis
 
 | Surface | Dependency and integration boundary |
 | --- | --- |
-| Control content and backing revisions | [#658](https://github.com/ProGraMajster/ModernFormsNext/pull/658) keeps the shared revision foundation reviewable independently. [#656](https://github.com/ProGraMajster/ModernFormsNext/pull/656) consumes the completed bitmap revision. Preserve remaining paint work from reentrant invalidation. |
+| Control content and backing revisions | The shared revision foundation landed in [#658](https://github.com/ProGraMajster/ModernFormsNext/pull/658). [#656](https://github.com/ProGraMajster/ModernFormsNext/pull/656) consumes the completed bitmap revision. Preserve remaining paint work from reentrant invalidation. |
 | WindowBase and PaintEventArgs | Combine damage selection from [#657](https://github.com/ProGraMajster/ModernFormsNext/pull/657) with the final-canvas snapshot scope from [#656](https://github.com/ProGraMajster/ModernFormsNext/pull/656). Pass a frame snapshot capability only to drawing on that same final canvas. Isolated raster children own their own pixel lifetime. |
 | Mixed composition | [#655](https://github.com/ProGraMajster/ModernFormsNext/pull/655) shares child order and painters. A directly drawn opaque panel can coexist with isolated raster leaves. Groups requiring isolation keep the flattened fallback until equivalent behavior is qualified. |
 | Resource ownership | The WindowKit ledger can supply independent caps to snapshots, retained backings and promoted textures. Connect it to backend-specific context ownership and completion before returning GPU credits. [Native GL evidence](https://github.com/ProGraMajster/ModernFormsNext/blob/17147dc6b972123a64118f7cd48cb443b85b029b/docs/development/2.0.0/MODERNFORMSNEXT-2.0.0-S02-G1-GL-RESOURCE-RETIREMENT.md) |
@@ -785,3 +785,10 @@ flowchart TB
 ```
 
 Hardware stations can work in parallel on a single candidate identifier.
+
+### Composition qualification dependencies
+
+- [#662](https://github.com/ProGraMajster/ModernFormsNext/pull/662) qualifies ANGLE surface recreation independently of retained paint in [#657](https://github.com/ProGraMajster/ModernFormsNext/pull/657).
+- [#664](https://github.com/ProGraMajster/ModernFormsNext/pull/664) uses [#659](https://github.com/ProGraMajster/ModernFormsNext/pull/659) ownership and the [#656](https://github.com/ProGraMajster/ModernFormsNext/pull/656) and #657 opt-in paths. Retained visual recording in #338 needs completed per-backend lifetime and retirement contracts.
+- [#663](https://github.com/ProGraMajster/ModernFormsNext/pull/663) extends [#655](https://github.com/ProGraMajster/ModernFormsNext/pull/655) to the stock CollectionView viewport. Real-window qualification precedes rollout to DataGridView and TreeView.
+- Android retained paint needs epoch-scoped damage transport and a backend preservation lease before partial damage controls the render extent.
