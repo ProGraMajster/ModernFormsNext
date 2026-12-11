@@ -22,6 +22,7 @@ internal static class Program
             Console.WriteLine("       ModernFormsNext.PerformanceLab --window-overhead software|opengl|angle --output <new directory>");
             Console.WriteLine("       Composition experiment: --scenario composition-static --composition snapshots|adaptive-snapshots");
             Console.WriteLine("       ModernFormsNext.PerformanceLab --gpu-retirement-probe wgl|angle --output <new file>");
+            Console.WriteLine("       ModernFormsNext.PerformanceLab --retained-form-probe opengl|angle|angle-direct --output <new file>");
             return 0;
         }
 
@@ -31,6 +32,8 @@ internal static class Program
                 return GpuResourceRetirementProbe.Run(fenceBackend, IOPath.GetFullPath(fenceOutput));
             if (args is ["--composition-probe", var engine, var variant, var workload, "--output", var probeOutput])
                 return CompositionUploadProbe.Run(engine, variant, workload, IOPath.GetFullPath(probeOutput));
+            if (args is ["--retained-form-probe", var retainedBackend, "--output", var retainedResult])
+                return RetainedFormQualification.Run(retainedBackend, IOPath.GetFullPath(retainedResult));
             if (args is ["--gpu-probe", var mode, "--output", var folder])
                 return GpuQualification.Run(mode, folder);
             if (args is ["--window-overhead", var backend, "--output", var overheadPath])

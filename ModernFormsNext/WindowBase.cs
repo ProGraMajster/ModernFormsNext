@@ -579,7 +579,13 @@ namespace ModernFormsNext
             if (!shown || backendClosed || InputBindingsClosed)
                 return;
 
-            using var frame = renderSurface.AcquireFrame(r);
+            // The pilot owns only opaque stock Form content. A custom top-level painter
+            // or diagnostic overlay stays on the current unrestricted drawing path.
+            var gpuSurface = renderSurface as GpuRenderingBackend.WindowSurface;
+            bool retainComposition = gpuSurface is { RetainedCompositionEnabled: true } &&
+                GetType() == typeof(Form) && CurrentStyle.GetBackgroundColor().Alpha == 255 &&
+                CurrentStyle.Border.GetRadius() == 0 && !PerformanceRecorder.RequiresFullRedraw;
+            using var frame = retainComposition ? gpuSurface!.AcquireFrame(r, retainComposition: true) : renderSurface.AcquireFrame(r);
             if (frame is null) return;
             var canvas = frame.Canvas;
             var scaled_display_rect = ScaledDisplayRectangle;
@@ -618,7 +624,9 @@ namespace ModernFormsNext
                     canvas.RestoreToCount(saveCount);
             }
             performance.Complete();
-            if (PerformanceRecorder.IsEnabled)
+            if (retainComposition && PerformanceRecorder.RequiresFullRedraw)
+                Invalidate(); // An overlay enabled by a paint callback needs a complete successor.
+            else if (PerformanceRecorder.IsEnabled)
                 PerformanceRecorder.RenderOverlay(canvas, adapter,
                     (int)window.ClientSize.Width, (int)window.ClientSize.Height, Scaling);
             frame.Complete();
