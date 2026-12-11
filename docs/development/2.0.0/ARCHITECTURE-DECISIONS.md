@@ -236,6 +236,26 @@ The live WGL and ANGLE candidate shares one owner per HWND across render generat
 
 Retain exact mixed-form parity with raster glyph leaves. Review a separate text-quality contract with the native edge samples before qualifying direct GPU text. Diagnose the existing zero-allocation test at its original threshold under neighboring test concurrency. [#663](https://github.com/ProGraMajster/ModernFormsNext/pull/663) · [#661](https://github.com/ProGraMajster/ModernFormsNext/issues/661)
 
+### S02-h scoped bulk mutations
+
+Use `Control.BeginBulkUpdate()` around short synchronous changes on the control's owning dispatcher. The scope reuses the control's `SuspendLayout` nesting and the application's existing damage batch. Only the target control's layout is suspended. Dirty regions for every affected window on that dispatcher are retained. The final scope resumes layout and delivers that damage through the existing window path. Changes made as part of a theme commit use the same invalidation batch.
+
+```csharp
+using (panel.BeginBulkUpdate())
+{
+    panel.Controls.Clear();
+    panel.Controls.Add(new Label { Text = "Updated content" });
+}
+```
+
+Keep the scope within a synchronous operation. Layout, focus, resource changes, binding, accessibility and native view callbacks keep their existing contracts. The scope covers application-generated invalidation requests. Existing platform paint callbacks can still execute. Do large asynchronous updates in bounded dispatcher batches. A disposing target releases the scope without requesting another layout.
+
+The targeted instrumentation comparison issued 250 equivalent layout requests and 250 invalidations. The ordinary path delivered 250 of each. The nested update delivered one layout and one window invalidation. The tests also cover an existing manual suspension, a throwing mutation and a throwing layout-resuming callback.
+
+A visible Software Form with a CollectionView, FlowLayoutPanel and focused text box passed 12 update cases at 96 DPI and after a synthetic change to 144 DPI. Eighty iterations produced one scoped root layout and 159–160 ordinary root layouts. The final pixels and text box focus were checked after each case. Controlled timing, physical mixed-display DPI and broader complex-control and native-host qualification remain open. [Issue #438](https://github.com/ProGraMajster/ModernFormsNext/issues/438)
+
+The visible checks used `d1ce94958072ccb5e7fdc93f13ded5975d492a86`. The owner archive `2.0.0/independent-draft-qualification/183721a-20261210` contains the probe source and receipts under manifest SHA-256 `d3f9d871a546ab5a3da8da02e197ba19868b489fa1e8752090208e87ad9c3191`.
+
 ### S03-a property value precedence
 
 Issue #194 specifies the existing value paths so new styling sources can attach to the same contracts. The framework chooses the effective value according to the property family and when it is read.
