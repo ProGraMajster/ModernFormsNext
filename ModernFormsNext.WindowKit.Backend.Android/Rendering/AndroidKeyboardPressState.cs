@@ -5,18 +5,21 @@ namespace ModernFormsNext.WindowKit.Backend.Android.Rendering;
 internal sealed class AndroidKeyboardPressState
 {
     internal const int MaximumPressedKeys = 256;
-    private readonly HashSet<(AndroidInputKey Key, int DeviceId)> pressed = [];
+    private readonly HashSet<(int PhysicalKey, int DeviceId)> pressed = [];
 
     internal int Count => pressed.Count;
 
     internal void Reset() => pressed.Clear();
 
     internal bool TryPrepare(AndroidInputKeyEvent input, out AndroidInputKeyEvent result,
-        out bool resetRequired)
+        out bool resetRequired, int? nativeKeyCode = null)
     {
         result = input;
         resetRequired = false;
-        var identity = (input.Key, input.DeviceId);
+        // Android Enter and keypad Enter intentionally map to the same semantic key.
+        // Match native transitions before command routing so an orphan release cannot retire
+        // a different physical press. Synthetic callers use a separate semantic identity.
+        var identity = (nativeKeyCode ?? ~(int)input.Key, input.DeviceId);
         if (!input.IsDown)
         {
             var paired = pressed.Remove(identity);
