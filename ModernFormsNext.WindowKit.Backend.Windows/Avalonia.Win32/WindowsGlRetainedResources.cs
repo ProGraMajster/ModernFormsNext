@@ -199,6 +199,9 @@ internal sealed class WindowsGlRetainedResources : IGpuCompositionTextures
         frame++;
         generation.RefreshCpuPressure();
         Collect();
+        if (quarantined)
+            return;
+
         bool trim = !useCache || IsUnderPressure;
         foreach (var (source, cached) in images)
             if (trim || frame - cached.Frame > 1)
