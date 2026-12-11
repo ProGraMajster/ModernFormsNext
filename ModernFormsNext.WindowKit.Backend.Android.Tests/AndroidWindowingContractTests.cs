@@ -12,6 +12,133 @@ namespace ModernFormsNext.WindowKit.Backend.Android.Tests;
 [Collection(AndroidTextInputUiCollection.Name)]
 public sealed class AndroidWindowingContractTests
 {
+    [Fact]
+    public void LogicalDamageReachesTheHostCoalescesAndKeepsFrameworkPaintFull()
+    {
+        using var f = new Fixture();
+        using var form = new Form();
+        form.Show();
+        var window = (AndroidWindowImpl)form.window;
+        var paints = new List<Rect>();
+        window.Paint = paints.Add;
+        long epoch = window.PresentationEpoch;
+        var full = new Rect(window.ClientSize);
+
+        window.PaintFullPresentation(epoch);
+        Assert.Null(window.LastDispatchedLogicalDamage);
+        window.Invalidate(new Rect(-10, 5, 20, 10));
+        var second = new Rect(17, 9, 10, 11);
+        window.Invalidate(second);
+        Assert.Equal(second, f.Host.LastLogicalDamage);
+
+        window.PaintFullPresentation(epoch);
+        Assert.Equal(new Rect(0, 5, 27, 15), window.LastDispatchedLogicalDamage);
+        window.PaintFullPresentation(epoch);
+        Assert.Null(window.LastDispatchedLogicalDamage);
+        Assert.Equal(new[] { full, full, full }, paints);
+    }
+
+    [Fact]
+    public void ReentrantInvalidationSurvivesItsCurrentFullPaint()
+    {
+        using var f = new Fixture();
+        using var form = new Form();
+        form.Show();
+        var window = (AndroidWindowImpl)form.window;
+        long epoch = window.PresentationEpoch;
+        window.Paint = null;
+        window.PaintFullPresentation(epoch);
+        var first = new Rect(4, 8, 24, 16);
+        var second = new Rect(40, 35, 18, 12);
+        int paints = 0;
+        window.Paint = _ => {
+            if (++paints == 1) window.Invalidate(second);
+        };
+        window.Invalidate(first);
+
+        window.PaintFullPresentation(epoch);
+        Assert.Equal(first, window.LastDispatchedLogicalDamage);
+        window.PaintFullPresentation(epoch);
+        Assert.Equal(second, window.LastDispatchedLogicalDamage);
+        Assert.Equal(2, paints);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void ResizeOrDensityChangeInvalidatesPendingLogicalDamage(bool resize)
+    {
+        using var f = new Fixture();
+        using var form = new Form();
+        form.Show();
+        var window = (AndroidWindowImpl)form.window;
+        long epoch = window.PresentationEpoch;
+        window.Paint = null;
+        window.PaintFullPresentation(epoch);
+        window.Invalidate(new Rect(4, 8, 24, 16));
+        var size = resize ? new WSize(320, 240) : window.ClientSize;
+        f.Host.Geometry(window, size, resize ? 1 : 2);
+        window.Paint = rect => Assert.Equal(new Rect(size), rect);
+        window.Invalidate(new Rect(12, 14, 8, 8));
+
+        window.PaintFullPresentation(epoch);
+        Assert.Null(window.LastDispatchedLogicalDamage);
+        window.Invalidate(new Rect(15, 20, 5, 10));
+        window.PaintFullPresentation(epoch);
+        Assert.Equal(new Rect(15, 20, 5, 10), window.LastDispatchedLogicalDamage);
+    }
+
+    [Fact]
+    public void RetiredEpochAndInvalidDamageDoNotProduceNarrowMetadata()
+    {
+        using var f = new Fixture();
+        using var form = new Form();
+        form.Show();
+        var window = (AndroidWindowImpl)form.window;
+        long epoch = window.PresentationEpoch;
+        window.Paint = null;
+        window.PaintFullPresentation(epoch);
+        int paints = 0;
+        window.Paint = _ => paints++;
+        window.Invalidate(new Rect(4, 8, 24, 16));
+        window.Invalidate(new Rect(double.NaN, 0, 30, 20));
+        window.Invalidate(new Rect(12, 14, 8, 8));
+        window.PaintFullPresentation(epoch);
+        Assert.Null(window.LastDispatchedLogicalDamage);
+        window.Invalidate(new Rect(15, 20, 5, 10));
+
+        form.Hide();
+        form.Show();
+        Assert.NotEqual(epoch, window.PresentationEpoch);
+        window.PaintFullPresentation(epoch);
+        Assert.Equal(1, paints);
+        window.PaintFullPresentation(window.PresentationEpoch);
+        Assert.Equal(2, paints);
+        Assert.Null(window.LastDispatchedLogicalDamage);
+    }
+
+    [Fact]
+    public void HostDamageResetDiscardsMetadataWithoutReplacingThePresentation()
+    {
+        using var f = new Fixture();
+        using var form = new Form();
+        form.Show();
+        var window = (AndroidWindowImpl)form.window;
+        long epoch = window.PresentationEpoch;
+        window.Paint = null;
+        window.PaintFullPresentation(epoch);
+        window.Invalidate(new Rect(4, 8, 24, 16));
+        window.PaintFullPresentation(epoch);
+        Assert.NotNull(window.LastDispatchedLogicalDamage);
+        window.Invalidate(new Rect(15, 20, 5, 10));
+
+        window.ForgetPresentationDamage();
+        Assert.Null(window.LastDispatchedLogicalDamage);
+        window.PaintFullPresentation(epoch);
+        Assert.Null(window.LastDispatchedLogicalDamage);
+        Assert.Equal(epoch, window.PresentationEpoch);
+    }
+
     [Theory]
     [InlineData(ApplicationLifetimeMode.MainWindowClosed)]
     [InlineData(ApplicationLifetimeMode.LastWindowClosed)]
@@ -745,6 +872,7 @@ public sealed class AndroidWindowingContractTests
         internal readonly List<IWindowImpl> Presented = [];
         internal readonly List<IWindowImpl> Hidden = [];
         internal bool FailPresentation { get; init; }
+        internal Rect? LastLogicalDamage { get; private set; }
         public void Present(AndroidWindowImpl w)
         {
             if (FailPresentation) throw new InvalidOperationException("presentation");
@@ -754,7 +882,11 @@ public sealed class AndroidWindowingContractTests
         public void Hide(AndroidWindowImpl w) => Hidden.Add(w);
         public void Update(AndroidWindowImpl w) { }
         public void Activate(AndroidWindowImpl w) => w.ConfirmFocus(true);
-        public void Invalidate(AndroidWindowImpl w) { }
+        public void Invalidate(AndroidWindowImpl w, Rect logicalDamage)
+        {
+            LastLogicalDamage = logicalDamage;
+            w.RecordPresentationDamage(logicalDamage);
+        }
         public void Clear() { }
         public void Finish() => Finishes++;
         internal void Geometry(AndroidWindowImpl w, WSize size, double density) =>
