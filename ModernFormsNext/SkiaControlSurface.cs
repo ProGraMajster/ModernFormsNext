@@ -264,8 +264,8 @@ public sealed partial class SkiaControlSurface : IDisposable, IPlatformAccessibi
     /// <param name="y">The vertical position in logical pixels.</param>
     /// <remarks>
     /// Every active pointer owns independent capture state. Touch movement does not synthesize
-    /// hover events. A valid tap raises exactly one framework click before its mouse-up transition,
-    /// matching the existing window-host ordering.
+    /// hover events. A tap stays within <see cref="PointerDragThreshold"/> through release and
+    /// raises one framework click before its mouse-up transition.
     /// </remarks>
     public void ProcessPointer(int pointerId, ControlSurfacePointerAction action, int x, int y)
     {
@@ -339,10 +339,7 @@ public sealed partial class SkiaControlSurface : IDisposable, IPlatformAccessibi
 
                 var totalX = location.X - moveState.DownLocation.X;
                 var totalY = location.Y - moveState.DownLocation.Y;
-                var exceededThreshold = (long)totalX * totalX + (long)totalY * totalY >
-                    (long)PointerDragThreshold * PointerDragThreshold;
-
-                if (exceededThreshold && moveState.ClickEligible)
+                if (moveState.ClickEligible && ExceedsPointerDragThreshold(moveState.DownLocation, location))
                 {
                     moveState.ClickEligible = false;
                     if (moveState.ScrollCandidate is not null)
@@ -409,6 +406,10 @@ public sealed partial class SkiaControlSurface : IDisposable, IPlatformAccessibi
                     var releasedOnCapture = hit is not null && ReferenceEquals(hit.Value.Control, upState.CapturedControl);
                     var upArgs = CreateMouseArgs(upState.CapturedControl, location, MouseButtons.Left, 1, pointerId);
                     List<Exception>? failures = null;
+                    // Coalesced movement may leave the release as the first sample
+                    // beyond the tap distance. It still belongs to this capture.
+                    upState.ClickEligible = upState.ClickEligible &&
+                        !ExceedsPointerDragThreshold(upState.DownLocation, location);
                     if (upState.ClickEligible && releasedOnCapture)
                     {
                         try
@@ -854,6 +855,15 @@ public sealed partial class SkiaControlSurface : IDisposable, IPlatformAccessibi
             catch (Exception error) { (failures ??= []).Add(error); }
         }
         if (failures is not null) ThrowCleanupFailures(failures);
+    }
+
+    private bool ExceedsPointerDragThreshold(Point origin, Point location)
+    {
+        long dx = Math.Abs((long)location.X - origin.X);
+        long dy = Math.Abs((long)location.Y - origin.Y);
+        long threshold = PointerDragThreshold;
+        // Bound each component before squaring the distance of two int coordinates.
+        return dx > threshold || dy > threshold || dx * dx + dy * dy > threshold * threshold;
     }
 
     private static Point LogicalTouchPoint(Control owner, Point devicePoint)
