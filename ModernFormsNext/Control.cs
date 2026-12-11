@@ -26,7 +26,7 @@ namespace ModernFormsNext
         // Parent notifications can synchronously reparent this control, even away and back.
         // The superseded call must not overwrite the newer canonical collection/Parent pair.
         private int parentAssignmentVersion;
-        private States _state = States.Visible | States.Enabled | States.TabStop | States.CausesValidation | States.IsDirty;
+        private States _state = States.Visible | States.Enabled | States.TabStop | States.CausesValidation | States.RenderContentDirty;
         private ExtendedStates _extendedState;
         private ControlBehaviors behaviors = ControlBehaviors.Selectable | ControlBehaviors.ReceivesMouseEvents;
 
@@ -898,6 +898,7 @@ namespace ModernFormsNext
             if (back_buffer != null) {
                 back_buffer.Dispose ();
                 back_buffer = null;
+                CachedPixelRevision++;
                 ReleasePerformanceBackBuffer ();
             }
         }
@@ -925,7 +926,8 @@ namespace ModernFormsNext
                 FreeBackBuffer ();
                 back_buffer = new SKBitmap (ScaledSize.Width, ScaledSize.Height, SKImageInfo.PlatformColorType, SKAlphaType.Premul);
                 CapturePerformanceBackBuffer ();
-                SetState (States.IsDirty, true);
+                CachedPixelRevision++;
+                SetState (States.RenderBackBufferDirty, true);
             }
 
             return back_buffer;
@@ -1237,7 +1239,7 @@ namespace ModernFormsNext
         /// <param name="rectangle">The damaged rectangle in control-local device pixels, as used by painting.</param>
         public void Invalidate (Rectangle rectangle) => InvalidateCore (rectangle, contentChanged: true);
 
-        private void InvalidateCore (Rectangle rectangle, bool contentChanged)
+        private void InvalidateCore (Rectangle rectangle, bool contentChanged, bool compositionChanged = false)
         {
             NotifyNativePresentationInvalidated();
             if (!Created)
@@ -1245,7 +1247,9 @@ namespace ModernFormsNext
 
             PerformanceRecorder.Count (PerformanceCounterKind.InvalidationRequests, control: this);
             if (contentChanged)
-                SetState (States.IsDirty, true);
+                MarkRenderContentDirty ();
+            if (compositionChanged)
+                MarkRenderCompositionDirty ();
             RecordPerformanceRegion (PerformanceRegionKind.InvalidationRequest);
 
             InvalidateWindowRegion (rectangle);
@@ -1366,7 +1370,7 @@ namespace ModernFormsNext
         /// <summary>
         /// Whether the control needs to be repainted.
         /// </summary>
-        internal bool NeedsPaint => GetState (States.IsDirty) || HasPaintableDirtyChild ();
+        internal bool NeedsPaint => NeedsFullRender || HasPaintableDirtyChild ();
 
         /// <summary>
         /// The full control canvas.
@@ -1881,7 +1885,7 @@ namespace ModernFormsNext
             if (Created)
                 Invalidate ();
             else
-                SetState (States.IsDirty, true);
+                MarkRenderContentDirty ();
         }
 
         /// <summary>
@@ -2327,16 +2331,29 @@ namespace ModernFormsNext
         }
 
         /// <summary>
-        /// Calls the OnPaint method.
+        /// Calls the paint hooks and clears the render work observed at the start of this pass.
         /// </summary>
-        internal void RaisePaint (PaintEventArgs e)
+        internal void RaisePaint (PaintEventArgs e, bool includeBackground = false)
         {
+            var content = RenderContentRevision;
+            var composition = RenderCompositionRevision;
+            var pixels = CachedPixelRevision;
+
+            if (includeBackground)
+                RaisePaintBackground (e);
             RenderInteractionEffects (Animations.InteractionEffectLayer.AboveBackgroundBelowContent, e);
             OnPaint (e);
             RenderInteractionEffects (Animations.InteractionEffectLayer.AboveContent, e);
             RenderFocusOverlay (e);
 
-            SetState (States.IsDirty, false);
+            // A callback can request a new repaint, move another control, or replace this
+            // buffer during painting. Leave newly requested work pending for the next pass.
+            if (content == RenderContentRevision)
+                SetState (States.RenderContentDirty, false);
+            if (composition == RenderCompositionRevision)
+                SetState (States.RenderCompositionDirty, false);
+            if (pixels == CachedPixelRevision)
+                SetState (States.RenderBackBufferDirty, false);
         }
 
         // Focus adorners are intentionally composed after every interaction-effect layer.
