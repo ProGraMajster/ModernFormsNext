@@ -274,3 +274,20 @@ Repeat with `virtualized-cache-constant` for constant text through the stock rec
 Use distinct output directories and repeat the same paired workload for ANGLE. The custom
 `virtualized-cache-retained` subclass continues through the legacy composition path.
 Native texture payload and GPU residency require their own instrumentation.
+
+
+## Combined Windows composition qualification
+
+Pass all three opt-ins to exercise adaptive CPU snapshots, GPU texture reuse,
+retained damage and mixed layers on the same window and control tree. Run the
+legacy arm on the identical executable with mixed composition and retained
+damage disabled and omit the snapshot option.
+
+```powershell
+dotnet run -c Release --project samples/ModernFormsNext.PerformanceLab -- --backend opengl --scenario virtualized-cache-constant --composition adaptive-snapshots --mixed-composition enabled --retained-damage enabled --output artifacts/wgl-combined
+```
+
+Repeat on ANGLE and with changing content. The requested options are recorded
+separately from observed rendering, repaint and snapshot counters. Timing,
+presented pixels, native transfers and actual residency require their own
+controlled acquisition.

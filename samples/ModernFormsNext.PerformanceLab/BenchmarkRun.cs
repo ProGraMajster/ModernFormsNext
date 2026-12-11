@@ -18,10 +18,12 @@ internal sealed class BenchmarkRun(
     long recorderStartUpper,
     string? pacingMode,
     int warmupMs,
-    CompositionSnapshotAdmission? compositionSnapshots)
+    CompositionSnapshotAdmission? compositionSnapshots,
+    IRenderingBackend? renderBackend)
 {
     private readonly UiTimer timer = new();
-    private LabWindow window = null!;
+    private Form window = null!;
+    private int paintPasses;
     private Action tick = null!;
     private PerformanceFrameMetrics firstFrame;
     private BenchmarkResult? result;
@@ -41,7 +43,7 @@ internal sealed class BenchmarkRun(
 
     internal Form Window => window;
     internal PerformanceProfiler Profiler => profiler;
-    internal int PaintPasses => window.PaintPasses;
+    internal int PaintPasses => paintPasses;
 
     internal bool CanStartMeasuredWork
     {
@@ -68,13 +70,14 @@ internal sealed class BenchmarkRun(
     internal BenchmarkResult Execute()
     {
         using (timer)
-        using (window = new LabWindow
+        using (window = renderBackend is null ? new Form() : new Form(renderBackend))
         {
-            Text = $"ModernFormsNext PerformanceLab — {scenario.Id}",
-            ClientSize = new Size(960, 640),
-            CompositionSnapshotExperiment = compositionSnapshots
-        })
-        {
+            window.Text = $"ModernFormsNext PerformanceLab — {scenario.Id}";
+            window.ClientSize = new Size(960, 640);
+            window.CompositionSnapshotExperiment = compositionSnapshots;
+            // Keep the stock Form paint path for identical legacy and retained workloads.
+            // Read the counter from the later dispatcher tick, after the paint has completed.
+            window.Paint += (_, _) => paintPasses++;
             window.Controls.Add(scenario.CreateContent());
             using var experiment = pacingMode is null ? null : new LabFramePacing(window, pacingMode == "refresh");
             pacing = experiment;
@@ -222,16 +225,4 @@ internal sealed class BenchmarkRun(
         }
     }
 
-    private sealed class LabWindow : Form
-    {
-        internal int PaintPasses { get; private set; }
-
-        protected override void OnPaint(PaintEventArgs e)
-        {
-            base.OnPaint(e);
-            // Read only from a later dispatcher tick. The profiler records actual
-            // callback completion, including the child paint and native boundary.
-            PaintPasses++;
-        }
-    }
 }

@@ -1,5 +1,6 @@
 using System.Drawing;
 using ModernFormsNext.Diagnostics;
+using ModernFormsNext.Rendering;
 using SkiaSharp;
 using Xunit;
 using Xunit.Abstractions;
@@ -41,6 +42,52 @@ public sealed class ExperimentalCollectionCompositionTests(ITestOutputHelper out
                 $"legacy/mixed repaints={legacy.Frames.Sum(frame => frame.Work.ControlsRepainted)}/{mixed.Frames.Sum(frame => frame.Work.ControlsRepainted)}; " +
                 $"legacy/mixed compositions={legacy.Frames.Sum(frame => frame.Work.ControlsComposited)}/{mixed.Frames.Sum(frame => frame.Work.ControlsComposited)}; " +
                 $"realized={mixed.RealizedContainers}; reused={mixed.FinalReused}");
+        } finally {
+            AppContext.SetSwitch(Control.ExperimentalDirectFormLabelsSwitch, original);
+        }
+    }
+
+    [Fact]
+    public void RealizedCollectionLeavesReuseSnapshotsOnTheFinalCanvas()
+    {
+        AppContext.TryGetSwitch(Control.ExperimentalDirectFormLabelsSwitch, out bool original);
+        try {
+            AppContext.SetSwitch(Control.ExperimentalDirectFormLabelsSwitch, true);
+            using var host = ModernFormsTestHost.Create();
+            using var form = new Form { UseSystemDecorations = true };
+            form.Controls.Add(new CollectionView {
+                Bounds = new Rectangle(8, 8, 172, 142),
+                BackColor = SKColors.White,
+                ItemSize = new Size(140, 20),
+                CacheItemCount = 2,
+                ItemsSource = Enumerable.Repeat("Stable row", 100_000).ToArray()
+            });
+            host.Show(form, 208, 164);
+            using var bitmap = new SKBitmap(208, 164);
+            using var canvas = new SKCanvas(bitmap);
+            using var cache = new CompositionSnapshotCache(maxEntries: 16, byteBudget: 1024 * 1024);
+            byte[] baseline = Paint(null);
+            byte[] first = Paint(cache);
+            var admitted = cache.Metrics;
+            byte[] second = Paint(cache);
+
+            Assert.Equal(baseline, first);
+            Assert.Equal(first, second);
+            Assert.InRange(admitted.Created, 2, 12);
+            Assert.Equal(admitted.Created, cache.Metrics.Reused);
+
+            byte[] Paint(CompositionSnapshotCache? snapshots)
+            {
+                canvas.Clear(SKColors.White);
+                snapshots?.BeginFrame();
+                try {
+                    var args = new PaintEventArgs(bitmap.Info, canvas, 1d) { CompositionSnapshots = snapshots };
+                    form.adapter.PaintChildren(args);
+                    return bitmap.Bytes;
+                } finally {
+                    snapshots?.EndFrame();
+                }
+            }
         } finally {
             AppContext.SetSwitch(Control.ExperimentalDirectFormLabelsSwitch, original);
         }

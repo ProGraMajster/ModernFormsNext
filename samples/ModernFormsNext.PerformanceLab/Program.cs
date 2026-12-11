@@ -25,6 +25,7 @@ internal static class Program
             Console.WriteLine("       ModernFormsNext.PerformanceLab --retained-form-probe opengl|angle|angle-direct --output <new file>");
             Console.WriteLine("       ModernFormsNext.PerformanceLab --glyph-composition-probe software|wgl|angle --output <new file>");
             Console.WriteLine("       Collection composition: --mixed-composition enabled|disabled");
+            Console.WriteLine("       WGL and ANGLE opt-in: --retained-damage enabled|disabled");
             return 0;
         }
 
@@ -62,8 +63,14 @@ internal static class Program
             using var profiler = PerformanceProfiler.Start(profilerOptions);
             long recorderStartUpper = Stopwatch.GetTimestamp();
             var run = new BenchmarkRun(options.Scenario, profiler, process, initial,
-                enteredMain, recorderStartLower, recorderStartUpper, options.Pacing, options.WarmupMs, options.CompositionSnapshots);
-            var result = run.Execute() with { MixedCompositionRequested = options.MixedComposition };
+                enteredMain, recorderStartLower, recorderStartUpper, options.Pacing, options.WarmupMs, options.CompositionSnapshots,
+                options.RetainedDamage == true
+                    ? new GpuRenderingBackend(options.Rendering.CopySelection(), enableRetainedComposition: true)
+                    : null);
+            var result = run.Execute() with {
+                MixedCompositionRequested = options.MixedComposition,
+                RetainedDamageRequested = options.RetainedDamage
+            };
             BenchmarkReport.Save(options.Output, result);
             Console.WriteLine($"Recorded {result.Scenario} in {options.Output}");
             return 0;
@@ -87,7 +94,7 @@ internal static class Program
         for (int index = 0; index < args.Length; index += 2)
         {
             string key = args[index];
-            if (key is not ("--scenario" or "--output" or "--backend" or "--pacing" or "--warmup-ms" or "--composition" or "--mixed-composition") || index + 1 >= args.Length ||
+            if (key is not ("--scenario" or "--output" or "--backend" or "--pacing" or "--warmup-ms" or "--composition" or "--mixed-composition" or "--retained-damage") || index + 1 >= args.Length ||
                 string.IsNullOrWhiteSpace(args[index + 1]) || !arguments.TryAdd(key, args[index + 1]))
                 throw new ArgumentException($"Invalid or repeated option: {key}");
         }
@@ -145,9 +152,16 @@ internal static class Program
             "disabled" => false,
             _ => throw new ArgumentException("Choose enabled or disabled mixed composition.")
         };
-        return new(scenario, backend, output, pacing, warmupMs, compositionSnapshots, mixedComposition);
+        bool? retainedDamage = arguments.GetValueOrDefault("--retained-damage") switch {
+            null => null,
+            "enabled" when backend.Mode == RenderingMode.Hardware => true,
+            "enabled" => throw new ArgumentException("Retained damage requires opengl or angle."),
+            "disabled" => false,
+            _ => throw new ArgumentException("Choose enabled or disabled retained damage.")
+        };
+        return new(scenario, backend, output, pacing, warmupMs, compositionSnapshots, mixedComposition, retainedDamage);
     }
 
     private sealed record LabOptions(BenchmarkScenario Scenario, RenderingOptions Rendering, string Output, string? Pacing, int WarmupMs,
-        CompositionSnapshotAdmission? CompositionSnapshots, bool? MixedComposition);
+        CompositionSnapshotAdmission? CompositionSnapshots, bool? MixedComposition, bool? RetainedDamage);
 }
