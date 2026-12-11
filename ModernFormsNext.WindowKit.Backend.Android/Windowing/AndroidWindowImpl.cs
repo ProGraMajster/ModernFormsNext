@@ -76,7 +76,9 @@ internal partial class AndroidWindowImpl(AndroidWindowingPlatform platform) : IW
         $"Android Activity windows do not support {operation}. See the Android window capability matrix.");
     public void SetInputRoot(IInputRoot inputRoot) { Verify(); InputRoot = inputRoot; }
     public object? TryGetFeature(Type featureType)
-        => featureType == typeof(IPopupPresentation) ? this as IPopupPresentation :
+        => featureType == typeof(WindowDisplayCapabilities) ?
+                (Attached && !IsClosed ? screen.GetDisplayCapabilities(PresentationEpoch) : null) :
+            featureType == typeof(IPopupPresentation) ? this as IPopupPresentation :
             featureType == typeof(INativeViewHostProvider) ? NativeViewHosts :
             featureType == typeof(ModernFormsNext.WindowKit.Platform.Storage.IStorageProvider) ? (IsClosed ? null : Platform.StorageProvider) :
             featureType == typeof(ITextInputMethod) ? TextInput :
@@ -143,7 +145,7 @@ internal partial class AndroidWindowImpl(AndroidWindowingPlatform platform) : IW
         bool wasAttached = Attached;
         bool resized = ClientSize != size, scaled = RenderScaling != density, moved = Position != origin;
         ClientSize = size; RenderScaling = density; Position = origin; Handle = handle; Attached = true;
-        screen.Set(display);
+        screen.Set(display, PresentationEpoch);
         AndroidWindowingPlatform.Complete([
             () => { if (scaled) ScalingChanged?.Invoke(density); },
             () => { if (resized) Resized?.Invoke(size, WindowResizeReason.Unspecified); },

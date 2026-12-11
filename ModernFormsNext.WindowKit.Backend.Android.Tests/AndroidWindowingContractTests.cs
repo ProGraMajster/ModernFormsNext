@@ -73,6 +73,37 @@ public sealed class AndroidWindowingContractTests
     }
 
     [Fact]
+    public void DisplayCapabilitiesFollowConfirmedGeometryAcrossActivityReplacement()
+    {
+        using var f = new Fixture();
+        using var form = new Form();
+        Assert.Equal(default, form.GetDisplayCapabilities());
+        form.Show();
+        var window = (AndroidWindowImpl)form.window;
+        var first = form.GetDisplayCapabilities();
+        Assert.Equal(new PixelSize(800, 600), first.PixelSize);
+        Assert.Equal(1, first.Scaling);
+        Assert.Equal(DisplayOrientation.Landscape, first.Orientation);
+
+        var duringRetirement = first;
+        window.PresentationRetired += () => duringRetirement = form.GetDisplayCapabilities();
+        f.Platform.Detach(f.Host, f.Generation);
+        Assert.Equal(default, duringRetirement);
+        Assert.Equal(default, form.GetDisplayCapabilities());
+
+        f.Platform.Attach(new Host());
+        var bounds = new PixelRect(0, 0, 1080, 2400);
+        window.ConfirmGeometry(new WSize(540, 1200), 2, default, new Screen(2, bounds, bounds, true),
+            new PlatformHandle((IntPtr)43, "AndroidView"));
+        var current = form.GetDisplayCapabilities();
+        Assert.Equal(new PixelSize(1080, 2400), current.PixelSize);
+        Assert.Equal(2, current.Scaling);
+        Assert.Equal(DisplayOrientation.Portrait, current.Orientation);
+        Assert.Equal(new PixelSize(800, 600), first.PixelSize);
+        Assert.Equal(1, first.Scaling);
+    }
+
+    [Fact]
     public void ExperimentalVulkanIsScopedToTheCurrentPresentationAndKeepsTheDefaultTechnology()
     {
         using var f = new Fixture();

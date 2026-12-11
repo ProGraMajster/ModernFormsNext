@@ -37,7 +37,19 @@ internal sealed class AndroidWindowTextInput(Action verifyAccess) : ITextInputMe
 internal sealed class AndroidScreenImpl : IScreenImpl
 {
     private Screen[] screens = [new(1, new PixelRect(0, 0, 400, 300), new PixelRect(0, 0, 400, 300), true)];
-    internal void Set(Screen display) => screens = [display];
+    private long? confirmedEpoch;
+
+    internal void Set(Screen display, long epoch)
+    {
+        screens = [display];
+        confirmedEpoch = epoch;
+    }
+
+    // The existing screen lookup also serves layout before attachment. A capability
+    // snapshot can only report geometry confirmed for the current native presentation.
+    internal WindowDisplayCapabilities? GetDisplayCapabilities(long epoch)
+        => confirmedEpoch == epoch ? WindowDisplayCapabilities.FromScreen(screens[0]) : null;
+
     public int ScreenCount => 1;
     public IReadOnlyList<Screen> AllScreens => screens;
     public Screen ScreenFromWindow(IWindowBaseImpl window) => screens[0];

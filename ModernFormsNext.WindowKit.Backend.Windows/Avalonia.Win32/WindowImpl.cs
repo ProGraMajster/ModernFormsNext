@@ -337,6 +337,10 @@ namespace ModernFormsNext.WindowKit.Backend.Windows.Win32
 
         public virtual object? TryGetFeature(Type featureType)
         {
+            if (featureType == typeof(WindowDisplayCapabilities))
+                return _hwnd != IntPtr.Zero && Screen.ScreenFromWindow(this) is { } display
+                    ? WindowDisplayCapabilities.FromScreen(display) : null;
+
             if (featureType == typeof(IGpuRenderTargetProvider))
                 return _hwnd == IntPtr.Zero ? null : this;
 
