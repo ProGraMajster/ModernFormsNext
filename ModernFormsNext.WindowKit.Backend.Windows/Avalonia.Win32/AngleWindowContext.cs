@@ -1,6 +1,7 @@
 using System.Runtime.InteropServices;
 using ModernFormsNext.WindowKit.Platform;
 using static ModernFormsNext.WindowKit.Backend.Windows.Win32.AngleEglApi;
+using static ModernFormsNext.WindowKit.Backend.Windows.Win32.Interop.UnmanagedMethods;
 
 namespace ModernFormsNext.WindowKit.Backend.Windows.Win32;
 
@@ -109,6 +110,8 @@ internal sealed class AngleWindowContext : IWindowsGlContext
         egl.Check(egl.SetCurrent(display, cleanupSurface, cleanupSurface, context) != 0,
             "eglMakeCurrent(resize cleanup)", GpuTargetFailure.ContextLost);
         egl.Check(egl.DestroySurface(display, surface) != 0, "eglDestroySurface(resize)", GpuTargetFailure.SurfaceLost);
+        surface = 0;
+        CheckWindowForRecreation(window);
         surface = egl.CreateWindowSurface(display, config, window, WindowAttributes);
         egl.Check(surface != 0, "eglCreateWindowSurface(resize)", GpuTargetFailure.SurfaceLost);
         egl.Check(egl.SetCurrent(display, surface, surface, context) != 0,
@@ -116,6 +119,15 @@ internal sealed class AngleWindowContext : IWindowsGlContext
         if (WindowSurfaceSize != expected)
             throw new GpuTargetException(GpuTargetFailure.SurfaceLost,
                 "The refreshed ANGLE surface does not match the Windows drawable extent.", retryTarget: true);
+    }
+
+    internal static void CheckWindowForRecreation(nint window)
+    {
+        // The native ANGLE build can fault while creating a surface for a retired HWND.
+        // Leave the context on its cleanup pbuffer and let the existing target retry.
+        if (!IsWindow(window))
+            throw new GpuTargetException(GpuTargetFailure.SurfaceLost,
+                "The ANGLE drawable was destroyed before surface recreation.", retryTarget: true);
     }
 
     public void Swap() => egl.Check(egl.SwapBuffers(display, surface) != 0, "eglSwapBuffers", GpuTargetFailure.PresentationFailed);
