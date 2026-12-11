@@ -231,7 +231,7 @@ internal interface IAndroidWindowHost
     // Native hosts can update composition/input without repeating geometry/layout each frame.
     void UpdatePopupPresentation(AndroidWindowImpl window) => Update(window);
     void Activate(AndroidWindowImpl window);
-    void Invalidate(AndroidWindowImpl window);
+    void Invalidate(AndroidWindowImpl window, Rect logicalDamage);
     void Clear();
     void Finish();
 }

@@ -29,7 +29,11 @@ internal partial class AndroidWindowImpl(AndroidWindowingPlatform platform) : IW
     internal int ActivePointers { get; set; }
     internal long PresentationEpoch { get; private set; }
     internal event Action? PresentationRetired;
-    internal void BeginPresentation() => PresentationEpoch++;
+    internal void BeginPresentation()
+    {
+        PresentationEpoch++;
+        ForgetPresentationDamage();
+    }
     private bool closing;
     private readonly AndroidScreenImpl screen = new();
 
@@ -90,7 +94,7 @@ internal partial class AndroidWindowImpl(AndroidWindowingPlatform platform) : IW
     }
     public void Hide() { Verify(); Platform.Hide(this); }
     public void Activate() { Verify(); if (Visible && Enabled) Platform.Host?.Activate(this); }
-    public void Invalidate(Rect rect) { Verify(); if (Visible) Platform.Host?.Invalidate(this); }
+    public void Invalidate(Rect rect) { Verify(); if (Visible) Platform.Host?.Invalidate(this, rect); }
     public void SetTitle(string? title) { Verify(); Title = title; Platform.Host?.Update(this); }
     public void SetParent(IWindowImpl parent)
     {
@@ -142,6 +146,8 @@ internal partial class AndroidWindowImpl(AndroidWindowingPlatform platform) : IW
         Verify();
         bool wasAttached = Attached;
         bool resized = ClientSize != size, scaled = RenderScaling != density, moved = Position != origin;
+        if (!wasAttached || resized || scaled || moved)
+            ForgetPresentationDamage();
         ClientSize = size; RenderScaling = density; Position = origin; Handle = handle; Attached = true;
         screen.Set(display);
         AndroidWindowingPlatform.Complete([
@@ -173,6 +179,7 @@ internal partial class AndroidWindowImpl(AndroidWindowingPlatform platform) : IW
     {
         if (expectedEpoch != PresentationEpoch) return;
         long operation = ++PresentationEpoch;
+        ForgetPresentationDamage();
         // Revoke the epoch before dismissing any request owned by this presentation.
         PresentationRetired?.Invoke();
         Attached = false;
