@@ -100,12 +100,16 @@ internal sealed class WindowsGlRenderTarget(nint parent, GpuTechnology technolog
                 var info = new SKImageInfo(size.Width, size.Height, SKColorType.Rgba8888, SKAlphaType.Opaque);
                 if (!retainComposition) ReleaseRetainedBacking();
                 drawingSurface = retainComposition ? GetRetainedBacking(info) ?? surface! : surface!;
-                bool preservesPrevious = drawingSurface == RetainedSurface && retainedContentValid;
+                bool usesRetainedColor = drawingSurface == RetainedSurface;
+                bool preservesPrevious = usesRetainedColor && retainedContentValid;
+                // Ganesh wraps an external texture with premultiplied alpha even on
+                // an opaque HWND. Report the borrowed canvas rather than its destination.
+                var drawInfo = usesRetainedColor ? info.WithAlphaType(SKAlphaType.Premul) : info;
                 retainedContentValid = false;
                 var canvas = drawingSurface.Canvas;
                 saveCount = canvas.Save();
                 leased = true;
-                return new(canvas, info, generation, device, vendor, version, preservesPrevious,
+                return new(canvas, drawInfo, generation, device, vendor, version, preservesPrevious,
                     retainComposition ? retainedResources : null);
             }
             catch {
