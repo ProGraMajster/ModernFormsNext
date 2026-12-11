@@ -920,6 +920,14 @@
                       "requiredCheck": "https://github.com/ProGraMajster/ModernFormsNext/actions/runs/48845684581/job/150212110908",
                       "remainingIssue": 438
                     },
+                    "firstRevealCharacterization": {
+                      "pullRequest": 637,
+                      "status": "integrated",
+                      "head": "fc12779a9793d3d8895e4dcabca8b2a458760e14",
+                      "mergeCommit": "8896b3dbfa26f23b9d8e203aa0cd5656c37ccd23",
+                      "requiredCheck": "https://github.com/ProGraMajster/ModernFormsNext/actions/runs/48852977405/job/150223256228",
+                      "remainingIssue": 439
+                    },
                     "bindingBaselineIntegration": {
                       "pullRequest": 648,
                       "status": "integrated",
@@ -940,6 +948,7 @@
                       "issue": 179,
                       "status": "draft",
                       "head": "1927dff2946bd23daab958f8fa2fb044f15dbbb8",
+                      "requiredCheck": "https://github.com/ProGraMajster/ModernFormsNext/actions/runs/48845904558/job/150214175343",
                       "firstHostedAttempt": "https://github.com/ProGraMajster/ModernFormsNext/actions/runs/48845904558/job/150198086798",
                       "failure": "animation-scheduler-timeout-before-cancellation-start",
                       "scope": "typed-homogeneous-recycled-collectionview",
@@ -959,6 +968,7 @@
                       "issue": 183,
                       "status": "draft",
                       "head": "cbcfe04e039e17aff9d2b8dfc4c2906e23b785ae",
+                      "requiredCheck": "https://github.com/ProGraMajster/ModernFormsNext/actions/runs/48847717017/job/150204581925",
                       "scope": "read-only-window-display-size-scale-orientation",
                       "coreChecks": 4,
                       "androidContractChecks": 36,
@@ -969,6 +979,7 @@
                       "issue": 181,
                       "status": "draft",
                       "head": "1286392d391f10292dfcb4508a8c7fa6eb0bc5ce",
+                      "requiredCheck": "https://github.com/ProGraMajster/ModernFormsNext/actions/runs/48848076297/job/150205808070",
                       "scope": "existing-click-threshold-on-coalesced-move-release",
                       "focusedChecks": 110,
                       "physicalQualification": false
