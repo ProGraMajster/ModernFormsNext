@@ -943,6 +943,25 @@
                       "scope": "opt-in-one-way-source-with-stale-result-protection",
                       "focusedTests": 208
                     },
+                    "windowDisplayCapabilities": {
+                      "pullRequest": 681,
+                      "issue": 183,
+                      "status": "draft",
+                      "head": "cbcfe04e039e17aff9d2b8dfc4c2906e23b785ae",
+                      "scope": "read-only-window-display-size-scale-orientation",
+                      "coreChecks": 4,
+                      "androidContractChecks": 36,
+                      "physicalQualification": false
+                    },
+                    "touchTapReleaseThreshold": {
+                      "pullRequest": 682,
+                      "issue": 181,
+                      "status": "draft",
+                      "head": "1286392d391f10292dfcb4508a8c7fa6eb0bc5ce",
+                      "scope": "existing-click-threshold-on-coalesced-move-release",
+                      "focusedChecks": 110,
+                      "physicalQualification": false
+                    },
                     "allocationInvestigation": {
                       "issue": 661,
                       "status": "diagnostic",
