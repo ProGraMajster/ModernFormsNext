@@ -23,6 +23,7 @@ internal sealed record BenchmarkResult(
     public RenderingDiagnostics Rendering { get; init; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public CompositionSnapshotMetrics? CompositionSnapshots { get; init; }
+    public bool? MixedCompositionRequested { get; init; }
 
     public IReadOnlyDictionary<string, string> UnavailableMeasurements
     {

@@ -300,6 +300,10 @@ namespace ModernFormsNext
         /// </remarks>
         public override Control.ControlCollection Controls => client_area.Controls;
 
+        // The adapter can recognize the original transparent client layer without
+        // invoking a derived Form's virtual Controls accessor during painting.
+        internal bool OwnsCompositionClient(Control control) => ReferenceEquals(client_area, control);
+
         /// <summary>
         /// Gets or sets the usable client size of the form in logical pixels.
         /// </summary>

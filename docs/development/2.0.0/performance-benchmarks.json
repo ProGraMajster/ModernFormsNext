@@ -6275,6 +6275,58 @@
         "report": "https://github.com/ProGraMajster/ModernFormsNext/blob/5e137d2c88a48b374247e3079b2ab4a3b54fd10b/docs/development/2.0.0/MODERNFORMSNEXT-2.0.0-S02-G1-DIRECT-FORM-LABELS.md",
         "implementationCommit": "dad7d3cf6adffc1844753257b744b195f7f3d75e",
         "status": "draft",
+        "mixedFormFollowUp": {
+          "implementationCommit": "bf616151f3b4655808782adacb426470192b2574",
+          "evidenceClass": "native-functional-correctness",
+          "outcome": "wgl-and-angle-mixed-form-bytewise-parity-passed",
+          "report": "MODERNFORMSNEXT-2.0.0-S02-G1-DIRECT-FORM-LABELS.md",
+          "environment": {
+            "operatingSystem": "Microsoft Windows NT 10.0.26300.0",
+            "runtime": "10.0.16",
+            "processArchitecture": "X64",
+            "device": "NVIDIA GeForce RTX 5090",
+            "dpi": 96
+          },
+          "fixture": {
+            "directLayers": ["opaque stock Panel"],
+            "rasterLayers": ["three stock Label text layers"],
+            "headlessOnly": ["nested Panels", "Button", "PictureBox", "translucent subtree fallback"],
+            "cropWidthPixels": 320,
+            "cropHeightPixels": 172,
+            "compareMode": "exact composed desktop BGR24",
+            "legacyRepaintsPerPhase": 5,
+            "mixedRepaintsPerPhase": 3,
+            "legacyCompositionsPerPhase": 5,
+            "mixedCompositionsPerPhase": 4,
+            "cacheHitsPerPhase": 0
+          },
+          "backends": [
+            {
+              "backend": "WGL",
+              "passedPhases": 4,
+              "totalPhases": 4,
+              "differentPixelsInOriginalPair": 0,
+              "differentPixelsInRelocatedPair": 0,
+              "receiptFile": "wgl/qualification.json",
+              "receiptSha256": "2c83331466bd14fcd1a0d063747f84655bc63abc27d20be7e9a64cb917fe3200"
+            },
+            {
+              "backend": "ANGLE/D3D11",
+              "passedPhases": 4,
+              "totalPhases": 4,
+              "differentPixelsInOriginalPair": 0,
+              "differentPixelsInRelocatedPair": 0,
+              "receiptFile": "angle/qualification.json",
+              "receiptSha256": "a04fd3e0fa0da3e128f5595126c113da0e4cd78f1a80ed7e46f133d8f667e587"
+            }
+          ],
+          "receipt": {
+            "ownerStorePath": "2.0.0/S02-g1-direct-form-labels/20261210-180843-mixed",
+            "manifestName": "SHA256SUMS",
+            "verifiedFileCount": 13,
+            "manifestSha256": "3834b2777b77ae62c4e29277856cf292a441279510a2bccb688c50cf68e7781d"
+          }
+        },
         "url": "https://github.com/ProGraMajster/ModernFormsNext/pull/655"
       }
     ]

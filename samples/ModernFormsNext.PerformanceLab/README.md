@@ -240,3 +240,37 @@ Use `--composition adaptive-snapshots` to qualify admission based on consecutive
 ## GPU retirement qualification
 
 Run `--gpu-retirement-probe wgl --output <new file>` or `--gpu-retirement-probe angle --output <new file>` against a Release build. The ANGLE probe expects the approved desktop ANGLE asset at `MFN_GPU_PROBE_ANGLE_DIRECTORY`, as the offscreen composition probe does. The receipt covers real texture creation, denied admission until a fence is observed, pixel readback, and final accounting. See the [resource qualification](../../docs/development/2.0.0/MODERNFORMSNEXT-2.0.0-S02-G1-GL-RESOURCE-RETIREMENT.md).
+
+## Offscreen glyph composition probe
+
+Compare CPU-backed glyph composition with direct drawing on offscreen raster, WGL or ANGLE targets.
+The receipt records exact differing pixels and channels, the maximum channel difference and image
+digests across format, color-space, alpha, sampling and font variants. The separate ink-mask
+metric does not change any native pixel gate.
+
+```powershell
+dotnet run -c Debug --project samples/ModernFormsNext.PerformanceLab -p:EnableAngleQualification=true -- --glyph-composition-probe software --output artifacts/glyph-software.json
+dotnet run -c Debug --project samples/ModernFormsNext.PerformanceLab -p:EnableAngleQualification=true -- --glyph-composition-probe wgl --output artifacts/glyph-wgl.json
+dotnet run -c Debug --project samples/ModernFormsNext.PerformanceLab -p:EnableAngleQualification=true -- --glyph-composition-probe angle --output artifacts/glyph-angle.json
+```
+
+Set `MFN_GPU_PROBE_ANGLE_DIRECTORY` to the architecture-matched directory containing the pinned
+`av_libglesv2.dll` before the ANGLE run. The GPU diagnostics create hidden windows for the native
+contexts and never present the compared surfaces. Run each backend with a fresh output file.
+
+## Mixed collection composition
+
+The existing 100,000-item stock CollectionView workloads support paired mixed and legacy runs.
+Use one exact Release build and the same output format, backend, DPI, content and scroll sequence.
+Record `mixedCompositionRequested` alongside the active renderer, repaint, composition and
+allocation counts. An enabled request can still use the legacy renderer if the scene requires it.
+
+```powershell
+dotnet run -c Release --project samples/ModernFormsNext.PerformanceLab -p:EnableAngleQualification=true -- --scenario virtualized-cache-changing --backend opengl --mixed-composition disabled --output artifacts/collection-legacy
+dotnet run -c Release --project samples/ModernFormsNext.PerformanceLab -p:EnableAngleQualification=true -- --scenario virtualized-cache-changing --backend opengl --mixed-composition enabled --output artifacts/collection-mixed
+```
+
+Repeat with `virtualized-cache-constant` for constant text through the stock recycling hooks.
+Use distinct output directories and repeat the same paired workload for ANGLE. The custom
+`virtualized-cache-retained` subclass continues through the legacy composition path.
+Native texture payload and GPU residency require their own instrumentation.

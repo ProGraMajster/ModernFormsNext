@@ -23,6 +23,8 @@ internal static class Program
             Console.WriteLine("       Composition experiment: --scenario composition-static --composition snapshots|adaptive-snapshots");
             Console.WriteLine("       ModernFormsNext.PerformanceLab --gpu-retirement-probe wgl|angle --output <new file>");
             Console.WriteLine("       ModernFormsNext.PerformanceLab --retained-form-probe opengl|angle|angle-direct --output <new file>");
+            Console.WriteLine("       ModernFormsNext.PerformanceLab --glyph-composition-probe software|wgl|angle --output <new file>");
+            Console.WriteLine("       Collection composition: --mixed-composition enabled|disabled");
             return 0;
         }
 
@@ -30,6 +32,8 @@ internal static class Program
         {
             if (args is ["--gpu-retirement-probe", var fenceBackend, "--output", var fenceOutput])
                 return GpuResourceRetirementProbe.Run(fenceBackend, IOPath.GetFullPath(fenceOutput));
+            if (args is ["--glyph-composition-probe", var glyphBackend, "--output", var glyphOutput])
+                return GlyphCompositionProbe.Run(glyphBackend, IOPath.GetFullPath(glyphOutput));
             if (args is ["--composition-probe", var engine, var variant, var workload, "--output", var probeOutput])
                 return CompositionUploadProbe.Run(engine, variant, workload, IOPath.GetFullPath(probeOutput));
             if (args is ["--retained-form-probe", var retainedBackend, "--output", var retainedResult])
@@ -39,6 +43,8 @@ internal static class Program
             if (args is ["--window-overhead", var backend, "--output", var overheadPath])
                 return WindowOverheadQualification.Run(backend, overheadPath);
             var options = ParseOptions(args);
+            if (options.MixedComposition is { } mixed)
+                AppContext.SetSwitch(Control.ExperimentalDirectFormLabelsSwitch, mixed);
             using var process = Process.GetCurrentProcess();
             var initial = ProcessSample.Capture(process);
             Application.ConfigureRendering(options.Rendering);
@@ -57,7 +63,7 @@ internal static class Program
             long recorderStartUpper = Stopwatch.GetTimestamp();
             var run = new BenchmarkRun(options.Scenario, profiler, process, initial,
                 enteredMain, recorderStartLower, recorderStartUpper, options.Pacing, options.WarmupMs, options.CompositionSnapshots);
-            var result = run.Execute();
+            var result = run.Execute() with { MixedCompositionRequested = options.MixedComposition };
             BenchmarkReport.Save(options.Output, result);
             Console.WriteLine($"Recorded {result.Scenario} in {options.Output}");
             return 0;
@@ -81,7 +87,7 @@ internal static class Program
         for (int index = 0; index < args.Length; index += 2)
         {
             string key = args[index];
-            if (key is not ("--scenario" or "--output" or "--backend" or "--pacing" or "--warmup-ms" or "--composition") || index + 1 >= args.Length ||
+            if (key is not ("--scenario" or "--output" or "--backend" or "--pacing" or "--warmup-ms" or "--composition" or "--mixed-composition") || index + 1 >= args.Length ||
                 string.IsNullOrWhiteSpace(args[index + 1]) || !arguments.TryAdd(key, args[index + 1]))
                 throw new ArgumentException($"Invalid or repeated option: {key}");
         }
@@ -133,9 +139,15 @@ internal static class Program
             "adaptive-snapshots" => CompositionSnapshotAdmission.Adaptive,
             _ => throw new ArgumentException("Choose snapshots or adaptive-snapshots.")
         };
-        return new(scenario, backend, output, pacing, warmupMs, compositionSnapshots);
+        bool? mixedComposition = arguments.GetValueOrDefault("--mixed-composition") switch {
+            null => null,
+            "enabled" => true,
+            "disabled" => false,
+            _ => throw new ArgumentException("Choose enabled or disabled mixed composition.")
+        };
+        return new(scenario, backend, output, pacing, warmupMs, compositionSnapshots, mixedComposition);
     }
 
     private sealed record LabOptions(BenchmarkScenario Scenario, RenderingOptions Rendering, string Output, string? Pacing, int WarmupMs,
-        CompositionSnapshotAdmission? CompositionSnapshots);
+        CompositionSnapshotAdmission? CompositionSnapshots, bool? MixedComposition);
 }
