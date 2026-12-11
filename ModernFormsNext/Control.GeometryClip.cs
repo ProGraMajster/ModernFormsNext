@@ -48,7 +48,8 @@ public partial class Control
     private void OnGeometryClipChanged()
     {
         GeometryClipState?.Invalidate();
-        Parent?.Invalidate();
+        RenderCompositionRevision++;
+        Parent?.InvalidateComposition();
         Invalidate();
         NotifyNativePresentationChanged();
     }
