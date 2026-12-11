@@ -60,6 +60,11 @@ The owner archive `2.0.0/S03-binding-cost-baseline/bdb75f9-20261211-low-load`
 retains all pretrial CPU samples, raw results, input assembly hashes and scripts.
 The ten-file manifest SHA-256 is
 `53e601f0679a94925f071cb47c981dec9a9d206fae660d01641c2c60b3c1d658`.
+The follow-up attempt also stopped at the CPU gate, with readings of 44.51%,
+52.42% and 60.09%. Its separate three-file archive
+`2.0.0/S03-binding-cost-baseline/bdb75f9-20261211-followup-refusal` retains the
+refusal under manifest SHA-256
+`86504dcd5bd57f0642a8d4b99b5502a2bc0c6f18bb5a5b14a17272cd727290f2`.
 
 Next compare targeted value-type, conversion and virtualized-template cases
 through the same Binding path. Evaluate trimming and Designer constraints
