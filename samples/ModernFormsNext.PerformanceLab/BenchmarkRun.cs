@@ -17,7 +17,8 @@ internal sealed class BenchmarkRun(
     long recorderStartLower,
     long recorderStartUpper,
     string? pacingMode,
-    int warmupMs)
+    int warmupMs,
+    CompositionSnapshotAdmission? compositionSnapshots)
 {
     private readonly UiTimer timer = new();
     private LabWindow window = null!;
@@ -70,7 +71,8 @@ internal sealed class BenchmarkRun(
         using (window = new LabWindow
         {
             Text = $"ModernFormsNext PerformanceLab — {scenario.Id}",
-            ClientSize = new Size(960, 640)
+            ClientSize = new Size(960, 640),
+            CompositionSnapshotExperiment = compositionSnapshots
         })
         {
             window.Controls.Add(scenario.CreateContent());
@@ -159,7 +161,11 @@ internal sealed class BenchmarkRun(
         result = new(1, scenario.Id, scenario.WorkloadVersion, DateTimeOffset.UtcNow, environment,
             startup, processWindow, FrameSummary.Create(frames, measuredStartOffset is not null, firstFrame.RenderInfo), scroll,
             measuredStartOffset?.TotalMilliseconds, frames.Select(frame => frame.Sequence).ToArray(), snapshot)
-            { Pacing = pacingObservation, Rendering = window.RenderingDiagnostics };
+            {
+                Pacing = pacingObservation,
+                Rendering = window.RenderingDiagnostics,
+                CompositionSnapshots = window.CompositionSnapshotsForDiagnostics
+            };
 
         window.Close();
     }

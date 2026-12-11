@@ -250,3 +250,11 @@ Four native lifecycle cases passed before the slot comparison on the same RTX 50
 The two-window diagnostic records separate native paint sources and open and close process samples for #566 on Software, WGL and ANGLE. Three runs verified the instrumentation. Controlled paired comparisons, GPU residency and attribution remain open. Separately, the multiwindow timeout cases verified bounded ownership. [Two-window diagnostic](https://github.com/ProGraMajster/ModernFormsNext/pull/634) · [Multiwindow timeout results](https://github.com/ProGraMajster/ModernFormsNext/pull/633)
 
 The first same-build Form snapshot diagnostic is in [#656](https://github.com/ProGraMajster/ModernFormsNext/pull/656). [#657](https://github.com/ProGraMajster/ModernFormsNext/pull/657) records functional partial paint on WGL and the ANGLE resize gap. [#655](https://github.com/ProGraMajster/ModernFormsNext/pull/655) records failed native glyph parity in the direct Label candidate. Compare published v1.12.1 separately for release claims.
+
+### S02-g1 bounded immutable Form snapshots
+
+Three paired trials per workload compared the existing and candidate final
+composition on WGL and ANGLE. Static Forms reused the two root images.
+The changing 100,000-item CollectionView recreated the client image each
+frame and produced mixed CPU results. The entries are controlled diagnostics
+from the same exact build. [Snapshot results](MODERNFORMSNEXT-2.0.0-S02-G1-WINDOW-COMPOSITION-SNAPSHOTS.md)

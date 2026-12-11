@@ -218,3 +218,21 @@ dotnet run -c Release --project samples/ModernFormsNext.PerformanceLab -- --comp
 
 Receipts include payload sizes for observed native 2D texture data commands,
 process memory and a separate pixel-parity replay. See the [experiment report](../../docs/development/2.0.0/MODERNFORMSNEXT-2.0.0-S02-G1-TEXTURE-UPLOADS.md).
+
+## Window composition snapshot experiment
+
+Use the same Release binary for the legacy and opt-in trials. The static
+scenario keeps 80 labels unchanged while requesting full Form paints. The
+changing CollectionView scenario exercises a frequently updated client layer.
+
+```powershell
+dotnet ./ModernFormsNext.PerformanceLab.dll --scenario composition-static --backend opengl --output ./static-legacy
+dotnet ./ModernFormsNext.PerformanceLab.dll --scenario composition-static --backend opengl --composition snapshots --output ./static-snapshots
+```
+
+The optional compositionSnapshots JSON section reports creations, reused
+images, releases, and cache-owned bytes. These counters describe immutable
+CPU images. Use independent native instrumentation to measure texture
+transfers or GPU residency.
+
+Use `--composition adaptive-snapshots` to qualify admission based on consecutive clean frames. Keep `--composition snapshots` for the eager comparison. Compare factory time, copy bytes and native transfers in separate fields. See the [adaptive results](../../docs/development/2.0.0/MODERNFORMSNEXT-2.0.0-S02-G1-ADAPTIVE-SNAPSHOTS.md).
