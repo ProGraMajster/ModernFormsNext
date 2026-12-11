@@ -833,6 +833,13 @@
                       "mergeCommit": "1877fc74e055f5a246949a87c67d4a759f0294bc",
                       "requiredCheck": "https://github.com/ProGraMajster/ModernFormsNext/actions/runs/48597448547/job/149351617053"
                     },
+                    "propertyValuePrecedence": {
+                      "pullRequest": 635,
+                      "status": "integrated",
+                      "head": "7ada197407cd936a1e91dc0a669ffe4190ab7463",
+                      "mergeCommit": "3032882cf98341f72fd47675dd502a3d946605e4",
+                      "requiredCheck": "https://github.com/ProGraMajster/ModernFormsNext/actions/runs/48834007910/job/150155731627"
+                    },
                     "adaptiveSnapshots": {
                       "pullRequest": 656,
                       "status": "draft",

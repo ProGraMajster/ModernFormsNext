@@ -267,3 +267,5 @@ Aggregate Android qualification and release decision.
 | [#663](https://github.com/ProGraMajster/ModernFormsNext/pull/663) | Twelve exact pixel pairs across changing and constant 100,000-item CollectionView workloads. | Native timing, upload, lifecycle and actual memory qualification. |
 | [#664](https://github.com/ProGraMajster/ModernFormsNext/pull/664) | WGL and ANGLE offscreen texture reuse, retained color and completion accounting. | Visible multiwindow, DPI and loss checks. Separate contracts on Android EGL, D3D12 and Vulkan. |
 | [#661](https://github.com/ProGraMajster/ModernFormsNext/issues/661) | Exact 568 B reproduced on base and tested merge with a parallel neighbor cohort. | Call path attribution at 0 B. |
+
+[#635](https://github.com/ProGraMajster/ModernFormsNext/pull/635) integrated the accepted #194 property precedence contract as `3032882`. Typed metadata in #174 remains a separate implementation and selector rules retain their own gates.
