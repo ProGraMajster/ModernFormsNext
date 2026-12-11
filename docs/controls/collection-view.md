@@ -34,11 +34,12 @@ control.ItemInvoked += (_, args) => form.Text = $"Item {args.Index}: {args.Item}
 | --- | --- | --- | --- |
 | `ItemsSource` | `IList` | null | Provides the items. |
 | `ItemTemplate` | `IItemContainerFactory<Control>` | null | Defines container creation and binding when supplied. |
+| `DataTemplate` | `DataTemplate` | null | Creates one reusable control shape and prepares it with typed source values. |
 | `SelectedItem` | `object` | null | Current logical selection. |
 
 ## Methods and behavior
 
-RefreshItems() re-reads a source that does not send collection-change notifications. Use the virtualization snapshot APIs for diagnostics and the template guide for reuse.
+RefreshItems() re-reads a source that does not send collection-change notifications. Use the virtualization snapshot APIs for diagnostics and the [template guide](../collection-view.md#runtime-templates) for reuse.
 
 ## Events
 

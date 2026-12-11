@@ -46,6 +46,28 @@ coordinates retain the finite constraints described in the virtualization guide.
 
 ## Runtime templates
 
+`DataTemplate` supplies typed callbacks when every item uses the same shape:
+
+```csharp
+view.DataTemplate = DataTemplate.Create<string, Label>(
+    () => new Label(),
+    (label, text) => label.Text = text ?? string.Empty,
+    (label, _) => label.Text = string.Empty);
+```
+
+The view creates controls near the viewport and passes the captured source item
+to the prepare callback on both first use and recycling. When an occurrence is
+retired, the optional clear callback receives that original item after its data
+bindings have been removed. Recreate explicit-source bindings in prepare when
+needed. Use clear for any additional per-item subscriptions or transient state.
+The view owns and disposes the controls.
+
+The source must supply values compatible with the template item type. Reference
+and nullable value types support null. The template is reusable across views
+that have matching sources. Setting a typed template or an index-based factory
+replaces the other active kind. Set the active property to null to restore the
+default text row.
+
 `ItemTemplate` borrows the existing `IItemContainerFactory<Control>` contract:
 
 ```csharp
@@ -83,8 +105,8 @@ the host preserves that newer tree and reports the error instead of disposing it
 Custom templates own their rendering/selection decoration. The Gallery's
 `CollectionView` page shows bound composite rows, an interactive button, selection
 and focus cues, source moves, renaming and observed counts with 100,003 entries.
-This API does not introduce the deferred global DataTemplate/template-selector or
-resource-lookup system.
+Template selection per item, resource lookup and Designer template preview
+remain separate work.
 
 ## Layout, input and accessibility
 
@@ -123,7 +145,7 @@ The built-in toolbox discovers CollectionView. Scalar layout settings participat
 in the existing Property Grid, undo/redo, mfdesign and C# generation/parsing/runtime
 round trips. Preview uses twelve synthetic text values with a cache capped at two,
 production layout/rendering and deterministic disposal. The authored values remain
-unchanged. ItemsSource, ItemTemplate, selection and runtime diagnostics are hidden
+unchanged. ItemsSource, ItemTemplate, DataTemplate, selection and runtime diagnostics are hidden
 from serialization; project constructors, indexers and template delegates are never
 executed for metadata or preview.
 
