@@ -36,10 +36,10 @@ if (args.Contains("--virtualization", StringComparer.Ordinal)) { Environment.Exi
 
 if (args.Contains("--native-view", StringComparer.Ordinal)) { Environment.ExitCode = NativeViewScenario.Run(); return; }
 if (args.Contains("--wgl-native-view", StringComparer.Ordinal)) { Environment.ExitCode = NativeViewScenario.Run(HardwareRenderingBackend.OpenGL); return; }
-if (args.Contains("--wgl-rendering", StringComparer.Ordinal)) { Environment.ExitCode = WglScenario.Run(HardwareRenderingBackend.OpenGL, args.Contains("--require-hardware", StringComparer.Ordinal)); return; }
+if (args.Contains("--wgl-rendering", StringComparer.Ordinal)) { Environment.ExitCode = WglScenario.Run(HardwareRenderingBackend.OpenGL, args.Contains("--require-hardware", StringComparer.Ordinal), args.Contains("--resize-qualification", StringComparer.Ordinal)); return; }
 
 if (args.Contains("--angle-native-view", StringComparer.Ordinal)) { Environment.ExitCode = NativeViewScenario.Run(HardwareRenderingBackend.AngleD3D11); return; }
-if (args.Contains("--angle-rendering", StringComparer.Ordinal)) { Environment.ExitCode = WglScenario.Run(HardwareRenderingBackend.AngleD3D11, args.Contains("--require-hardware", StringComparer.Ordinal)); return; }
+if (args.Contains("--angle-rendering", StringComparer.Ordinal)) { Environment.ExitCode = WglScenario.Run(HardwareRenderingBackend.AngleD3D11, args.Contains("--require-hardware", StringComparer.Ordinal), args.Contains("--resize-qualification", StringComparer.Ordinal)); return; }
 
 if (args.Contains("--message-dialog", StringComparer.Ordinal))
 {
