@@ -37,7 +37,7 @@ internal sealed class RenderResourceBudget
 
     private static class SharedPolicy
     {
-        internal static readonly RenderResourceBudget Budget = new(InitialLimits());
+        internal static readonly RenderResourceBudget Budget = new(InitialLimits(), observeCpuPressure: true);
 
         private static RenderResourceLimits InitialLimits()
         {
@@ -52,10 +52,17 @@ internal sealed class RenderResourceBudget
     private readonly object gate = new();
     // Empty identity is the shared conservative bucket for backends without an adapter ID.
     private readonly Dictionary<string, long> deviceCharges = new(StringComparer.Ordinal);
-    private RenderResourceLimits limits;
+    private readonly bool observeCpuPressure;
+    private RenderResourceLimits configured, limits;
     private RenderResourceBytes charged;
+    private long nextPressureObservation;
+    private bool cpuConstrained, gpuConstrained;
 
-    internal RenderResourceBudget(RenderResourceLimits limits) => UpdateLimits(limits);
+    internal RenderResourceBudget(RenderResourceLimits limits, bool observeCpuPressure = false)
+    {
+        this.observeCpuPressure = observeCpuPressure;
+        UpdateLimits(limits);
+    }
 
     internal RenderResourceBytes Charged
     {
@@ -70,7 +77,58 @@ internal sealed class RenderResourceBudget
     internal void UpdateLimits(RenderResourceLimits limits)
     {
         limits.Validate();
-        lock (gate) this.limits = limits;
+        lock (gate) {
+            configured = limits;
+            ApplyPressure();
+        }
+    }
+
+    /// <summary>Apply a backend-observed GPU pressure signal without releasing currently charged storage.</summary>
+    internal void UpdateGpuPressure(bool constrained)
+    {
+        lock (gate) {
+            gpuConstrained = constrained;
+            ApplyPressure();
+        }
+    }
+
+    private void RefreshCpuPressure()
+    {
+        if (!observeCpuPressure)
+            return;
+
+        long now = Environment.TickCount64;
+        long next = Volatile.Read(ref nextPressureObservation);
+        if (now < next || Interlocked.CompareExchange(ref nextPressureObservation, now + 2000, next) != next)
+            return;
+
+        var memory = GC.GetGCMemoryInfo();
+        ObserveCpuMemory(memory.MemoryLoadBytes, memory.HighMemoryLoadThresholdBytes);
+    }
+
+    /// <summary>Update CPU admission from the latest observed memory load with hysteresis.</summary>
+    internal void ObserveCpuMemory(long load, long highLoadThreshold)
+    {
+        if (load < 0 || highLoadThreshold <= 0)
+            return;
+
+        lock (gate) {
+            bool constrained = load / (double)highLoadThreshold >= (cpuConstrained ? 0.80 : 0.90);
+            if (constrained != cpuConstrained) {
+                cpuConstrained = constrained;
+                ApplyPressure();
+            }
+        }
+    }
+
+    private void ApplyPressure()
+    {
+        int cpuDivisor = cpuConstrained ? 2 : 1;
+        int gpuDivisor = gpuConstrained ? 2 : 1;
+        limits = new(
+            new(configured.PerOwner.Cpu / cpuDivisor, configured.PerOwner.Gpu / gpuDivisor),
+            new(configured.Process.Cpu / cpuDivisor, configured.Process.Gpu / gpuDivisor),
+            configured.DeviceGpu / gpuDivisor);
     }
 
     internal Owner CreateOwner() => new(this);
@@ -100,6 +158,8 @@ internal sealed class RenderResourceBudget
             private int gpuAllocationsInProgress;
 
             internal Generation(Owner owner, string deviceId) => (this.owner, this.deviceId) = (owner, deviceId);
+
+            internal void RefreshCpuPressure() => owner.budget.RefreshCpuPressure();
 
             internal long CpuOwnerLimit => owner.budget.Limits.PerOwner.Cpu;
 

@@ -6,6 +6,40 @@ namespace ModernFormsNext.Tests;
 public sealed class RenderResourceBudgetTests
 {
     [Fact]
+    public void CpuAndGpuPressureChangeAdmissionIndependentlyAndRecover()
+    {
+        var budget = new RenderResourceBudget(new(new(100, 100), new(200, 200), PerDeviceGpu: 120));
+        var generation = budget.CreateOwner().OpenGeneration("adapter");
+        var cpu = generation.TryReserve(RenderResourceDomain.Cpu, 60)!;
+        var gpu = generation.TryReserve(RenderResourceDomain.Gpu, 55)!;
+        Assert.True(cpu.TryBeginAllocation());
+        cpu.MarkAllocated();
+        Assert.True(gpu.TryBeginAllocation());
+        gpu.MarkAllocated();
+
+        budget.ObserveCpuMemory(92, 100);
+        Assert.True(generation.IsCpuUnderPressure);
+        Assert.False(generation.IsGpuUnderPressure);
+        Assert.Null(generation.TryReserve(RenderResourceDomain.Cpu, 1));
+        budget.ObserveCpuMemory(86, 100);
+        Assert.True(generation.IsCpuUnderPressure);
+
+        budget.UpdateGpuPressure(constrained: true);
+        Assert.True(generation.IsGpuUnderPressure);
+        Assert.Equal(new RenderResourceBytes(60, 55), budget.Charged);
+        budget.ObserveCpuMemory(79, 100);
+        Assert.False(generation.IsCpuUnderPressure);
+        Assert.True(generation.IsGpuUnderPressure);
+        budget.UpdateGpuPressure(constrained: false);
+        Assert.False(generation.IsGpuUnderPressure);
+
+        cpu.ReleaseCpuOwnership();
+        gpu.BeginGpuRetirement();
+        gpu.ConfirmGpuRetirement();
+        Assert.Equal(default, budget.Charged);
+    }
+
+    [Fact]
     public void DeviceBudgetIncludesPendingResourcesAcrossOwnersAndGenerations()
     {
         var budget = new RenderResourceBudget(new(new(0, 100), new(0, 200), PerDeviceGpu: 60));

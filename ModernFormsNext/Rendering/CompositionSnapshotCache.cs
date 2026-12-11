@@ -60,6 +60,7 @@ internal sealed class CompositionSnapshotCache : IDisposable
 
         frame++;
         compositionTextures = textures;
+        resources.RefreshCpuPressure();
         frameOwnerLimit = resources.CpuOwnerLimit;
         if (resources.IsCpuUnderPressure) {
             // Eviction happens on the dispatcher before a frame can borrow images.
