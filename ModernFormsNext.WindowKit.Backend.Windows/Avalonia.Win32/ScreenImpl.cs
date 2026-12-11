@@ -113,7 +113,8 @@ namespace ModernFormsNext.WindowKit.Backend.Windows.Win32
 
         private Screen? FindScreenByHandle(IntPtr handle)
         {
-            return AllScreens.Cast<WinScreen>().FirstOrDefault(m => m.Handle == handle);
+            return handle == IntPtr.Zero ? null :
+                AllScreens.OfType<WinScreen>().FirstOrDefault(m => m.Handle == handle);
         }
     }
 }

@@ -45,6 +45,23 @@ its logical client geometry should also override `LogicalClientRectangle`.
 
 ## Monitor transitions and popups
 
+On the UI thread, call `form.GetDisplayCapabilities()` to read the reported pixel
+dimensions and effective scale of the display associated with that Form. The
+detached result also describes whether those bounds are portrait or landscape.
+Read again after a monitor move or display configuration change.
+
+```csharp
+var display = form.GetDisplayCapabilities();
+if (display.Scaling is { } scale)
+    form.Text = $"Display scale: {scale:P0}";
+```
+
+Windows resolves the display from the window. Android reports the current
+Activity presentation's confirmed display metrics. The metrics can be
+unavailable during attachment or retirement. Unavailable fields are null,
+and orientation is `Unknown` when the bounds are missing or square.
+Use the Form's existing layout and scaling APIs for control coordinates.
+
 The Windows bootstrap requests Per-Monitor V2 awareness before creating its HWNDs,
 with older OS fallbacks. A manifest or embedding host that already established
 process awareness retains ownership. The framework does not force a separate
