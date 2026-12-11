@@ -81,15 +81,16 @@ public sealed class AsyncBindingSource<T> : INotifyPropertyChanged, IDisposable
                     return LoadCoreAsync(request, provider);
             }
         }
-        catch
+        catch (Exception startFailure)
         {
+            request.Complete();
             if (ReferenceEquals(active, request))
             {
                 active = null;
-                State = AsyncBindingState.Empty;
+                try { Publish(AsyncBindingState.Empty); }
+                catch (Exception observerFailure) { throw new AggregateException(startFailure, observerFailure); }
             }
 
-            request.Complete();
             throw;
         }
 

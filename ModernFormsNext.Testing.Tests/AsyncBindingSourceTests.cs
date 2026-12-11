@@ -163,6 +163,38 @@ public sealed class AsyncBindingSourceTests
         Assert.Null(source.Error);
     }
 
+    [Fact]
+    public void ThrowingCancellationCallbackRetiresItsLoadAndNotifiesEmptyState()
+    {
+        using var host = ModernFormsTestHost.Create();
+        using var source = new AsyncBindingSource<int>();
+        var provider = new TaskCompletionSource<int>();
+        var callbackFailure = new InvalidOperationException("The cancellation callback failed.");
+        CancellationTokenRegistration registration = default;
+        AsyncBindingState lastNotification = AsyncBindingState.Empty;
+        source.PropertyChanged += (_, _) => lastNotification = source.State;
+        var operation = source.LoadAsync(token =>
+        {
+            registration = token.Register(() => throw callbackFailure);
+            return new(provider.Task);
+        });
+        using (registration)
+        {
+            var failure = Assert.Throws<AggregateException>(() =>
+            {
+                _ = source.LoadAsync(_ => ValueTask.FromResult(123));
+            });
+            Assert.Same(callbackFailure, failure.InnerException);
+            Assert.Equal(AsyncBindingState.Empty, source.State);
+            Assert.Equal(AsyncBindingState.Empty, lastNotification);
+            provider.SetResult(42);
+            Complete(host.Dispatcher, operation);
+        }
+
+        Assert.Equal(0, source.Value);
+        Assert.Equal(AsyncBindingState.Empty, source.State);
+    }
+
     private static void Complete(UiTestDispatcher dispatcher, params Task[] operations)
     {
         dispatcher.Drain();
