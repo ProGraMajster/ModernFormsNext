@@ -94,7 +94,7 @@ Both experimental SkiaSharp profiles and official rollback passed on two Android
 | [#655](https://github.com/ProGraMajster/ModernFormsNext/pull/655) | Mixed WGL and ANGLE each passed four exact-crop phases. Button, PictureBox and nested panels retain headless evidence. | More native control and effect cases, retained layer metadata and real large-control rollout. |
 | [#659](https://github.com/ProGraMajster/ModernFormsNext/pull/659) | Independent CPU and GPU caps with actual Ganesh fence checks. | Live loss, backend integration and checked teardown. |
 | [#635](https://github.com/ProGraMajster/ModernFormsNext/pull/635) | 61 focused precedence checks. | Accepted and integrated. The independent typed-metadata implementation remains in #665. |
-| [#636](https://github.com/ProGraMajster/ModernFormsNext/pull/636) | 43 focused checks and 12 native or synthetic-DPI Form cases. | Physical DPI and controlled timing. |
+| [#636](https://github.com/ProGraMajster/ModernFormsNext/pull/636) | Scoped bulk update integrated as `17bfab6`. The current code passed 48 focused checks, with prior evidence from 12 native or synthetic-DPI Form cases. | Physical DPI and controlled timing in #438. |
 | [#637](https://github.com/ProGraMajster/ModernFormsNext/pull/637) | 173 focused checks. | Native first-reveal implementation and compositor proof. |
 | [#647](https://github.com/ProGraMajster/ModernFormsNext/pull/647) | 57 focused checks and signed ARM64 test APK. | Physical keyboard and device qualification. |
 | [#648](https://github.com/ProGraMajster/ModernFormsNext/pull/648) | Fixture and four eligible controlled repeats integrated as `fb3a154`. | Two load-gated attempts were retained. Matched unbound attribution and wider qualification remain open. |

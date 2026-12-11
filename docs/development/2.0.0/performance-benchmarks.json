@@ -6436,6 +6436,8 @@
           "comparisonBase": "fb3a154e5e2105ab42c9bffe31bd6bb133405d0e",
           "failedCheck": "https://github.com/ProGraMajster/ModernFormsNext/actions/runs/48845684581/job/150197296872",
           "ciObservedBytes": 1096,
+          "passedSameHeadCheck": "https://github.com/ProGraMajster/ModernFormsNext/actions/runs/48845684581/job/150212110908",
+          "passedSameHeadManifestSha256": "f4c3d360bedfede06be64766598a70a2db08d6fb1fdd031f112c9014756110b6",
           "thresholdBytes": 0,
           "localIsolatedPassesPerTree": 12,
           "localMixedCohortPassesPerTree": 3,

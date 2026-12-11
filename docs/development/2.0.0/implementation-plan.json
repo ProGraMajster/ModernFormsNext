@@ -912,6 +912,14 @@
                       "issue": 174,
                       "status": "draft"
                     },
+                    "bulkUpdateIntegration": {
+                      "pullRequest": 636,
+                      "status": "integrated",
+                      "head": "8191b26b3f9cf0d4fd2dd30942e293fbb1032d79",
+                      "mergeCommit": "17bfab6735c92fa5a9af06467539a463fe573a7e",
+                      "requiredCheck": "https://github.com/ProGraMajster/ModernFormsNext/actions/runs/48845684581/job/150212110908",
+                      "remainingIssue": 438
+                    },
                     "bindingBaselineIntegration": {
                       "pullRequest": 648,
                       "status": "integrated",
