@@ -21,7 +21,15 @@ internal sealed class WindowsGlRenderTarget(nint parent, GpuTechnology technolog
     private GRGlInterface? gl;
     private GRContext? context;
     private GRBackendRenderTarget? backing;
-    private SKSurface? surface;
+    private const long PerWindowColorBudget = 16L * 1024 * 1024;
+    private const long ProcessColorBudget = 48L * 1024 * 1024;
+    private static readonly object retainedColorBudgetLock = new();
+    private static long reservedColorBytes;
+
+    private SKSurface? surface, retainedSurface, drawingSurface;
+    private SKPaint? retainedCopyPaint;
+    private long retainedColorBytes;
+    private bool retainedContentValid;
     private string? vendor, device, version;
     private PixelSize size, drawableSize;
     private double scale;
@@ -32,18 +40,27 @@ internal sealed class WindowsGlRenderTarget(nint parent, GpuTechnology technolog
 
     internal Presentation? LastPresentation { get; private set; }
     internal readonly record struct Presentation(PixelSize Size, TimeSpan? InitializationCpuTime,
-        TimeSpan FlushCpuTime, TimeSpan SubmitCpuTime, TimeSpan SwapCpuTime);
+        TimeSpan FlushCpuTime, TimeSpan SubmitCpuTime, TimeSpan SwapCpuTime, bool CopiedRetainedBacking);
     internal void ClearPresentation() => LastPresentation = null;
+    internal bool HasRetainedBacking => retainedSurface is not null;
 
-    public GpuTargetFrame? BeginFrame()
+    public GpuTargetFrame? BeginFrame() => BeginFrame(false);
+
+    public GpuTargetFrame? BeginFrame(bool retainComposition)
     {
         ObjectDisposedException.ThrowIf(disposed, this);
         if (leased) throw new InvalidOperationException("The Windows graphics drawable already has an active frame.");
-        if (!IsWindowVisible(parent) || WglNative.IsIconic(parent)) return null;
+        if (!IsWindowVisible(parent) || WglNative.IsIconic(parent)) {
+            retainedContentValid = false;
+            return null;
+        }
         if (!isSupported())
             throw new GpuTargetException(GpuTargetFailure.UnsupportedConfiguration,
                 "Hardware rendering requires an opaque window with a supported native client area.");
-        if (!GetClientRect(parent, out var rect) || rect.right <= 0 || rect.bottom <= 0) return null;
+        if (!GetClientRect(parent, out var rect) || rect.right <= 0 || rect.bottom <= 0) {
+            retainedContentValid = false;
+            return null;
+        }
         PixelSize requested = new(rect.right, rect.bottom);
         double requestedScale = getScale();
         bool measureInitialization = driver is null && PlatformPerformanceDiagnostics.IsEnabled;
@@ -60,16 +77,24 @@ internal sealed class WindowsGlRenderTarget(nint parent, GpuTechnology technolog
             try {
                 InitializeGanesh(native);
                 CheckContext(native);
+                if (requested != size && native is AngleWindowContext angle && angle.WindowSurfaceSize != requested) {
+                    ReleaseDrawableBacking();
+                    angle.RefreshWindowSurface(requested);
+                    // The same EGL context now has a different default framebuffer.
+                    context!.ResetContext(GRBackendState.All);
+                }
                 if (surface is null || requested != size || requestedScale != scale)
                     ReplaceBacking(requested, requestedScale);
                 if (measureInitialization) initialization = Stopwatch.GetElapsedTime(start);
-                var canvas = surface!.Canvas;
-                // The framebuffer persists across paints. Each borrower starts from
-                // the saved state and restores it before swapping or canceling.
+                var info = new SKImageInfo(size.Width, size.Height, SKColorType.Rgba8888, SKAlphaType.Opaque);
+                if (!retainComposition) ReleaseRetainedBacking();
+                drawingSurface = retainComposition ? GetRetainedBacking(info) ?? surface! : surface!;
+                bool preservesPrevious = drawingSurface == retainedSurface && retainedContentValid;
+                retainedContentValid = false;
+                var canvas = drawingSurface.Canvas;
                 saveCount = canvas.Save();
                 leased = true;
-                return new(canvas, new SKImageInfo(size.Width, size.Height, SKColorType.Rgba8888, SKAlphaType.Opaque),
-                    generation, device, vendor, version);
+                return new(canvas, info, generation, device, vendor, version, preservesPrevious);
             }
             catch {
                 native.Leave();
@@ -91,7 +116,9 @@ internal sealed class WindowsGlRenderTarget(nint parent, GpuTechnology technolog
         leased = false;
         var native = driver!;
         try {
-            surface!.Canvas.RestoreToCount(saveCount);
+            var image = drawingSurface!;
+            image.Canvas.RestoreToCount(saveCount);
+            drawingSurface = null;
             if (!present || disposed || !IsWindowVisible(parent) || WglNative.IsIconic(parent)) return false;
             if (!IsWindow(child)) throw DrawableLost("The Windows graphics drawable disappeared before the buffer swap.");
             if (!GetClientRect(parent, out var bounds)) return false;
@@ -104,13 +131,20 @@ internal sealed class WindowsGlRenderTarget(nint parent, GpuTechnology technolog
             CheckContext(native);
             bool measure = PlatformPerformanceDiagnostics.IsEnabled;
             long flush = measure ? Stopwatch.GetTimestamp() : 0;
+            bool copiedRetained = image == retainedSurface;
+            if (copiedRetained) {
+                // Every native post still owns a complete window image. The source stays
+                // on the owning Ganesh queue; no CPU readback or swap-preservation assumption.
+                image.Draw(surface!.Canvas, 0, 0, new SKSamplingOptions(SKFilterMode.Nearest), retainedCopyPaint);
+            }
             context!.Flush(surface);
             long submit = measure ? Stopwatch.GetTimestamp() : 0;
             context.Submit(false);
             long swap = measure ? Stopwatch.GetTimestamp() : 0;
             native.Swap();
+            retainedContentValid = copiedRetained;
             if (measure) LastPresentation = new(size, initialization, Stopwatch.GetElapsedTime(flush, submit),
-                Stopwatch.GetElapsedTime(submit, swap), Stopwatch.GetElapsedTime(swap));
+                Stopwatch.GetElapsedTime(submit, swap), Stopwatch.GetElapsedTime(swap), copiedRetained);
             initialization = null;
             if (!shown) {
                 shown = true;
@@ -151,6 +185,7 @@ internal sealed class WindowsGlRenderTarget(nint parent, GpuTechnology technolog
 
     internal void Suspend()
     {
+        retainedContentValid = false;
         if (shown && child != 0) ShowWindow(child, ShowWindowCommand.Hide);
         shown = false;
     }
@@ -182,9 +217,7 @@ internal sealed class WindowsGlRenderTarget(nint parent, GpuTechnology technolog
 
     private void ReplaceBacking(PixelSize requested, double requestedScale)
     {
-        surface?.Dispose();
-        surface = null;
-        backing?.Dispose();
+        ReleaseDrawableBacking();
         backing = new(requested.Width, requested.Height, samples, stencilBits, new GRGlFramebufferInfo(0, 0x8058)); // GL_RGBA8
         surface = SKSurface.Create(context, backing, GRSurfaceOrigin.BottomLeft, SKColorType.Rgba8888);
         if (surface is null)
@@ -192,6 +225,55 @@ internal sealed class WindowsGlRenderTarget(nint parent, GpuTechnology technolog
         size = requested;
         scale = requestedScale;
         generation++;
+    }
+
+    private void ReleaseDrawableBacking()
+    {
+        ReleaseRetainedBacking();
+        surface?.Dispose();
+        surface = null;
+        backing?.Dispose();
+        backing = null;
+    }
+
+    private SKSurface? GetRetainedBacking(SKImageInfo info)
+    {
+        if (retainedSurface is not null) return retainedSurface;
+        // This pilot preserves the existing sample count and output format. Budget figures
+        // describe the owned color image, independent of Ganesh scratch/cache or VRAM residency.
+        long pixels = (long)info.Width * info.Height;
+        if (samples != 0 || pixels <= 0 || pixels > PerWindowColorBudget / 4) return null;
+        long bytes = pixels * 4;
+        lock (retainedColorBudgetLock) {
+            if (reservedColorBytes + bytes > ProcessColorBudget) return null;
+            reservedColorBytes += bytes;
+        }
+        retainedColorBytes = bytes;
+        try {
+            retainedSurface = SKSurface.Create(context!, true, info, 0);
+            if (retainedSurface is null) return null;
+            retainedCopyPaint = new SKPaint { BlendMode = SKBlendMode.Src };
+            return retainedSurface;
+        }
+        finally {
+            if (retainedCopyPaint is null) ReleaseRetainedBacking();
+        }
+    }
+
+    private void ReleaseRetainedBacking()
+    {
+        retainedContentValid = false;
+        if (retainedColorBytes == 0) return;
+        try {
+            retainedCopyPaint?.Dispose();
+            retainedSurface?.Dispose();
+        }
+        finally {
+            retainedSurface = null;
+            retainedCopyPaint = null;
+            lock (retainedColorBudgetLock) reservedColorBytes -= retainedColorBytes;
+            retainedColorBytes = 0;
+        }
     }
 
     private void CheckContext(IWindowsGlContext native)
@@ -223,8 +305,7 @@ internal sealed class WindowsGlRenderTarget(nint parent, GpuTechnology technolog
                 entered = !lost && native!.TryEnterForCleanup();
                 if (!entered) context.AbandonContext(releaseResources: false);
             }
-            surface?.Dispose();
-            backing?.Dispose();
+            ReleaseDrawableBacking();
             context?.Dispose();
             gl?.Dispose();
         }

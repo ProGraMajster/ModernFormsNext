@@ -19,11 +19,13 @@ internal interface IGpuRenderTarget : IDisposable
     // Null means the window is temporarily not drawable. An acquired canvas may only be
     // accessed by its UI thread between BeginFrame and EndFrame.
     GpuTargetFrame? BeginFrame();
+    // Opt-in providers may borrow a complete context-owned image instead of the native drawable.
+    GpuTargetFrame? BeginFrame(bool retainComposition) => BeginFrame();
     bool EndFrame(bool present);
 }
 
 internal readonly record struct GpuTargetFrame(SKCanvas Canvas, SKImageInfo ImageInfo, long Generation,
-    string? DeviceName, string? Vendor, string? DriverVersion);
+    string? DeviceName, string? Vendor, string? DriverVersion, bool PreservesPreviousFrame = false);
 
 internal enum GpuTargetFailure
 {
