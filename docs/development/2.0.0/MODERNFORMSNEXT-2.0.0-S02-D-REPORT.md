@@ -1,4 +1,6 @@
-# ModernFormsNext 2.0.0 — S02-d Frame Pacing i prezentacja
+# ModernFormsNext 2.0.0 — S02-d Frame Pacing and Presentation
+
+<a name="modernformsnext-200--s02-d-frame-pacing-i-prezentacja"></a>
 
 ## Scope
 
@@ -17,14 +19,14 @@ Windows already merges regions before WM_PAINT. An additional bitmap queue would
 
 ## Timers and measurement sources
 
-| Zdarzenie | Available evidence | Granica |
+| Event | Available evidence | Measurement boundary |
 | --- | --- | --- |
 | Input | PerformanceLab means sending a synthetic WM_MOUSEMOVE to its own HWND. | Physical input requires an additional source. |
 | Input handling | Uses monotonic tick and existing Input scope. | Time from sending the synthetic message includes the UI queue. |
-| Layout i renderowanie | Existing PerformanceProfiler ranges. Laboratory paint execution marker ties to the surrounding native frame. | Wall-clock ranges may overlap. |
+| Layout and rendering | Existing PerformanceProfiler ranges. Laboratory paint execution marker ties to the surrounding native frame. | Wall-clock ranges may overlap. |
 | Native paint completion and submission | Previous native callback and CPU submission time, independent. | Copy to GDI and EndPaint are pre-presentation stages. |
-| Prezentacja Windows | DwmGetCompositionTimingInfo returned a global rhythm of approx. 144 Hz. For non-empty HWND it returned E_INVALIDARG. | No binding between GDI frame and presentation of the given window. PresentMon x64 2.6.0 received access denied before ETW trace started. ETW measurement additionally requires binding the window token to the correct display event. |
-| Prezentacja Android | FrameTimeline SurfaceFlinger and DisplayPresentTime from framestats, joined by application identifier. | Measurement concerns the application buffer, not photon hit on the sensor. |
+| Windows presentation | DwmGetCompositionTimingInfo returned a global rhythm of approx. 144 Hz. For non-empty HWND it returned E_INVALIDARG. | No binding between GDI frame and presentation of the given window. PresentMon x64 2.6.0 received access denied before ETW trace started. ETW measurement additionally requires binding the window token to the correct display event. |
+| Android presentation | FrameTimeline SurfaceFlinger and DisplayPresentTime from framestats, joined by application identifier. | Measurement concerns the application buffer, not photon hit on the sensor. |
 | Physical scanout and number of displayed Windows frames | Unavailable. | Mode refresh observations and callbacks do not provide this metric. |
 
 `DwmFlush` blocks the calling thread and is not an identifier for a specific GDI buffer, so it is not the clock of this path. On Android, `Choreographer` time means signal and schedule, also in the variant with expected presentation and deadline. The current presentation timestamp comes from a separate measurement source. [Microsoft DWM timing](https://learn.microsoft.com/en-us/windows/win32/api/dwmapi/nf-dwmapi-dwmgetcompositiontiminginfo) · [Microsoft DwmFlush](https://learn.microsoft.com/en-us/windows/win32/api/dwmapi/nf-dwmapi-dwmflush) · [Android Choreographer](https://developer.android.com/reference/android/view/Choreographer.FrameData) · [Perfetto FrameTimeline](https://perfetto.dev/docs/data-sources/frametimeline).
@@ -41,7 +43,7 @@ Budget is calculated from the monitor refresh rate on which the window resides. 
 | --- | --- | --- |
 | A. UI renders as today, with optional pacing | Keeps live controls, canvas, surface and NativeViewHost on the UI thread. Lowest synchronization cost. | Enable by default only with repeatable gain, without degradation of responsiveness and animation continuity. |
 | B. UI creates state, completed buffers are passed separately | The buffer would need its own owner, presentation token, and window/backing generation count, with defined release after use. Potentially removes some copies from the UI, adds a queue and risk of incompatibility with native overlays. | Separate measurement of time and copy cost, full contract for the single latest slot and cancellation. |
-| C. Dedykowany Render Thread | Requires immutable state image, independent resources and context owner. Never borrows live controls, SKCanvas or SKSurface from the UI. | Evidence of advantage after B, explicit resize/DPI rules, context loss, closure and synchronization of NativeViewHost. |
+| C. Dedicated render thread | Requires immutable state image, independent resources and context owner. Never borrows live controls, SKCanvas or SKSurface from the UI. | Evidence of advantage after B, explicit resize/DPI rules, context loss, closure and synchronization of NativeViewHost. |
 
 Current variant is software. For future GPU, a common contract should pass frame ID and surface generation, next work opportunity, submission time and optional confirmed present. Backend determines signal source and resource ownership, including release order on context loss. CPU retains independent path and fallback. Dependencies #438/#439 concern evaluation of frame source and metric quality, without taking over their full scope. GPU remains within its own scope #46.
 
@@ -50,21 +52,21 @@ Current variant is software. For future GPU, a common contract should pass frame
 
 Interleaved comparison includes 42 fresh processes, three pairs for each of seven workload variants. SkiaSharp 4.158.0, native Skia 158.0, .NET 10.0.15 x64, i9-14900K, RTX 5090 with driver 621.40, 1920×1080 at 96 DPI and 144 Hz. Balanced power profile was consistent before and after measurements. Host CPU load was 5,7–19,5% with median 9,6%. GPU in snapshots before and after had 13% and 17% usage, temperature was 44,48°C and 42,99°C. Prototype built with `2c79f2a0bc25a16dd4b9daec4ce57d7db9040a48`. Values in tables are sample medians, and p50/p95/p99 distributions and raw observations are provided by the archive.
 
-| Workload | Aktualizacje ref. / limit | Natywne invalidations ref. / limit | Native paint ref. / limit | CPU ref. / limit [ms] |
+| Workload | Updates, ref. / limit | Native invalidations, ref. / limit | Native paint ref. / limit | CPU ref. / limit [ms] |
 | --- | ---: | ---: | ---: | ---: |
 | Idle | 0 / 0 | 0 / 0 | 0 / 1 | 0 / 31,25 |
 | CollectionView, initial scroll | 120 / 120 | 7 675 / 177 | 120 / 175 | 1 109,38 / 1 140,63 |
-| Animacja | 96 / 96 | 96 / 96 | 96 / 96 | 453,13 / 250,00 |
-| 320 kontrolek, serie invalidation | 96 / 96 | 4 608 / 104 | 96 / 104 | 593,75 / 671,88 |
-| Zmiany rozmiaru | 96 / 96 | 1 632 / 205 | 96 / 109 | 1 015,63 / 906,25 |
+| Animation | 96 / 96 | 96 / 96 | 96 / 96 | 453,13 / 250,00 |
+| 320 controls with bursts of invalidation | 96 / 96 | 4 608 / 104 | 96 / 104 | 593,75 / 671,88 |
+| Resize events | 96 / 96 | 1 632 / 205 | 96 / 109 | 1 015,63 / 906,25 |
 | Synthetic input | 96 / 96 | 96 / 96 | 96 / 96 | 281,25 / 406,25 |
-| CollectionView po rozgrzaniu | 120 / 120 | 7 675 / 185 | 120 / 185 | 281,25 / 343,75 |
+| Warmed CollectionView | 120 / 120 | 7 675 / 185 | 120 / 185 | 281,25 / 343,75 |
 
 During idle, request count and limiter wakeups remained zero. External native paint and CPU time quantization limit interpretation of small differences. Animation and synthetic input sent the same number of requests in both modes, with zero additional wakeups. CPU differences in these tests do not indicate limiter activity. In the resize scenario, the limiter reverted median 96 areas of the previous generation, and paint used the new backing. CPU resize variance is wide.
 
 Strongest result concerns scrolling. Warmed variant with limit sent fewer requests to Win32, but executed median 185 native paint on 120 updates. Immediate path executed 120. First signal may wake native paint, while further rectangles from the same series wait for budget release. Work sharing explains why fewer InvalidateRect calls can yield more callbacks. With a large tree, result direction is the same. Time budget worsens the number of actually executed callbacks per update.
 
-| Rozgrzany scroll | Ref. | Limit |
+| Warmed scrolling | Ref. | Limit |
 | --- | ---: | ---: |
 | Native paint p99 [ms] | 5,88 | 4,77 |
 | Callback interval p95 [ms] | 32,57 | 25,38 |
@@ -74,7 +76,9 @@ Strongest result concerns scrolling. Warmed variant with limit sent fewer reques
 
 Shorter callbacks during additional invocations do not allow inferring faster presentation. The warmed-up CPU had intervals 203–672 ms and 266–859 ms, so the median difference does not qualify the overall CPU cost. All six warmed-up trials achieved at least 5 s of work before measurement and observed a compilation increase ≤5 ms in a window of at least 500 ms. In the first, short scroll trials, the compilation counter was approximately 698–701 ms. CLR counters remained in default configuration. For synthetic input, p95 from message send to end of native paint was 2,54 → 2,43 ms. The median number of correlated records is after 96. These are delays for system messages and drawing.
 
-## Fizyczny Android
+<a name="fizyczny-android"></a>
+
+## Physical Android device
 
 NX769J, Android 16/API 36, ARM64 with pages 4 KiB, 1116×2480 at 60 Hz. The SHA of the installed APK matched the already qualified fixture software 4.x. The application performed 120 updates and reported 122 callbacks. Of 120 gfxinfo records, 116 contained valid `DisplayPresentTime`. For 115 records, it was possible to find the app token, display frame token, and actual slice SurfaceFlinger. Intervals between correlated presentation timestamps from gfxinfo were p50/p95/p99 **33,15 / 49,73 / 66,30 ms**. With the Late Present class, 121 application layer slices were noted in registration including startup. This is a single base of this workload. The Windows limiter was inactive. Recording accounts for missing tokens and preserves the SHA of the full device trace separately from the published extract. Observation does not include physical scanout. [Dokumentacja framestats](https://developer.android.com/tools/dumpsys#ui).
 

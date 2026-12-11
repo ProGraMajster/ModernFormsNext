@@ -224,6 +224,18 @@ Use one render-finished semaphore per swapchain image in the isolated probe. Reu
 
 Prefer released upstream bindings and the official package graph when qualified. For an internal experimental profile, prefer explicit rewritten companion IDs if separate distribution becomes necessary. Lock the full graph, validate source provenance and compare the selected RID asset to the deployed native bytes. Production changes require owner review of physical Android qualification, signing and rollback. [Comparison and evidence](https://github.com/ProGraMajster/ModernFormsNext/pull/630)
 
+### S02-g1 Qualified composition boundaries
+
+Review shared visual revisions separately from adaptive snapshot admission. Admit complete images only after repeated stability and require longer stability after poorly reused copies. Preserve previous CPU allocations independently from the live GPU generation. A context-specific completion witness permits release of a pending GPU charge. The renderer can select raster layers or full scene repaint when resource admission is declined. [Snapshot results](https://github.com/ProGraMajster/ModernFormsNext/blob/2f1f54558a13f228f0d0a59cacefa87a30799df1/docs/development/2.0.0/MODERNFORMSNEXT-2.0.0-S02-G1-ADAPTIVE-SNAPSHOTS.md) · [Resource proof](https://github.com/ProGraMajster/ModernFormsNext/blob/17147dc6b972123a64118f7cd48cb443b85b029b/docs/development/2.0.0/MODERNFORMSNEXT-2.0.0-S02-G1-GL-RESOURCE-RETIREMENT.md)
+
+For WGL and ANGLE partial painting, own a retained surface and copy the full result to the native drawable. On ANGLE, refresh the EGL surface when its native dimensions diverge from the HWND before creating the next Skia backing. Preserve the context and existing Software fallback. Qualify the standalone ANGLE correction in #662 and keep retained paint as a separate experiment in #657. Treat partial presentation as a separate backend contract. [#657](https://github.com/ProGraMajster/ModernFormsNext/pull/657)
+
+Use stock painter reuse for compatible opaque direct panels. Preserve exact baseline comparisons, with raster text and isolated leaves in mixed scenes where the native result needs that behavior. Preserve both the historical direct-glyph failure and the mixed-form success. Perform native checks for further control roles and visual effects before widening admission. [#655](https://github.com/ProGraMajster/ModernFormsNext/pull/655)
+
+The live WGL and ANGLE candidate shares one owner per HWND across render generations. CPU image and GPU texture storage have distinct charges. Externally owned GL textures wait for completion and deletion before returning credit. GPU texture admission requires the experimental painting path, and isolated raster layers keep their existing cache. [#664](https://github.com/ProGraMajster/ModernFormsNext/pull/664)
+
+Retain exact mixed-form parity with raster glyph leaves. Review a separate text-quality contract with the native edge samples before qualifying direct GPU text. Diagnose the existing zero-allocation test at its original threshold under neighboring test concurrency. [#663](https://github.com/ProGraMajster/ModernFormsNext/pull/663) · [#661](https://github.com/ProGraMajster/ModernFormsNext/issues/661)
+
 ### S02-h deferred first reveal
 
 Issue #439 starts from the common Form preparation path. `WindowBase.TryPrepareShow` owns request version and reentrancy. `Form.PrepareToShow` runs managed layout, one-shot Load, then layout again for Load mutations. Position is finalized before visibility commitment. The existing sequence is Load, visible notification, native show and activation, then Shown. Hidden re-entry and canceled modal attempts retain their current ownership rules.
@@ -271,3 +283,9 @@ Issue #194 specifies the existing value paths so new styling sources can attach 
 Style cycles stop after each unique style has been inspected. This contract does not assign selector-level precedence. The selector work must specify the insertion point for each property family and preserve the documented CLR and resource semantics. Typed attached metadata in #174 uses a separate typed key on the existing property store, with explicit defaults and clear semantics. It has no implicit participation in style, resource, state or animation resolution.
 
 Cross-family tests cover visual parent and style parent, a direct CLR assignment with an active dynamic resource, reparenting and clear, transition and explicit brush, state layout and transform composition, and independent font size and text effects. [Issue #194](https://github.com/ProGraMajster/ModernFormsNext/issues/194) · [Theme and resource design](../../architecture/decisions/ADR-Dynamic-Resources.md)
+
+### S03-e selector precedence review
+
+The accepted #194 contract records the value lookup already in production. Selector rules need a documented insertion point before #177 defines its public matching API. A first proposal is to resolve eligible unspecified persistent style fields from matching selectors before seeking inherited or default values. Explicit local values and current dynamic-resource writes retain their existing resolution. Selection among matching rules needs a stable order and specificity policy. Visual states and transitions use their existing paths until their selector interaction is qualified independently.
+
+Use per-property-family tests for direct CLR assignment, shared styles, dynamic resources, reparenting, active states and transition snapshots. #179 uses explicit item binding through the existing CollectionView generator. [#177](https://github.com/ProGraMajster/ModernFormsNext/issues/177) · [#179](https://github.com/ProGraMajster/ModernFormsNext/pull/679)

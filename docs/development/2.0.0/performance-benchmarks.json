@@ -6277,6 +6277,248 @@
         "status": "draft",
         "url": "https://github.com/ProGraMajster/ModernFormsNext/pull/655"
       }
-    ]
+    ],
+    "continuationCheckpoint": {
+      "historicalCandidateSnapshotDate": "2026-12-10",
+      "followUp": {
+        "date": "2026-12-11",
+        "officialBaseline": "v1.12.1",
+        "liveGlCompositionOwnership": {
+          "pullRequest": 664,
+          "evidenceClass": "offscreen-native-functional",
+          "evidenceCommit": "828a45df85974776ccb7af5456595f93569944a6",
+          "focusedTests": 26,
+          "gpu": "NVIDIA GeForce RTX 5090",
+          "runtime": ".NET 10.0.16",
+          "skiaSharp": "4.158.1",
+          "driver": "621.47",
+          "backends": [
+            "WGL",
+            "ANGLE/D3D11"
+          ],
+          "pendingOwnedGpuBytes": 131072,
+          "finalOwnedCpuBytes": 0,
+          "finalOwnedGpuBytes": 0,
+          "dedicatedResidencyBytes": null,
+          "totalNativeTransferBytes": null,
+          "manifestSha256": "32caec179ba5937cf9889ea60daede814e4a4c1e94f527bfcc17f809cef4cdb9"
+        },
+        "mixedCollectionView": {
+          "pullRequest": 663,
+          "evidenceClass": "headless-pixel-and-counters",
+          "evidenceCommit": "f9262dc42f5c9582faf722fc67fbdb1fc5d4562d",
+          "items": 100000,
+          "variants": [
+            "changing",
+            "constant"
+          ],
+          "pixelPairsPerVariant": 6,
+          "bitmapRepaints": {
+            "legacy": 42,
+            "mixed": 30
+          },
+          "compositions": {
+            "legacy": 78,
+            "mixed": 72
+          },
+          "nativeTransferBytes": null
+        },
+        "bindingBaseline": {
+          "pullRequest": 648,
+          "evidenceClass": "controlled-offscreen-diagnostic",
+          "sourceCommit": "bdb75f92388ce72b98517844c9092ca7218ae05e",
+          "runtime": ".NET 10.0.15",
+          "completedProcesses": 4,
+          "declinedProcesses": 1,
+          "passedWorkloadChecks": 28,
+          "maximumEligiblePretrialCpuPercent": 27.08,
+          "medianFirstBindingMs": 24.106,
+          "medianTenThousandActivationMs": 4026.811,
+          "medianActivationAllocatedBytes": 98816064,
+          "medianTenThousandSourceNotificationsMs": 79.766,
+          "medianTenThousandTwoWayEditsMs": 101.553,
+          "manifestSha256": "53e601f0679a94925f071cb47c981dec9a9d206fae660d01641c2c60b3c1d658"
+        },
+        "angleHiddenLifecycle": {
+          "pullRequest": 662,
+          "evidenceClass": "hidden-native-lifecycle-diagnostic",
+          "evidenceCommit": "154d283f69490d2b12acf1b67a76e61f82be1fcd",
+          "validRecreations": 16,
+          "sameContext": true,
+          "medianNativeMethodMs": 0.802,
+          "visibleResizeCostMs": null,
+          "manifestSha256": "f9f08dfd9b4d1e3cdae1ed0ba5bbd8414e82003c137130c07cfa3d4f49c56ed0"
+        },
+        "angleHiddenMultiwindow": {
+          "pullRequest": 662,
+          "evidenceClass": "hidden-native-lifecycle-functional",
+          "evidenceCommit": "154d283f69490d2b12acf1b67a76e61f82be1fcd",
+          "windows": 2,
+          "alternatingRecreations": 64,
+          "contextIdentityPreserved": true,
+          "nestedContextAndDrawSurfaceRestored": true,
+          "visibleTiming": null,
+          "manifestSha256": "f1dab2fc18242e2458c2714a75902a91e99abbfb5ce25e2bbd6878d9cfb6a458",
+          "receipt": "https://github.com/ProGraMajster/ModernFormsNext/pull/662#issuecomment-7630050278"
+        },
+        "liveGlBlendQualification": {
+          "pullRequest": 664,
+          "evidenceClass": "offscreen-native-pixel-correctness",
+          "evidenceCommit": "2ee8902e868bf59db02c2d9befe0fd0fd4df6bc8",
+          "focusedTests": 27,
+          "matchedPixelsPerBackend": 16384,
+          "dedicatedResidencyBytes": null,
+          "manifestSha256": "bbaccd87a993dab6dd73f234d93bbe9d9eb5ec600a827b00a2b6c09fd7ea36e5"
+        },
+        "bindingAdditionalLoadRefusal": {
+          "pullRequest": 648,
+          "accepted": false,
+          "cpuSamplesPercent": [
+            44.51,
+            52.42,
+            60.09
+          ],
+          "manifestSha256": "86504dcd5bd57f0642a8d4b99b5502a2bc0c6f18bb5a5b14a17272cd727290f2"
+        },
+        "combinedCompositionOwnership": {
+          "pullRequest": 664,
+          "evidenceClass": "focused-and-offscreen-functional",
+          "evidenceCommit": "ca25de7619ddd6616d390c73ebda962af4ba0d44",
+          "coreChecks": 38,
+          "headlessCompositionChecks": 13,
+          "matchedPixelsPerBackend": 16384,
+          "remainingOwnedCpuBytes": 0,
+          "remainingOwnedGpuBytes": 0,
+          "visiblePerformance": null,
+          "totalNativeTransferBytes": null,
+          "dedicatedResidencyBytes": null,
+          "manifestSha256": "01f17aaff25762ef52a136a8a171e4b0034041703a50a9799001df0b44b4258e"
+        },
+        "allocationTracingSensitivity": {
+          "issue": 661,
+          "untracedProcesses": 2,
+          "untracedObservedBytes": 568,
+          "tracedProcesses": 2,
+          "tracedObservedBytes": 0,
+          "attribution": null,
+          "manifestSha256": "2e45ac420034f1772ebcc13cc8236145a947223e0ceb18e12a073e1b4b1f5699"
+        },
+        "bindingMatchedActivation": {
+          "pullRequest": 668,
+          "dependsOnPullRequest": 648,
+          "evidenceClass": "offscreen-functional",
+          "evidenceCommit": "d379972239661bd72f4c0b3941dfc586bd6b0f0d",
+          "successfulProcesses": 2,
+          "controlsPerArm": 10000,
+          "modes": [
+            "bound",
+            "unbound"
+          ],
+          "controlledTimeDifference": null,
+          "controlledAllocationDifference": null,
+          "manifestSha256": "b3e71c8210d4e616d364a5b98d6113e56783a540e833ecf0fb8b69f987921974"
+        },
+        "adaptiveControlledHarness": {
+          "pullRequest": 656,
+          "evidenceClass": "prepared-diagnostic-instrumentation",
+          "sourceCommit": "47ed1a853dc989d1e206bffcd376861893c54d90",
+          "legacyEquivalentSourceTree": "2f1f54558a13f228f0d0a59cacefa87a30799df1",
+          "releaseBuildPassed": true,
+          "executedVisibleTrials": 0,
+          "controlledTimeDifference": null,
+          "totalNativeTransferBytes": null,
+          "manifestSha256": "4c02db3e06304af0d2f1387c03ac9b8cf5388ea1f7b9880a94432af51c6f1730"
+        },
+        "sharedShadowCiAllocation": {
+          "pullRequest": 636,
+          "evidenceClass": "ci-failure-and-focused-repeat",
+          "candidateHead": "8191b26b3f9cf0d4fd2dd30942e293fbb1032d79",
+          "comparisonBase": "fb3a154e5e2105ab42c9bffe31bd6bb133405d0e",
+          "failedCheck": "https://github.com/ProGraMajster/ModernFormsNext/actions/runs/48845684581/job/150197296872",
+          "ciObservedBytes": 1096,
+          "passedSameHeadCheck": "https://github.com/ProGraMajster/ModernFormsNext/actions/runs/48845684581/job/150212110908",
+          "passedSameHeadManifestSha256": "f4c3d360bedfede06be64766598a70a2db08d6fb1fdd031f112c9014756110b6",
+          "thresholdBytes": 0,
+          "localIsolatedPassesPerTree": 12,
+          "localMixedCohortPassesPerTree": 3,
+          "allocationSource": null,
+          "manifestSha256": "8aa106280b42a657a9c175a0b6c8c38b53b9ac63f213a2ae68c09bf0ab126b84"
+        },
+        "virtualizationAllocationDiagnostic": {
+          "issue": 661,
+          "thresholdBytes": 0,
+          "headlessReproductionBytes": 568,
+          "parallelBaseFailures": 2,
+          "parallelCandidateFailures": 1,
+          "parallelProcessesPerTree": 3,
+          "historicalFailureBytes": 3688
+        }
+      },
+      "candidates": [
+        {
+          "pullRequest": 658,
+          "head": "7323d09e4418d4792cd44396f03ff8f2a6110bf2",
+          "status": "draft",
+          "outcome": "separated-foundation-draft",
+          "url": "https://github.com/ProGraMajster/ModernFormsNext/pull/658"
+        },
+        {
+          "pullRequest": 656,
+          "head": "2f1f54558a13f228f0d0a59cacefa87a30799df1",
+          "status": "draft",
+          "outcome": "adaptive-functional-only-competing-host-load",
+          "url": "https://github.com/ProGraMajster/ModernFormsNext/pull/656",
+          "evidenceCommit": "5823911c09db0e07e0547ced56c4d07fabcdf47f",
+          "report": "https://github.com/ProGraMajster/ModernFormsNext/blob/2f1f54558a13f228f0d0a59cacefa87a30799df1/docs/development/2.0.0/MODERNFORMSNEXT-2.0.0-S02-G1-ADAPTIVE-SNAPSHOTS.md"
+        },
+        {
+          "pullRequest": 657,
+          "head": "548fbc40b30fc9be5752f50db8126c799c3e5203",
+          "status": "draft",
+          "outcome": "windows-partial-and-egl-resize-correctness",
+          "url": "https://github.com/ProGraMajster/ModernFormsNext/pull/657",
+          "evidenceCommit": "8e538e16b43e14ce3c12ddbb179e2a9b49179694"
+        },
+        {
+          "pullRequest": 655,
+          "head": "5cb12425ecfd640b145ef71f681eef0182c53d61",
+          "status": "draft",
+          "outcome": "windows-mixed-native-exact-parity",
+          "url": "https://github.com/ProGraMajster/ModernFormsNext/pull/655",
+          "evidenceCommit": "bf616151f3b4655808782adacb426470192b2574"
+        },
+        {
+          "issue": 652,
+          "pullRequest": 659,
+          "status": "draft",
+          "candidateHead": "17147dc6b972123a64118f7cd48cb443b85b029b",
+          "evidenceCommit": "93b5661f645b50c3d9373061aa832f61d5e120e2",
+          "outcome": "offscreen-real-wgl-and-angle-fence-proof",
+          "report": "https://github.com/ProGraMajster/ModernFormsNext/blob/17147dc6b972123a64118f7cd48cb443b85b029b/docs/development/2.0.0/MODERNFORMSNEXT-2.0.0-S02-G1-GL-RESOURCE-RETIREMENT.md"
+        }
+      ],
+      "officialBaseline": "v1.12.1",
+      "controlledAdaptiveComparison": null,
+      "adaptiveNativeTransfers": null,
+      "resourceReceipt": "2.0.0/S02-g1-resource-ownership/20261210-181028-real-gl",
+      "resourceManifestSha256": "372b2ef336b5ea92eb34c14f789b3c1652b59636ceea784d8da8861900bdcba8",
+      "independentReceipt": "2.0.0/independent-draft-qualification/183721a-20261210",
+      "independentManifestSha256": "d3f9d871a546ab5a3da8da02e197ba19868b489fa1e8752090208e87ad9c3191",
+      "localCombinedProof": {
+        "strategies": [
+          "adaptive-snapshots",
+          "retained-form-damage",
+          "direct-composition"
+        ],
+        "sourceCommit": "e3ecc36668fb3164980d80ee71c893779622fbf8",
+        "focusedTests": {
+          "headless": 79,
+          "core": 26
+        },
+        "ownerReceipt": "2.0.0/S02-g1-combined-proof/e3ecc36668fb3164980d80ee71c893779622fbf8",
+        "manifestSha256": "744b5728e71f3bc4b0ae4fc446379436ce046ce0424fa83a9c588a787b776aa1",
+        "evidenceClass": "local-integration-correctness"
+      }
+    }
   }
 }

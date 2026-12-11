@@ -77,12 +77,27 @@ Both experimental SkiaSharp profiles and official rollback passed on two Android
 | [#646](https://github.com/ProGraMajster/ModernFormsNext/pull/646) Geometry | Integrated | Keep the exact native-peer and popup evidence. Physical mixed-display DPI remains open. |
 | [#649](https://github.com/ProGraMajster/ModernFormsNext/pull/649) Upload prototypes | Integrated experimental diagnostics | Use matched offscreen experiments and separate real-window WGL attribution to plan real Form changes. |
 | [#650](https://github.com/ProGraMajster/ModernFormsNext/issues/650) Revisions and snapshots | [Draft #656](https://github.com/ProGraMajster/ModernFormsNext/pull/656) | Focused tests and matched real-Form diagnostics. Tune admission for frequently changing layers. |
-| [#651](https://github.com/ProGraMajster/ModernFormsNext/issues/651) Partial damage | [Draft #657](https://github.com/ProGraMajster/ModernFormsNext/pull/657) | WGL passed the real-Form probe. The ANGLE resize phase needs a correct visible frame. |
+| [#651](https://github.com/ProGraMajster/ModernFormsNext/issues/651) Partial damage | [Draft #657](https://github.com/ProGraMajster/ModernFormsNext/pull/657) | WGL and ANGLE retained paths passed visible grow and shrink after surface recreation. The production split has its own gate in #662. |
 | [#652](https://github.com/ProGraMajster/ModernFormsNext/issues/652) Resource ownership | Policy and API study | Establish native completion, generation retirement and multiwindow teardown. [Ownership study](MODERNFORMSNEXT-2.0.0-S02-G1-RESOURCE-OWNERSHIP.md) |
-| [#653](https://github.com/ProGraMajster/ModernFormsNext/issues/653) Adaptive composition | [Draft #655](https://github.com/ProGraMajster/ModernFormsNext/pull/655) | Resolve native glyph-pixel differences before broadening direct drawing. Retained layers and large-control trials keep their prerequisites. |
+| [#653](https://github.com/ProGraMajster/ModernFormsNext/issues/653) Adaptive composition | [Draft #655](https://github.com/ProGraMajster/ModernFormsNext/pull/655) | Mixed opaque panels and raster glyph leaves passed exact native crops. Direct text quality is a separate review. The headless CollectionView slice in #663 needs visible qualification. |
 | [#338](https://github.com/ProGraMajster/ModernFormsNext/issues/338) and [#46](https://github.com/ProGraMajster/ModernFormsNext/issues/46) Research and hardware gates | Open | Measure command handoff and pacing on the qualified contracts. Keep production backend-specific gates open pending comparable evidence. |
 
 [Architecture and migration plan](MODERNFORMSNEXT-2.0.0-RENDERING-ENGINE-2.md) · [Performance registry](performance-benchmarks.json)
+
+### Composition and independent qualification evidence
+
+| Pull request | Recorded evidence | Current gate |
+| --- | --- | --- |
+| [#658](https://github.com/ProGraMajster/ModernFormsNext/pull/658) | Separate production revision foundation. 171 focused tests. | Integrated. The required same-head rerun passed after the prior Designer timeout. The case passed 10/10 and its class 98/98 on both the base and candidate. |
+| [#656](https://github.com/ProGraMajster/ModernFormsNext/pull/656) | Adaptive admission passed 61 focused tests and ten real-window counter runs. | Controlled timings and attributed native transfers. |
+| [#657](https://github.com/ProGraMajster/ModernFormsNext/pull/657) | WGL retained, ANGLE retained and ANGLE direct each passed eleven owned-pixel samples with native grow and shrink. | Android logical transport has a Draft in #666. Android EGL, D3D12 and Vulkan retained lifetimes keep separate gates. |
+| [#655](https://github.com/ProGraMajster/ModernFormsNext/pull/655) | Mixed WGL and ANGLE each passed four exact-crop phases. Button, PictureBox and nested panels retain headless evidence. | More native control and effect cases, retained layer metadata and real large-control rollout. |
+| [#659](https://github.com/ProGraMajster/ModernFormsNext/pull/659) | Independent CPU and GPU caps with actual Ganesh fence checks. | Live loss, backend integration and checked teardown. |
+| [#635](https://github.com/ProGraMajster/ModernFormsNext/pull/635) | 61 focused precedence checks. | Accepted and integrated. The independent typed-metadata implementation remains in #665. |
+| [#636](https://github.com/ProGraMajster/ModernFormsNext/pull/636) | Scoped bulk update integrated as `17bfab6`. The current code passed 48 focused checks, with prior evidence from 12 native or synthetic-DPI Form cases. | Physical DPI and controlled timing in #438. |
+| [#637](https://github.com/ProGraMajster/ModernFormsNext/pull/637) | Existing headless show preparation and reveal characterization integrated as `8896b3d` after 173 focused checks and required CI. | Native first-reveal implementation and compositor proof in #439. |
+| [#647](https://github.com/ProGraMajster/ModernFormsNext/pull/647) | 57 focused checks and signed ARM64 test APK. | Physical keyboard and device qualification. |
+| [#648](https://github.com/ProGraMajster/ModernFormsNext/pull/648) | Fixture and four eligible controlled repeats integrated as `fb3a154`. | Two load-gated attempts were retained. Matched unbound attribution and wider qualification remain open. |
 
 ## S03
 
@@ -90,7 +105,7 @@ Value, data, layout and platform contracts.
 
 | Task | Issue | Priority | Audit status | GitHub Project | Target version |
 | --- | --- | --- | --- | --- | --- |
-| S03-a | [#194](ISSUES-AUDIT.md#issue-194) | P0 | plan · partial | Backlog | 2.0.0 |
+| S03-a | [#194](ISSUES-AUDIT.md#issue-194) | P0 | current behavior documented and integrated | Backlog | 2.0.0 |
 | S03-a | [#174](ISSUES-AUDIT.md#issue-174) | P0 | plan · foundation | Backlog | 2.0.0 |
 | S03-b | [#335](ISSUES-AUDIT.md#issue-335) | P0 | plan · foundation | Backlog | 2.0.0 |
 | S03-b | [#175](ISSUES-AUDIT.md#issue-175) | P1 | plan · foundation | Backlog | 2.0.0 |
@@ -242,3 +257,26 @@ Aggregate Android qualification and release decision.
 | --- | --- | --- | --- | --- | --- |
 | S09-a | [#537](ISSUES-AUDIT.md#issue-537) | P1 | plan · partial | Backlog | — |
 | S09-a | [#538](ISSUES-AUDIT.md#issue-538) | P1 | plan · partial | Backlog | — |
+
+### December 11 composition follow-up
+
+| Work | Evidence | Gate |
+| --- | --- | --- |
+| [#658](https://github.com/ProGraMajster/ModernFormsNext/pull/658) | Integrated as `1877fc7`. Exact required build passed. | Adaptive admission stays opt-in in #656. |
+| [#659](https://github.com/ProGraMajster/ModernFormsNext/pull/659) | Integrated as `8065cab` after exact required build. | Live ownership and retention stay in the opt-in #664 candidate. |
+| [#662](https://github.com/ProGraMajster/ModernFormsNext/pull/662) | Standalone production ANGLE resize fix. Sixteen single-window and 64 alternating two-window hidden recreations retained both EGL context identities. Safe missing-HWND and incorrect-extent checks passed. | Exact required build passed. Visible rapid resize, multiple windows, minimize/restore, DPI and controlled cost remain open. |
+| [#663](https://github.com/ProGraMajster/ModernFormsNext/pull/663) | Twelve exact pixel pairs across changing and constant 100,000-item CollectionView workloads. | Native timing, upload, lifecycle and actual memory qualification. |
+| [#664](https://github.com/ProGraMajster/ModernFormsNext/pull/664) | WGL and ANGLE offscreen texture reuse, 16,384 exact blended and clipped pixels per backend, and completion accounting. | Visible multiwindow, idle retirement, DPI and loss checks. Separate contracts on Android EGL, D3D12 and Vulkan. |
+| [#661](https://github.com/ProGraMajster/ModernFormsNext/issues/661) | Exact 568 B reproduced on base and tested merge with a parallel neighbor cohort. | Call path attribution at 0 B. |
+
+[#635](https://github.com/ProGraMajster/ModernFormsNext/pull/635) integrated the accepted #194 property precedence contract as `3032882`. Typed metadata in #174 remains a separate implementation and selector rules retain their own gates.
+
+Android logical damage is transported through the activity's presentation epoch in [#666](https://github.com/ProGraMajster/ModernFormsNext/pull/666). The native Software and EGL paths still paint the whole client area. Partial presentation requires an independently qualified backing lifetime. Attached metadata is implemented in [#665](https://github.com/ProGraMajster/ModernFormsNext/pull/665). [#668](https://github.com/ProGraMajster/ModernFormsNext/pull/668) adds paired bound and unbound activation workloads for DataBinding attribution.
+
+[#679](https://github.com/ProGraMajster/ModernFormsNext/pull/679) exercises typed templates on the existing CollectionView generator. Heterogeneous templates and implicit binding context remain separate. [#680](https://github.com/ProGraMajster/ModernFormsNext/pull/680) adds an opt-in one-way asynchronous binding source using the existing binding path. Automatic Task properties, throttle policy and virtualization remain separate. Selector matching in #177 needs an explicit order relative to CLR values, resources, state and transitions.
+
+[#681](https://github.com/ProGraMajster/ModernFormsNext/pull/681) projects existing WindowKit display facts into a window capability snapshot. Hardware input, refresh and narrower form factors remain open. [#682](https://github.com/ProGraMajster/ModernFormsNext/pull/682) applies the existing tap threshold on release when the platform coalesces intermediate movement. Gesture recognizer API, velocity and platform arbitration remain separate.
+
+The first required run on #636 at `8191b26` reported 1,096 B in the warmed shared-shadow assertion against its 0 B limit. The current base and candidate each passed twelve fresh isolated processes and three mixed cohorts with the existing assertion. These observations leave the allocation source open. [Failed CI attempt](https://github.com/ProGraMajster/ModernFormsNext/actions/runs/48845684581/job/150197296872)
+
+The first required run on #679 timed out before the cancellation callback started in the existing AnimationScheduler suite. The five local replay processes on each tree passed the matching test cohort. The failure and replay are preserved as CI diagnostics. The same-head required rerun passed. [Successful rerun](https://github.com/ProGraMajster/ModernFormsNext/actions/runs/48845904558/job/150214175343) · [First hosted attempt](https://github.com/ProGraMajster/ModernFormsNext/actions/runs/48845904558/job/150198086798)
