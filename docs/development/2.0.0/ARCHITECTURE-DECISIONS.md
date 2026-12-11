@@ -242,6 +242,8 @@ The targeted instrumentation comparison issued 250 equivalent layout requests an
 
 A visible Software Form with a CollectionView, FlowLayoutPanel and focused text box passed 12 update cases at 96 DPI and after a synthetic change to 144 DPI. Eighty iterations produced one scoped root layout and 159–160 ordinary root layouts. The final pixels and text box focus were checked after each case. Controlled timing, physical mixed-display DPI and broader complex-control and native-host qualification remain open. [Issue #438](https://github.com/ProGraMajster/ModernFormsNext/issues/438)
 
+The visible checks used `d1ce94958072ccb5e7fdc93f13ded5975d492a86`. The owner archive `2.0.0/independent-draft-qualification/183721a-20261210` contains the probe source and receipts under manifest SHA-256 `d3f9d871a546ab5a3da8da02e197ba19868b489fa1e8752090208e87ad9c3191`.
+
 ### S03-a property value precedence
 
 Issue #194 specifies the existing value paths so new styling sources can attach to the same contracts. The framework chooses the effective value according to the property family and when it is read.
