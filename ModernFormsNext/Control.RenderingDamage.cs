@@ -132,6 +132,9 @@ public partial class Control
     internal void PaintChildren(PaintEventArgs e, float offsetX = 0, float offsetY = 0)
     {
         // Snapshot preserves existing mutation-during-paint semantics and back-to-front order.
+        bool directFormLayers = this is ControlAdapter &&
+            AppContext.TryGetSwitch(ExperimentalDirectFormLabelsSwitch, out bool enabled) && enabled;
+
         foreach (var child in Controls.GetAllControls().Where(IsVisibleForPainting).ToArray())
         {
             if (child.Width <= 0 || child.Height <= 0) {
@@ -143,6 +146,14 @@ public partial class Control
             var clip = e.Canvas.LocalClipBounds;
             if (!area.IntersectsWith(new RectangleF(clip.Left, clip.Top, clip.Width, clip.Height)))
                 continue; // Cull before allocating an offscreen child's bitmap.
+
+            if (directFormLayers && TryComposeDirectFormClient(child, e, offsetX, offsetY))
+                continue;
+
+            if (e is DirectCompositionPaintEventArgs direct && direct.Layers.Contains(child)) {
+                child.DrawDirectLayer(direct, offsetX, offsetY);
+                continue;
+            }
 
             var buffer = child.GetBackBuffer();
             if (PerformanceRecorder.ShouldRecordRegions)
