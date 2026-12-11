@@ -6,6 +6,26 @@ namespace ModernFormsNext.Tests;
 public sealed class RenderResourceBudgetTests
 {
     [Fact]
+    public void UnknownAdapterChargesCountAgainstEveryKnownDevice()
+    {
+        var budget = new RenderResourceBudget(new(new(0, 100), new(0, 200), PerDeviceGpu: 60));
+        var first = budget.CreateOwner().OpenGeneration("first");
+        var second = budget.CreateOwner().OpenGeneration("second");
+        var unknown = budget.CreateOwner().OpenGeneration();
+        var firstTexture = first.TryReserve(RenderResourceDomain.Gpu, 50)!;
+        Assert.Null(unknown.TryReserve(RenderResourceDomain.Gpu, 11));
+        var unknownTexture = unknown.TryReserve(RenderResourceDomain.Gpu, 10)!;
+        Assert.Null(first.TryReserve(RenderResourceDomain.Gpu, 1));
+        Assert.Null(second.TryReserve(RenderResourceDomain.Gpu, 51));
+        var secondTexture = second.TryReserve(RenderResourceDomain.Gpu, 50)!;
+
+        firstTexture.CancelAllocation();
+        secondTexture.CancelAllocation();
+        unknownTexture.CancelAllocation();
+        Assert.Equal(default, budget.Charged);
+    }
+
+    [Fact]
     public void CpuAndGpuPressureChangeAdmissionIndependentlyAndRecover()
     {
         var budget = new RenderResourceBudget(new(new(100, 100), new(200, 200), PerDeviceGpu: 120));

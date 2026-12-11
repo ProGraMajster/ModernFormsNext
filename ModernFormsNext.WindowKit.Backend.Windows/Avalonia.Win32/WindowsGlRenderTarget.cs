@@ -85,7 +85,8 @@ internal sealed class WindowsGlRenderTarget(nint parent, GpuTechnology technolog
                 InitializeGanesh(native);
                 CheckContext(native);
                 if (retainComposition && !probedRetainedResources) {
-                    retainedResources = WindowsGlRetainedResources.TryCreate(native.Resolve, context!, getResourceOwner());
+                    retainedResources = WindowsGlRetainedResources.TryCreate(native.Resolve, context!,
+                        getResourceOwner(), native.BudgetDeviceId);
                     probedRetainedResources = true;
                 }
                 retainedResources?.BeginFrame(retainComposition);

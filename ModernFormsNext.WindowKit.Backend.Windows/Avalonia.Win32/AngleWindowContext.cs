@@ -45,6 +45,7 @@ internal sealed class AngleWindowContext : IWindowsGlContext
 
     public bool ContextDestroyed { get; private set; }
     public bool UsesGles => true;
+    public string? BudgetDeviceId => adapter.Luid != 0 ? $"DXGI:{adapter.Luid:X16}" : null;
     public nint Resolve(string name) => egl.Resolve(name);
 
     public void Enter()

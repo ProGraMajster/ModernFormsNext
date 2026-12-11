@@ -133,6 +133,21 @@ internal sealed class RenderResourceBudget
 
     internal Owner CreateOwner() => new(this);
 
+    // Unknown adapter charges could belong to any adapter. Reserve conservatively
+    // against every known device until the backend can report a stable ID.
+    private long DeviceUsage(string deviceId)
+    {
+        long unknown = deviceCharges.GetValueOrDefault(string.Empty);
+        if (deviceId.Length != 0)
+            return deviceCharges.GetValueOrDefault(deviceId) + unknown;
+
+        long largestKnown = 0;
+        foreach (var (key, bytes) in deviceCharges)
+            if (key.Length != 0 && bytes > largestKnown)
+                largestKnown = bytes;
+        return largestKnown + unknown;
+    }
+
     /// <summary>Keeps charges shared across recreation of a window's contexts or devices.</summary>
     internal sealed class Owner
     {
@@ -180,7 +195,7 @@ internal sealed class RenderResourceBudget
                     lock (budget.gate)
                         return owner.charged.Gpu > budget.limits.PerOwner.Gpu ||
                             budget.charged.Gpu > budget.limits.Process.Gpu ||
-                            budget.deviceCharges.GetValueOrDefault(deviceId) > budget.limits.DeviceGpu;
+                            budget.DeviceUsage(deviceId) > budget.limits.DeviceGpu;
                 }
             }
 
@@ -192,9 +207,8 @@ internal sealed class RenderResourceBudget
                     throw new ArgumentOutOfRangeException(nameof(domain));
                 var budget = owner.budget;
                 lock (budget.gate) {
-                    long deviceCharge = budget.deviceCharges.GetValueOrDefault(deviceId);
                     if (closed || quarantined || tearingDown ||
-                        (domain == RenderResourceDomain.Gpu && bytes > budget.limits.DeviceGpu - deviceCharge) ||
+                        (domain == RenderResourceDomain.Gpu && bytes > budget.limits.DeviceGpu - budget.DeviceUsage(deviceId)) ||
                         bytes > budget.limits.PerOwner.For(domain) - owner.charged.For(domain) ||
                         bytes > budget.limits.Process.For(domain) - budget.charged.For(domain))
                         return null;
@@ -204,7 +218,7 @@ internal sealed class RenderResourceBudget
                     owner.charged = owner.charged.Add(domain, bytes);
                     budget.charged = budget.charged.Add(domain, bytes);
                     if (domain == RenderResourceDomain.Gpu)
-                        budget.deviceCharges[deviceId] = deviceCharge + bytes;
+                        budget.deviceCharges[deviceId] = budget.deviceCharges.GetValueOrDefault(deviceId) + bytes;
                     return reservation;
                 }
             }

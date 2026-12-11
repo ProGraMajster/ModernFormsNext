@@ -49,12 +49,11 @@ internal sealed class WindowsGlRetainedResources : IGpuCompositionTextures
         deleteSync = Load<DeleteSync>(resolve, "glDeleteSync");
     }
 
-    internal static WindowsGlRetainedResources? TryCreate(Func<string, nint> resolve, GRContext context, RenderResourceBudget.Owner owner)
+    internal static WindowsGlRetainedResources? TryCreate(Func<string, nint> resolve, GRContext context,
+        RenderResourceBudget.Owner owner, string? deviceId = null)
     {
         try {
-            // WGL and ANGLE cannot both promise a stable physical adapter identity here.
-            // Their unknown identities therefore share a conservative GPU device limit.
-            return new WindowsGlRetainedResources(resolve, context, owner.OpenGeneration());
+            return new WindowsGlRetainedResources(resolve, context, owner.OpenGeneration(deviceId));
         }
         catch (EntryPointNotFoundException) {
             return null;

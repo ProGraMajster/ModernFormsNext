@@ -5,6 +5,7 @@ internal interface IWindowsGlContext : IDisposable
 {
     bool UsesGles { get; }
     bool ContextDestroyed { get; }
+    string? BudgetDeviceId => null;
     nint Resolve(string name);
     void Enter();
     void Leave();
