@@ -6349,6 +6349,18 @@
           "visibleResizeCostMs": null,
           "manifestSha256": "f9f08dfd9b4d1e3cdae1ed0ba5bbd8414e82003c137130c07cfa3d4f49c56ed0"
         },
+        "angleHiddenMultiwindow": {
+          "pullRequest": 662,
+          "evidenceClass": "hidden-native-lifecycle-functional",
+          "evidenceCommit": "154d283f69490d2b12acf1b67a76e61f82be1fcd",
+          "windows": 2,
+          "alternatingRecreations": 64,
+          "contextIdentityPreserved": true,
+          "nestedContextAndDrawSurfaceRestored": true,
+          "visibleTiming": null,
+          "manifestSha256": "f1dab2fc18242e2458c2714a75902a91e99abbfb5ce25e2bbd6878d9cfb6a458",
+          "receipt": "https://github.com/ProGraMajster/ModernFormsNext/pull/662#issuecomment-7630050278"
+        },
         "liveGlBlendQualification": {
           "pullRequest": 664,
           "evidenceClass": "offscreen-native-pixel-correctness",
