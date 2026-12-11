@@ -236,3 +236,7 @@ CPU images. Use independent native instrumentation to measure texture
 transfers or GPU residency.
 
 Use `--composition adaptive-snapshots` to qualify admission based on consecutive clean frames. Keep `--composition snapshots` for the eager comparison. Compare factory time, copy bytes and native transfers in separate fields. See the [adaptive results](../../docs/development/2.0.0/MODERNFORMSNEXT-2.0.0-S02-G1-ADAPTIVE-SNAPSHOTS.md).
+
+## GPU retirement qualification
+
+Run `--gpu-retirement-probe wgl --output <new file>` or `--gpu-retirement-probe angle --output <new file>` against a Release build. The ANGLE probe expects the approved desktop ANGLE asset at `MFN_GPU_PROBE_ANGLE_DIRECTORY`, as the offscreen composition probe does. The receipt covers real texture creation, denied admission until a fence is observed, pixel readback, and final accounting. See the [resource qualification](../../docs/development/2.0.0/MODERNFORMSNEXT-2.0.0-S02-G1-GL-RESOURCE-RETIREMENT.md).
