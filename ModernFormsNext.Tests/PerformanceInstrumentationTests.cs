@@ -193,6 +193,112 @@ public sealed class PerformanceInstrumentationTests
         Assert.Equal(1, window.Proxy.Invalidations);
     }
 
+    [Fact]
+    public void BulkUpdateCoalescesLayoutAndWindowDamageAcrossNestedScopes()
+    {
+        using var window = new RecordingWindow(1);
+        using var panel = new Panel { Size = new Size(200, 150) };
+        window.Controls.Add(panel);
+        panel.CreateControl();
+        window.Proxy.Invalidations = 0;
+        int layouts = 0;
+        panel.Layout += (_, _) => layouts++;
+
+        for (int i = 0; i < 250; i++)
+        {
+            panel.PerformLayout();
+            panel.Invalidate();
+        }
+        Assert.Equal(250, layouts);
+        Assert.Equal(250, window.Proxy.Invalidations);
+        layouts = 0;
+        window.Proxy.Invalidations = 0;
+
+        var outer = panel.BeginBulkUpdate();
+        using (panel.BeginBulkUpdate())
+        {
+            for (int i = 0; i < 250; i++)
+            {
+                panel.PerformLayout();
+                panel.Invalidate();
+            }
+            Assert.Equal(0, layouts);
+        }
+        Assert.Equal(0, window.Proxy.Invalidations);
+        outer.Dispose();
+        outer.Dispose();
+
+        Assert.Equal(1, layouts);
+        Assert.Equal(1, window.Proxy.Invalidations);
+        Assert.False(panel.IsLayoutSuspended);
+    }
+
+    [Fact]
+    public void BulkUpdatePreservesAnExistingManualLayoutSuspension()
+    {
+        using var panel = new Panel();
+        int layouts = 0;
+        panel.Layout += (_, _) => layouts++;
+        panel.SuspendLayout();
+
+        using (panel.BeginBulkUpdate())
+            panel.PerformLayout();
+
+        Assert.True(panel.IsLayoutSuspended);
+        Assert.Equal(0, layouts);
+        panel.ResumeLayout();
+        Assert.Equal(1, layouts);
+    }
+
+    [Fact]
+    public void BulkUpdateDeliversPendingDamageWhenTheMutationThrows()
+    {
+        using var window = new RecordingWindow(1);
+        using var child = new Control { Size = new Size(20, 10) };
+        window.Controls.Add(child);
+        child.CreateControl();
+        window.Proxy.Invalidations = 0;
+        int layouts = 0;
+        child.Layout += (_, _) => layouts++;
+
+        void Mutate()
+        {
+            using var batch = child.BeginBulkUpdate();
+            child.PerformLayout();
+            child.Invalidate();
+            throw new InvalidOperationException("Mutation failed.");
+        }
+        Assert.Throws<InvalidOperationException>(Mutate);
+
+        Assert.Equal(1, layouts);
+        Assert.Equal(1, window.Proxy.Invalidations);
+        Assert.False(Application.HasPendingVisualInvalidations);
+    }
+
+    [Fact]
+    public void FailedLayoutResumingCallbackDoesNotLeaveBulkUpdateSuspended()
+    {
+        using var control = new FailingResumeControl();
+        var scope = control.BeginBulkUpdate();
+        control.FailResume = true;
+        Assert.Throws<InvalidOperationException>(scope.Dispose);
+        Assert.False(control.IsLayoutSuspended);
+        Assert.False(Application.HasPendingVisualInvalidations);
+        control.FailResume = false;
+        using (control.BeginBulkUpdate())
+            control.PerformLayout();
+    }
+
+    private sealed class FailingResumeControl : Control
+    {
+        internal bool FailResume { get; set; }
+        internal override void OnLayoutResuming(bool performLayout)
+        {
+            if (FailResume) throw new InvalidOperationException("Layout resuming failed.");
+            base.OnLayoutResuming(performLayout);
+        }
+    }
+
     [Theory]
     [InlineData(1)]
     [InlineData(1.5)]

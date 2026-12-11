@@ -482,11 +482,13 @@ public partial class Control
                 try {
                     OnLayoutResuming (performLayout);
                 } finally {
-                    layout_suspend_count--;
+                    // Release both this suspension and the temporary reentrancy
+                    // guard, even when a layout-resuming callback throws.
+                    layout_suspend_count -= 2;
                 }
+            } else {
+                layout_suspend_count--;
             }
-
-            layout_suspend_count--;
             if (layout_suspend_count == 0
                 && GetState (States.LayoutDeferred)
                 && performLayout) {
