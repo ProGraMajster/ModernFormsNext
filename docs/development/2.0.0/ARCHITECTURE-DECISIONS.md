@@ -253,3 +253,9 @@ Issue #194 specifies the existing value paths so new styling sources can attach 
 Style cycles stop after each unique style has been inspected. This contract does not assign selector-level precedence. The selector work must specify the insertion point for each property family and preserve the documented CLR and resource semantics. Typed attached metadata in #174 uses a separate typed key on the existing property store, with explicit defaults and clear semantics. It has no implicit participation in style, resource, state or animation resolution.
 
 Cross-family tests cover visual parent and style parent, a direct CLR assignment with an active dynamic resource, reparenting and clear, transition and explicit brush, state layout and transform composition, and independent font size and text effects. [Issue #194](https://github.com/ProGraMajster/ModernFormsNext/issues/194) · [Theme and resource design](../../architecture/decisions/ADR-Dynamic-Resources.md)
+
+### S03-e selector precedence review
+
+The accepted #194 contract records the value lookup already in production. Selector rules need a documented insertion point before #177 defines its public matching API. A first proposal is to resolve eligible unspecified persistent style fields from matching selectors before seeking inherited or default values. Explicit local values and current dynamic-resource writes retain their existing resolution. Selection among matching rules needs a stable order and specificity policy. Visual states and transitions use their existing paths until their selector interaction is qualified independently.
+
+Use per-property-family tests for direct CLR assignment, shared styles, dynamic resources, reparenting, active states and transition snapshots. #179 uses explicit item binding through the existing CollectionView generator. [#177](https://github.com/ProGraMajster/ModernFormsNext/issues/177) · [#179](https://github.com/ProGraMajster/ModernFormsNext/pull/679)

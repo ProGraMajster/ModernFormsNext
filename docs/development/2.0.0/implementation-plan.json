@@ -932,6 +932,8 @@
                       "issue": 179,
                       "status": "draft",
                       "head": "1927dff2946bd23daab958f8fa2fb044f15dbbb8",
+                      "firstHostedAttempt": "https://github.com/ProGraMajster/ModernFormsNext/actions/runs/48845904558/job/150198086798",
+                      "failure": "animation-scheduler-timeout-before-cancellation-start",
                       "scope": "typed-homogeneous-recycled-collectionview",
                       "focusedTests": 54
                     },
@@ -940,6 +942,7 @@
                       "issue": 341,
                       "status": "draft",
                       "head": "0ade28c963aee78a8f934c33d7da1d99768b83b1",
+                      "requiredCheck": "https://github.com/ProGraMajster/ModernFormsNext/actions/runs/48846787906/job/150201345374",
                       "scope": "opt-in-one-way-source-with-stale-result-protection",
                       "focusedTests": 208
                     },
