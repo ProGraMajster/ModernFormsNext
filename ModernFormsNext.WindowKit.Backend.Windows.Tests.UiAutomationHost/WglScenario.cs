@@ -262,8 +262,8 @@ internal static class WglScenario
 
     private static void CheckFailedEglRecreation()
     {
-        // An independent owned child allows the native EGL call to fail on a retired
-        // HWND without simulating an EGL error or disturbing the main Form renderer.
+        // An independent hidden HWND exercises EGL recreation and its recovery paths
+        // without disturbing either of the Form renderers.
         nint window = CreateWindowEx(0, "STATIC", null, 0x80000000, 0, 0, 320, 180, 0, 0, 0, 0);
         Require(window != 0, "Could not create the EGL recreation probe window.");
         try {
@@ -282,16 +282,27 @@ internal static class WglScenario
                     Require(AngleEglApi.Instance.GetCurrentContext() == priorContext,
                         "Native EGL recreation replaced its GL context.");
                 }
-                Require(DestroyWindow(window), "Could not destroy the isolated EGL window.");
+                // A competing native size can leave a newly created surface unsuitable
+                // for this frame. Reject that result while preserving the GL context.
                 try {
-                    context.RefreshWindowSurface(new(384, 208));
-                    throw new InvalidOperationException("EGL recreation unexpectedly accepted the retired HWND.");
+                    context.RefreshWindowSurface(new(401, 235));
+                    throw new InvalidOperationException("EGL recreation unexpectedly accepted a mismatched extent.");
                 }
-                catch (Exception error) when (error.Message.StartsWith("eglCreateWindowSurface(resize) failed with EGL error", StringComparison.Ordinal)) {
+                catch (Exception error) when (error.Message == "The refreshed ANGLE surface does not match the Windows drawable extent.") {
                     Require(AngleEglApi.Instance.GetCurrentContext() == priorContext,
-                        "The failed creation left no context for cleanup.");
+                        "Rejecting the mismatched surface replaced the current GL context.");
+                }
+                context.RefreshWindowSurface(new(400, 235));
+                try {
+                    // The validation path must reject a missing window before any
+                    // native EGL call receives it.
+                    AngleWindowContext.CheckWindowForRecreation(0);
+                    throw new InvalidOperationException("The liveness guard accepted a missing HWND.");
+                }
+                catch (Exception error) when (error.Message == "The ANGLE drawable was destroyed before surface recreation.") {
                     Console.WriteLine("ANGLE:EglRecreation:" + JsonSerializer.Serialize(new {
-                        Failure = error.Message, CleanupContextCurrent = true, ElapsedMilliseconds = elapsed
+                        MissingDrawable = error.Message, MismatchedExtentRejected = true, ContextPreserved = true,
+                        ElapsedMilliseconds = elapsed
                     }));
                 }
             }
