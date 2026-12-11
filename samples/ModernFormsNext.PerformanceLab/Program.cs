@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using ModernFormsNext.Diagnostics;
+using ModernFormsNext.Rendering;
 using ModernFormsNext.WindowKit.Backend;
 using IOPath = System.IO.Path;
 
@@ -19,7 +20,12 @@ internal static class Program
             Console.WriteLine("       ModernFormsNext.PerformanceLab --composition-probe software|wgl|angle baseline|snapshot|texture|damage|layers static|small|scroll|motion|dense|dpi --output <new file>");
             Console.WriteLine("       Collection diagnostics: virtualized-cache-changing | virtualized-cache-constant | virtualized-cache-retained");
             Console.WriteLine("       ModernFormsNext.PerformanceLab --window-overhead software|opengl|angle --output <new directory>");
+            Console.WriteLine("       Composition experiment: --scenario composition-static --composition snapshots|adaptive-snapshots");
             Console.WriteLine("       ModernFormsNext.PerformanceLab --gpu-retirement-probe wgl|angle --output <new file>");
+            Console.WriteLine("       ModernFormsNext.PerformanceLab --retained-form-probe opengl|angle|angle-direct --output <new file>");
+            Console.WriteLine("       ModernFormsNext.PerformanceLab --glyph-composition-probe software|wgl|angle --output <new file>");
+            Console.WriteLine("       Collection composition: --mixed-composition enabled|disabled");
+            Console.WriteLine("       WGL and ANGLE opt-in: --retained-damage enabled|disabled");
             return 0;
         }
 
@@ -27,13 +33,19 @@ internal static class Program
         {
             if (args is ["--gpu-retirement-probe", var fenceBackend, "--output", var fenceOutput])
                 return GpuResourceRetirementProbe.Run(fenceBackend, IOPath.GetFullPath(fenceOutput));
+            if (args is ["--glyph-composition-probe", var glyphBackend, "--output", var glyphOutput])
+                return GlyphCompositionProbe.Run(glyphBackend, IOPath.GetFullPath(glyphOutput));
             if (args is ["--composition-probe", var engine, var variant, var workload, "--output", var probeOutput])
                 return CompositionUploadProbe.Run(engine, variant, workload, IOPath.GetFullPath(probeOutput));
+            if (args is ["--retained-form-probe", var retainedBackend, "--output", var retainedResult])
+                return RetainedFormQualification.Run(retainedBackend, IOPath.GetFullPath(retainedResult));
             if (args is ["--gpu-probe", var mode, "--output", var folder])
                 return GpuQualification.Run(mode, folder);
             if (args is ["--window-overhead", var backend, "--output", var overheadPath])
                 return WindowOverheadQualification.Run(backend, overheadPath);
             var options = ParseOptions(args);
+            if (options.MixedComposition is { } mixed)
+                AppContext.SetSwitch(Control.ExperimentalDirectFormLabelsSwitch, mixed);
             using var process = Process.GetCurrentProcess();
             var initial = ProcessSample.Capture(process);
             Application.ConfigureRendering(options.Rendering);
@@ -51,8 +63,14 @@ internal static class Program
             using var profiler = PerformanceProfiler.Start(profilerOptions);
             long recorderStartUpper = Stopwatch.GetTimestamp();
             var run = new BenchmarkRun(options.Scenario, profiler, process, initial,
-                enteredMain, recorderStartLower, recorderStartUpper, options.Pacing, options.WarmupMs);
-            var result = run.Execute();
+                enteredMain, recorderStartLower, recorderStartUpper, options.Pacing, options.WarmupMs, options.CompositionSnapshots,
+                options.RetainedDamage.HasValue, options.RetainedDamage == true
+                    ? new GpuRenderingBackend(options.Rendering.CopySelection(), enableRetainedComposition: true)
+                    : null);
+            var result = run.Execute() with {
+                MixedCompositionRequested = options.MixedComposition,
+                RetainedDamageRequested = options.RetainedDamage
+            };
             BenchmarkReport.Save(options.Output, result);
             Console.WriteLine($"Recorded {result.Scenario} in {options.Output}");
             return 0;
@@ -76,7 +94,7 @@ internal static class Program
         for (int index = 0; index < args.Length; index += 2)
         {
             string key = args[index];
-            if (key is not ("--scenario" or "--output" or "--backend" or "--pacing" or "--warmup-ms") || index + 1 >= args.Length ||
+            if (key is not ("--scenario" or "--output" or "--backend" or "--pacing" or "--warmup-ms" or "--composition" or "--mixed-composition" or "--retained-damage") || index + 1 >= args.Length ||
                 string.IsNullOrWhiteSpace(args[index + 1]) || !arguments.TryAdd(key, args[index + 1]))
                 throw new ArgumentException($"Invalid or repeated option: {key}");
         }
@@ -88,6 +106,7 @@ internal static class Program
             "virtualized-cache-changing" => new VirtualizedScrollScenario(CollectionCacheWorkload.Changing),
             "virtualized-cache-constant" => new VirtualizedScrollScenario(CollectionCacheWorkload.Constant),
             "virtualized-cache-retained" => new VirtualizedScrollScenario(CollectionCacheWorkload.Retained),
+            "composition-static" => new StaticCompositionScenario(),
             "pacing-idle" => new PacingScenario(PacingWorkload.Idle),
             "pacing-tree" => new PacingScenario(PacingWorkload.Tree),
             "pacing-animation" => new PacingScenario(PacingWorkload.Animation),
@@ -120,8 +139,29 @@ internal static class Program
             (!int.TryParse(warmup, System.Globalization.CultureInfo.InvariantCulture, out warmupMs) ||
              warmupMs is < 0 or > 8000 || pacing is null || scenario is StartupScenario || scenario.AllowsEmptyMeasurement))
             throw new ArgumentException("A warmup of up to 8000 ms requires a working pacing scenario.");
-        return new(scenario, backend, output, pacing, warmupMs);
+        CompositionSnapshotAdmission? compositionSnapshots = arguments.GetValueOrDefault("--composition") switch
+        {
+            null => null,
+            "snapshots" => CompositionSnapshotAdmission.Eager,
+            "adaptive-snapshots" => CompositionSnapshotAdmission.Adaptive,
+            _ => throw new ArgumentException("Choose snapshots or adaptive-snapshots.")
+        };
+        bool? mixedComposition = arguments.GetValueOrDefault("--mixed-composition") switch {
+            null => null,
+            "enabled" => true,
+            "disabled" => false,
+            _ => throw new ArgumentException("Choose enabled or disabled mixed composition.")
+        };
+        bool? retainedDamage = arguments.GetValueOrDefault("--retained-damage") switch {
+            null => null,
+            "enabled" when backend.Mode == RenderingMode.Hardware => true,
+            "enabled" => throw new ArgumentException("Retained damage requires opengl or angle."),
+            "disabled" => false,
+            _ => throw new ArgumentException("Choose enabled or disabled retained damage.")
+        };
+        return new(scenario, backend, output, pacing, warmupMs, compositionSnapshots, mixedComposition, retainedDamage);
     }
 
-    private sealed record LabOptions(BenchmarkScenario Scenario, RenderingOptions Rendering, string Output, string? Pacing, int WarmupMs);
+    private sealed record LabOptions(BenchmarkScenario Scenario, RenderingOptions Rendering, string Output, string? Pacing, int WarmupMs,
+        CompositionSnapshotAdmission? CompositionSnapshots, bool? MixedComposition, bool? RetainedDamage);
 }

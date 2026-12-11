@@ -337,6 +337,8 @@ namespace ModernFormsNext.WindowKit.Backend.Windows.Win32
 
         public virtual object? TryGetFeature(Type featureType)
         {
+            if (featureType == typeof(ModernFormsNext.WindowKit.Rendering.RenderResourceBudget.Owner))
+                return GetRenderResourceOwner();
             if (featureType == typeof(IGpuRenderTargetProvider))
                 return _hwnd == IntPtr.Zero ? null : this;
 

@@ -17,10 +17,13 @@ internal sealed class BenchmarkRun(
     long recorderStartLower,
     long recorderStartUpper,
     string? pacingMode,
-    int warmupMs)
+    int warmupMs,
+    CompositionSnapshotAdmission? compositionSnapshots,
+    bool useStockForm,
+    IRenderingBackend? renderBackend)
 {
     private readonly UiTimer timer = new();
-    private LabWindow window = null!;
+    private Form window = null!;
     private Action tick = null!;
     private PerformanceFrameMetrics firstFrame;
     private BenchmarkResult? result;
@@ -40,7 +43,8 @@ internal sealed class BenchmarkRun(
 
     internal Form Window => window;
     internal PerformanceProfiler Profiler => profiler;
-    internal int PaintPasses => window.PaintPasses;
+    internal long PaintPasses
+        => window is LabWindow lab ? lab.PaintPasses : profiler.ReadCompletedFrameCount();
 
     internal bool CanStartMeasuredWork
     {
@@ -67,12 +71,12 @@ internal sealed class BenchmarkRun(
     internal BenchmarkResult Execute()
     {
         using (timer)
-        using (window = new LabWindow
+        using (window = !useStockForm ? new LabWindow() :
+            renderBackend is null ? new Form() : new Form(renderBackend))
         {
-            Text = $"ModernFormsNext PerformanceLab — {scenario.Id}",
-            ClientSize = new Size(960, 640)
-        })
-        {
+            window.Text = $"ModernFormsNext PerformanceLab — {scenario.Id}";
+            window.ClientSize = new Size(960, 640);
+            window.CompositionSnapshotExperiment = compositionSnapshots;
             window.Controls.Add(scenario.CreateContent());
             using var experiment = pacingMode is null ? null : new LabFramePacing(window, pacingMode == "refresh");
             pacing = experiment;
@@ -159,7 +163,11 @@ internal sealed class BenchmarkRun(
         result = new(1, scenario.Id, scenario.WorkloadVersion, DateTimeOffset.UtcNow, environment,
             startup, processWindow, FrameSummary.Create(frames, measuredStartOffset is not null, firstFrame.RenderInfo), scroll,
             measuredStartOffset?.TotalMilliseconds, frames.Select(frame => frame.Sequence).ToArray(), snapshot)
-            { Pacing = pacingObservation, Rendering = window.RenderingDiagnostics };
+            {
+                Pacing = pacingObservation,
+                Rendering = window.RenderingDiagnostics,
+                CompositionSnapshots = window.CompositionSnapshotsForDiagnostics
+            };
 
         window.Close();
     }

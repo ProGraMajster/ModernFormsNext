@@ -88,8 +88,8 @@ internal sealed class VirtualizedScrollScenario(CollectionCacheWorkload cache = 
 
         int warmup = 0;
         int measured = 0;
-        int resetPaint = 0;
-        int lastStepPaint = 0;
+        long resetPaint = 0;
+        long lastStepPaint = 0;
         var initial = default(ItemVirtualizationSnapshot);
 
         run.Schedule(StepIntervalMilliseconds, WarmUp);

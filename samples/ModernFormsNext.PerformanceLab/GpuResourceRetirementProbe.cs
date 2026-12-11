@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.Reflection;
 using System.Runtime.InteropServices;
 using System.Text.Json;
+using ModernFormsNext.WindowKit.Backend.Windows.Win32;
 using ModernFormsNext.WindowKit.Rendering;
 using SkiaSharp;
 
@@ -35,12 +36,13 @@ internal static class GpuResourceRetirementProbe
         var generation = owner.OpenGeneration();
         try {
             var proof = Exercise(context, fences, budget, owner, generation);
+            var compositionResources = ExerciseCompositionResources(context, native.Resolve);
             JsonSerializer.Serialize(output, new {
                 backend, fences.Version, fences.Renderer, limits,
                 NativeSkia = SkiaSharpVersion.Native.ToString(),
                 Runtime = RuntimeInformation.FrameworkDescription,
                 Build = typeof(GpuResourceRetirementProbe).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion,
-                proof,
+                proof, compositionResources,
                 remaining = budget.Charged
             }, new JsonSerializerOptions { WriteIndented = true });
             return 0;
@@ -61,18 +63,21 @@ internal static class GpuResourceRetirementProbe
     {
         var bitmapCharge = generation.TryReserve(RenderResourceDomain.Cpu, TextureBytes)
             ?? throw new InvalidOperationException("Could not reserve mutable CPU pixels.");
+        Require(bitmapCharge.TryBeginAllocation(), "The reserved resource generation closed before allocation.");
         using var bitmap = new SKBitmap(new SKImageInfo(TextureSize, TextureSize, SKColorType.Rgba8888, SKAlphaType.Premul));
         bitmapCharge.MarkAllocated();
         bitmap.Erase(SKColors.Crimson);
 
         var snapshotCharge = generation.TryReserve(RenderResourceDomain.Cpu, TextureBytes)
             ?? throw new InvalidOperationException("Could not reserve the CPU snapshot.");
+        Require(snapshotCharge.TryBeginAllocation(), "The reserved resource generation closed before allocation.");
         using var snapshot = SKImage.FromBitmap(bitmap)
             ?? throw new InvalidOperationException("Could not snapshot the CPU bitmap.");
         snapshotCharge.MarkAllocated();
 
         var textureCharge = generation.TryReserve(RenderResourceDomain.Gpu, TextureBytes)
             ?? throw new InvalidOperationException("Could not reserve the GPU image.");
+        Require(textureCharge.TryBeginAllocation(), "The reserved resource generation closed before allocation.");
         using var texture = snapshot.ToTextureImage(context, mipmapped: false, budgeted: true)
             ?? throw new InvalidOperationException("Ganesh did not create a texture image.");
         textureCharge.MarkAllocated();
@@ -80,6 +85,7 @@ internal static class GpuResourceRetirementProbe
 
         var targetCharge = generation.TryReserve(RenderResourceDomain.Gpu, TargetBytes)
             ?? throw new InvalidOperationException("Could not reserve the GPU target.");
+        Require(targetCharge.TryBeginAllocation(), "The reserved resource generation closed before allocation.");
         var targetInfo = new SKImageInfo(TargetSize, TargetSize, SKColorType.Rgba8888, SKAlphaType.Premul);
         using var target = SKSurface.Create(context, true, targetInfo)
             ?? throw new InvalidOperationException("Ganesh did not create a GPU target.");
@@ -128,6 +134,87 @@ internal static class GpuResourceRetirementProbe
         Require(budget.Charged == default, "Resource charges remain after verified retirement.");
         return new(before, afterTexture, replacementDenied, peerDenied, textureWait, targetWait, pixel.GetPixel(0, 0).ToString());
     }
+
+    private static CompositionResourceReceipt ExerciseCompositionResources(GRContext context, Func<string, nint> resolve)
+    {
+        const int Edge = 128;
+        const int ImageBytes = Edge * Edge * 4;
+        var budget = new RenderResourceBudget(new(new(ImageBytes, 2 * ImageBytes), new(ImageBytes, 2 * ImageBytes)));
+        var resources = WindowsGlRetainedResources.TryCreate(resolve, context, budget.CreateOwner())
+            ?? throw new InvalidOperationException("The live composition texture path is unavailable.");
+
+        using var bitmap = new SKBitmap(new SKImageInfo(Edge, Edge, SKColorType.Bgra8888, SKAlphaType.Premul));
+        using (var source = new SKCanvas(bitmap)) {
+            source.Clear(SKColors.Crimson);
+            using var paint = new SKPaint { Color = SKColors.Blue };
+            source.DrawRect(0, Edge / 2, Edge, Edge / 2, paint);
+        }
+        using var immutable = SKImage.FromBitmap(bitmap)
+            ?? throw new InvalidOperationException("Could not create an immutable source.");
+
+        resources.BeginFrame(useCache: true);
+        var target = resources.TryCreateColorBacking(new SKImageInfo(Edge, Edge, SKColorType.Rgba8888, SKAlphaType.Opaque))
+            ?? throw new InvalidOperationException("Could not allocate the live color backing.");
+        var texture = resources.GetTexture(immutable)
+            ?? throw new InvalidOperationException("Could not upload the immutable image.");
+        Require(texture.IsTextureBacked && ReferenceEquals(texture, resources.GetTexture(immutable)),
+            "The live cache did not reuse the owner's native texture.");
+        Require(budget.Charged == new RenderResourceBytes(0, 2 * ImageBytes),
+            "The live cache or color backing was not charged, or staging failed to retire.");
+
+        var targetInfo = new SKImageInfo(Edge, Edge, SKColorType.Rgba8888, SKAlphaType.Opaque);
+        using var reference = SKSurface.Create(context, true, targetInfo)
+            ?? throw new InvalidOperationException("Could not allocate the reference backing.");
+        DrawComposition(reference.Canvas, immutable);
+        DrawComposition(target.Surface.Canvas, texture);
+        using var expected = new SKBitmap(targetInfo.WithAlphaType(SKAlphaType.Premul));
+        using var actual = new SKBitmap(expected.Info);
+        Require(reference.ReadPixels(expected.Info, expected.GetPixels(), expected.RowBytes, 0, 0) &&
+            target.Surface.ReadPixels(actual.Info, actual.GetPixels(), actual.RowBytes, 0, 0) &&
+            expected.Bytes.AsSpan().SequenceEqual(actual.Bytes),
+            "The live composition differs from the reference after blending and clipping.");
+
+        using var pixels = new SKBitmap(new SKImageInfo(1, 1, SKColorType.Rgba8888, SKAlphaType.Premul));
+        Require(target.Surface.ReadPixels(pixels.Info, pixels.GetPixels(), pixels.RowBytes, 4, Edge / 4) &&
+            pixels.GetPixel(0, 0) == SKColors.Crimson, "The retained top pixel or upload orientation changed.");
+        Require(target.Surface.ReadPixels(pixels.Info, pixels.GetPixels(), pixels.RowBytes, 4, 3 * Edge / 4) &&
+            pixels.GetPixel(0, 0) == SKColors.Blue, "The retained bottom pixel or upload orientation changed.");
+
+        resources.BeginFrame(useCache: false);
+        resources.Retire(target, canSubmit: true);
+        var pending = budget.Charged;
+        Require(pending.Gpu == 2 * ImageBytes, "A live texture was uncharged before observing its completion.");
+        var later = budget.CreateOwner().OpenGeneration();
+        Require(later.TryReserve(RenderResourceDomain.Gpu, ImageBytes) is null,
+            "An unrelated owner took credits from a pending texture.");
+        var started = Stopwatch.StartNew();
+        int polls = 0;
+        while (budget.Charged.Gpu != 0 && started.Elapsed < TimeSpan.FromSeconds(2)) {
+            polls++;
+            resources.Collect();
+            if (budget.Charged.Gpu != 0)
+                Thread.Sleep(1);
+        }
+        Require(budget.Charged == default, "The live owner did not retire the two textures.");
+        var recycled = later.TryReserve(RenderResourceDomain.Gpu, 2 * ImageBytes)
+            ?? throw new InvalidOperationException("The confirmed GPU credit was not available.");
+        recycled.CancelAllocation();
+        return new(pending.Gpu, polls, started.Elapsed.TotalMilliseconds, "Crimson", "Blue", Edge * Edge, budget.Charged);
+    }
+
+    private static void DrawComposition(SKCanvas canvas, SKImage image)
+    {
+        canvas.Clear(SKColors.Black);
+        canvas.DrawImage(image, 0, 0, new SKSamplingOptions(SKFilterMode.Nearest));
+        using var tint = new SKPaint { Color = new SKColor(20, 200, 80, 110), IsAntialias = true };
+        canvas.Save();
+        canvas.ClipRect(new SKRect(17.25f, 18.5f, 115.25f, 110.75f), SKClipOperation.Intersect, antialias: true);
+        canvas.DrawRoundRect(new SKRect(15.75f, 25.25f, 108.25f, 104.5f), 5, 5, tint);
+        canvas.Restore();
+    }
+
+    private sealed record CompositionResourceReceipt(long PendingGpuBytes, int Polls, double ElapsedMs,
+        string UpperPixel, string LowerPixel, int ExactPixelPairs, RenderResourceBytes Remaining);
 
     private static void Require(bool expected, string message)
     {

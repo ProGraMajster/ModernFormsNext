@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Text.Json.Serialization;
 using ModernFormsNext.Diagnostics;
 using ModernFormsNext.Rendering;
 
@@ -20,6 +21,11 @@ internal sealed record BenchmarkResult(
 {
     public PacingObservation? Pacing { get; init; }
     public RenderingDiagnostics Rendering { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public CompositionSnapshotMetrics? CompositionSnapshots { get; init; }
+    public bool? MixedCompositionRequested { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public bool? RetainedDamageRequested { get; init; }
 
     public IReadOnlyDictionary<string, string> UnavailableMeasurements
     {

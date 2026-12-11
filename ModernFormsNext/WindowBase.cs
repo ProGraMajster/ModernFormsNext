@@ -579,7 +579,13 @@ namespace ModernFormsNext
             if (!shown || backendClosed || InputBindingsClosed)
                 return;
 
-            using var frame = renderSurface.AcquireFrame(r);
+            // The pilot owns only opaque stock Form content. A custom top-level painter
+            // or diagnostic overlay stays on the current unrestricted drawing path.
+            var gpuSurface = renderSurface as GpuRenderingBackend.WindowSurface;
+            bool retainComposition = gpuSurface is { RetainedCompositionEnabled: true } &&
+                GetType() == typeof(Form) && CurrentStyle.GetBackgroundColor().Alpha == 255 &&
+                CurrentStyle.Border.GetRadius() == 0 && !PerformanceRecorder.RequiresFullRedraw;
+            using var frame = retainComposition ? gpuSurface!.AcquireFrame(r, retainComposition: true) : renderSurface.AcquireFrame(r);
             if (frame is null) return;
             var canvas = frame.Canvas;
             var scaled_display_rect = ScaledDisplayRectangle;
@@ -588,13 +594,17 @@ namespace ModernFormsNext
             // Restore the content clip before drawing optional window-wide diagnostics. The
             // same canvas/backing is reused; there is no second control tree or paint pass.
             int saveCount = PerformanceRecorder.IsEnabled ? canvas.Save() : -1;
+            var snapshots = PrepareCompositionSnapshots(frame);
+            snapshots?.BeginFrame(frame.CompositionTextures);
             try {
                 // Native damage is logical; this raster surface and all existing painters are
                 // device-space. Preserve untouched backing pixels outside the outward-rounded clip.
                 canvas.ClipRect (new SKRect ((float)Math.Floor (frame.Damage.Left * frame.Scale),
                     (float)Math.Floor (frame.Damage.Top * frame.Scale), (float)Math.Ceiling (frame.Damage.Right * frame.Scale),
                     (float)Math.Ceiling (frame.Damage.Bottom * frame.Scale)));
-                var e = new PaintEventArgs (frame.ImageInfo, canvas, frame.Scale);
+                var e = new PaintEventArgs (frame.ImageInfo, canvas, frame.Scale) {
+                    CompositionSnapshots = snapshots
+                };
                 OnPaintBackground (e);
                 e.Canvas.Save ();
                 try {
@@ -608,9 +618,15 @@ namespace ModernFormsNext
 
                 adapter.RaisePaint (e, includeBackground: true);
             }
-            finally { if (saveCount >= 0) canvas.RestoreToCount(saveCount); }
+            finally {
+                snapshots?.EndFrame();
+                if (saveCount >= 0)
+                    canvas.RestoreToCount(saveCount);
+            }
             performance.Complete();
-            if (PerformanceRecorder.IsEnabled)
+            if (retainComposition && PerformanceRecorder.RequiresFullRedraw)
+                Invalidate(); // An overlay enabled by a paint callback needs a complete successor.
+            else if (PerformanceRecorder.IsEnabled)
                 PerformanceRecorder.RenderOverlay(canvas, adapter,
                     (int)window.ClientSize.Width, (int)window.ClientSize.Height, Scaling);
             frame.Complete();
@@ -697,6 +713,8 @@ namespace ModernFormsNext
         {
             if (Visible == value) return false;
             Visible = value;
+            if (!value)
+                ReleaseCompositionSnapshots();
             SyncFramePacingVisibility();
             return true;
         }

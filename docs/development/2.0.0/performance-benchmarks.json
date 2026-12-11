@@ -6275,8 +6275,757 @@
         "report": "https://github.com/ProGraMajster/ModernFormsNext/blob/5e137d2c88a48b374247e3079b2ab4a3b54fd10b/docs/development/2.0.0/MODERNFORMSNEXT-2.0.0-S02-G1-DIRECT-FORM-LABELS.md",
         "implementationCommit": "dad7d3cf6adffc1844753257b744b195f7f3d75e",
         "status": "draft",
+        "mixedFormFollowUp": {
+          "implementationCommit": "bf616151f3b4655808782adacb426470192b2574",
+          "evidenceClass": "native-functional-correctness",
+          "outcome": "wgl-and-angle-mixed-form-bytewise-parity-passed",
+          "report": "MODERNFORMSNEXT-2.0.0-S02-G1-DIRECT-FORM-LABELS.md",
+          "environment": {
+            "operatingSystem": "Microsoft Windows NT 10.0.26300.0",
+            "runtime": "10.0.16",
+            "processArchitecture": "X64",
+            "device": "NVIDIA GeForce RTX 5090",
+            "dpi": 96
+          },
+          "fixture": {
+            "directLayers": ["opaque stock Panel"],
+            "rasterLayers": ["three stock Label text layers"],
+            "headlessOnly": ["nested Panels", "Button", "PictureBox", "translucent subtree fallback"],
+            "cropWidthPixels": 320,
+            "cropHeightPixels": 172,
+            "compareMode": "exact composed desktop BGR24",
+            "legacyRepaintsPerPhase": 5,
+            "mixedRepaintsPerPhase": 3,
+            "legacyCompositionsPerPhase": 5,
+            "mixedCompositionsPerPhase": 4,
+            "cacheHitsPerPhase": 0
+          },
+          "backends": [
+            {
+              "backend": "WGL",
+              "passedPhases": 4,
+              "totalPhases": 4,
+              "differentPixelsInOriginalPair": 0,
+              "differentPixelsInRelocatedPair": 0,
+              "receiptFile": "wgl/qualification.json",
+              "receiptSha256": "2c83331466bd14fcd1a0d063747f84655bc63abc27d20be7e9a64cb917fe3200"
+            },
+            {
+              "backend": "ANGLE/D3D11",
+              "passedPhases": 4,
+              "totalPhases": 4,
+              "differentPixelsInOriginalPair": 0,
+              "differentPixelsInRelocatedPair": 0,
+              "receiptFile": "angle/qualification.json",
+              "receiptSha256": "a04fd3e0fa0da3e128f5595126c113da0e4cd78f1a80ed7e46f133d8f667e587"
+            }
+          ],
+          "receipt": {
+            "ownerStorePath": "2.0.0/S02-g1-direct-form-labels/20261210-180843-mixed",
+            "manifestName": "SHA256SUMS",
+            "verifiedFileCount": 13,
+            "manifestSha256": "3834b2777b77ae62c4e29277856cf292a441279510a2bccb688c50cf68e7781d"
+          }
+        },
         "url": "https://github.com/ProGraMajster/ModernFormsNext/pull/655"
       }
     ]
+  },
+  "windowCompositionSnapshots": {
+    "stage": "S02-g1",
+    "evidenceClass": "controlled-real-form-diagnostic",
+    "sourceCommit": "9c1a80f3f56a58fd9cbe61017aa55cff23f0b10b",
+    "issue": 650,
+    "status": "opt-in-experiment",
+    "report": "MODERNFORMSNEXT-2.0.0-S02-G1-WINDOW-COMPOSITION-SNAPSHOTS.md",
+    "settings": {
+      "runtime": ".NET 10.0.16",
+      "managedSkia": "4.158.1",
+      "nativeSkia": "158.0",
+      "adapter": "NVIDIA GeForce RTX 5090",
+      "windowDpi": 96,
+      "displayHz": 144,
+      "driver": "32.0.16.2147",
+      "displayPixels": [
+        1920,
+        1080
+      ],
+      "powerPlan": "Balanced",
+      "ambientCpuLimitPercent": 20
+    },
+    "groups": [
+      {
+        "backend": "OpenGL",
+        "scenario": "composition-static",
+        "workloadVersion": "s02g1-static-form-80-labels-v1",
+        "samplesPerTrial": 96,
+        "variants": {
+          "legacy": {
+            "receipts": [
+              "01-opengl-composition-static-legacy/results.json",
+              "02-opengl-composition-static-legacy/results.json",
+              "03-opengl-composition-static-legacy/results.json"
+            ],
+            "processCpuMs": [
+              218.75,
+              437.5,
+              406.25
+            ],
+            "callbackP99Ms": [
+              46.8536,
+              46.2801,
+              33.1295
+            ],
+            "endPrivateBytes": [
+              128872448,
+              128417792,
+              127041536
+            ],
+            "endWorkingSetBytes": [
+              138379264,
+              138264576,
+              138354688
+            ],
+            "managedAllocatedBytes": [
+              602576,
+              602576,
+              602576
+            ],
+            "snapshots": null
+          },
+          "snapshots": {
+            "receipts": [
+              "01-opengl-composition-static-snapshots/results.json",
+              "02-opengl-composition-static-snapshots/results.json",
+              "03-opengl-composition-static-snapshots/results.json"
+            ],
+            "processCpuMs": [
+              343.75,
+              250,
+              203.125
+            ],
+            "callbackP99Ms": [
+              37.7551,
+              47.4421,
+              32.2006
+            ],
+            "endPrivateBytes": [
+              116867072,
+              117370880,
+              116486144
+            ],
+            "endWorkingSetBytes": [
+              127303680,
+              127442944,
+              127401984
+            ],
+            "managedAllocatedBytes": [
+              582608,
+              582608,
+              597392
+            ],
+            "snapshots": [
+              {
+                "created": 2,
+                "reused": 208,
+                "released": 0,
+                "retainedImages": 2,
+                "ownedBytes": 2588160
+              },
+              {
+                "created": 2,
+                "reused": 208,
+                "released": 0,
+                "retainedImages": 2,
+                "ownedBytes": 2588160
+              },
+              {
+                "created": 2,
+                "reused": 208,
+                "released": 0,
+                "retainedImages": 2,
+                "ownedBytes": 2588160
+              }
+            ]
+          }
+        }
+      },
+      {
+        "backend": "OpenGL",
+        "scenario": "virtualized-cache-changing",
+        "workloadVersion": "virtualized-cache-changing-100k-fixed-56px-v1",
+        "samplesPerTrial": 120,
+        "variants": {
+          "legacy": {
+            "receipts": [
+              "01-opengl-virtualized-cache-changing-legacy/results.json",
+              "02-opengl-virtualized-cache-changing-legacy/results.json",
+              "03-opengl-virtualized-cache-changing-legacy/results.json"
+            ],
+            "processCpuMs": [
+              1046.875,
+              1078.125,
+              1125
+            ],
+            "callbackP99Ms": [
+              45.8802,
+              37.7449,
+              44.0179
+            ],
+            "endPrivateBytes": [
+              151924736,
+              153169920,
+              153079808
+            ],
+            "endWorkingSetBytes": [
+              165912576,
+              166072320,
+              166051840
+            ],
+            "managedAllocatedBytes": [
+              5510248,
+              5516952,
+              5598824
+            ],
+            "snapshots": null
+          },
+          "snapshots": {
+            "receipts": [
+              "01-opengl-virtualized-cache-changing-snapshots/results.json",
+              "02-opengl-virtualized-cache-changing-snapshots/results.json",
+              "03-opengl-virtualized-cache-changing-snapshots/results.json"
+            ],
+            "processCpuMs": [
+              1046.875,
+              1281.25,
+              1218.75
+            ],
+            "callbackP99Ms": [
+              46.4561,
+              38.0407,
+              40.0866
+            ],
+            "endPrivateBytes": [
+              157790208,
+              152977408,
+              157552640
+            ],
+            "endWorkingSetBytes": [
+              167763968,
+              163586048,
+              167948288
+            ],
+            "managedAllocatedBytes": [
+              5486488,
+              5522584,
+              5501544
+            ],
+            "snapshots": [
+              {
+                "created": 134,
+                "reused": 134,
+                "released": 132,
+                "retainedImages": 2,
+                "ownedBytes": 2588160
+              },
+              {
+                "created": 134,
+                "reused": 134,
+                "released": 132,
+                "retainedImages": 2,
+                "ownedBytes": 2588160
+              },
+              {
+                "created": 134,
+                "reused": 134,
+                "released": 132,
+                "retainedImages": 2,
+                "ownedBytes": 2588160
+              }
+            ]
+          }
+        }
+      },
+      {
+        "backend": "AngleD3D11",
+        "scenario": "composition-static",
+        "workloadVersion": "s02g1-static-form-80-labels-v1",
+        "samplesPerTrial": 96,
+        "variants": {
+          "legacy": {
+            "receipts": [
+              "retry-01-angle-composition-static-legacy/results.json",
+              "retry-02-angle-composition-static-legacy/results.json",
+              "retry-03-angle-composition-static-legacy/results.json"
+            ],
+            "processCpuMs": [
+              328.125,
+              281.25,
+              296.875
+            ],
+            "callbackP99Ms": [
+              32.2403,
+              34.28,
+              47.0312
+            ],
+            "endPrivateBytes": [
+              116772864,
+              117764096,
+              117219328
+            ],
+            "endWorkingSetBytes": [
+              123793408,
+              122642432,
+              122691584
+            ],
+            "managedAllocatedBytes": [
+              605552,
+              605464,
+              620272
+            ],
+            "snapshots": null
+          },
+          "snapshots": {
+            "receipts": [
+              "retry-01-angle-composition-static-snapshots/results.json",
+              "retry-02-angle-composition-static-snapshots/results.json",
+              "retry-03-angle-composition-static-snapshots/results.json"
+            ],
+            "processCpuMs": [
+              218.75,
+              421.875,
+              250
+            ],
+            "callbackP99Ms": [
+              40.2165,
+              47.4872,
+              45.8063
+            ],
+            "endPrivateBytes": [
+              112648192,
+              113651712,
+              113958912
+            ],
+            "endWorkingSetBytes": [
+              120029184,
+              119463936,
+              119480320
+            ],
+            "managedAllocatedBytes": [
+              808456,
+              601344,
+              585520
+            ],
+            "snapshots": [
+              {
+                "created": 2,
+                "reused": 208,
+                "released": 0,
+                "retainedImages": 2,
+                "ownedBytes": 2588160
+              },
+              {
+                "created": 2,
+                "reused": 208,
+                "released": 0,
+                "retainedImages": 2,
+                "ownedBytes": 2588160
+              },
+              {
+                "created": 2,
+                "reused": 208,
+                "released": 0,
+                "retainedImages": 2,
+                "ownedBytes": 2588160
+              }
+            ]
+          }
+        }
+      },
+      {
+        "backend": "AngleD3D11",
+        "scenario": "virtualized-cache-changing",
+        "workloadVersion": "virtualized-cache-changing-100k-fixed-56px-v1",
+        "samplesPerTrial": 120,
+        "variants": {
+          "legacy": {
+            "receipts": [
+              "retry-01-angle-virtualized-cache-changing-legacy/results.json",
+              "retry-02-angle-virtualized-cache-changing-legacy/results.json",
+              "retry-03-angle-virtualized-cache-changing-legacy/results.json"
+            ],
+            "processCpuMs": [
+              953.125,
+              1375,
+              906.25
+            ],
+            "callbackP99Ms": [
+              35.2952,
+              44.6748,
+              39.33
+            ],
+            "endPrivateBytes": [
+              139206656,
+              139591680,
+              139718656
+            ],
+            "endWorkingSetBytes": [
+              149671936,
+              150024192,
+              149532672
+            ],
+            "managedAllocatedBytes": [
+              5512600,
+              5447368,
+              5458184
+            ],
+            "snapshots": null
+          },
+          "snapshots": {
+            "receipts": [
+              "retry-01-angle-virtualized-cache-changing-snapshots/results.json",
+              "retry-02-angle-virtualized-cache-changing-snapshots/results.json",
+              "retry-03-angle-virtualized-cache-changing-snapshots/results.json"
+            ],
+            "processCpuMs": [
+              859.375,
+              1109.375,
+              1046.875
+            ],
+            "callbackP99Ms": [
+              32.8743,
+              37.0219,
+              43.7632
+            ],
+            "endPrivateBytes": [
+              145596416,
+              146644992,
+              147140608
+            ],
+            "endWorkingSetBytes": [
+              152350720,
+              152260608,
+              152203264
+            ],
+            "managedAllocatedBytes": [
+              5510040,
+              5541736,
+              6363704
+            ],
+            "snapshots": [
+              {
+                "created": 134,
+                "reused": 134,
+                "released": 132,
+                "retainedImages": 2,
+                "ownedBytes": 2588160
+              },
+              {
+                "created": 134,
+                "reused": 134,
+                "released": 132,
+                "retainedImages": 2,
+                "ownedBytes": 2588160
+              },
+              {
+                "created": 134,
+                "reused": 134,
+                "released": 132,
+                "retainedImages": 2,
+                "ownedBytes": 2588160
+              }
+            ]
+          }
+        }
+      }
+    ],
+    "gpuExecutionMs": null,
+    "gpuMemoryBytes": null,
+    "nativeUploadBytes": null,
+    "presentationIntervalMs": null,
+    "physicalInputLatencyMs": null,
+    "receipt": {
+      "ownerStorePath": "2.0.0/S02-g1-window-composition-snapshots/20261210-164139",
+      "manifestName": "SHA256SUMS",
+      "verifiedFileCount": 90,
+      "manifestSha256": "0fa8d67fc2c3ae12662d54bd16495ffa64db73c19d322d424b8b3f234d8da121"
+    },
+    "adaptiveExperiment": {
+      "sourceCommit": "5823911c09db0e07e0547ced56c4d07fabcdf47f",
+      "evidenceClass": "functional-only-competing-host-load",
+      "report": "MODERNFORMSNEXT-2.0.0-S02-G1-ADAPTIVE-SNAPSHOTS.md",
+      "archivePrefix": "2.0.0/S02-g1-adaptive-snapshots",
+      "trials": [
+        {
+          "ownerReceipt": "20261210-175652/01-opengl-composition-static-legacy/results.json",
+          "id": "01-opengl-composition-static-legacy",
+          "snapshotMetrics": null,
+          "nativePaints": 96,
+          "workloadVersion": "s02g1-static-form-80-labels-v1",
+          "backend": "OpenGL"
+        },
+        {
+          "ownerReceipt": "20261210-175652/01-opengl-composition-static-eager/results.json",
+          "id": "01-opengl-composition-static-eager",
+          "snapshotMetrics": {
+            "created": 2,
+            "reused": 208,
+            "released": 0,
+            "retainedImages": 2,
+            "ownedBytes": 2588160,
+            "copiedBytes": 2588160,
+            "deferredForStability": 0,
+            "deniedByBudget": 0
+          },
+          "nativePaints": 96,
+          "workloadVersion": "s02g1-static-form-80-labels-v1",
+          "backend": "OpenGL"
+        },
+        {
+          "ownerReceipt": "20261210-175652/01-opengl-composition-static-adaptive/results.json",
+          "id": "01-opengl-composition-static-adaptive",
+          "snapshotMetrics": {
+            "created": 2,
+            "reused": 204,
+            "released": 0,
+            "retainedImages": 2,
+            "ownedBytes": 2588160,
+            "copiedBytes": 2588160,
+            "deferredForStability": 4,
+            "deniedByBudget": 0
+          },
+          "nativePaints": 96,
+          "workloadVersion": "s02g1-static-form-80-labels-v1",
+          "backend": "OpenGL"
+        },
+        {
+          "ownerReceipt": "20261210-175652/01-opengl-virtualized-cache-changing-legacy/results.json",
+          "id": "01-opengl-virtualized-cache-changing-legacy",
+          "snapshotMetrics": null,
+          "nativePaints": 120,
+          "workloadVersion": "virtualized-cache-changing-100k-fixed-56px-v1",
+          "backend": "OpenGL"
+        },
+        {
+          "ownerReceipt": "20261210-175652/01-opengl-virtualized-cache-changing-eager/results.json",
+          "id": "01-opengl-virtualized-cache-changing-eager",
+          "snapshotMetrics": {
+            "created": 134,
+            "reused": 134,
+            "released": 132,
+            "retainedImages": 2,
+            "ownedBytes": 2588160,
+            "copiedBytes": 326991360,
+            "deferredForStability": 0,
+            "deniedByBudget": 0
+          },
+          "nativePaints": 120,
+          "workloadVersion": "virtualized-cache-changing-100k-fixed-56px-v1",
+          "backend": "OpenGL"
+        },
+        {
+          "ownerReceipt": "20261210-175652/01-opengl-virtualized-cache-changing-adaptive/results.json",
+          "id": "01-opengl-virtualized-cache-changing-adaptive",
+          "snapshotMetrics": {
+            "created": 1,
+            "reused": 131,
+            "released": 0,
+            "retainedImages": 1,
+            "ownedBytes": 130560,
+            "copiedBytes": 130560,
+            "deferredForStability": 136,
+            "deniedByBudget": 0
+          },
+          "nativePaints": 120,
+          "workloadVersion": "virtualized-cache-changing-100k-fixed-56px-v1",
+          "backend": "OpenGL"
+        },
+        {
+          "ownerReceipt": "20261210-175652/01-angle-composition-static-legacy/results.json",
+          "id": "01-angle-composition-static-legacy",
+          "snapshotMetrics": null,
+          "nativePaints": 96,
+          "workloadVersion": "s02g1-static-form-80-labels-v1",
+          "backend": "AngleD3D11"
+        },
+        {
+          "ownerReceipt": "20261210-175652/01-angle-composition-static-eager/results.json",
+          "id": "01-angle-composition-static-eager",
+          "snapshotMetrics": {
+            "created": 2,
+            "reused": 208,
+            "released": 0,
+            "retainedImages": 2,
+            "ownedBytes": 2588160,
+            "copiedBytes": 2588160,
+            "deferredForStability": 0,
+            "deniedByBudget": 0
+          },
+          "nativePaints": 96,
+          "workloadVersion": "s02g1-static-form-80-labels-v1",
+          "backend": "AngleD3D11"
+        },
+        {
+          "ownerReceipt": "20261210-175652/01-angle-composition-static-adaptive/results.json",
+          "id": "01-angle-composition-static-adaptive",
+          "snapshotMetrics": {
+            "created": 2,
+            "reused": 204,
+            "released": 0,
+            "retainedImages": 2,
+            "ownedBytes": 2588160,
+            "copiedBytes": 2588160,
+            "deferredForStability": 4,
+            "deniedByBudget": 0
+          },
+          "nativePaints": 96,
+          "workloadVersion": "s02g1-static-form-80-labels-v1",
+          "backend": "AngleD3D11"
+        },
+        {
+          "ownerReceipt": "20261210-175915/01-angle-virtualized-cache-changing-adaptive/results.json",
+          "id": "01-angle-virtualized-cache-changing-adaptive",
+          "snapshotMetrics": {
+            "created": 1,
+            "reused": 131,
+            "released": 0,
+            "retainedImages": 1,
+            "ownedBytes": 130560,
+            "copiedBytes": 130560,
+            "deferredForStability": 136,
+            "deniedByBudget": 0
+          },
+          "nativePaints": 120,
+          "workloadVersion": "virtualized-cache-changing-100k-fixed-56px-v1",
+          "backend": "AngleD3D11"
+        }
+      ],
+      "controlledCpuComparison": null,
+      "nativeUploadBytes": null
+    }
+  },
+  "windowsRetainedFormDamage": {
+    "stage": "S02-g1",
+    "classification": "functional-qualification",
+    "implementationStatus": "draft",
+    "pullRequest": "https://github.com/ProGraMajster/ModernFormsNext/pull/657",
+    "report": "MODERNFORMSNEXT-2.0.0-S02-G1-RETAINED-FORM-DAMAGE.md",
+    "gpu": "NVIDIA GeForce RTX 5090",
+    "dpi": 96,
+    "issues": [
+      651,
+      652,
+      46
+    ],
+    "historicalResizeFailure": {
+      "sourceCommit": "fd5dc306c417be206e210a16e53d09e04a3a86f7",
+      "status": "wgl-pass-angle-post-resize-pixel-failure",
+      "receipt": {
+        "ownerStorePath": "2.0.0/S02-g1-retained-form-damage/20261210-171602",
+        "manifestName": "SHA256SUMS",
+        "verifiedFileCount": 5,
+        "manifestSha256": "22ca60946cb7c6a88740d7e59506bd0cf0fcc6692ddc208da413467773df9793"
+      }
+    },
+    "resizeDiagnosis": {
+      "sourceCommit": "aae8f4297a5a526c618868dc2252bea4311a6e82",
+      "classification": "boundary-diagnostic",
+      "cases": [
+        "angle-geometry",
+        "angle-pixels",
+        "angle-direct-pixels"
+      ],
+      "beforeSwapEglExtent": [
+        320,
+        180
+      ],
+      "nativeWindowExtent": [
+        384,
+        208
+      ],
+      "afterSwapEglExtent": [
+        384,
+        208
+      ],
+      "expectedBeforeSwapPixelsInRetainedAndDirectPaths": true,
+      "ownedDesktopPixelCheckAfterResize": "failed",
+      "receipt": {
+        "ownerStorePath": "2.0.0/S02-g1-retained-form-damage/20261210-175247-angle-resize-trace",
+        "manifestName": "SHA256SUMS",
+        "verifiedFileCount": 8,
+        "manifestSha256": "5c7bab617b0a384f9c07bf12d4456a8bb13307fc38db1ff3d84d95894dd5d8e5"
+      }
+    },
+    "requalification": {
+      "sourceCommit": "8e538e16b43e14ce3c12ddbb179e2a9b49179694",
+      "codeCommit": "b711ff18dcc977c1fe41685ee1caa5b8997ad14e",
+      "phases": [
+        "first-paint",
+        "local-edit",
+        "child-exposure",
+        "grow",
+        "shrink"
+      ],
+      "backingGenerations": [
+        1,
+        1,
+        1,
+        2,
+        3
+      ],
+      "pixelWidths": [
+        320,
+        320,
+        320,
+        384,
+        320
+      ],
+      "cases": [
+        {
+          "backend": "wgl",
+          "retainedComposition": true,
+          "redraw": [
+            "full",
+            "partial",
+            "full",
+            "full",
+            "full"
+          ],
+          "matchingOwnedPixels": 11
+        },
+        {
+          "backend": "angle",
+          "retainedComposition": true,
+          "redraw": [
+            "full",
+            "partial",
+            "full",
+            "full",
+            "full"
+          ],
+          "matchingOwnedPixels": 11
+        },
+        {
+          "backend": "angle",
+          "retainedComposition": false,
+          "redraw": [
+            "full",
+            "full",
+            "full",
+            "full",
+            "full"
+          ],
+          "matchingOwnedPixels": 11
+        }
+      ],
+      "receipt": {
+        "ownerStorePath": "2.0.0/S02-g1-retained-form-damage/20261210-175850-angle-resize-fixed",
+        "manifestName": "SHA256SUMS",
+        "verifiedFileCount": 4,
+        "manifestSha256": "304f09720bb77c262b61122d989af51ec87da6377fdefe7a34abd83ff0ea5183"
+      }
+    },
+    "comparativePerformance": null,
+    "physicalScanoutTiming": null
   }
 }

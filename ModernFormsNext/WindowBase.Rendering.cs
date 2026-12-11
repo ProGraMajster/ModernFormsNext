@@ -1,10 +1,52 @@
 using ModernFormsNext.Rendering;
 using ModernFormsNext.WindowKit.Platform;
+using ModernFormsNext.WindowKit.Rendering;
 
 namespace ModernFormsNext;
 
 public abstract partial class WindowBase
 {
+    private CompositionSnapshotCache? compositionSnapshots;
+    private RenderResourceBudget.Owner? compositionResourceOwner;
+    private (HardwareRenderingBackend? Backend, long? Generation, double Scale, CompositionSnapshotAdmission Admission) compositionTarget;
+
+    internal CompositionSnapshotAdmission? CompositionSnapshotExperiment { get; set; }
+    internal CompositionSnapshotMetrics? CompositionSnapshotsForDiagnostics => compositionSnapshots?.Metrics;
+
+    private CompositionSnapshotCache? PrepareCompositionSnapshots(IRenderFrame frame)
+    {
+        if (CompositionSnapshotExperiment is not { } admission || backendClosed) {
+            ReleaseCompositionSnapshots();
+            return null;
+        }
+
+        var rendering = frame.RenderInfo;
+        if (rendering.ActiveMode != RenderingMode.Hardware) {
+            ReleaseCompositionSnapshots();
+            return null;
+        }
+
+        var target = (rendering.ActiveHardwareBackend, rendering.BackingGeneration, frame.Scale, admission);
+        if (compositionTarget != target) {
+            ReleaseCompositionSnapshots();
+            compositionTarget = target;
+        }
+
+        if (compositionSnapshots is null) {
+            compositionResourceOwner ??= window.TryGetFeature(typeof(RenderResourceBudget.Owner)) as RenderResourceBudget.Owner
+                ?? RenderResourceBudget.Shared.CreateOwner();
+            compositionSnapshots = new CompositionSnapshotCache(maxEntries: 8,
+                compositionResourceOwner.OpenGeneration(), admission);
+        }
+        return compositionSnapshots;
+    }
+
+    private void ReleaseCompositionSnapshots()
+    {
+        compositionSnapshots?.Dispose();
+        compositionSnapshots = null;
+    }
+
     /// <summary>Gets copied diagnostics for the rendering policy and the active renderer of this window.</summary>
     /// <remarks>Read on the UI thread. The property does not create a graphics context or render a frame.</remarks>
     public RenderingDiagnostics RenderingDiagnostics => renderSurface.Diagnostics;

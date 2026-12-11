@@ -42,6 +42,7 @@ internal sealed class WglWindowContext : IWindowsGlContext
         }
     }
 
+    public bool ContextDestroyed { get; private set; }
     public bool UsesGles => false;
     public nint Resolve(string name) => WglNative.Resolve(name);
     public void Enter()
@@ -96,7 +97,7 @@ internal sealed class WglWindowContext : IWindowsGlContext
     {
         if (handle != 0) {
             WglNative.Binding.Current().Restore(handle);
-            WglNative.wglDeleteContext(handle);
+            ContextDestroyed = WglNative.wglDeleteContext(handle);
         }
         if (dc != 0) ReleaseDC(window, dc);
         dc = handle = 0;

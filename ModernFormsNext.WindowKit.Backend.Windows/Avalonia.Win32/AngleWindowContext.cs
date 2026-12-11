@@ -1,6 +1,7 @@
 using System.Runtime.InteropServices;
 using ModernFormsNext.WindowKit.Platform;
 using static ModernFormsNext.WindowKit.Backend.Windows.Win32.AngleEglApi;
+using static ModernFormsNext.WindowKit.Backend.Windows.Win32.Interop.UnmanagedMethods;
 
 namespace ModernFormsNext.WindowKit.Backend.Windows.Win32;
 
@@ -11,13 +12,16 @@ internal sealed class AngleWindowContext : IWindowsGlContext
     private static readonly int[] CleanupAttributes = [0x3057, 1, 0x3056, 1, None];
     private readonly AngleEglApi egl = Instance;
     private readonly AngleD3D11Adapter adapter;
+    private readonly nint window, config;
     private nint display, context, surface, cleanupSurface;
     private Binding previous;
 
     internal AngleWindowContext(nint window)
     {
+        this.window = window;
         var (display, config, adapter) = egl.AcquireDisplay();
         this.display = display;
+        this.config = config;
         this.adapter = adapter;
         var api = egl.GetClientApi();
         try {
@@ -39,7 +43,9 @@ internal sealed class AngleWindowContext : IWindowsGlContext
         }
     }
 
+    public bool ContextDestroyed { get; private set; }
     public bool UsesGles => true;
+    public string? BudgetDeviceId => adapter.Luid != 0 ? $"DXGI:{adapter.Luid:X16}" : null;
     public nint Resolve(string name) => egl.Resolve(name);
 
     public void Enter()
@@ -87,6 +93,45 @@ internal sealed class AngleWindowContext : IWindowsGlContext
             $"{version}; D3D11 feature level 0x{adapter.FeatureLevel:X4}");
     }
 
+    internal PixelSize WindowSurfaceSize
+    {
+        get {
+            egl.Check(egl.ReadSurface(display, surface, SurfaceWidth, out int width) != 0,
+                "eglQuerySurface(width)", GpuTargetFailure.SurfaceLost);
+            egl.Check(egl.ReadSurface(display, surface, SurfaceHeight, out int height) != 0,
+                "eglQuerySurface(height)", GpuTargetFailure.SurfaceLost);
+            return new(width, height);
+        }
+    }
+
+    internal void RefreshWindowSurface(PixelSize expected)
+    {
+        // This ANGLE build can resize its DXGI buffers after posting the previous extent.
+        // Replace the stale window surface before borrowing another framebuffer, while the
+        // cleanup pbuffer keeps the existing GL context and its Ganesh owner alive.
+        egl.Check(egl.SetCurrent(display, cleanupSurface, cleanupSurface, context) != 0,
+            "eglMakeCurrent(resize cleanup)", GpuTargetFailure.ContextLost);
+        egl.Check(egl.DestroySurface(display, surface) != 0, "eglDestroySurface(resize)", GpuTargetFailure.SurfaceLost);
+        surface = 0;
+        CheckWindowForRecreation(window);
+        surface = egl.CreateWindowSurface(display, config, window, WindowAttributes);
+        egl.Check(surface != 0, "eglCreateWindowSurface(resize)", GpuTargetFailure.SurfaceLost);
+        egl.Check(egl.SetCurrent(display, surface, surface, context) != 0,
+            "eglMakeCurrent(resized surface)", GpuTargetFailure.SurfaceLost);
+        if (WindowSurfaceSize != expected)
+            throw new GpuTargetException(GpuTargetFailure.SurfaceLost,
+                "The refreshed ANGLE surface does not match the Windows drawable extent.", retryTarget: true);
+    }
+
+    internal static void CheckWindowForRecreation(nint window)
+    {
+        // The native ANGLE build can fault while creating a surface for a retired HWND.
+        // Leave the context on its cleanup pbuffer and let the existing target retry.
+        if (!IsWindow(window))
+            throw new GpuTargetException(GpuTargetFailure.SurfaceLost,
+                "The ANGLE drawable was destroyed before surface recreation.", retryTarget: true);
+    }
+
     public void Swap() => egl.Check(egl.SwapBuffers(display, surface) != 0, "eglSwapBuffers", GpuTargetFailure.PresentationFailed);
 
     public void Dispose()
@@ -95,7 +140,11 @@ internal sealed class AngleWindowContext : IWindowsGlContext
         if (context != 0 && egl.GetCurrentContext() == context) egl.SetCurrent(display, 0, 0, 0);
         if (surface != 0) egl.DestroySurface(display, surface);
         if (cleanupSurface != 0) egl.DestroySurface(display, cleanupSurface);
-        if (context != 0) egl.DestroyContext(display, context);
+        if (context != 0) {
+            // EGL can defer destruction of a still-current context despite reporting success.
+            bool detached = egl.GetCurrentContext() != context;
+            ContextDestroyed = egl.DestroyContext(display, context) != 0 && detached;
+        }
         display = context = surface = cleanupSurface = 0;
         egl.ReleaseDisplay();
     }
