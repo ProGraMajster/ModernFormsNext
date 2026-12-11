@@ -2229,7 +2229,7 @@
       "testingScope": "Neutral/specific fallback, parameter conversion, malformed/bounded JSON, RTL/IME, culture change without tree recreation.",
       "risks": {
         "regression": "high",
-        "publicApi": "addytywne opt-in",
+        "publicApi": "additive opt-in",
         "performance": "medium"
       },
       "evidencePaths": [
@@ -2320,7 +2320,7 @@
       "testingScope": "Axes and scales, zero/negative/missing data, decimation, time/memory for large series, animations with motion reduction, themes, accessibility, Windows/Android tests, demo, export, and optional package compatibility.",
       "risks": {
         "regression": "high",
-        "publicApi": "addytywne opt-in",
+        "publicApi": "additive opt-in",
         "performance": "high"
       },
       "evidencePaths": [
@@ -2916,7 +2916,7 @@
       "testingScope": "Windows 11 true mode/accent change, wallpaper, high-contrast and limited invalidation.",
       "risks": {
         "regression": "medium",
-        "publicApi": "addytywne opt-in",
+        "publicApi": "additive opt-in",
         "performance": "medium"
       },
       "evidencePaths": [
@@ -3139,7 +3139,7 @@
       "testingScope": "Formats and stream life, threading/cancel/focus, fake host, native text and Android privacy.",
       "risks": {
         "regression": "high",
-        "publicApi": "addytywne opt-in",
+        "publicApi": "additive opt-in",
         "performance": "high"
       },
       "evidencePaths": [
@@ -3359,7 +3359,7 @@
       "testingScope": "Attached semantics and privacy, separate HWND UIA, emulator and real TalkBack/Narrator, occlusion, and recycle.",
       "risks": {
         "regression": "high",
-        "publicApi": "addytywne opt-in",
+        "publicApi": "additive opt-in",
         "performance": "high"
       },
       "evidencePaths": [
@@ -3517,7 +3517,7 @@
       "testingScope": "Readable a11y/layout/render identity, UI thread affinity, large tree, visual picker without changing focus.",
       "risks": {
         "regression": "high",
-        "publicApi": "addytywne opt-in",
+        "publicApi": "additive opt-in",
         "performance": "high"
       },
       "evidencePaths": [
@@ -3738,7 +3738,7 @@
       "testingScope": "RTF roundtrip, selection/trailing text/URL, undo, and grapheme. IME device and UIA/TextRange separately.",
       "risks": {
         "regression": "high",
-        "publicApi": "addytywne opt-in",
+        "publicApi": "additive opt-in",
         "performance": "high"
       },
       "evidencePaths": [
@@ -3825,7 +3825,7 @@
       "testingScope": "Clipboard/DnD external with privacy, link-by-link keyboard, touch selection, large files, and perf without persistent UI lock.",
       "risks": {
         "regression": "high",
-        "publicApi": "addytywne opt-in",
+        "publicApi": "additive opt-in",
         "performance": "high"
       },
       "evidencePaths": [
@@ -3925,7 +3925,7 @@
       "testingScope": "Default off, unauthorized client, no action permissions, lifetime/revoke, data minimization, own local sample.",
       "risks": {
         "regression": "high",
-        "publicApi": "addytywne opt-in",
+        "publicApi": "additive opt-in",
         "performance": "high"
       },
       "evidencePaths": [
@@ -4239,7 +4239,7 @@
       "testingScope": "Fake clock, dwie instancje okna, modal priority, keyboard/action/screen reader, timeout/reduce motion.",
       "risks": {
         "regression": "high",
-        "publicApi": "addytywne opt-in",
+        "publicApi": "additive opt-in",
         "performance": "high"
       },
       "evidencePaths": [
@@ -4342,7 +4342,7 @@
       "testingScope": "Mixed sample, comparison of count/allocation/build, lifecycle with the current project, and Designer compatibility.",
       "risks": {
         "regression": "high",
-        "publicApi": "addytywne opt-in",
+        "publicApi": "additive opt-in",
         "performance": "high"
       },
       "evidencePaths": [
@@ -4419,7 +4419,7 @@
       "testingScope": "Double attachment, parent move, closure during callback, weak retention, and opt-in.",
       "risks": {
         "regression": "medium",
-        "publicApi": "addytywne opt-in",
+        "publicApi": "additive opt-in",
         "performance": "medium"
       },
       "evidencePaths": [
@@ -4508,7 +4508,7 @@
       "testingScope": "Default and clear, parent, reentrancy, unroot, memory per control, Designer, and trimmed app.",
       "risks": {
         "regression": "high",
-        "publicApi": "addytywne opt-in",
+        "publicApi": "additive opt-in",
         "performance": "high"
       },
       "evidencePaths": [
@@ -4604,7 +4604,7 @@
       "testingScope": "OneWay/TwoWay/OneTime, null/converter, notification reentrancy, UI threading, test compilation, and trim.",
       "risks": {
         "regression": "high",
-        "publicApi": "addytywne opt-in",
+        "publicApi": "additive opt-in",
         "performance": "high"
       },
       "evidencePaths": [
@@ -4692,7 +4692,7 @@
       "testingScope": "Multiple changing sources in one transaction, errors/null, dispose, fallback, and old binding behavior.",
       "risks": {
         "regression": "medium",
-        "publicApi": "addytywne opt-in",
+        "publicApi": "additive opt-in",
         "performance": "medium"
       },
       "evidencePaths": [
@@ -4890,7 +4890,7 @@
       "testingScope": "Pointer capture, focus, disabled, multi-state, high contrast, retargeting without redundant rematch.",
       "risks": {
         "regression": "high",
-        "publicApi": "addytywne opt-in",
+        "publicApi": "additive opt-in",
         "performance": "high"
       },
       "evidencePaths": [
@@ -4985,7 +4985,7 @@
       "testingScope": "Template swap, duplicate occurrence, reentrancy, clear bindings, recycling height variables and memory.",
       "risks": {
         "regression": "high",
-        "publicApi": "addytywne opt-in",
+        "publicApi": "additive opt-in",
         "performance": "high"
       },
       "evidencePaths": [
@@ -5104,7 +5104,7 @@
       "testingScope": "Two fingers, child/parent, reentrant cancel/capture loss/disable, Windows stylus and physical Android.",
       "risks": {
         "regression": "high",
-        "publicApi": "addytywne opt-in",
+        "publicApi": "additive opt-in",
         "performance": "high"
       },
       "evidencePaths": [
@@ -5210,7 +5210,7 @@
       "testingScope": "Bare App.Run, opt-in builder, lifecycle shutdown and startup error, detached async phases, TestHost actual Run.",
       "risks": {
         "regression": "high",
-        "publicApi": "addytywne opt-in",
+        "publicApi": "additive opt-in",
         "performance": "medium"
       },
       "evidencePaths": [
@@ -5296,7 +5296,7 @@
       "testingScope": "Headless fake, no data, monitor/orientation change, current capabilities after cancel, Windows/Android real input.",
       "risks": {
         "regression": "medium",
-        "publicApi": "addytywne opt-in",
+        "publicApi": "additive opt-in",
         "performance": "medium"
       },
       "evidencePaths": [
@@ -5389,7 +5389,7 @@
       "testingScope": "Dispose resources, repaint/damage, DPI transform, snapshot, embed and input.",
       "risks": {
         "regression": "high",
-        "publicApi": "addytywne opt-in",
+        "publicApi": "additive opt-in",
         "performance": "medium"
       },
       "evidencePaths": [
@@ -5473,7 +5473,7 @@
       "testingScope": "Constraint, wrap, min/max, RTL, nesting, geometry parity, measurements of 1 children.",
       "risks": {
         "regression": "high",
-        "publicApi": "addytywne opt-in",
+        "publicApi": "additive opt-in",
         "performance": "high"
       },
       "evidencePaths": [
@@ -5558,7 +5558,7 @@
       "testingScope": "Insert/move/replace/reset, child ownership, exception rollback, binding detach, opt-out i focus.",
       "risks": {
         "regression": "medium",
-        "publicApi": "addytywne opt-in",
+        "publicApi": "additive opt-in",
         "performance": "medium"
       },
       "evidencePaths": [
@@ -5771,7 +5771,7 @@
       "testingScope": "ApiCompat, default appearance, mutable collection lifecycle, incorrect scope, and mode transitions.",
       "risks": {
         "regression": "high",
-        "publicApi": "addytywne opt-in",
+        "publicApi": "additive opt-in",
         "performance": "high"
       },
       "evidencePaths": [
@@ -5858,7 +5858,7 @@
       "testingScope": "Pixel sets at 100/125/225%, RTL, and very small width, verified partial fill, multiple segments.",
       "risks": {
         "regression": "high",
-        "publicApi": "addytywne opt-in",
+        "publicApi": "additive opt-in",
         "performance": "high"
       },
       "evidencePaths": [
@@ -5951,7 +5951,7 @@
       "testingScope": "8 successes/2 errors, adding and resetting, high contrast, no indicator relying solely on color.",
       "risks": {
         "regression": "medium",
-        "publicApi": "addytywne opt-in",
+        "publicApi": "additive opt-in",
         "performance": "medium"
       },
       "evidencePaths": [
@@ -6038,7 +6038,7 @@
       "testingScope": "Narrow segment, keyboard, DPI/high contrast, UIA/TalkBack description, hit-test in both directions.",
       "risks": {
         "regression": "medium",
-        "publicApi": "addytywne opt-in",
+        "publicApi": "additive opt-in",
         "performance": "medium"
       },
       "evidencePaths": [
@@ -6122,7 +6122,7 @@
       "testingScope": "→ C# → model, collection, and undo/redo, update/dirty, open and run the generated project.",
       "risks": {
         "regression": "high",
-        "publicApi": "addytywne opt-in",
+        "publicApi": "additive opt-in",
         "performance": "medium"
       },
       "evidencePaths": [
@@ -6288,7 +6288,7 @@
       "testingScope": "Deterministic aggregation of weights and sizes, concurrency, zero/unknown, reset/retry.",
       "risks": {
         "regression": "high",
-        "publicApi": "addytywne opt-in",
+        "publicApi": "additive opt-in",
         "performance": "medium"
       },
       "evidencePaths": [
@@ -6386,7 +6386,7 @@
       "testingScope": "Weights/bytes, parallel children, unknown total, retry/reparent/dispose, race cancellation.",
       "risks": {
         "regression": "high",
-        "publicApi": "addytywne opt-in",
+        "publicApi": "additive opt-in",
         "performance": "high"
       },
       "evidencePaths": [
@@ -6467,7 +6467,7 @@
       "testingScope": "Multiple segments, offscreen, reduce motion, lifecycle on opt-out, zero narrow overflow.",
       "risks": {
         "regression": "high",
-        "publicApi": "addytywne opt-in",
+        "publicApi": "additive opt-in",
         "performance": "medium"
       },
       "evidencePaths": [
@@ -6563,7 +6563,7 @@
       "testingScope": "Interruptions, backwards, culture, overflow and reduce motion, distinction between logical/displayed value.",
       "risks": {
         "regression": "medium",
-        "publicApi": "addytywne opt-in",
+        "publicApi": "additive opt-in",
         "performance": "medium"
       },
       "evidencePaths": [
@@ -6652,7 +6652,7 @@
       "testingScope": "When buffer < value, disabled, no data, high contrast and DPI in scalar and segment mode.",
       "risks": {
         "regression": "medium",
-        "publicApi": "addytywne opt-in",
+        "publicApi": "additive opt-in",
         "performance": "medium"
       },
       "evidencePaths": [
@@ -6735,7 +6735,7 @@
       "testingScope": "Orientations, units and automatic RTL, small width pixels, marker semantics and hit-box.",
       "risks": {
         "regression": "medium",
-        "publicApi": "addytywne opt-in",
+        "publicApi": "additive opt-in",
         "performance": "medium"
       },
       "evidencePaths": [
@@ -6815,7 +6815,7 @@
       "testingScope": "Parallel fetches, two errors, 10k historical items, focus/cancel and recycled binding.",
       "risks": {
         "regression": "high",
-        "publicApi": "addytywne opt-in",
+        "publicApi": "additive opt-in",
         "performance": "high"
       },
       "evidencePaths": [
@@ -6903,7 +6903,7 @@
       "testingScope": "Controlled time, pause/stall/unknown/retry, and rejection of stale estimates.",
       "risks": {
         "regression": "medium",
-        "publicApi": "addytywne opt-in",
+        "publicApi": "additive opt-in",
         "performance": "medium"
       },
       "evidencePaths": [
@@ -7002,7 +7002,7 @@
       "testingScope": "Determinate and indeterminate, extreme range, available value, contrast and pause hidden.",
       "risks": {
         "regression": "medium",
-        "publicApi": "addytywne opt-in",
+        "publicApi": "additive opt-in",
         "performance": "medium"
       },
       "evidencePaths": [
@@ -7087,7 +7087,7 @@
       "testingScope": "Narrow segments, navigation, Esc/cancel, contextual command, event order i screen reader.",
       "risks": {
         "regression": "medium",
-        "publicApi": "addytywne opt-in",
+        "publicApi": "additive opt-in",
         "performance": "medium"
       },
       "evidencePaths": [
@@ -7269,7 +7269,7 @@
       "testingScope": "Small deterministic sample, change ownership after reuse, comparison of human and bounded animation.",
       "risks": {
         "regression": "high",
-        "publicApi": "addytywne opt-in",
+        "publicApi": "additive opt-in",
         "performance": "high"
       },
       "evidencePaths": [
@@ -7364,7 +7364,7 @@
       "testingScope": "Backward/retarget, monotonicity for selected profiles, high frequency value updates.",
       "risks": {
         "regression": "medium",
-        "publicApi": "addytywne opt-in",
+        "publicApi": "additive opt-in",
         "performance": "medium"
       },
       "evidencePaths": [
@@ -7457,7 +7457,7 @@
       "testingScope": "Shimmer/pulse itd. oddzielnie, round clip, idle/offscreen, high contrast, retarget i koszt CPU.",
       "risks": {
         "regression": "high",
-        "publicApi": "addytywne opt-in",
+        "publicApi": "additive opt-in",
         "performance": "high"
       },
       "evidencePaths": [
@@ -7556,7 +7556,7 @@
       "testingScope": "Dwa custom samples, exceptions, resource lifetime, invalid configuration i retargeting.",
       "risks": {
         "regression": "high",
-        "publicApi": "addytywne opt-in",
+        "publicApi": "additive opt-in",
         "performance": "high"
       },
       "evidencePaths": [
@@ -7647,7 +7647,7 @@
       "testingScope": "Roundtrip, unsupported custom ref, dirty/undo, fallback preview, generated application.",
       "risks": {
         "regression": "high",
-        "publicApi": "addytywne opt-in",
+        "publicApi": "additive opt-in",
         "performance": "medium"
       },
       "evidencePaths": [
@@ -7725,7 +7725,7 @@
       "testingScope": "Buffer saturation, zero work when off, monotonic stalls, reset/retry, and metadata revocation.",
       "risks": {
         "regression": "medium",
-        "publicApi": "addytywne opt-in",
+        "publicApi": "additive opt-in",
         "performance": "medium"
       },
       "evidencePaths": [
@@ -7812,7 +7812,7 @@
       "testingScope": "Stalls/retries, large history, zoom/marker keyboard, accessible time and bounds.",
       "risks": {
         "regression": "high",
-        "publicApi": "addytywne opt-in",
+        "publicApi": "additive opt-in",
         "performance": "medium"
       },
       "evidencePaths": [
@@ -7903,7 +7903,7 @@
       "testingScope": "Crossing on jump, rollback, moving total, one-time notification, accessibility description.",
       "risks": {
         "regression": "medium",
-        "publicApi": "addytywne opt-in",
+        "publicApi": "additive opt-in",
         "performance": "medium"
       },
       "evidencePaths": [
@@ -7989,7 +7989,7 @@
       "testingScope": "Stale and stall/reset, predicted vs actual legend, contrast, memory when disabled.",
       "risks": {
         "regression": "medium",
-        "publicApi": "addytywne opt-in",
+        "publicApi": "additive opt-in",
         "performance": "medium"
       },
       "evidencePaths": [
@@ -8068,7 +8068,7 @@
       "testingScope": "Resize within bounds, RTL, DPI, small target, constant legacy rendering, and no layout jitter.",
       "risks": {
         "regression": "medium",
-        "publicApi": "addytywne opt-in",
+        "publicApi": "additive opt-in",
         "performance": "medium"
       },
       "evidencePaths": [
@@ -8159,7 +8159,7 @@
       "testingScope": "Three live sources, weighted errors, removal, stop, and cancellation, high contrast.",
       "risks": {
         "regression": "high",
-        "publicApi": "addytywne opt-in",
+        "publicApi": "additive opt-in",
         "performance": "medium"
       },
       "evidencePaths": [
@@ -8268,7 +8268,7 @@
       "testingScope": "Reduced motion and offscreen, focus on placeholder swap, recycle, not one timer per tile.",
       "risks": {
         "regression": "high",
-        "publicApi": "addytywne opt-in",
+        "publicApi": "additive opt-in",
         "performance": "medium"
       },
       "evidencePaths": [
@@ -8355,7 +8355,7 @@
       "testingScope": "Inverse transforms at scale/fill/100%, EXIF policy, DPI, large aspect ratio, image lifecycle, and Gallery snapshot.",
       "risks": {
         "regression": "high",
-        "publicApi": "addytywne opt-in",
+        "publicApi": "additive opt-in",
         "performance": "high"
       },
       "evidencePaths": [
@@ -8452,7 +8452,7 @@
       "testingScope": "Frozen during scroll/resize/edit, RTL and hi-DPI, child clipping, UIA bounds, large table performance.",
       "risks": {
         "regression": "high",
-        "publicApi": "addytywne opt-in",
+        "publicApi": "additive opt-in",
         "performance": "high"
       },
       "evidencePaths": [
@@ -8551,7 +8551,7 @@
       "testingScope": "Sort/filter order, duplicate, edit commit, source outside, keyboard/popup, without eager materialization of the entire source.",
       "risks": {
         "regression": "high",
-        "publicApi": "addytywne opt-in",
+        "publicApi": "additive opt-in",
         "performance": "high"
       },
       "evidencePaths": [
@@ -8647,7 +8647,7 @@
       "testingScope": "No legacy changes, priority in narrow window, live updates, focus/tabbing, and DPI.",
       "risks": {
         "regression": "medium",
-        "publicApi": "addytywne opt-in",
+        "publicApi": "additive opt-in",
         "performance": "medium"
       },
       "evidencePaths": [
@@ -8736,7 +8736,7 @@
       "testingScope": "Selection retained during resize, keyboard/labels, RTL, DPI, and focus between groups.",
       "risks": {
         "regression": "medium",
-        "publicApi": "addytywne opt-in",
+        "publicApi": "additive opt-in",
         "performance": "medium"
       },
       "evidencePaths": [
@@ -8830,7 +8830,7 @@
       "testingScope": "Shrink/expand and keyboard, contextual tab removal and focus, DPI/RTL/command geometry.",
       "risks": {
         "regression": "high",
-        "publicApi": "addytywne opt-in",
+        "publicApi": "additive opt-in",
         "performance": "high"
       },
       "evidencePaths": [
@@ -8922,7 +8922,7 @@
       "testingScope": "Always visible/priority, remaining items and order, min width, keyboard, and menu after resize.",
       "risks": {
         "regression": "high",
-        "publicApi": "addytywne opt-in",
+        "publicApi": "additive opt-in",
         "performance": "medium"
       },
       "evidencePaths": [
@@ -9007,7 +9007,7 @@
       "testingScope": "Back/Next/Cancel/branch, invalid for focus, UI state at steady completion, a11y step progression.",
       "risks": {
         "regression": "high",
-        "publicApi": "addytywne opt-in",
+        "publicApi": "additive opt-in",
         "performance": "high"
       },
       "evidencePaths": [
@@ -9102,7 +9102,7 @@
       "testingScope": "Primary/secondary keyboard, drop focus and cancel, DPI/RTL and logical peer of both regions.",
       "risks": {
         "regression": "medium",
-        "publicApi": "addytywne opt-in",
+        "publicApi": "additive opt-in",
         "performance": "medium"
       },
       "evidencePaths": [
@@ -9179,7 +9179,7 @@
       "testingScope": "Arrow/Space, dynamic item order, selected/unavailable, high contrast and logical accessibility.",
       "risks": {
         "regression": "medium",
-        "publicApi": "addytywne opt-in",
+        "publicApi": "additive opt-in",
         "performance": "medium"
       },
       "evidencePaths": [
@@ -9277,7 +9277,7 @@
       "testingScope": "Multi-selection keyboard/pointer, duplicate values, commit/cancel, large source and UIA status.",
       "risks": {
         "regression": "high",
-        "publicApi": "addytywne opt-in",
+        "publicApi": "additive opt-in",
         "performance": "high"
       },
       "evidencePaths": [
@@ -9365,7 +9365,7 @@
       "testingScope": "No image/decode error, initials Unicode, clipping and high DPI, accessible name at decoration.",
       "risks": {
         "regression": "low",
-        "publicApi": "addytywne opt-in",
+        "publicApi": "additive opt-in",
         "performance": "medium"
       },
       "evidencePaths": [
@@ -9441,7 +9441,7 @@
       "testingScope": "Ordered knots, clamping/interpolation, keyboard and touch, snapping/DPI, fast dragging with large histogram.",
       "risks": {
         "regression": "high",
-        "publicApi": "addytywne opt-in",
+        "publicApi": "additive opt-in",
         "performance": "high"
       },
       "evidencePaths": [
@@ -9527,7 +9527,7 @@
       "testingScope": "Key nav, partial collapse and focus restoration, fast reverse animation, RTL and machine test after detach.",
       "risks": {
         "regression": "medium",
-        "publicApi": "addytywne opt-in",
+        "publicApi": "additive opt-in",
         "performance": "medium"
       },
       "evidencePaths": [
@@ -9617,7 +9617,7 @@
       "testingScope": "Count cap and location, contrast, decorative/descriptive semantics, resize on digit change.",
       "risks": {
         "regression": "low",
-        "publicApi": "addytywne opt-in",
+        "publicApi": "additive opt-in",
         "performance": "medium"
       },
       "evidencePaths": [
@@ -9699,7 +9699,7 @@
       "testingScope": "Dock/Anchor/AutoSize, shadow/RTL/high contrast, nested actions and accessibility.",
       "risks": {
         "regression": "low",
-        "publicApi": "addytywne opt-in",
+        "publicApi": "additive opt-in",
         "performance": "medium"
       },
       "evidencePaths": [
@@ -9775,7 +9775,7 @@
       "testingScope": "Min/max, text edit/IME and keyboard/wheel, RTL button order, legacy layout unchanged.",
       "risks": {
         "regression": "medium",
-        "publicApi": "addytywne opt-in",
+        "publicApi": "additive opt-in",
         "performance": "medium"
       },
       "evidencePaths": [
@@ -9852,7 +9852,7 @@
       "testingScope": "Angle wrap and dead zone, keyboard/wheel/finger, precision and accessibility range, DPI.",
       "risks": {
         "regression": "medium",
-        "publicApi": "addytywne opt-in",
+        "publicApi": "additive opt-in",
         "performance": "medium"
       },
       "evidencePaths": [
@@ -9943,7 +9943,7 @@
       "testingScope": "Rest without active callback, pause/reduce motion, busy status and various sizes.",
       "risks": {
         "regression": "medium",
-        "publicApi": "addytywne opt-in",
+        "publicApi": "additive opt-in",
         "performance": "medium"
       },
       "evidencePaths": [
@@ -10022,7 +10022,7 @@
       "testingScope": "Leap year and localized week start, density, DayOnly semantics, high contrast, no-data and keyboard.",
       "risks": {
         "regression": "medium",
-        "publicApi": "addytywne opt-in",
+        "publicApi": "additive opt-in",
         "performance": "medium"
       },
       "evidencePaths": [
@@ -10111,7 +10111,7 @@
       "testingScope": "0/long durations, marker overlap, keyboard/drag cancel and reduce motion, fake media consumer.",
       "risks": {
         "regression": "high",
-        "publicApi": "addytywne opt-in",
+        "publicApi": "additive opt-in",
         "performance": "high"
       },
       "evidencePaths": [
@@ -10188,7 +10188,7 @@
       "testingScope": "Actual Explorer → app and app → Explorer, text/image and rejection, dpi and file lifetime, cleanup.",
       "risks": {
         "regression": "high",
-        "publicApi": "addytywne opt-in",
+        "publicApi": "additive opt-in",
         "performance": "high"
       },
       "evidencePaths": [
@@ -10547,7 +10547,7 @@
       "testingScope": "Latin+CJK+emoji+RTL, caret/hit test, font without glyphs, screenshots on Windows and physical Android with different fonts.",
       "risks": {
         "regression": "high",
-        "publicApi": "addytywne opt-in",
+        "publicApi": "additive opt-in",
         "performance": "high"
       },
       "evidencePaths": [
@@ -10763,7 +10763,7 @@
       "testingScope": "Size around threshold, high DPI, orientation/keyboard, nested host, reduced motion, Designer parity.",
       "risks": {
         "regression": "high",
-        "publicApi": "addytywne opt-in",
+        "publicApi": "additive opt-in",
         "performance": "high"
       },
       "evidencePaths": [
@@ -10873,7 +10873,7 @@
       "testingScope": "Fake clock and reverse completion, token stale, callback reentrancy, memory after dispose and repeatable virtualization.",
       "risks": {
         "regression": "high",
-        "publicApi": "addytywne opt-in",
+        "publicApi": "additive opt-in",
         "performance": "high"
       },
       "evidencePaths": [
@@ -10978,7 +10978,7 @@
       "testingScope": "Roundtrip/rejection of bad JSON, missing/duplicate ID, frozen and RTL, keyboard, Designer preserve.",
       "risks": {
         "regression": "medium",
-        "publicApi": "addytywne opt-in",
+        "publicApi": "additive opt-in",
         "performance": "medium"
       },
       "evidencePaths": [
@@ -11064,7 +11064,7 @@
       "testingScope": "100k nodes, deep branch/collapse, stable identity, focus/recycle, anchor/DPI and logical UIA/TalkBack.",
       "risks": {
         "regression": "high",
-        "publicApi": "addytywne opt-in",
+        "publicApi": "additive opt-in",
         "performance": "high"
       },
       "evidencePaths": [
@@ -11176,7 +11176,7 @@
       "testingScope": "Input/IME, fast reverse results, stop after dispose, keyboard and positioning, large list.",
       "risks": {
         "regression": "high",
-        "publicApi": "addytywne opt-in",
+        "publicApi": "additive opt-in",
         "performance": "medium"
       },
       "evidencePaths": [
@@ -11365,7 +11365,7 @@
       "testingScope": "Native popup/modal DPI, RTL, keyboard Escape, owner disposal, Android Back and overlay over native view.",
       "risks": {
         "regression": "high",
-        "publicApi": "addytywne opt-in",
+        "publicApi": "additive opt-in",
         "performance": "high"
       },
       "evidencePaths": [
@@ -11470,7 +11470,7 @@
       "testingScope": "Variable extents, DPI, RTL, proximity fuzz, motion interruption, native touch/wheel, without additional event.",
       "risks": {
         "regression": "medium",
-        "publicApi": "addytywne opt-in",
+        "publicApi": "additive opt-in",
         "performance": "medium"
       },
       "evidencePaths": [
@@ -11554,7 +11554,7 @@
       "testingScope": "Window partially obscured, rotate/activation, hardware keyboard, no Win capability, verification on device.",
       "risks": {
         "regression": "high",
-        "publicApi": "addytywne opt-in",
+        "publicApi": "additive opt-in",
         "performance": "medium"
       },
       "evidencePaths": [
@@ -11648,7 +11648,7 @@
       "testingScope": "Fokus/roles/label heuristics and true/false cases, export redact, native comparison, bounded cost.",
       "risks": {
         "regression": "medium",
-        "publicApi": "addytywne opt-in",
+        "publicApi": "additive opt-in",
         "performance": "medium"
       },
       "evidencePaths": [
@@ -11731,7 +11731,7 @@
       "testingScope": "Resolver comparison for code-first and CSS, reset/precedence, bounded parser, invalidation on resize/theme; Designer roundtrip and large tree measurement.",
       "risks": {
         "regression": "high",
-        "publicApi": "addytywne opt-in",
+        "publicApi": "additive opt-in",
         "performance": "high"
       },
       "evidencePaths": [
@@ -11823,7 +11823,7 @@
       "testingScope": "Deterministic dt 60–144 Hz, clamp/stall, extent change, direction, no per-frame heap after warmup.",
       "risks": {
         "regression": "high",
-        "publicApi": "addytywne opt-in",
+        "publicApi": "additive opt-in",
         "performance": "high"
       },
       "evidencePaths": [
@@ -11924,7 +11924,7 @@
       "testingScope": "Playback timing, redact allowed fields, different DPI, stale target/recycle and cancel, fixtures with synthetic data.",
       "risks": {
         "regression": "high",
-        "publicApi": "addytywne opt-in",
+        "publicApi": "additive opt-in",
         "performance": "high"
       },
       "evidencePaths": [
@@ -12105,7 +12105,7 @@
       "testingScope": "CI 6218/6218, CLR11 14/14, both runtime and real project in IDE.",
       "risks": {
         "regression": "high",
-        "publicApi": "addytywne opt-in",
+        "publicApi": "additive opt-in",
         "performance": "high"
       },
       "evidencePaths": [
@@ -12381,7 +12381,7 @@
       "testingScope": "TestHost one flush, nesting, exception/dispose, view 10 changes and damage in PerformanceLab.",
       "risks": {
         "regression": "high",
-        "publicApi": "addytywne opt-in",
+        "publicApi": "additive opt-in",
         "performance": "high"
       },
       "evidencePaths": [
@@ -12486,7 +12486,7 @@
       "testingScope": "Hiding and the first full frame in HWND, modal/owner/activation, reshow/minimize, failure and timeout, NativeViewHost.",
       "risks": {
         "regression": "high",
-        "publicApi": "addytywne opt-in",
+        "publicApi": "additive opt-in",
         "performance": "high"
       },
       "evidencePaths": [
@@ -12583,7 +12583,7 @@
       "testingScope": "Atomicity/undo/redo, invalid ID/type, cancellation, idempotency, concurrency, C# roundtrip, and denial.",
       "risks": {
         "regression": "high",
-        "publicApi": "addytywne opt-in",
+        "publicApi": "additive opt-in",
         "performance": "high"
       },
       "evidencePaths": [
@@ -12803,7 +12803,7 @@
       "testingScope": "Physical fast/slow swipe, 60/90/120 Hz where available, scroll limits, pause/resume, nested, active IME.",
       "risks": {
         "regression": "high",
-        "publicApi": "addytywne opt-in",
+        "publicApi": "additive opt-in",
         "performance": "high"
       },
       "evidencePaths": [
@@ -12907,7 +12907,7 @@
       "testingScope": "Physical precision touchpad and mouse, both axes, small deltas and inversion, 125–200% DPI, without double smoothing.",
       "risks": {
         "regression": "high",
-        "publicApi": "addytywne opt-in",
+        "publicApi": "additive opt-in",
         "performance": "high"
       },
       "evidencePaths": [
@@ -13011,10 +13011,10 @@
         "Android Experimental"
       ],
       "requiresHardwareOrDedicatedEnvironment": false,
-      "testingScope": "Faktyczny logiczny cel, dwa nested hosty, unrealized item, dynamiczna zmiana, sequence owner i end-state.",
+      "testingScope": "Actual logical target, two nested hosts, an unrealized item, dynamic changes, sequence ownership, and final state.",
       "risks": {
         "regression": "high",
-        "publicApi": "addytywne opt-in",
+        "publicApi": "additive opt-in",
         "performance": "high"
       },
       "evidencePaths": [
@@ -13122,7 +13122,7 @@
       "testingScope": "Nested touch/wheel, pass-through without double offset, two re-pointer IDs, capture loss, focus/recycle.",
       "risks": {
         "regression": "high",
-        "publicApi": "addytywne opt-in",
+        "publicApi": "additive opt-in",
         "performance": "high"
       },
       "evidencePaths": [

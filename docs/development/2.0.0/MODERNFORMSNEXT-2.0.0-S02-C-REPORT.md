@@ -39,7 +39,9 @@ Windows reports RTX 5090 with version 32.0.16.2140, 1920×1080 and 144 Hz, 96 DP
 
 Selective tests before migration. Corpus and image **7/7**. TestHost and related DPI, snapshot, rendering, and IME tests **127/127** before adding the image trial. Core **81/81**. Fit geometry, clipping, and positions are a representative cross-section that can be repeated after dependency changes. ARM64 device requires a separate trial. Android remains Experimental.
 
-## Port renderera software
+<a name="port-renderera-software"></a>
+
+## Software renderer port
 
 Sampling was specified in drawing calls. Standard buffer copies use nearest pixel. Paths previously using high quality apply Mitchell filter, preserving color or alpha filter in SKPaint. Geometry paths are built by SKPathBuilder. Detach passes path ownership, and Dispose releases the builder, temporary path, and replaced cache entries. Rendering classes retain existing bitmap and handle ownership rules.
 
@@ -47,7 +49,9 @@ The first run detected a regression in geometry transformation. Skia 4 could con
 
 DrawBitmap in 4.158.0 still converts a mutable bitmap to an image before clipping. We preserved ExtractSubset and a limited, safe copy on the software path. Partial and full render pixel comparison and actual HWND passed tests. Range attempts for 100/125/150/200/225% include buffer 5K/225% and maximization. Actual OS transition from 96 to 216 DPI and back uses an FHD monitor and virtual output 5K. A separate physical panel 5K remains outside the collected material. [Source of the internal copy in SkiaSharp 4.158.0](https://github.com/mono/SkiaSharp/blob/v4.158.0/binding/SkiaSharp/SKCanvas.cs)
 
-## Zmiana publicznego API
+<a name="zmiana-publicznego-api"></a>
+
+## Public API changes
 
 SkiaSharp 4.x removed the SKFilterQuality type from the build contract. WindowKit exposes ToSKSamplingOptions instead of the former ToSKFilterQuality. ApiCompat reports CP0002 against public WindowKit v1.12.1. The old source reports CS0117, and an unchanged compiled application calling the former method reports MissingMethodException. The new call passes and loads Skia 158.0. A separate, binary-unmodified consumer of standard APIs ran on the same candidate libraries.
 
@@ -67,14 +71,14 @@ Across five scales and in the editor path, measured metrics, run directions, fon
 
 Repeated measurements include the same five fresh processes for startup and three independent processes for scrolling. Both versions ran on .NET 10.0.15 with the same workload, adapter, driver, DPI, 144 Hz, and power plan. The repeat measures 4.x (9beaa38) and 3.x (34d7030) in order 4.x → 3.x. The base 3.x has the same framework sources and PerformanceLab as ad10f5a, on which the first series was built. The following scrolling percentiles are medians from three trials after 120 measured callbacks. The owner confirmed game operation during repeat 16:08:15–16:08:48. Game mode is Borderless Fullscreen. Therefore, this pair documents operation under competing host load and does not qualify the migration performance result.
 
-| Metryka | 3.119.2 | 4.158.0 |
+| Metric | 3.119.2 | 4.158.0 |
 | --- | ---: | ---: |
 | Main → first full paint, median [ms] | 372,07 | 389,09 |
 | Median from four startups after the first [ms] | 370,64 | 386,45 |
 | Native paint p50 / p95 / p99 [ms] | 4,81 / 6,73 / 7,98 | 4,69 / 6,49 / 17,28 |
-| Render frameworka p50 / p95 / p99 [ms] | 4,38 / 6,30 / 7,53 | 4,35 / 6,10 / 16,66 |
+| Framework render p50 / p95 / p99 [ms] | 4,38 / 6,30 / 7,53 | 4,35 / 6,10 / 16,66 |
 | Layout p50 / p95 / p99 [ms] | 0,189 / 0,423 / 0,689 | 0,196 / 0,432 / 0,630 |
-| Przekazanie bufora p50 / p95 / p99 [ms] | 0,270 / 0,513 / 0,778 | 0,274 / 0,480 / 0,594 |
+| Buffer submission p50 / p95 / p99 [ms] | 0,270 / 0,513 / 0,778 | 0,274 / 0,480 / 0,594 |
 | Callback interval p50 / p95 / p99 [ms] | 28,37 / 32,33 / 32,94 | 30,06 / 32,24 / 34,91 |
 | UI thread managed allocations p50 / p95 / p99 [B] | 238 968 / 249 432 / 362 856 | 191 744 / 202 208 / 256 328 |
 | Process CPU in scroll trial, median [ms] | 1640,63 | 2000,00 |
@@ -91,9 +95,9 @@ None of these times is a measurement of actual presentation. Fresh processes and
 
 | Trial | Evidence |
 | --- | --- |
-| Konsument .NET 10 | Neutral TFM and Android, Debug APK, Release APK/AAB ARM64, Mono AOT, trimming, min API 23, expected manifest and native Skia and HarfBuzz. |
-| Konsument .NET 11 | Debug ARM64 i x64 oraz Release APK/AAB ARM64, CoreCLR z ReadyToRun i trimmingiem, min API 24, target z workloadu 37.2.29. |
-| ABI / strony 16 KB | Analysis of ELF files for four ABI packages of Skia and HarfBuzz showed alignment of 16 KB. Release APK ARM64 .NET 10 and .NET 11 as well as tested Debug APK .NET 11 passed zipalign. Package verification and system trial with pages 16 KB are separate evidence. |
+| Consumer on .NET 10 | Neutral TFM and Android, Debug APK, Release APK/AAB ARM64, Mono AOT, trimming, min API 23, expected manifest and native Skia and HarfBuzz. |
+| Consumer on .NET 11 | Debug ARM64 and x64, Release ARM64 APK/AAB, CoreCLR with ReadyToRun and trimming, minimum API 24, and target API from workload 37.2.29. |
+| ABI / 16 KB pages | Analysis of ELF files for four ABI packages of Skia and HarfBuzz showed alignment of 16 KB. Release APK ARM64 .NET 10 and .NET 11 as well as tested Debug APK .NET 11 passed zipalign. Package verification and system trial with pages 16 KB are separate evidence. |
 | Emulator API 34 x64, 4 KB | Base and candidate completed after three processes, 120 viewport updates and 122 callbacks. Candidate 9beaa38 loaded Skia 158.0 and rendered the body. |
 | Emulator Android 16 API 36 x64, 16 KB | Read PAGE_SIZE 16384. .NET 10.0.15 and .NET 11.0.0 loaded Skia 158.0 and completed after 120 updates. APK .NET 10 comes from 9beaa38. Consumer APK .NET 11 uses local packages 00ef1bc. Both trials are launch qualification. |
 | Android device 16 ARM64, 4 KB | ADB confirmed model, API, architecture and SHA-256 of installed fixture 3.x. The trial did not return results with locked screen, and the next installation required confirmation. Lack of device wave and runtime ARM64 candidate. |
@@ -124,16 +128,16 @@ After owner confirmation, an interleaved series of 3.x/4.x and 4.x/3.x was launc
 
 Hardware: i9-14900K, RTX 5090, driver 32.0.16.2140. Common environment: .NET 10.0.15 x64, SDK 10.0.404, software raster, Acer VG271 P, 1920×1080, 144 Hz, 96 DPI, and Balanced power plan. Display mode and power profile match before and after the session. Sampled CPU load 3,9–9,2% with median 5,95%, GPU 0–32% with median 2%. GPU temperature 46,08–49,58°C. No direct package CPU temperature reading available. Background registered normal DWM work, system services, and monitoring software. The owner confirmed no gaming in this session and Borderless Fullscreen gaming in the previous round. Previous series are retained as diagnostic. Official release series v1.12.1 and S02 archive have separate provenance.
 
-| Metryka Windows | 3.x | 4.x | Zmiana |
+| Windows metric | 3.x | 4.x | Change |
 | --- | ---: | ---: | ---: |
 | Main → first full paint [ms] | 229,74 | 259,40 | +12,91% |
 | Process CPU during scroll attempt [ms] | 968,75 | 1 250,00 | +29,03% |
 | Native paint p50 [ms] | 3,50 | 3,41 | −2,47% |
 | Native paint p95 [ms] | 5,89 | 5,60 | −4,92% |
 | Native paint p99 [ms] | 9,42 | 9,24 | −1,88% |
-| Render frameworka p99 [ms] | 9,15 | 8,99 | −1,75% |
+| Framework render p99 [ms] | 9,15 | 8,99 | −1,75% |
 | Layout p95 [ms] | 0,446 | 0,448 | +0,47% |
-| Przekazanie bufora p95 [ms] | 0,287 | 0,269 | −6,25% |
+| Buffer submission p95 [ms] | 0,287 | 0,269 | −6,25% |
 | Callback interval p50 [ms] | 29,27 | 29,61 | +1,16% |
 | UI managed allocations p50 [B] | 238 968 | 191 744 | −19,76% |
 | UI managed allocations p99 [B] | 362 856 | 256 328 | −29,36% |
@@ -142,15 +146,17 @@ Allocation drop occurred in all pairs. Higher CPU cost and longer time to first 
 
 Native paint p99 range was 7,47–10,54 ms on 3.x and 5,61–10,40 ms on 4.x. The median difference falls within the spread. Diagnostic increases in native paint p99 from 7,98 to 17,28 ms and framework render p99 from 7,53 to 16,66 ms were not confirmed. Counters in measured frames yielded 2/2/0 and 4/1/0 for Gen0/1/2 collections in three attempts. Gen0 overlapped with 1/6 of the slowest frames in 3.x and 3/6 in 4.x. These counters establish co-occurrence. Establishing cause would require measuring pauses on the same timeline. Two separate samples of EventPipe were collected before refining the range. They are recorded outside the qualification series. Comparable pause time attributions, native allocations, or costs of individual SKPathBuilder, SKPath, bitmap, shaping, and cache operations were not derived from these attempts. Costs of SkiaSharp, RichTextKit, and HarfBuzz were not separated in the workload. Further p99 diagnostics and renderer fixes were not justified.
 
-## Fizyczny Android 16 ARM64
+<a name="fizyczny-android-16-arm64"></a>
+
+## Physical ARM64 device running Android 16
 
 NX769J, API 36, arm64-v8a, actual pages 4096 B, screen 1116×2480 at 60 Hz and 480 dpi. ADB was authorized, and the screen unlocked. Hash of installed APK matched before attempts of each version. Three fresh processes 3.x (ad10f5a) and three 4.x (9beaa38) executed after 120 update and after 122 callbacks in software on .NET 10.0.15. Loaded native versions are respectively 119.0 and 158.0. Gen0 counters per process are 13 and 9 without Gen1/Gen2. Device result has a separate range from emulator x64/16 KB.
 
-| Android metric, median from three attempts | 3.x | 4.x | Zmiana |
+| Android metric, median from three attempts | 3.x | 4.x | Change |
 | --- | ---: | ---: | ---: |
-| Pierwszy zaobserwowany paint [ms] | 643,45 | 639,86 | −0,56% |
-| p95 callbacku Android [ms] | 28,63 | 24,52 | −14,36% |
-| CPU procesu [ms] | 6 210 | 6 061 | −2,40% |
+| First observed paint [ms] | 643,45 | 639,86 | −0,56% |
+| Android callback p95 [ms] | 28,63 | 24,52 | −14,36% |
+| Process CPU [ms] | 6 210 | 6 061 | −2,40% |
 | Total managed allocations [B] | 59 621 984 | 43 347 032 | −27,30% |
 | PSS [KiB] | 279 327 | 287 968 | +3,09% |
 
@@ -164,28 +170,30 @@ VSTest ran 3/3 tests without recompilation and without full local regression. Pr
 
 Owner accepted the public contract change. Changelog 2.0.0 and instructions describe mapping all modes, source and binary effects, before-and-after example, and the need to rebuild. [Migration guide](../../migrations/1.12.1-to-2.0.0.md)
 
-## Visual Studio Designer i projekt .NET 11
+<a name="visual-studio-designer-i-projekt-net-11"></a>
+
+## Visual Studio Designer and the .NET 11 project
 
 Visual Studio 18.12.12405.243 launched with a private profile from the candidate VSIX with `9beaa38`. The test project targeting `net11.0-windows` used local packages of the same revision from `SkiaSharp 4.158.0`. Disabled preview executable for the project was left as is. Editor features worked with the correct Visual Studio host, and the application was verified as an independent process with loaded CLR 11 and native Skia.
 
 | Control | Integrated | Separate |
 | --- | --- | --- |
-| Otwarcie projektu i `.mfdesign` | Host as IDE child window | Host as its own top-level window |
+| Opening the project and `.mfdesign` | Host as IDE child window | Host as its own top-level window |
 | Controls, multilingual text, emoji, image, gradient | Verified on the Designer surface | Verified on the Designer surface |
 | Selection, Text editing, code, save and reopen | `Integrated` saved in model and C# | `Separate` saved in model and C# |
-| Launched modified application and closed correctly | Potwierdzone | Potwierdzone |
-| Closed host, reopened with new process | Potwierdzone | Potwierdzone |
+| Launched modified application and closed correctly | Confirmed | Confirmed |
+| Closed host, reopened with new process | Confirmed | Confirmed |
 
 Launched applications showed saved button variants, embedded PNG, gradient, and shadow. Shadow evidence concerns a running form. On editor screenshots, the gradient is visible, and the area outside the control rectangle does not confirm the shadow effect there. The first save attempt with an inconsistent model and control code rejected the source protection mechanism. Sample data was synchronized with a generator having the correct hash. In the same sample, the logical name of the embedded PNG was corrected to match path `Assets/Embedded/SkiaQualification.png`. Qualification did not require changes in production code or weakening validation.
 
 ## Issue and gate status
 
-| Pozycja | Status |
+| Item | Status |
 | --- | --- |
 | [#337 — glyph fallback, emoji, and shaping](https://github.com/ProGraMajster/ModernFormsNext/issues/337) | Open. Examined text sets and platform documented by report. |
 | [#419 — migration SkiaSharp 4.x](https://github.com/ProGraMajster/ModernFormsNext/issues/419) | Open. Software-4x gate halts integration. |
 | [#114 — PerformanceLab](https://github.com/ProGraMajster/ModernFormsNext/issues/114) | Open. Trial pairs and metadata fed the measurement program. |
-| [#58 — diagnostyka wykonania](https://github.com/ProGraMajster/ModernFormsNext/issues/58) | Open. Counters, test results, and separate diagnostic traces are available. |
+| [#58 — runtime diagnostics](https://github.com/ProGraMajster/ModernFormsNext/issues/58) | Open. Counters, test results, and separate diagnostic traces are available. |
 | [PR #560](https://github.com/ProGraMajster/ModernFormsNext/pull/560) | Open Draft for `develop/2.0.0`. Required [build](https://github.com/ProGraMajster/ModernFormsNext/actions/runs/46160207009/job/141025648898) concluded SUCCESS for `c6dfe0d5a469500e6a3eaf58f331f38fbea18d8d`. |
 
 The p99 increase from older trials did not repeat, and the UI allocation decrease is reproducible. All relevant Windows pairs showed longer time to first full paint and higher process CPU time during scrolling. A decision by the owner regarding these costs is required before integration. Available traces do not isolate the contribution of SkiaSharp, RichTextKit, and HarfBuzzSharp, so they do not justify changes in the renderer. A separate evidence gate remains the lack of physical Android device 16 KiB. An earlier series with a game is retained as diagnostic evidence.
@@ -195,7 +203,9 @@ The p99 increase from older trials did not repeat, and the UI allocation decreas
 **Result of previous S02-c qualification — NO-GO.**
 
 
-## Ukierunkowana diagnostyka Windows
+<a name="ukierunkowana-diagnostyka-windows"></a>
+
+## Targeted Windows diagnostics
 
 First paint and scrolling CPU were investigated once. Pairs were executed in interleaved order in separate processes with .NET 10.0.15 x64, on the same Windows, screen 144 Hz/96 DPI, and software renderer. The median sampled host load in the first part was 5,55%. Versioned scenarios and earlier trials are retained. Additional scenarios compare pairs SkiaSharp 3.119.2/4.158.0, RichTextKit 0.4.167/0.6.175, and HarfBuzzSharp 7.3.0.1/15.0.0. Libraries maintain compatible dependency sets. Direct Skia drawing trials bypass RichTextKit and HarfBuzzSharp. ETW measurements come from separate processes.
 
@@ -203,13 +213,13 @@ First paint and scrolling CPU were investigated once. Pairs were executed in int
 
 Medians from three new processes per version and scenario.
 
-| Scenariusz | Pierwszy native paint 3.x [ms] | Pierwszy native paint 4.x [ms] |
+| Scenario | First native paint 3.x [ms] | First native paint 4.x [ms] |
 | --- | ---: | ---: |
 | Form with empty content | 45,70 | 66,32 |
 | 96 buttons and labels without text content | 49,08 | 70,52 |
 | 24 labels with text | 49,47 | 81,19 |
-| PNG i geometria | 47,98 | 69,11 |
-| Wersjonowany workload 96 kontrolek | 53,82 | 83,19 |
+| PNG and geometry | 47,98 | 69,11 |
+| Versioned 96-control workload | 53,82 | 83,19 |
 
 Workload 96 controls again extended first paint by approximately 29 ms. Main → Shown time was 167,38 → 164,95 ms, Main → first full native paint 229,86 → 256,27 ms, render framework 45,90 → 74,67 ms, and recorded layout 16,60 → 16,80 ms. Empty form, PNG scenario, and textless controls still had text on the managed title bar.
 
@@ -219,7 +229,9 @@ SkiaSharp 4.x increased the cost of first use of glyphs for the native Segoe UI 
 
 In isolation, the cost of Skia loading and version read was 1,94 → 1,71 ms, creation `SKSurface` 6,28 → 2,16 ms, and canvas download plus first clear 2,45 → 2,47 ms. The first `SKPaint` cost 0,16 → 2,30 ms, and path preparation 0,11 → 0,28 ms. UI times between JIT start event and code load for all registered modules increased by approximately 1 ms in both profiled scenarios. This includes nearly 42–45 ms of shared work from the first paint and does not explain the magnitude of the difference. The data do not identify a specific internal cache, function DirectWrite, or all native allocations. The cause was narrowed to the path of first use and glyph drawing. The cost remained within the measured interval.
 
-### CPU podczas przewijania
+<a name="cpu-podczas-przewijania"></a>
+
+### CPU usage during scrolling
 
 CPU time of the investigated process was 953,13 / 1 000,00 / 1 187,50 ms in 3.x and 1 156,25 / 1 031,25 / 1 078,13 ms in 4.x. Differences in pairs were +203,13, +31,25 and −109,38 ms. The new median is 1 000,00 → 1 078,13 ms. Ranges overlap. The earlier series 968,75 → 1 250,00 ms remains in the register. Its growth magnitude was not reproduced.
 
