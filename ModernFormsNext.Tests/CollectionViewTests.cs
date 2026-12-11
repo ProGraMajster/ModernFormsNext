@@ -128,6 +128,138 @@ public sealed class CollectionViewTests
     }
 
     [Fact]
+    public void TypedTemplateUsesTheCapturedItemWithoutReadingTheSourceAgain()
+    {
+        var cleared = new List<string?>();
+        using var view = new Probe { Size = new(240, 120), ItemSize = new(220, 20) };
+        view.DataTemplate = DataTemplate.Create<string, Label>(
+            () => new Label(),
+            (row, item) => row.Text = item!,
+            (_, item) => cleared.Add(item));
+        view.ItemsSource = new CallbackSource((_, _) => { },
+            value: (index, read) => read == 1 ? $"first {index}" : $"later {index}");
+
+        Assert.False(view.UsesDefaultItemTemplate);
+        Assert.Equal("first 0", view.GetItemContainer(0)!.Text);
+        view.ItemsSource = null;
+        Assert.Contains("first 0", cleared);
+        Assert.DoesNotContain("later 0", cleared);
+    }
+
+    [Fact]
+    public void TypedTemplateRecyclesAndUsesTheExistingBindingLifecycle()
+    {
+        var items = Enumerable.Range(0, 200).Select(index => new NotifyEntry($"Item {index}")).ToArray();
+        using var view = new Probe { Size = new(240, 120), ItemSize = new(220, 20), BindingContext = new BindingContext() };
+        view.DataTemplate = DataTemplate.Create<NotifyEntry, Label>(
+            () => new Label(),
+            (row, item) => row.DataBindings.Add(nameof(Control.Text), item!, nameof(NotifyEntry.Name),
+                true, DataSourceUpdateMode.OnPropertyChanged),
+            (row, _) => row.Text = string.Empty);
+        view.ItemsSource = items;
+        Assert.Equal("Item 0", view.GetItemContainer(0)!.Text);
+
+        view.ScrollToItem(190);
+        var row = view.GetItemContainer(190)!;
+        Assert.Equal("Item 190", row.Text);
+        Assert.True(view.GetVirtualizationSnapshot().ReusedContainerCount > 0);
+        Assert.Equal("Item 0", items[0].Name);
+        Assert.Single(row.DataBindings.Cast<Binding>());
+        items[190].Name = "Updated";
+        Assert.Equal("Updated", row.Text);
+    }
+
+    [Fact]
+    public void SwitchingTemplateKindsRetiresTheOldOwnerAndRetainsSelection()
+    {
+        int cleared = 0;
+        var typed = DataTemplate.Create<string, Label>(
+            () => new Label(),
+            (row, item) => row.Text = item!,
+            (_, _) => cleared++);
+        using var view = new Probe { Size = new(240, 120), ItemSize = new(220, 20), DataTemplate = typed };
+        view.ItemsSource = new[] { "Value" };
+        view.SelectedIndex = 0;
+        var old = view.GetItemContainer(0)!;
+        view.ItemTemplate = null;
+        Assert.Same(old, view.GetItemContainer(0));
+
+        var factory = new Factory(() => view.ItemsSource);
+        view.ItemTemplate = factory;
+        Assert.Null(view.DataTemplate);
+        Assert.True(old.IsDisposed);
+        Assert.Equal(1, cleared);
+        view.DataTemplate = typed;
+        Assert.Null(view.ItemTemplate);
+        Assert.Single(factory.Discarded);
+        Assert.True(factory.Created[0].IsDisposed);
+
+        view.DataTemplate = null;
+        Assert.True(view.UsesDefaultItemTemplate);
+        Assert.Equal(0, view.SelectedIndex);
+        Assert.Equal("Value", view.GetItemContainer(0)!.Text);
+    }
+
+    [Fact]
+    public void TypedTemplateAcceptsNullForNullableItems()
+    {
+        var cleared = new List<int?>();
+        using var view = new Probe { Size = new(240, 120), ItemSize = new(220, 20) };
+        view.DataTemplate = DataTemplate.Create<int?, Label>(
+            () => new Label(),
+            (row, item) => row.Text = item is null ? "No value" : item.Value.ToString(),
+            (_, item) => cleared.Add(item));
+        view.ItemsSource = new object?[] { null, 3 };
+        Assert.Equal("No value", view.GetItemContainer(0)!.Text);
+        Assert.Equal("3", view.GetItemContainer(1)!.Text);
+        view.ItemsSource = null;
+        Assert.Contains(null, cleared);
+        Assert.Contains(3, cleared);
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("wrong type")]
+    public void TypedTemplateTypeMismatchDiscardsTheControlWithoutCallingUserDelegates(object? value)
+    {
+        Label? created = null;
+        int prepared = 0, cleared = 0;
+        using var view = new Probe { Size = new(240, 120), ItemSize = new(220, 20) };
+        view.DataTemplate = DataTemplate.Create<int, Label>(
+            () => created = new Label(),
+            (_, _) => prepared++,
+            (_, _) => cleared++);
+
+        var error = Assert.Throws<InvalidOperationException>(() => view.ItemsSource = new[] { value });
+        Assert.Contains("System.Int32", error.Message);
+        Assert.Equal(0, prepared);
+        Assert.Equal(0, cleared);
+        Assert.True(created!.IsDisposed);
+        Assert.Empty(view.Controls);
+    }
+
+    [Fact]
+    public void TypedTemplatePartialPreparationClearsTheCapturedItemAndDisposesTheControl()
+    {
+        Label? created = null;
+        var cleared = new List<string?>();
+        using var view = new Probe { Size = new(240, 120), ItemSize = new(220, 20) };
+        view.DataTemplate = DataTemplate.Create<string, Label>(
+            () => created = new Label(),
+            (row, item) =>
+            {
+                row.Text = item!;
+                throw new InvalidOperationException("Partial template initialization.");
+            },
+            (_, item) => cleared.Add(item));
+
+        Assert.Throws<InvalidOperationException>(() => view.ItemsSource = new[] { "original" });
+        Assert.Equal(new[] { "original" }, cleared);
+        Assert.True(created!.IsDisposed);
+        Assert.Empty(view.Controls);
+    }
+
+    [Fact]
     public void SourceReplacementDuringTemplatePreparationDoesNotRestoreOldRows()
     {
         using var view = new Probe { Size = new(240, 120) };
@@ -412,11 +544,20 @@ public sealed class CollectionViewTests
         Assert.Equal(-1, view.SelectedIndex);
     }
 
-    private sealed class CallbackSource(Action<int, int> read, Action? count = null) : IList
+    private sealed class CallbackSource(Action<int, int> read, Action? count = null, Func<int, int, object?>? value = null) : IList
     {
         private readonly int[] reads = new int[20];
         public int Count { get { count?.Invoke(); return 20; } }
-        public object? this[int index] { get { read(index, ++reads[index]); return $"old {index}"; } set => throw new NotSupportedException(); }
+        public object? this[int index]
+        {
+            get
+            {
+                int currentRead = ++reads[index];
+                read(index, currentRead);
+                return value is null ? $"old {index}" : value(index, currentRead);
+            }
+            set => throw new NotSupportedException();
+        }
         public bool IsReadOnly => true;
         public bool IsFixedSize => true;
         public bool IsSynchronized => false;
