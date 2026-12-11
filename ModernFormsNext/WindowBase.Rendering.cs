@@ -1,11 +1,13 @@
 using ModernFormsNext.Rendering;
 using ModernFormsNext.WindowKit.Platform;
+using ModernFormsNext.WindowKit.Rendering;
 
 namespace ModernFormsNext;
 
 public abstract partial class WindowBase
 {
     private CompositionSnapshotCache? compositionSnapshots;
+    private RenderResourceBudget.Owner? compositionResourceOwner;
     private (HardwareRenderingBackend? Backend, long? Generation, double Scale, CompositionSnapshotAdmission Admission) compositionTarget;
 
     internal CompositionSnapshotAdmission? CompositionSnapshotExperiment { get; set; }
@@ -30,7 +32,12 @@ public abstract partial class WindowBase
             compositionTarget = target;
         }
 
-        return compositionSnapshots ??= new CompositionSnapshotCache(maxEntries: 8, byteBudget: 8 * 1024 * 1024, admission: admission);
+        if (compositionSnapshots is null) {
+            compositionResourceOwner ??= RenderResourceBudget.Shared.CreateOwner();
+            compositionSnapshots = new CompositionSnapshotCache(maxEntries: 8,
+                compositionResourceOwner.OpenGeneration(), admission);
+        }
+        return compositionSnapshots;
     }
 
     private void ReleaseCompositionSnapshots()

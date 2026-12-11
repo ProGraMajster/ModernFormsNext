@@ -1,5 +1,6 @@
 using System.Drawing;
 using ModernFormsNext.Rendering;
+using ModernFormsNext.WindowKit.Rendering;
 using SkiaSharp;
 using Xunit;
 
@@ -153,6 +154,37 @@ public sealed class CompositionSnapshotCacheTests
         PaintFrame(root, cache, canvas);
         Assert.Equal(1, cache.Metrics.Created);
         Assert.Equal(576, cache.Metrics.OwnedBytes);
+    }
+
+    [Fact]
+    public void WindowsShareCreditAndPressureKeepsBitmapFallbackCorrect()
+    {
+        const int ImageBytes = 12 * 12 * 4;
+        var budget = new RenderResourceBudget(new(new(ImageBytes, 0), new(ImageBytes, 0)));
+        using var root = new VisibleRoot { Size = new Size(48, 24) };
+        AddChild(root, 4, SKColors.Crimson);
+        root.CreateControl();
+        using var first = new CompositionSnapshotCache(2, budget.CreateOwner().OpenGeneration());
+        using var second = new CompositionSnapshotCache(2, budget.CreateOwner().OpenGeneration());
+        using var bitmap = new SKBitmap(48, 24);
+        using var canvas = new SKCanvas(bitmap);
+
+        PaintFrame(root, first, canvas);
+        PaintFrame(root, second, canvas);
+        Assert.Equal(1, first.Metrics.Created);
+        Assert.Equal(1, second.Metrics.DeniedByBudget);
+        Assert.Equal(ImageBytes, budget.Charged.Cpu);
+
+        budget.UpdateLimits(new(new(ImageBytes, 0), new(0, 0)));
+        PaintFrame(root, first, canvas);
+        Assert.Equal(1, first.Metrics.Released);
+        Assert.Equal(0, budget.Charged.Cpu);
+        Assert.Equal(SKColors.Crimson, bitmap.GetPixel(8, 8));
+
+        budget.UpdateLimits(new(new(ImageBytes, 0), new(ImageBytes, 0)));
+        PaintFrame(root, second, canvas);
+        Assert.Equal(1, second.Metrics.Created);
+        Assert.Equal(ImageBytes, budget.Charged.Cpu);
     }
 
     private static void PaintFrame(Control root, CompositionSnapshotCache cache, SKCanvas canvas)

@@ -1,5 +1,7 @@
 using System.Diagnostics;
+using ModernFormsNext.WindowKit.Rendering;
 using SkiaSharp;
+using ResourceGeneration = ModernFormsNext.WindowKit.Rendering.RenderResourceBudget.Owner.Generation;
 
 namespace ModernFormsNext.Rendering;
 
@@ -14,8 +16,7 @@ internal enum CompositionSnapshotAdmission
 /// Owned by one window on its dispatcher. Its budget counts the images owned by this cache.
 /// Recorded commands and graphics backends can keep their own native references after eviction.
 /// </remarks>
-internal sealed class CompositionSnapshotCache(int maxEntries, long byteBudget,
-    CompositionSnapshotAdmission admission = CompositionSnapshotAdmission.Eager) : IDisposable
+internal sealed class CompositionSnapshotCache : IDisposable
 {
     private const int MinimumStableFrames = 3;
     private const int StableFramesAfterEarlyRetirement = 6;
@@ -23,11 +24,25 @@ internal sealed class CompositionSnapshotCache(int maxEntries, long byteBudget,
 
     private readonly Dictionary<Control, Entry> entries = new();
     private readonly List<Control> unused = new();
-    private long ownedBytes, copiedBytes, creationTicks;
+    private readonly int maxEntries;
+    private readonly CompositionSnapshotAdmission admission;
+    private readonly ResourceGeneration resources;
+    private long frameOwnerLimit, ownedBytes, copiedBytes, creationTicks;
     private uint frame;
     private int paintDepth;
     private int created, reused, released, retainedImages, deferredForStability, deniedByBudget;
     private bool disposed;
+
+    internal CompositionSnapshotCache(int maxEntries, long byteBudget,
+        CompositionSnapshotAdmission admission = CompositionSnapshotAdmission.Eager)
+        : this(maxEntries, new RenderResourceBudget(new(new(byteBudget, 0), new(byteBudget, 0)))
+            .CreateOwner().OpenGeneration(), admission)
+    {
+    }
+
+    internal CompositionSnapshotCache(int maxEntries, ResourceGeneration resources,
+        CompositionSnapshotAdmission admission = CompositionSnapshotAdmission.Eager)
+        => (this.maxEntries, this.resources, this.admission) = (maxEntries, resources, admission);
 
     internal CompositionSnapshotMetrics Metrics => new(created, reused, released, retainedImages, ownedBytes) {
         CopiedBytes = copiedBytes,
@@ -38,8 +53,19 @@ internal sealed class CompositionSnapshotCache(int maxEntries, long byteBudget,
 
     internal void BeginFrame()
     {
-        if (paintDepth++ == 0)
-            frame++;
+        if (paintDepth++ != 0)
+            return;
+
+        frame++;
+        frameOwnerLimit = resources.CpuOwnerLimit;
+        if (resources.IsCpuUnderPressure) {
+            // Eviction happens on the dispatcher before a frame can borrow images.
+            foreach (var entry in entries.Values) {
+                ReleaseImage(entry);
+                if (!resources.IsCpuUnderPressure)
+                    break;
+            }
+        }
     }
 
     /// <summary>Gets a synchronously borrowed image for a draw within the current frame.</summary>
@@ -50,8 +76,9 @@ internal sealed class CompositionSnapshotCache(int maxEntries, long byteBudget,
 
         uint revision = control.CachedPixelRevision;
         long bytes = (long)bitmap.RowBytes * bitmap.Height;
+        if (bytes == 0) return null;
         if (!entries.TryGetValue(control, out var entry)) {
-            if (entries.Count >= maxEntries || bytes > byteBudget) {
+            if (entries.Count >= maxEntries || bytes > frameOwnerLimit) {
                 deniedByBudget++;
                 return null;
             }
@@ -87,14 +114,16 @@ internal sealed class CompositionSnapshotCache(int maxEntries, long byteBudget,
             // Byte size includes device-pixel dimensions and stride. A layer consuming
             // a majority of the budget must demonstrate another stable frame.
             int required = entry.RecentlyRetired ? StableFramesAfterEarlyRetirement :
-                MinimumStableFrames + (bytes > byteBudget / 2 ? 1 : 0);
+                MinimumStableFrames + (bytes > frameOwnerLimit / 2 ? 1 : 0);
             if (entry.StableFrames < required) {
                 deferredForStability++;
                 return null;
             }
         }
 
-        if (bytes > byteBudget - ownedBytes) {
+        var charge = resources.TryReserve(RenderResourceDomain.Cpu, bytes);
+        if (charge is null || !charge.TryBeginAllocation()) {
+            charge?.CancelAllocation();
             deniedByBudget++;
             return null;
         }
@@ -102,12 +131,24 @@ internal sealed class CompositionSnapshotCache(int maxEntries, long byteBudget,
         // Skia copies a mutable bitmap for this immutable image. The paint path is free
         // to update or dispose its bitmap as soon as the draw or recording returns.
         long started = Stopwatch.GetTimestamp();
-        var image = SKImage.FromBitmap(bitmap);
-        creationTicks += Stopwatch.GetTimestamp() - started;
-        if (image is null)
+        SKImage? image;
+        try {
+            image = SKImage.FromBitmap(bitmap);
+        }
+        catch {
+            charge.CancelAllocation();
+            throw;
+        }
+        finally {
+            creationTicks += Stopwatch.GetTimestamp() - started;
+        }
+        if (image is null) {
+            charge.CancelAllocation();
             return null;
+        }
 
-        entry.Bytes = bytes;
+        charge.MarkAllocated();
+        entry.Charge = charge;
         entry.Image = image;
         ownedBytes += bytes;
         copiedBytes += bytes;
@@ -134,15 +175,16 @@ internal sealed class CompositionSnapshotCache(int maxEntries, long byteBudget,
 
     private void ReleaseImage(Entry entry)
     {
-        if (entry.Image is not { } image)
+        if (entry.Image is not { } image || entry.Charge is not { } charge)
             return;
 
+        image.Dispose();
+        charge.ReleaseCpuOwnership();
         entry.Image = null;
-        ownedBytes -= entry.Bytes;
-        entry.Bytes = 0;
+        entry.Charge = null;
+        ownedBytes -= charge.Bytes;
         retainedImages--;
         released++;
-        image.Dispose();
     }
 
     public void Dispose()
@@ -162,7 +204,7 @@ internal sealed class CompositionSnapshotCache(int maxEntries, long byteBudget,
         internal int StableFrames = 1;
         internal int Reuses;
         internal bool RecentlyRetired;
-        internal long Bytes;
+        internal ResourceGeneration.Reservation? Charge;
         internal SKImage? Image;
     }
 }

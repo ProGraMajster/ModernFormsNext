@@ -61,18 +61,21 @@ internal static class GpuResourceRetirementProbe
     {
         var bitmapCharge = generation.TryReserve(RenderResourceDomain.Cpu, TextureBytes)
             ?? throw new InvalidOperationException("Could not reserve mutable CPU pixels.");
+        Require(bitmapCharge.TryBeginAllocation(), "The reserved resource generation closed before allocation.");
         using var bitmap = new SKBitmap(new SKImageInfo(TextureSize, TextureSize, SKColorType.Rgba8888, SKAlphaType.Premul));
         bitmapCharge.MarkAllocated();
         bitmap.Erase(SKColors.Crimson);
 
         var snapshotCharge = generation.TryReserve(RenderResourceDomain.Cpu, TextureBytes)
             ?? throw new InvalidOperationException("Could not reserve the CPU snapshot.");
+        Require(snapshotCharge.TryBeginAllocation(), "The reserved resource generation closed before allocation.");
         using var snapshot = SKImage.FromBitmap(bitmap)
             ?? throw new InvalidOperationException("Could not snapshot the CPU bitmap.");
         snapshotCharge.MarkAllocated();
 
         var textureCharge = generation.TryReserve(RenderResourceDomain.Gpu, TextureBytes)
             ?? throw new InvalidOperationException("Could not reserve the GPU image.");
+        Require(textureCharge.TryBeginAllocation(), "The reserved resource generation closed before allocation.");
         using var texture = snapshot.ToTextureImage(context, mipmapped: false, budgeted: true)
             ?? throw new InvalidOperationException("Ganesh did not create a texture image.");
         textureCharge.MarkAllocated();
@@ -80,6 +83,7 @@ internal static class GpuResourceRetirementProbe
 
         var targetCharge = generation.TryReserve(RenderResourceDomain.Gpu, TargetBytes)
             ?? throw new InvalidOperationException("Could not reserve the GPU target.");
+        Require(targetCharge.TryBeginAllocation(), "The reserved resource generation closed before allocation.");
         var targetInfo = new SKImageInfo(TargetSize, TargetSize, SKColorType.Rgba8888, SKAlphaType.Premul);
         using var target = SKSurface.Create(context, true, targetInfo)
             ?? throw new InvalidOperationException("Ganesh did not create a GPU target.");

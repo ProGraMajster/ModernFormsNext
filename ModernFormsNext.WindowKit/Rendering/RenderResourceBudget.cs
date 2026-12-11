@@ -10,14 +10,17 @@ internal readonly record struct RenderResourceBytes(long Cpu, long Gpu)
         => domain == RenderResourceDomain.Cpu ? this with { Cpu = Cpu + bytes } : this with { Gpu = Gpu + bytes };
 }
 
-internal readonly record struct RenderResourceLimits(RenderResourceBytes PerOwner, RenderResourceBytes Process)
+internal readonly record struct RenderResourceLimits(RenderResourceBytes PerOwner, RenderResourceBytes Process, long? PerDeviceGpu = null)
 {
+    internal long DeviceGpu => PerDeviceGpu ?? Process.Gpu;
+
     internal void Validate()
     {
         ArgumentOutOfRangeException.ThrowIfNegative(PerOwner.Cpu);
         ArgumentOutOfRangeException.ThrowIfNegative(PerOwner.Gpu);
         ArgumentOutOfRangeException.ThrowIfNegative(Process.Cpu);
         ArgumentOutOfRangeException.ThrowIfNegative(Process.Gpu);
+        ArgumentOutOfRangeException.ThrowIfNegative(DeviceGpu);
     }
 }
 
@@ -29,7 +32,26 @@ internal readonly record struct RenderResourceLimits(RenderResourceBytes PerOwne
 /// </remarks>
 internal sealed class RenderResourceBudget
 {
+    // Lazily initialized for opt-in consumers. Ordinary rendering does not consult the ledger.
+    internal static RenderResourceBudget Shared => SharedPolicy.Budget;
+
+    private static class SharedPolicy
+    {
+        internal static readonly RenderResourceBudget Budget = new(InitialLimits());
+
+        private static RenderResourceLimits InitialLimits()
+        {
+            const long MiB = 1024 * 1024;
+            long available = GC.GetGCMemoryInfo().TotalAvailableMemoryBytes;
+            long cpu = Math.Clamp(available / 128, 8 * MiB, 192 * MiB);
+            // Without platform residency data, keep the GPU estimate conservative.
+            return new(new(cpu / 4, 16 * MiB), new(cpu, 64 * MiB), PerDeviceGpu: 32 * MiB);
+        }
+    }
+
     private readonly object gate = new();
+    // Empty identity is the shared conservative bucket for backends without an adapter ID.
+    private readonly Dictionary<string, long> deviceCharges = new(StringComparer.Ordinal);
     private RenderResourceLimits limits;
     private RenderResourceBytes charged;
 
@@ -38,6 +60,11 @@ internal sealed class RenderResourceBudget
     internal RenderResourceBytes Charged
     {
         get { lock (gate) return charged; }
+    }
+
+    internal RenderResourceLimits Limits
+    {
+        get { lock (gate) return limits; }
     }
 
     internal void UpdateLimits(RenderResourceLimits limits)
@@ -56,7 +83,7 @@ internal sealed class RenderResourceBudget
 
         internal Owner(RenderResourceBudget budget) => this.budget = budget;
 
-        internal Generation OpenGeneration() => new(this);
+        internal Generation OpenGeneration(string? deviceId = null) => new(this, deviceId ?? string.Empty);
 
         internal RenderResourceBytes Charged
         {
@@ -67,10 +94,24 @@ internal sealed class RenderResourceBudget
         internal sealed class Generation
         {
             private readonly Owner owner;
+            private readonly string deviceId;
             private readonly HashSet<Reservation> reservations = new();
-            private bool quarantined, closed;
+            private bool quarantined, closed, tearingDown;
+            private int gpuAllocationsInProgress;
 
-            internal Generation(Owner owner) => this.owner = owner;
+            internal Generation(Owner owner, string deviceId) => (this.owner, this.deviceId) = (owner, deviceId);
+
+            internal long CpuOwnerLimit => owner.budget.Limits.PerOwner.Cpu;
+
+            internal bool IsCpuUnderPressure
+            {
+                get {
+                    var budget = owner.budget;
+                    lock (budget.gate)
+                        return owner.charged.Cpu > budget.limits.PerOwner.Cpu ||
+                            budget.charged.Cpu > budget.limits.Process.Cpu;
+                }
+            }
 
             /// <summary>Charge before native allocation. A declined request leaves the ledger unchanged.</summary>
             internal Reservation? TryReserve(RenderResourceDomain domain, long bytes)
@@ -80,7 +121,9 @@ internal sealed class RenderResourceBudget
                     throw new ArgumentOutOfRangeException(nameof(domain));
                 var budget = owner.budget;
                 lock (budget.gate) {
-                    if (closed || quarantined ||
+                    long deviceCharge = budget.deviceCharges.GetValueOrDefault(deviceId);
+                    if (closed || quarantined || tearingDown ||
+                        (domain == RenderResourceDomain.Gpu && bytes > budget.limits.DeviceGpu - deviceCharge) ||
                         bytes > budget.limits.PerOwner.For(domain) - owner.charged.For(domain) ||
                         bytes > budget.limits.Process.For(domain) - budget.charged.For(domain))
                         return null;
@@ -89,6 +132,8 @@ internal sealed class RenderResourceBudget
                     reservations.Add(reservation);
                     owner.charged = owner.charged.Add(domain, bytes);
                     budget.charged = budget.charged.Add(domain, bytes);
+                    if (domain == RenderResourceDomain.Gpu)
+                        budget.deviceCharges[deviceId] = deviceCharge + bytes;
                     return reservation;
                 }
             }
@@ -99,11 +144,34 @@ internal sealed class RenderResourceBudget
                 lock (owner.budget.gate) quarantined = true;
             }
 
-            /// <summary>Close admission and refund GPU charges after teardown of the native owner.</summary>
+            /// <summary>Seal admission and obtain exclusive permission to destroy the native owner.</summary>
+            /// <remarks>
+            /// A false result leaves admission sealed if an allocation is finishing. Retry on the native
+            /// owner thread after it completes. Backend callers also serialize this with use of the context.
+            /// </remarks>
+            internal bool TryBeginGpuOwnerTeardown()
+            {
+                lock (owner.budget.gate) {
+                    if (closed || tearingDown)
+                        return false;
+
+                    quarantined = true;
+                    if (gpuAllocationsInProgress != 0)
+                        return false;
+
+                    tearingDown = true;
+                    return true;
+                }
+            }
+
+            /// <summary>Refund GPU charges after teardown of the native owner.</summary>
             /// <remarks>Independently owned CPU images keep their charges until their wrappers are released.</remarks>
             internal void ConfirmGpuOwnerDestroyed()
             {
                 lock (owner.budget.gate) {
+                    if (!tearingDown || closed)
+                        throw new InvalidOperationException("GPU owner teardown must be acquired before confirmation.");
+
                     closed = true;
                     reservations.RemoveWhere(reservation => {
                         if (reservation.Domain != RenderResourceDomain.Gpu)
@@ -119,7 +187,15 @@ internal sealed class RenderResourceBudget
             {
                 reservation.MarkReleased();
                 owner.charged = owner.charged.Add(reservation.Domain, -reservation.Bytes);
-                owner.budget.charged = owner.budget.charged.Add(reservation.Domain, -reservation.Bytes);
+                var budget = owner.budget;
+                budget.charged = budget.charged.Add(reservation.Domain, -reservation.Bytes);
+                if (reservation.Domain == RenderResourceDomain.Gpu) {
+                    long remaining = budget.deviceCharges[deviceId] - reservation.Bytes;
+                    if (remaining == 0)
+                        budget.deviceCharges.Remove(deviceId);
+                    else
+                        budget.deviceCharges[deviceId] = remaining;
+                }
             }
 
             internal sealed class Reservation
@@ -133,10 +209,25 @@ internal sealed class RenderResourceBudget
                 internal Reservation(Generation generation, RenderResourceDomain domain, long bytes)
                     => (this.generation, Domain, Bytes) = (generation, domain, bytes);
 
+                /// <summary>Claim a reservation before invoking a native or managed resource factory.</summary>
+                internal bool TryBeginAllocation()
+                {
+                    lock (generation.owner.budget.gate) {
+                        if (state != State.Reserved || generation.closed || generation.quarantined || generation.tearingDown)
+                            return false;
+
+                        state = State.Allocating;
+                        if (Domain == RenderResourceDomain.Gpu)
+                            generation.gpuAllocationsInProgress++;
+                        return true;
+                    }
+                }
+
                 internal void MarkAllocated()
                 {
                     lock (generation.owner.budget.gate) {
-                        Require(State.Reserved);
+                        Require(State.Allocating);
+                        EndAllocation();
                         state = State.Owned;
                     }
                 }
@@ -145,7 +236,13 @@ internal sealed class RenderResourceBudget
                 internal void CancelAllocation()
                 {
                     lock (generation.owner.budget.gate) {
-                        Require(State.Reserved);
+                        if (state == State.Released)
+                            return;
+
+                        if (state == State.Allocating)
+                            EndAllocation();
+                        else
+                            Require(State.Reserved);
                         Release();
                     }
                 }
@@ -181,6 +278,12 @@ internal sealed class RenderResourceBudget
 
                 internal void MarkReleased() => state = State.Released;
 
+                private void EndAllocation()
+                {
+                    if (Domain == RenderResourceDomain.Gpu)
+                        generation.gpuAllocationsInProgress--;
+                }
+
                 private void Release()
                 {
                     generation.reservations.Remove(this);
@@ -193,7 +296,7 @@ internal sealed class RenderResourceBudget
                         throw new InvalidOperationException("Invalid render resource ownership transition.");
                 }
 
-                private enum State { Reserved, Owned, Pending, Released }
+                private enum State { Reserved, Allocating, Owned, Pending, Released }
             }
         }
     }
