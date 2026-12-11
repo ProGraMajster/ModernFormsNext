@@ -6367,6 +6367,29 @@
           ],
           "manifestSha256": "86504dcd5bd57f0642a8d4b99b5502a2bc0c6f18bb5a5b14a17272cd727290f2"
         },
+        "combinedCompositionOwnership": {
+          "pullRequest": 664,
+          "evidenceClass": "focused-and-offscreen-functional",
+          "evidenceCommit": "ca25de7619ddd6616d390c73ebda962af4ba0d44",
+          "coreChecks": 38,
+          "headlessCompositionChecks": 13,
+          "matchedPixelsPerBackend": 16384,
+          "remainingOwnedCpuBytes": 0,
+          "remainingOwnedGpuBytes": 0,
+          "visiblePerformance": null,
+          "totalNativeTransferBytes": null,
+          "dedicatedResidencyBytes": null,
+          "manifestSha256": "01f17aaff25762ef52a136a8a171e4b0034041703a50a9799001df0b44b4258e"
+        },
+        "allocationTracingSensitivity": {
+          "issue": 661,
+          "untracedProcesses": 2,
+          "untracedObservedBytes": 568,
+          "tracedProcesses": 2,
+          "tracedObservedBytes": 0,
+          "attribution": null,
+          "manifestSha256": "2e45ac420034f1772ebcc13cc8236145a947223e0ceb18e12a073e1b4b1f5699"
+        },
         "virtualizationAllocationDiagnostic": {
           "issue": 661,
           "thresholdBytes": 0,

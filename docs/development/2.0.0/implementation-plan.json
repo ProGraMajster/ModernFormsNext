@@ -852,6 +852,26 @@
                       "status": "draft",
                       "qualification": "independent-windows-lifecycle-and-resize-cost"
                     },
+                    "resourceBudgetFoundation": {
+                      "pullRequest": 659,
+                      "status": "integrated",
+                      "head": "b90679deb3669b5f42bd19e128ff0d82247ba79f",
+                      "mergeCommit": "8065cab197dbb8ac3c5030f65f05308b9328223f",
+                      "requiredCheck": "https://github.com/ProGraMajster/ModernFormsNext/actions/runs/48837825046/job/150169416721"
+                    },
+                    "combinedComposition": {
+                      "pullRequest": 664,
+                      "status": "draft",
+                      "head": "7d34e8a97b48cdf25b3468fc8bb55180de9da9c2",
+                      "evidenceCommit": "ca25de7619ddd6616d390c73ebda962af4ba0d44",
+                      "combinations": [
+                        "A",
+                        "B",
+                        "C",
+                        "D"
+                      ],
+                      "visibleQualification": false
+                    },
                     "resourceOwnershipBridge": {
                       "pullRequest": 664,
                       "status": "draft",

@@ -263,6 +263,7 @@ Aggregate Android qualification and release decision.
 | Work | Evidence | Gate |
 | --- | --- | --- |
 | [#658](https://github.com/ProGraMajster/ModernFormsNext/pull/658) | Integrated as `1877fc7`. Exact required build passed. | Adaptive admission stays opt-in in #656. |
+| [#659](https://github.com/ProGraMajster/ModernFormsNext/pull/659) | Integrated as `8065cab` after exact required build. | Live ownership and retention stay in the opt-in #664 candidate. |
 | [#662](https://github.com/ProGraMajster/ModernFormsNext/pull/662) | Standalone production ANGLE resize fix. Sixteen hidden recreations retained the EGL context. Safe missing-HWND and incorrect-extent checks passed. | Visible rapid resize, multiple windows, minimize/restore, DPI and controlled cost, then required exact-head build. |
 | [#663](https://github.com/ProGraMajster/ModernFormsNext/pull/663) | Twelve exact pixel pairs across changing and constant 100,000-item CollectionView workloads. | Native timing, upload, lifecycle and actual memory qualification. |
 | [#664](https://github.com/ProGraMajster/ModernFormsNext/pull/664) | WGL and ANGLE offscreen texture reuse, 16,384 exact blended and clipped pixels per backend, and completion accounting. | Visible multiwindow, idle retirement, DPI and loss checks. Separate contracts on Android EGL, D3D12 and Vulkan. |
