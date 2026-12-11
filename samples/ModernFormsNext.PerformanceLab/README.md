@@ -281,7 +281,8 @@ Native texture payload and GPU residency require their own instrumentation.
 Pass all three opt-ins to exercise adaptive CPU snapshots, GPU texture reuse,
 retained damage and mixed layers on the same window and control tree. Run the
 legacy arm on the identical executable with mixed composition and retained
-damage disabled and omit the snapshot option.
+damage explicitly disabled and omit the snapshot option. Both arms use a
+stock Form and the same completed-frame counter on the UI thread.
 
 ```powershell
 dotnet run -c Release --project samples/ModernFormsNext.PerformanceLab -- --backend opengl --scenario virtualized-cache-constant --composition adaptive-snapshots --mixed-composition enabled --retained-damage enabled --output artifacts/wgl-combined

@@ -64,7 +64,7 @@ internal static class Program
             long recorderStartUpper = Stopwatch.GetTimestamp();
             var run = new BenchmarkRun(options.Scenario, profiler, process, initial,
                 enteredMain, recorderStartLower, recorderStartUpper, options.Pacing, options.WarmupMs, options.CompositionSnapshots,
-                options.RetainedDamage == true
+                options.RetainedDamage.HasValue, options.RetainedDamage == true
                     ? new GpuRenderingBackend(options.Rendering.CopySelection(), enableRetainedComposition: true)
                     : null);
             var result = run.Execute() with {
