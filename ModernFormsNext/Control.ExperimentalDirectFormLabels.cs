@@ -10,8 +10,8 @@ public partial class Control
 
     private bool TryComposeDirectFormClient(Control client, PaintEventArgs frame, float offsetX, float offsetY)
     {
-        if (this is not ControlAdapter { ParentForm: Form form } || form.GetType() != typeof(Form) ||
-            !ReferenceEquals(form.Controls, client.Controls) || frame.Scaling != 1d ||
+        if (this is not ControlAdapter { ParentForm: Form form } ||
+            !form.OwnsCompositionClient(client) || frame.Scaling != 1d ||
             frame.Canvas.TotalMatrix != SKMatrix.Identity || !frame.Canvas.IsClipRect ||
             frame.Info.ColorType is not (SKColorType.Bgra8888 or SKColorType.Rgba8888) ||
             frame.Info.AlphaType is not (SKAlphaType.Opaque or SKAlphaType.Premul) ||
@@ -25,19 +25,19 @@ public partial class Control
         bool software = diagnostics.ActiveMode == RenderingMode.Software ||
             diagnostics.RequestedMode == RenderingMode.Software;
         bool directText = software && frame.Info.ColorType == SKImageInfo.PlatformColorType;
-        var directLayers = new HashSet<Control>(ReferenceEqualityComparer.Instance);
+        var directLayers = new List<Control>();
         if (!client.TrySelectDirectLayers(directLayers, directText, out bool hasLayer) ||
             !hasLayer || (!software && directLayers.Count == 0))
             return false;
 
-        // The stock Form has painted its background. Each projected layer completely
+        // The Form has already run its own paint hooks. Each projected layer completely
         // covers its local rectangle, so the transparent client group needs no backing.
         client.FreeBackBuffer();
         var canvas = frame.Canvas;
         canvas.Save();
         try {
             canvas.Translate(offsetX + client.ScaledLeft, offsetY + client.ScaledTop);
-            client.PaintDirectChildren(frame, directLayers);
+            client.PaintDirectChildren(frame, new HashSet<Control>(directLayers, ReferenceEqualityComparer.Instance));
         } finally {
             canvas.Restore();
         }
@@ -46,7 +46,7 @@ public partial class Control
         return true;
     }
 
-    private bool TrySelectDirectLayers(HashSet<Control> directLayers, bool directText, out bool hasLayer)
+    private bool TrySelectDirectLayers(List<Control> directLayers, bool directText, out bool hasLayer)
     {
         hasLayer = false;
         foreach (var child in Controls.GetAllControls()) {
@@ -55,15 +55,31 @@ public partial class Control
 
             hasLayer = true;
             var type = child.GetType();
-            if (type != typeof(Panel) && type != typeof(Label) && type != typeof(Button) && type != typeof(PictureBox))
+            if (!HasStockCompositionPainter(child))
                 return false;
             if (!child.HasOpaqueRectangularBacking())
                 return false;
 
-            var renderer = RenderManager.GetRenderer<Renderer>(child)?.GetType();
-            if (type == typeof(Panel) && renderer == typeof(PanelRenderer)) {
-                if (((Panel)child).AutoScroll || !child.TrySelectDirectLayers(directLayers, directText, out _))
+            if (type == typeof(Panel)) {
+                int firstChildLayer = directLayers.Count;
+                if (!((Panel)child).AutoScroll && child.TrySelectDirectLayers(directLayers, directText, out _)) {
+                    directLayers.Add(child);
+                } else {
+                    directLayers.RemoveRange(firstChildLayer, directLayers.Count - firstChildLayer);
+                    // This stock Panel has an opaque local background. Preserve its
+                    // complete existing raster output when a trusted descendant needs
+                    // isolation. A custom painter may reenter or mutate sibling state.
+                    if (!child.CanIsolateStockSubtree())
+                        return false;
+                }
+                continue;
+            }
+
+            if (type == typeof(CollectionView)) {
+                if (!CanComposeCollectionShell((CollectionView)child))
                     return false;
+                // The canonical rows remain ordinary bitmap owners. The viewport and
+                // its children no longer rasterize into an additional full-view bitmap.
                 directLayers.Add(child);
                 continue;
             }
@@ -73,15 +89,61 @@ public partial class Control
             if (child.Controls.GetAllControls().Any())
                 return false;
 
-            if (type == typeof(Label) && renderer == typeof(LabelRenderer)) {
+            if (type == typeof(Label)) {
                 var label = (Label)child;
                 if (label.Image is null && label.ImageList is null && child.EffectiveTextBrush is null &&
                     (directText || string.IsNullOrWhiteSpace(label.Text)))
                     directLayers.Add(child);
-            } else if (!(type == typeof(Button) && renderer == typeof(ButtonRenderer)) &&
-                       !(type == typeof(PictureBox) && renderer == typeof(PictureBoxRenderer))) {
-                return false;
             }
+        }
+
+        return true;
+    }
+
+    private static bool HasStockCompositionPainter(Control control)
+    {
+        var type = control.GetType();
+        Type? stockRenderer = type == typeof(Panel) ? typeof(PanelRenderer) :
+            type == typeof(Label) ? typeof(LabelRenderer) :
+            type == typeof(Button) ? typeof(ButtonRenderer) :
+            type == typeof(PictureBox) ? typeof(PictureBoxRenderer) :
+            type == typeof(CollectionView) ? typeof(ScrollableControlRenderer) : null;
+        return stockRenderer is not null && RenderManager.GetRenderer<Renderer>(control)?.GetType() == stockRenderer;
+    }
+
+    private bool CanIsolateStockSubtree()
+    {
+        // Shape and transform isolation happens inside the original bitmap. Keep
+        // native islands and user paint or effect hooks on the existing Form path.
+        foreach (var child in Controls.GetAllControls()) {
+            if (!child.Visible || child.Width <= 0 || child.Height <= 0)
+                continue;
+
+            if (!HasStockCompositionPainter(child) || child.ClipGeometry is not null ||
+                child.ShouldSerializeInteractionEffects() || !child.CanIsolateStockSubtree())
+                return false;
+        }
+
+        return true;
+    }
+
+    private static bool CanComposeCollectionShell(CollectionView view)
+    {
+        if (!view.VirtualizationEnabled || !view.UsesDefaultItemTemplate)
+            return false;
+
+        foreach (var child in view.Controls.GetAllControls()) {
+            if (!child.Visible || child.Width <= 0 || child.Height <= 0)
+                continue;
+
+            bool stockRow = view.OwnsDefaultCompositionRow(child) &&
+                RenderManager.GetRenderer<Renderer>(child)?.GetType() == typeof(LabelRenderer);
+            bool stockScrollbar = view.IsInternalScrollControl(child) &&
+                (child.GetType() == typeof(VerticalScrollBar) || child.GetType() == typeof(HorizontalScrollBar)) &&
+                RenderManager.GetRenderer<Renderer>(child)?.GetType() == typeof(ScrollBarRenderer);
+            if ((!stockRow && !stockScrollbar) || !child.HasOpaqueRectangularBacking() ||
+                child.Controls.GetAllControls().Any())
+                return false;
         }
 
         return true;

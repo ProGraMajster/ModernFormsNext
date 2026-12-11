@@ -235,3 +235,20 @@ dotnet run -c Debug --project samples/ModernFormsNext.PerformanceLab -p:EnableAn
 Set `MFN_GPU_PROBE_ANGLE_DIRECTORY` to the architecture-matched directory containing the pinned
 `av_libglesv2.dll` before the ANGLE run. The GPU diagnostics create hidden windows for the native
 contexts and never present the compared surfaces. Run each backend with a fresh output file.
+
+## Mixed collection composition
+
+The existing 100,000-item stock CollectionView workloads support paired mixed and legacy runs.
+Use one exact Release build and the same output format, backend, DPI, content and scroll sequence.
+Record `mixedCompositionRequested` alongside the active renderer, repaint, composition and
+allocation counts. An enabled request can still use the legacy renderer if the scene requires it.
+
+```powershell
+dotnet run -c Release --project samples/ModernFormsNext.PerformanceLab -p:EnableAngleQualification=true -- --scenario virtualized-cache-changing --backend opengl --mixed-composition disabled --output artifacts/collection-legacy
+dotnet run -c Release --project samples/ModernFormsNext.PerformanceLab -p:EnableAngleQualification=true -- --scenario virtualized-cache-changing --backend opengl --mixed-composition enabled --output artifacts/collection-mixed
+```
+
+Repeat with `virtualized-cache-constant` for constant text through the stock recycling hooks.
+Use distinct output directories and repeat the same paired workload for ANGLE. The custom
+`virtualized-cache-retained` subclass continues through the legacy composition path.
+Native texture payload and GPU residency require their own instrumentation.
