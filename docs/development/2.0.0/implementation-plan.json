@@ -871,6 +871,23 @@
                       ],
                       "textQuality": "separate-review-raster-fallback"
                     },
+                    "androidDamageTransport": {
+                      "pullRequest": 666,
+                      "status": "draft",
+                      "head": "dfbc9c9f516764c00db79310429579f6bbabe2ed",
+                      "scope": "epoch-and-geometry-scoped-logical-damage",
+                      "nativePartialPaintQualified": false
+                    },
+                    "attachedProperties": {
+                      "pullRequest": 665,
+                      "issue": 174,
+                      "status": "draft"
+                    },
+                    "bindingActivationAttribution": {
+                      "pullRequest": 668,
+                      "issue": 335,
+                      "status": "draft"
+                    },
                     "allocationInvestigation": {
                       "issue": 661,
                       "status": "diagnostic",

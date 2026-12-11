@@ -6338,6 +6338,35 @@
           "medianTenThousandTwoWayEditsMs": 101.553,
           "manifestSha256": "53e601f0679a94925f071cb47c981dec9a9d206fae660d01641c2c60b3c1d658"
         },
+        "angleHiddenLifecycle": {
+          "pullRequest": 662,
+          "evidenceClass": "hidden-native-lifecycle-diagnostic",
+          "evidenceCommit": "154d283f69490d2b12acf1b67a76e61f82be1fcd",
+          "validRecreations": 16,
+          "sameContext": true,
+          "medianNativeMethodMs": 0.802,
+          "visibleResizeCostMs": null,
+          "manifestSha256": "f9f08dfd9b4d1e3cdae1ed0ba5bbd8414e82003c137130c07cfa3d4f49c56ed0"
+        },
+        "liveGlBlendQualification": {
+          "pullRequest": 664,
+          "evidenceClass": "offscreen-native-pixel-correctness",
+          "evidenceCommit": "2ee8902e868bf59db02c2d9befe0fd0fd4df6bc8",
+          "focusedTests": 27,
+          "matchedPixelsPerBackend": 16384,
+          "dedicatedResidencyBytes": null,
+          "manifestSha256": "bbaccd87a993dab6dd73f234d93bbe9d9eb5ec600a827b00a2b6c09fd7ea36e5"
+        },
+        "bindingAdditionalLoadRefusal": {
+          "pullRequest": 648,
+          "accepted": false,
+          "cpuSamplesPercent": [
+            44.51,
+            52.42,
+            60.09
+          ],
+          "manifestSha256": "86504dcd5bd57f0642a8d4b99b5502a2bc0c6f18bb5a5b14a17272cd727290f2"
+        },
         "virtualizationAllocationDiagnostic": {
           "issue": 661,
           "thresholdBytes": 0,

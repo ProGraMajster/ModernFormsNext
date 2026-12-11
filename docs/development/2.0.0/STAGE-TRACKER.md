@@ -263,9 +263,11 @@ Aggregate Android qualification and release decision.
 | Work | Evidence | Gate |
 | --- | --- | --- |
 | [#658](https://github.com/ProGraMajster/ModernFormsNext/pull/658) | Integrated as `1877fc7`. Exact required build passed. | Adaptive admission stays opt-in in #656. |
-| [#662](https://github.com/ProGraMajster/ModernFormsNext/pull/662) | Standalone production ANGLE resize fix. | Independent native lifecycle and resize cost, then required exact-head build. |
+| [#662](https://github.com/ProGraMajster/ModernFormsNext/pull/662) | Standalone production ANGLE resize fix. Sixteen hidden recreations retained the EGL context. Safe missing-HWND and incorrect-extent checks passed. | Visible rapid resize, multiple windows, minimize/restore, DPI and controlled cost, then required exact-head build. |
 | [#663](https://github.com/ProGraMajster/ModernFormsNext/pull/663) | Twelve exact pixel pairs across changing and constant 100,000-item CollectionView workloads. | Native timing, upload, lifecycle and actual memory qualification. |
-| [#664](https://github.com/ProGraMajster/ModernFormsNext/pull/664) | WGL and ANGLE offscreen texture reuse, retained color and completion accounting. | Visible multiwindow, DPI and loss checks. Separate contracts on Android EGL, D3D12 and Vulkan. |
+| [#664](https://github.com/ProGraMajster/ModernFormsNext/pull/664) | WGL and ANGLE offscreen texture reuse, 16,384 exact blended and clipped pixels per backend, and completion accounting. | Visible multiwindow, idle retirement, DPI and loss checks. Separate contracts on Android EGL, D3D12 and Vulkan. |
 | [#661](https://github.com/ProGraMajster/ModernFormsNext/issues/661) | Exact 568 B reproduced on base and tested merge with a parallel neighbor cohort. | Call path attribution at 0 B. |
 
 [#635](https://github.com/ProGraMajster/ModernFormsNext/pull/635) integrated the accepted #194 property precedence contract as `3032882`. Typed metadata in #174 remains a separate implementation and selector rules retain their own gates.
+
+Android logical damage is transported through the activity's presentation epoch in [#666](https://github.com/ProGraMajster/ModernFormsNext/pull/666). The native Software and EGL paths still paint the whole client area. Partial presentation requires an independently qualified backing lifetime. Attached metadata is implemented in [#665](https://github.com/ProGraMajster/ModernFormsNext/pull/665). [#668](https://github.com/ProGraMajster/ModernFormsNext/pull/668) adds paired bound and unbound activation workloads for DataBinding attribution.
