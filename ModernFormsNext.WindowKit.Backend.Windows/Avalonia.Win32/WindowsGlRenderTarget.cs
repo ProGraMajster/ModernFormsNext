@@ -37,7 +37,7 @@ internal sealed class WindowsGlRenderTarget(nint parent, GpuTechnology technolog
     private double scale;
     private long generation;
     private int saveCount, stencilBits, samples;
-    private bool disposed, leased, shown, lost;
+    private bool disposed, leased, nativeBindingActive, shown, lost;
     private TimeSpan? initialization;
 
     internal Presentation? LastPresentation { get; private set; }
@@ -52,6 +52,7 @@ internal sealed class WindowsGlRenderTarget(nint parent, GpuTechnology technolog
     {
         ObjectDisposedException.ThrowIf(disposed, this);
         if (leased) throw new InvalidOperationException("The Windows graphics drawable already has an active frame.");
+        if (nativeBindingActive) return null;
         if (!IsWindowVisible(parent) || WglNative.IsIconic(parent)) {
             retainedContentValid = false;
             return null;
@@ -75,8 +76,12 @@ internal sealed class WindowsGlRenderTarget(nint parent, GpuTechnology technolog
                 throw DrawableLost("Could not resize the Windows graphics drawable.");
 
             var native = driver!;
-            native.Enter();
+            bool entered = false;
+            nativeBindingActive = true;
             try {
+                native.Enter();
+                entered = true;
+                if (disposed) return null;
                 InitializeGanesh(native);
                 CheckContext(native);
                 if (retainComposition && !probedRetainedResources) {
@@ -96,6 +101,7 @@ internal sealed class WindowsGlRenderTarget(nint parent, GpuTechnology technolog
                 }
                 if (surface is null || requested != size || requestedScale != scale)
                     ReplaceBacking(requested, requestedScale);
+                if (disposed) return null;
                 if (measureInitialization) initialization = Stopwatch.GetElapsedTime(start);
                 var info = new SKImageInfo(size.Width, size.Height, SKColorType.Rgba8888, SKAlphaType.Opaque);
                 if (!retainComposition) ReleaseRetainedBacking();
@@ -112,9 +118,8 @@ internal sealed class WindowsGlRenderTarget(nint parent, GpuTechnology technolog
                 return new(canvas, drawInfo, generation, device, vendor, version, preservesPrevious,
                     retainComposition ? retainedResources : null);
             }
-            catch {
-                native.Leave();
-                throw;
+            finally {
+                if (!leased) FinishBinding(native, entered);
             }
         }
         catch (GpuTargetException error) {
@@ -173,11 +178,19 @@ internal sealed class WindowsGlRenderTarget(nint parent, GpuTechnology technolog
             throw;
         }
         finally {
-            native.Leave();
-            if (disposed)
-                Release();
-            else
-                ScheduleIdleRetirement();
+            FinishBinding(native, entered: true);
+            if (!disposed) ScheduleIdleRetirement();
+        }
+    }
+
+    private void FinishBinding(IWindowsGlContext native, bool entered)
+    {
+        try {
+            if (entered) native.Leave();
+        }
+        finally {
+            nativeBindingActive = false;
+            if (disposed) Release();
         }
     }
 
@@ -192,30 +205,33 @@ internal sealed class WindowsGlRenderTarget(nint parent, GpuTechnology technolog
 
     private bool PollIdleRetirement()
     {
-        // A nested dispatcher frame can run while application paint is still on the
-        // stack. Binding cleanup there would overwrite the target's outer GL binding.
-        if (leased)
+        // A nested dispatcher frame can run in paint or in the surrounding native
+        // acquire/present transitions. A cleanup bind would overwrite the saved binding.
+        if (nativeBindingActive)
             return true;
 
         var resources = retainedResources;
         if (!disposed && resources?.HasPendingRetirement == true) {
             var native = driver!;
-            if (!lost && native.TryEnterForCleanup()) {
-                try {
+            bool entered = false;
+            nativeBindingActive = true;
+            try {
+                entered = !lost && native.TryEnterForCleanup();
+                if (entered && !disposed) {
                     CheckContext(native);
                     resources.Collect();
                     context!.ResetContext(GRBackendState.All);
                 }
-                catch (GpuTargetException error) {
-                    lost |= error.Failure == GpuTargetFailure.ContextLost;
-                    resources.Quarantine();
-                }
-                finally {
-                    native.Leave();
-                }
+            }
+            catch (GpuTargetException error) {
+                lost |= error.Failure == GpuTargetFailure.ContextLost;
+                resources.Quarantine();
+            }
+            finally {
+                FinishBinding(native, entered);
             }
 
-            if (resources.HasPendingRetirement) {
+            if (!disposed && resources.HasPendingRetirement) {
                 if (--remainingIdlePolls > 0 && !lost)
                     return true;
 
@@ -340,7 +356,7 @@ internal sealed class WindowsGlRenderTarget(nint parent, GpuTechnology technolog
         retirementPoll?.Dispose();
         retirementPoll = null;
         Suspend();
-        if (!leased) Release();
+        if (!nativeBindingActive) Release();
     }
 
     private void Release()
