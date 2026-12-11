@@ -97,7 +97,7 @@ Both experimental SkiaSharp profiles and official rollback passed on two Android
 | [#636](https://github.com/ProGraMajster/ModernFormsNext/pull/636) | 43 focused checks and 12 native or synthetic-DPI Form cases. | Physical DPI and controlled timing. |
 | [#637](https://github.com/ProGraMajster/ModernFormsNext/pull/637) | 173 focused checks. | Native first-reveal implementation and compositor proof. |
 | [#647](https://github.com/ProGraMajster/ModernFormsNext/pull/647) | 57 focused checks and signed ARM64 test APK. | Physical keyboard and device qualification. |
-| [#648](https://github.com/ProGraMajster/ModernFormsNext/pull/648) | Four eligible controlled repeats in the exact Release fixture. | Two load-gated attempts were retained. Matched unbound attribution and wider qualification remain open. |
+| [#648](https://github.com/ProGraMajster/ModernFormsNext/pull/648) | Fixture and four eligible controlled repeats integrated as `fb3a154`. | Two load-gated attempts were retained. Matched unbound attribution and wider qualification remain open. |
 
 ## S03
 

@@ -912,6 +912,13 @@
                       "issue": 174,
                       "status": "draft"
                     },
+                    "bindingBaselineIntegration": {
+                      "pullRequest": 648,
+                      "status": "integrated",
+                      "head": "6a57ae63df9075409fe265475fc64b01c7a9ca54",
+                      "mergeCommit": "fb3a154e5e2105ab42c9bffe31bd6bb133405d0e",
+                      "requiredCheck": "https://github.com/ProGraMajster/ModernFormsNext/actions/runs/48842296033/job/150185514502"
+                    },
                     "bindingActivationAttribution": {
                       "pullRequest": 668,
                       "head": "d379972239661bd72f4c0b3941dfc586bd6b0f0d",
