@@ -6418,6 +6418,17 @@
           "controlledAllocationDifference": null,
           "manifestSha256": "b3e71c8210d4e616d364a5b98d6113e56783a540e833ecf0fb8b69f987921974"
         },
+        "adaptiveControlledHarness": {
+          "pullRequest": 656,
+          "evidenceClass": "prepared-diagnostic-instrumentation",
+          "sourceCommit": "47ed1a853dc989d1e206bffcd376861893c54d90",
+          "legacyEquivalentSourceTree": "2f1f54558a13f228f0d0a59cacefa87a30799df1",
+          "releaseBuildPassed": true,
+          "executedVisibleTrials": 0,
+          "controlledTimeDifference": null,
+          "totalNativeTransferBytes": null,
+          "manifestSha256": "4c02db3e06304af0d2f1387c03ac9b8cf5388ea1f7b9880a94432af51c6f1730"
+        },
         "virtualizationAllocationDiagnostic": {
           "issue": 661,
           "thresholdBytes": 0,

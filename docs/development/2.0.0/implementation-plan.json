@@ -927,6 +927,22 @@
                       "issue": 335,
                       "status": "draft"
                     },
+                    "typedCollectionTemplates": {
+                      "pullRequest": 679,
+                      "issue": 179,
+                      "status": "draft",
+                      "head": "1927dff2946bd23daab958f8fa2fb044f15dbbb8",
+                      "scope": "typed-homogeneous-recycled-collectionview",
+                      "focusedTests": 54
+                    },
+                    "asynchronousBindingSource": {
+                      "pullRequest": 680,
+                      "issue": 341,
+                      "status": "draft",
+                      "head": "0ade28c963aee78a8f934c33d7da1d99768b83b1",
+                      "scope": "opt-in-one-way-source-with-stale-result-protection",
+                      "focusedTests": 208
+                    },
                     "allocationInvestigation": {
                       "issue": 661,
                       "status": "diagnostic",
