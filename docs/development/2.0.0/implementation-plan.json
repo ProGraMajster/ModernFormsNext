@@ -850,6 +850,8 @@
                     },
                     "productionAngleResize": {
                       "pullRequest": 662,
+                      "head": "154d283f69490d2b12acf1b67a76e61f82be1fcd",
+                      "requiredCheck": "https://github.com/ProGraMajster/ModernFormsNext/actions/runs/48839146483/job/150174005862",
                       "status": "draft",
                       "qualification": "independent-windows-lifecycle-and-resize-cost"
                     },
@@ -885,6 +887,8 @@
                     },
                     "mixedCollectionView": {
                       "pullRequest": 663,
+                      "head": "722f2157948dfb00d93d04f7972c73cd0bf62949",
+                      "requiredCheck": "https://github.com/ProGraMajster/ModernFormsNext/actions/runs/48836747483/job/150165476022",
                       "status": "draft",
                       "evidenceCommit": "f9262dc42f5c9582faf722fc67fbdb1fc5d4562d",
                       "dependsOn": [
@@ -894,6 +898,7 @@
                     },
                     "androidDamageTransport": {
                       "pullRequest": 666,
+                      "requiredCheck": "https://github.com/ProGraMajster/ModernFormsNext/actions/runs/48838197706/job/150170600981",
                       "status": "draft",
                       "head": "dfbc9c9f516764c00db79310429579f6bbabe2ed",
                       "scope": "epoch-and-geometry-scoped-logical-damage",
@@ -901,11 +906,17 @@
                     },
                     "attachedProperties": {
                       "pullRequest": 665,
+                      "head": "3eaa8a352ce6d7fa01539049baea4816ad0e4ceb",
+                      "requiredCheck": "https://github.com/ProGraMajster/ModernFormsNext/actions/runs/48838014983/job/150169954150",
+                      "dependsOnPullRequest": 635,
                       "issue": 174,
                       "status": "draft"
                     },
                     "bindingActivationAttribution": {
                       "pullRequest": 668,
+                      "head": "d379972239661bd72f4c0b3941dfc586bd6b0f0d",
+                      "requiredCheck": "https://github.com/ProGraMajster/ModernFormsNext/actions/runs/48840195284/job/150177753891",
+                      "dependsOnPullRequest": 648,
                       "issue": 335,
                       "status": "draft"
                     },

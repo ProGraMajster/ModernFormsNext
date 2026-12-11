@@ -6403,6 +6403,21 @@
           "attribution": null,
           "manifestSha256": "2e45ac420034f1772ebcc13cc8236145a947223e0ceb18e12a073e1b4b1f5699"
         },
+        "bindingMatchedActivation": {
+          "pullRequest": 668,
+          "dependsOnPullRequest": 648,
+          "evidenceClass": "offscreen-functional",
+          "evidenceCommit": "d379972239661bd72f4c0b3941dfc586bd6b0f0d",
+          "successfulProcesses": 2,
+          "controlsPerArm": 10000,
+          "modes": [
+            "bound",
+            "unbound"
+          ],
+          "controlledTimeDifference": null,
+          "controlledAllocationDifference": null,
+          "manifestSha256": "b3e71c8210d4e616d364a5b98d6113e56783a540e833ecf0fb8b69f987921974"
+        },
         "virtualizationAllocationDiagnostic": {
           "issue": 661,
           "thresholdBytes": 0,
