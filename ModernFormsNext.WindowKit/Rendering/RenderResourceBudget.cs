@@ -113,6 +113,17 @@ internal sealed class RenderResourceBudget
                 }
             }
 
+            internal bool IsGpuUnderPressure
+            {
+                get {
+                    var budget = owner.budget;
+                    lock (budget.gate)
+                        return owner.charged.Gpu > budget.limits.PerOwner.Gpu ||
+                            budget.charged.Gpu > budget.limits.Process.Gpu ||
+                            budget.deviceCharges.GetValueOrDefault(deviceId) > budget.limits.DeviceGpu;
+                }
+            }
+
             /// <summary>Charge before native allocation. A declined request leaves the ledger unchanged.</summary>
             internal Reservation? TryReserve(RenderResourceDomain domain, long bytes)
             {

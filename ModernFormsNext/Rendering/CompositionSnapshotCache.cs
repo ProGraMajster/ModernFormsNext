@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using ModernFormsNext.WindowKit.Platform;
 using ModernFormsNext.WindowKit.Rendering;
 using SkiaSharp;
 using ResourceGeneration = ModernFormsNext.WindowKit.Rendering.RenderResourceBudget.Owner.Generation;
@@ -28,6 +29,7 @@ internal sealed class CompositionSnapshotCache : IDisposable
     private readonly CompositionSnapshotAdmission admission;
     private readonly ResourceGeneration resources;
     private long frameOwnerLimit, ownedBytes, copiedBytes, creationTicks;
+    private IGpuCompositionTextures? compositionTextures;
     private uint frame;
     private int paintDepth;
     private int created, reused, released, retainedImages, deferredForStability, deniedByBudget;
@@ -51,12 +53,13 @@ internal sealed class CompositionSnapshotCache : IDisposable
         DeniedByBudget = deniedByBudget
     };
 
-    internal void BeginFrame()
+    internal void BeginFrame(IGpuCompositionTextures? textures = null)
     {
         if (paintDepth++ != 0)
             return;
 
         frame++;
+        compositionTextures = textures;
         frameOwnerLimit = resources.CpuOwnerLimit;
         if (resources.IsCpuUnderPressure) {
             // Eviction happens on the dispatcher before a frame can borrow images.
@@ -107,7 +110,7 @@ internal sealed class CompositionSnapshotCache : IDisposable
             if (entry.Reuses < MinimumReusesToKeepAdmission)
                 entry.Reuses++;
             reused++;
-            return cached;
+            return compositionTextures?.GetTexture(cached) ?? cached;
         }
 
         if (admission == CompositionSnapshotAdmission.Adaptive) {
@@ -154,12 +157,16 @@ internal sealed class CompositionSnapshotCache : IDisposable
         copiedBytes += bytes;
         retainedImages++;
         created++;
-        return image;
+        return compositionTextures?.GetTexture(image) ?? image;
     }
 
     internal void EndFrame()
     {
-        if (--paintDepth != 0 || disposed)
+        if (--paintDepth != 0)
+            return;
+
+        compositionTextures = null;
+        if (disposed)
             return;
 
         foreach (var (control, entry) in entries)

@@ -278,6 +278,7 @@ internal sealed class GpuRenderingBackend(RenderingSelection requested, Experime
                 ObjectDisposedException.ThrowIf(completed || released, this);
             }
 
+            public IGpuCompositionTextures? CompositionTextures { get { VerifyDrawing(); return native.CompositionTextures; } }
             public SKCanvas Canvas { get { VerifyDrawing(); return native.Canvas; } }
             public SKImageInfo ImageInfo { get { VerifyDrawing(); return native.ImageInfo; } }
             public Size LogicalSize { get { VerifyDrawing(); return size; } }

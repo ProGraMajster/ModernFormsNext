@@ -42,6 +42,7 @@ internal sealed class AngleWindowContext : IWindowsGlContext
         }
     }
 
+    public bool ContextDestroyed { get; private set; }
     public bool UsesGles => true;
     public nint Resolve(string name) => egl.Resolve(name);
 
@@ -126,7 +127,11 @@ internal sealed class AngleWindowContext : IWindowsGlContext
         if (context != 0 && egl.GetCurrentContext() == context) egl.SetCurrent(display, 0, 0, 0);
         if (surface != 0) egl.DestroySurface(display, surface);
         if (cleanupSurface != 0) egl.DestroySurface(display, cleanupSurface);
-        if (context != 0) egl.DestroyContext(display, context);
+        if (context != 0) {
+            // EGL can defer destruction of a still-current context despite reporting success.
+            bool detached = egl.GetCurrentContext() != context;
+            ContextDestroyed = egl.DestroyContext(display, context) != 0 && detached;
+        }
         display = context = surface = cleanupSurface = 0;
         egl.ReleaseDisplay();
     }

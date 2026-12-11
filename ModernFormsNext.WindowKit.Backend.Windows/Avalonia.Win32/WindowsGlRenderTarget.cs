@@ -3,6 +3,7 @@ using System.Diagnostics;
 using System.Runtime.InteropServices;
 using ModernFormsNext.WindowKit.Diagnostics;
 using ModernFormsNext.WindowKit.Platform;
+using ModernFormsNext.WindowKit.Rendering;
 using SkiaSharp;
 using static ModernFormsNext.WindowKit.Backend.Windows.Win32.Interop.UnmanagedMethods;
 
@@ -11,7 +12,7 @@ namespace ModernFormsNext.WindowKit.Backend.Windows.Win32;
 // One child HWND, Ganesh backing and lease implementation serves WGL and ANGLE.
 // The parent HWND retains its software paint path and native-view airspace.
 internal sealed class WindowsGlRenderTarget(nint parent, GpuTechnology technology,
-    Func<bool> isSupported, Func<double> getScale) : IGpuRenderTarget
+    Func<bool> isSupported, Func<double> getScale, Func<RenderResourceBudget.Owner> getResourceOwner) : IGpuRenderTarget
 {
     private static readonly Lazy<ushort> wglClass = new(() => RegisterWindowClass("ModernFormsNext.WglSurface"));
     private static readonly Lazy<ushort> angleClass = new(() => RegisterWindowClass("ModernFormsNext.AngleSurface"));
@@ -21,14 +22,12 @@ internal sealed class WindowsGlRenderTarget(nint parent, GpuTechnology technolog
     private GRGlInterface? gl;
     private GRContext? context;
     private GRBackendRenderTarget? backing;
-    private const long PerWindowColorBudget = 16L * 1024 * 1024;
-    private const long ProcessColorBudget = 48L * 1024 * 1024;
-    private static readonly object retainedColorBudgetLock = new();
-    private static long reservedColorBytes;
-
-    private SKSurface? surface, retainedSurface, drawingSurface;
+    private SKSurface? surface, drawingSurface;
+    private WindowsGlRetainedResources? retainedResources;
+    private WindowsGlRetainedResources.ColorBacking? retainedBacking;
     private SKPaint? retainedCopyPaint;
-    private long retainedColorBytes;
+    private bool probedRetainedResources;
+    private SKSurface? RetainedSurface => retainedBacking?.Surface;
     private bool retainedContentValid;
     private string? vendor, device, version;
     private PixelSize size, drawableSize;
@@ -42,7 +41,7 @@ internal sealed class WindowsGlRenderTarget(nint parent, GpuTechnology technolog
     internal readonly record struct Presentation(PixelSize Size, TimeSpan? InitializationCpuTime,
         TimeSpan FlushCpuTime, TimeSpan SubmitCpuTime, TimeSpan SwapCpuTime, bool CopiedRetainedBacking);
     internal void ClearPresentation() => LastPresentation = null;
-    internal bool HasRetainedBacking => retainedSurface is not null;
+    internal bool HasRetainedBacking => RetainedSurface is not null;
 
     public GpuTargetFrame? BeginFrame() => BeginFrame(false);
 
@@ -77,6 +76,13 @@ internal sealed class WindowsGlRenderTarget(nint parent, GpuTechnology technolog
             try {
                 InitializeGanesh(native);
                 CheckContext(native);
+                if (retainComposition && !probedRetainedResources) {
+                    retainedResources = WindowsGlRetainedResources.TryCreate(native.Resolve, context!, getResourceOwner());
+                    probedRetainedResources = true;
+                }
+                retainedResources?.BeginFrame(retainComposition);
+                if (retainedResources?.IsUnderPressure == true)
+                    ReleaseRetainedBacking();
                 if (requested != size && native is AngleWindowContext angle && angle.WindowSurfaceSize != requested) {
                     ReleaseDrawableBacking();
                     angle.RefreshWindowSurface(requested);
@@ -89,12 +95,13 @@ internal sealed class WindowsGlRenderTarget(nint parent, GpuTechnology technolog
                 var info = new SKImageInfo(size.Width, size.Height, SKColorType.Rgba8888, SKAlphaType.Opaque);
                 if (!retainComposition) ReleaseRetainedBacking();
                 drawingSurface = retainComposition ? GetRetainedBacking(info) ?? surface! : surface!;
-                bool preservesPrevious = drawingSurface == retainedSurface && retainedContentValid;
+                bool preservesPrevious = drawingSurface == RetainedSurface && retainedContentValid;
                 retainedContentValid = false;
                 var canvas = drawingSurface.Canvas;
                 saveCount = canvas.Save();
                 leased = true;
-                return new(canvas, info, generation, device, vendor, version, preservesPrevious);
+                return new(canvas, info, generation, device, vendor, version, preservesPrevious,
+                    retainComposition ? retainedResources : null);
             }
             catch {
                 native.Leave();
@@ -131,7 +138,7 @@ internal sealed class WindowsGlRenderTarget(nint parent, GpuTechnology technolog
             CheckContext(native);
             bool measure = PlatformPerformanceDiagnostics.IsEnabled;
             long flush = measure ? Stopwatch.GetTimestamp() : 0;
-            bool copiedRetained = image == retainedSurface;
+            bool copiedRetained = image == RetainedSurface;
             if (copiedRetained) {
                 // Every native post still owns a complete window image. The source stays
                 // on the owning Ganesh queue; no CPU readback or swap-preservation assumption.
@@ -227,9 +234,9 @@ internal sealed class WindowsGlRenderTarget(nint parent, GpuTechnology technolog
         generation++;
     }
 
-    private void ReleaseDrawableBacking()
+    private void ReleaseDrawableBacking(bool canSubmit = true)
     {
-        ReleaseRetainedBacking();
+        ReleaseRetainedBacking(canSubmit);
         surface?.Dispose();
         surface = null;
         backing?.Dispose();
@@ -238,42 +245,22 @@ internal sealed class WindowsGlRenderTarget(nint parent, GpuTechnology technolog
 
     private SKSurface? GetRetainedBacking(SKImageInfo info)
     {
-        if (retainedSurface is not null) return retainedSurface;
-        // This pilot preserves the existing sample count and output format. Budget figures
-        // describe the owned color image, independent of Ganesh scratch/cache or VRAM residency.
-        long pixels = (long)info.Width * info.Height;
-        if (samples != 0 || pixels <= 0 || pixels > PerWindowColorBudget / 4) return null;
-        long bytes = pixels * 4;
-        lock (retainedColorBudgetLock) {
-            if (reservedColorBytes + bytes > ProcessColorBudget) return null;
-            reservedColorBytes += bytes;
-        }
-        retainedColorBytes = bytes;
-        try {
-            retainedSurface = SKSurface.Create(context!, true, info, 0);
-            if (retainedSurface is null) return null;
-            retainedCopyPaint = new SKPaint { BlendMode = SKBlendMode.Src };
-            return retainedSurface;
-        }
-        finally {
-            if (retainedCopyPaint is null) ReleaseRetainedBacking();
-        }
+        if (retainedBacking is not null) return RetainedSurface;
+        if (samples != 0) return null;
+        retainedBacking = retainedResources?.TryCreateColorBacking(info);
+        if (retainedBacking is null) return null;
+
+        retainedCopyPaint ??= new SKPaint { BlendMode = SKBlendMode.Src };
+        return RetainedSurface;
     }
 
-    private void ReleaseRetainedBacking()
+    private void ReleaseRetainedBacking(bool canSubmit = true)
     {
         retainedContentValid = false;
-        if (retainedColorBytes == 0) return;
-        try {
-            retainedCopyPaint?.Dispose();
-            retainedSurface?.Dispose();
-        }
-        finally {
-            retainedSurface = null;
-            retainedCopyPaint = null;
-            lock (retainedColorBudgetLock) reservedColorBytes -= retainedColorBytes;
-            retainedColorBytes = 0;
-        }
+        if (retainedBacking is not { } backing) return;
+
+        retainedResources!.Retire(backing, canSubmit);
+        retainedBacking = null;
     }
 
     private void CheckContext(IWindowsGlContext native)
@@ -299,13 +286,16 @@ internal sealed class WindowsGlRenderTarget(nint parent, GpuTechnology technolog
     {
         if (child == 0) return;
         var native = driver;
+        bool canConfirmResources = retainedResources?.TryBeginOwnerTeardown() == true;
         bool entered = false;
         try {
             if (context is not null) {
                 entered = !lost && native!.TryEnterForCleanup();
                 if (!entered) context.AbandonContext(releaseResources: false);
             }
-            ReleaseDrawableBacking();
+            retainedResources?.ReleaseCachedImageWrappers();
+            ReleaseDrawableBacking(canSubmit: false);
+            retainedCopyPaint?.Dispose();
             context?.Dispose();
             gl?.Dispose();
         }
@@ -313,10 +303,14 @@ internal sealed class WindowsGlRenderTarget(nint parent, GpuTechnology technolog
             try {
                 if (entered) native!.Leave();
                 native?.Dispose();
+                if (canConfirmResources && native?.ContextDestroyed == true)
+                    retainedResources!.ConfirmOwnerDestroyed();
             }
             finally {
                 if (IsWindow(child)) DestroyWindow(child);
                 surface = null;
+                retainedResources = null;
+                retainedCopyPaint = null;
                 backing = null;
                 context = null;
                 gl = null;

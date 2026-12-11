@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.Reflection;
 using System.Runtime.InteropServices;
 using System.Text.Json;
+using ModernFormsNext.WindowKit.Backend.Windows.Win32;
 using ModernFormsNext.WindowKit.Rendering;
 using SkiaSharp;
 
@@ -35,12 +36,13 @@ internal static class GpuResourceRetirementProbe
         var generation = owner.OpenGeneration();
         try {
             var proof = Exercise(context, fences, budget, owner, generation);
+            var compositionResources = ExerciseCompositionResources(context, native.Resolve);
             JsonSerializer.Serialize(output, new {
                 backend, fences.Version, fences.Renderer, limits,
                 NativeSkia = SkiaSharpVersion.Native.ToString(),
                 Runtime = RuntimeInformation.FrameworkDescription,
                 Build = typeof(GpuResourceRetirementProbe).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion,
-                proof,
+                proof, compositionResources,
                 remaining = budget.Charged
             }, new JsonSerializerOptions { WriteIndented = true });
             return 0;
@@ -132,6 +134,65 @@ internal static class GpuResourceRetirementProbe
         Require(budget.Charged == default, "Resource charges remain after verified retirement.");
         return new(before, afterTexture, replacementDenied, peerDenied, textureWait, targetWait, pixel.GetPixel(0, 0).ToString());
     }
+
+    private static CompositionResourceReceipt ExerciseCompositionResources(GRContext context, Func<string, nint> resolve)
+    {
+        const int Edge = 128;
+        const int ImageBytes = Edge * Edge * 4;
+        var budget = new RenderResourceBudget(new(new(ImageBytes, 2 * ImageBytes), new(ImageBytes, 2 * ImageBytes)));
+        var resources = WindowsGlRetainedResources.TryCreate(resolve, context, budget.CreateOwner())
+            ?? throw new InvalidOperationException("The live composition texture path is unavailable.");
+
+        using var bitmap = new SKBitmap(new SKImageInfo(Edge, Edge, SKColorType.Bgra8888, SKAlphaType.Premul));
+        using (var source = new SKCanvas(bitmap)) {
+            source.Clear(SKColors.Crimson);
+            using var paint = new SKPaint { Color = SKColors.Blue };
+            source.DrawRect(0, Edge / 2, Edge, Edge / 2, paint);
+        }
+        using var immutable = SKImage.FromBitmap(bitmap)
+            ?? throw new InvalidOperationException("Could not create an immutable source.");
+
+        resources.BeginFrame(useCache: true);
+        var target = resources.TryCreateColorBacking(new SKImageInfo(Edge, Edge, SKColorType.Rgba8888, SKAlphaType.Opaque))
+            ?? throw new InvalidOperationException("Could not allocate the live color backing.");
+        var texture = resources.GetTexture(immutable)
+            ?? throw new InvalidOperationException("Could not upload the immutable image.");
+        Require(texture.IsTextureBacked && ReferenceEquals(texture, resources.GetTexture(immutable)),
+            "The live cache did not reuse the owner's native texture.");
+        Require(budget.Charged == new RenderResourceBytes(0, 2 * ImageBytes),
+            "The live cache or color backing was not charged, or staging failed to retire.");
+
+        target.Surface.Canvas.DrawImage(texture, 0, 0, new SKSamplingOptions(SKFilterMode.Nearest));
+        using var pixels = new SKBitmap(new SKImageInfo(1, 1, SKColorType.Rgba8888, SKAlphaType.Premul));
+        Require(target.Surface.ReadPixels(pixels.Info, pixels.GetPixels(), pixels.RowBytes, 4, Edge / 4) &&
+            pixels.GetPixel(0, 0) == SKColors.Crimson, "The retained top pixel or upload orientation changed.");
+        Require(target.Surface.ReadPixels(pixels.Info, pixels.GetPixels(), pixels.RowBytes, 4, 3 * Edge / 4) &&
+            pixels.GetPixel(0, 0) == SKColors.Blue, "The retained bottom pixel or upload orientation changed.");
+
+        resources.BeginFrame(useCache: false);
+        resources.Retire(target, canSubmit: true);
+        var pending = budget.Charged;
+        Require(pending.Gpu == 2 * ImageBytes, "A live texture was uncharged before observing its completion.");
+        var later = budget.CreateOwner().OpenGeneration();
+        Require(later.TryReserve(RenderResourceDomain.Gpu, ImageBytes) is null,
+            "An unrelated owner took credits from a pending texture.");
+        var started = Stopwatch.StartNew();
+        int polls = 0;
+        while (budget.Charged.Gpu != 0 && started.Elapsed < TimeSpan.FromSeconds(2)) {
+            polls++;
+            resources.Collect();
+            if (budget.Charged.Gpu != 0)
+                Thread.Sleep(1);
+        }
+        Require(budget.Charged == default, "The live owner did not retire the two textures.");
+        var recycled = later.TryReserve(RenderResourceDomain.Gpu, 2 * ImageBytes)
+            ?? throw new InvalidOperationException("The confirmed GPU credit was not available.");
+        recycled.CancelAllocation();
+        return new(pending.Gpu, polls, started.Elapsed.TotalMilliseconds, "Crimson", "Blue", budget.Charged);
+    }
+
+    private sealed record CompositionResourceReceipt(long PendingGpuBytes, int Polls, double ElapsedMs,
+        string UpperPixel, string LowerPixel, RenderResourceBytes Remaining);
 
     private static void Require(bool expected, string message)
     {

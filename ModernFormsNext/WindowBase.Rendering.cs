@@ -33,7 +33,8 @@ public abstract partial class WindowBase
         }
 
         if (compositionSnapshots is null) {
-            compositionResourceOwner ??= RenderResourceBudget.Shared.CreateOwner();
+            compositionResourceOwner ??= window.TryGetFeature(typeof(RenderResourceBudget.Owner)) as RenderResourceBudget.Owner
+                ?? RenderResourceBudget.Shared.CreateOwner();
             compositionSnapshots = new CompositionSnapshotCache(maxEntries: 8,
                 compositionResourceOwner.OpenGeneration(), admission);
         }

@@ -25,7 +25,14 @@ internal interface IGpuRenderTarget : IDisposable
 }
 
 internal readonly record struct GpuTargetFrame(SKCanvas Canvas, SKImageInfo ImageInfo, long Generation,
-    string? DeviceName, string? Vendor, string? DriverVersion, bool PreservesPreviousFrame = false);
+    string? DeviceName, string? Vendor, string? DriverVersion, bool PreservesPreviousFrame = false, IGpuCompositionTextures? CompositionTextures = null);
+
+/// <summary>Supplies a synchronously borrowed GPU image for an active native frame.</summary>
+internal interface IGpuCompositionTextures
+{
+    /// <summary>Try to reuse or upload the immutable CPU source. A null result keeps the raster source.</summary>
+    SKImage? GetTexture(SKImage image);
+}
 
 internal enum GpuTargetFailure
 {

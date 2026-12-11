@@ -1,11 +1,17 @@
 using ModernFormsNext.WindowKit.Controls;
 using ModernFormsNext.WindowKit.Platform;
+using ModernFormsNext.WindowKit.Rendering;
 using static ModernFormsNext.WindowKit.Backend.Windows.Win32.Interop.UnmanagedMethods;
 
 namespace ModernFormsNext.WindowKit.Backend.Windows.Win32;
 
 internal partial class WindowImpl
 {
+    private RenderResourceBudget.Owner? renderResourceOwner;
+
+    private RenderResourceBudget.Owner GetRenderResourceOwner()
+        => renderResourceOwner ??= RenderResourceBudget.Shared.CreateOwner();
+
     GpuTechnology IGpuRenderTargetProvider.PreferredTechnology => GpuTechnology.OpenGL;
 
     bool IGpuRenderTargetProvider.Supports(GpuTechnology technology)
@@ -17,7 +23,7 @@ internal partial class WindowImpl
             throw new GpuTargetException(GpuTargetFailure.UnsupportedConfiguration,
                 "The current HWND configuration does not support the requested hardware renderer.");
         _gpuTarget?.Dispose();
-        return _gpuTarget = new WindowsGlRenderTarget(_hwnd, technology, SupportsGpuClient, () => RenderScaling);
+        return _gpuTarget = new WindowsGlRenderTarget(_hwnd, technology, SupportsGpuClient, () => RenderScaling, GetRenderResourceOwner);
     }
 
     // Managed decorations are painted inside an opaque client area with zero DWM

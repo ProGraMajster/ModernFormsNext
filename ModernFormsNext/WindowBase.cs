@@ -595,7 +595,7 @@ namespace ModernFormsNext
             // same canvas/backing is reused; there is no second control tree or paint pass.
             int saveCount = PerformanceRecorder.IsEnabled ? canvas.Save() : -1;
             var snapshots = PrepareCompositionSnapshots(frame);
-            snapshots?.BeginFrame();
+            snapshots?.BeginFrame(frame.CompositionTextures);
             try {
                 // Native damage is logical; this raster surface and all existing painters are
                 // device-space. Preserve untouched backing pixels outside the outward-rounded clip.
