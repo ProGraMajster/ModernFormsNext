@@ -191,6 +191,7 @@ internal sealed class WindowsGlRetainedResources : IGpuCompositionTextures
         => new(info.Width, info.Height, false, new GRGlTextureInfo(Texture2D, texture.Id, Rgba8));
 
     internal bool IsUnderPressure => generation.IsGpuUnderPressure;
+    internal bool HasPendingRetirement => !quarantined && pending.Count != 0;
 
     internal void BeginFrame(bool useCache)
     {
@@ -292,7 +293,7 @@ internal sealed class WindowsGlRetainedResources : IGpuCompositionTextures
         pending.Add(new RetiredTexture(id, fence, charge, Polled: false));
     }
 
-    private void Quarantine()
+    internal void Quarantine()
     {
         quarantined = true;
         generation.Quarantine();

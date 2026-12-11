@@ -4,6 +4,7 @@ using System.Runtime.InteropServices;
 using ModernFormsNext.WindowKit.Diagnostics;
 using ModernFormsNext.WindowKit.Platform;
 using ModernFormsNext.WindowKit.Rendering;
+using ModernFormsNext.WindowKit.Threading;
 using SkiaSharp;
 using static ModernFormsNext.WindowKit.Backend.Windows.Win32.Interop.UnmanagedMethods;
 
@@ -26,6 +27,8 @@ internal sealed class WindowsGlRenderTarget(nint parent, GpuTechnology technolog
     private WindowsGlRetainedResources? retainedResources;
     private WindowsGlRetainedResources.ColorBacking? retainedBacking;
     private SKPaint? retainedCopyPaint;
+    private IDisposable? retirementPoll;
+    private int remainingIdlePolls;
     private bool probedRetainedResources;
     private SKSurface? RetainedSurface => retainedBacking?.Surface;
     private bool retainedContentValid;
@@ -165,8 +168,58 @@ internal sealed class WindowsGlRenderTarget(nint parent, GpuTechnology technolog
         }
         finally {
             native.Leave();
-            if (disposed) Release();
+            if (disposed)
+                Release();
+            else
+                ScheduleIdleRetirement();
         }
+    }
+
+    private void ScheduleIdleRetirement()
+    {
+        if (retirementPoll is not null || retainedResources?.HasPendingRetirement != true)
+            return;
+
+        remainingIdlePolls = 30;
+        retirementPoll = DispatcherTimer.Run(PollIdleRetirement, TimeSpan.FromMilliseconds(16), DispatcherPriority.Background);
+    }
+
+    private bool PollIdleRetirement()
+    {
+        // A nested dispatcher frame can run while application paint is still on the
+        // stack. Binding cleanup there would overwrite the target's outer GL binding.
+        if (leased)
+            return true;
+
+        var resources = retainedResources;
+        if (!disposed && resources?.HasPendingRetirement == true) {
+            var native = driver!;
+            if (!lost && native.TryEnterForCleanup()) {
+                try {
+                    CheckContext(native);
+                    resources.Collect();
+                    context!.ResetContext(GRBackendState.All);
+                }
+                catch (GpuTargetException error) {
+                    lost |= error.Failure == GpuTargetFailure.ContextLost;
+                    resources.Quarantine();
+                }
+                finally {
+                    native.Leave();
+                }
+            }
+
+            if (resources.HasPendingRetirement) {
+                if (--remainingIdlePolls > 0 && !lost)
+                    return true;
+
+                // Bound background work. Keep the charge until proven native teardown.
+                resources.Quarantine();
+            }
+        }
+
+        retirementPoll = null;
+        return false;
     }
 
     internal void PrepareDrawableForPaint()
@@ -278,6 +331,8 @@ internal sealed class WindowsGlRenderTarget(nint parent, GpuTechnology technolog
     {
         if (disposed) return;
         disposed = true;
+        retirementPoll?.Dispose();
+        retirementPoll = null;
         Suspend();
         if (!leased) Release();
     }
@@ -305,6 +360,8 @@ internal sealed class WindowsGlRenderTarget(nint parent, GpuTechnology technolog
                 native?.Dispose();
                 if (canConfirmResources && native?.ContextDestroyed == true)
                     retainedResources!.ConfirmOwnerDestroyed();
+                else if (retainedResources is not null)
+                    Trace.TraceWarning("Windows GL composition resources remain charged because native teardown was not confirmed.");
             }
             finally {
                 if (IsWindow(child)) DestroyWindow(child);
