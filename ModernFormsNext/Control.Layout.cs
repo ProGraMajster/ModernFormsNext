@@ -651,7 +651,8 @@ public partial class Control
         if (oldBounds != new Rectangle (x, y, width, height) && Created) {
             // Parent pixels include the old child position, including when the new bounds
             // are clipped out. Only a size or content change needs fresh child pixels.
-            Parent?.Invalidate ();
+            RenderCompositionRevision++;
+            Parent?.InvalidateComposition ();
             InvalidateCore (new Rectangle (Point.Empty, ScaledSize),
                 contentChanged: newSize || !PaintsInLocalCoordinates || ShouldSerializeInteractionEffects ());
         }
