@@ -156,7 +156,8 @@ internal sealed unsafe class AndroidVulkanDrawable : IAndroidGpuDrawable
         if (nativeWindow == 0) throw new InvalidOperationException("ANativeWindow_fromSurface did not return a reference.");
         session = new("VK_KHR_android_surface", CreateSurface,
             device => engine == GpuRenderingEngine.Graphite
-                ? VulkanProbe.CreateGraphitePresenter(device, evidence.BeforeSubmit)
+                ? VulkanProbe.CreateGraphitePresenter(device, evidence.BeforeSubmit,
+                    evidence.CaptureGraphiteCache ? evidence.GraphiteCaches.Add : null)
                 : VulkanProbe.CreateGaneshPresenter(device, evidence.BeforeSubmit),
             evidence.BeforeOperation, retainUnprovenRetirement: true);
         evidence.BeginSession();

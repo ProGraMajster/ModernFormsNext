@@ -19,9 +19,12 @@ internal static partial class Program
     private static int Main(string[] args)
     {
         if (args is ["--retirement", ..]) return RunRetirement(args);
+        if (args is ["--retirement-multiwindow-soak", var largePath, "ganesh" or "graphite"])
+            return RunMultiwindowSoak(largePath, args[2]);
         if (args is ["--retirement-multiwindow", var multiwindowPath, "ganesh" or "graphite"])
             return RunMultiwindowRetirement(multiwindowPath, args[2]);
         if (args is ["--retirement-policy", var outputPath]) return RunRetirementPolicy(outputPath);
+        if (args is ["--maintenance-policy"]) return VerifyMaintenancePolicy();
         if (!OperatingSystem.IsWindows() || RuntimeInformation.ProcessArchitecture != Architecture.X64 ||
             args.Length is < 1 or > 3 || !Enum.TryParse(args.Length > 1 ? args[1] : "None", ignoreCase: true, out Fault fault) ||
             !Enum.IsDefined(fault) || (args.Length == 3 && args[2] != "--deny-fallback")) {
@@ -98,6 +101,30 @@ internal static partial class Program
     {
         using var file = File.OpenRead(path);
         return Convert.ToHexString(SHA256.HashData(file)).ToLowerInvariant();
+    }
+
+    private static int VerifyMaintenancePolicy()
+    {
+        const string surface = "VK_KHR_get_surface_capabilities2";
+        const string extSurface = "VK_EXT_surface_maintenance1";
+        const string khrSurface = "VK_KHR_surface_maintenance1";
+        const string swapchain = "VK_KHR_swapchain";
+        const string ext = "VK_EXT_swapchain_maintenance1";
+        const string khr = "VK_KHR_swapchain_maintenance1";
+        Require(VulkanProbe.SelectMaintenance1([surface, extSurface, khrSurface], [swapchain, ext, khr], true) == khr,
+            "The supported KHR promotion should be preferred.");
+        Require(VulkanProbe.SelectMaintenance1([surface, extSurface], [swapchain, ext], true) == ext,
+            "The complete EXT profile should stay supported.");
+        Require(VulkanProbe.SelectMaintenance1([surface, extSurface], [swapchain, khr], true) is null,
+            "KHR device support requires the KHR surface dependency.");
+        Require(VulkanProbe.SelectMaintenance1([surface, khrSurface], [swapchain, khr], false) is null,
+            "An extension name cannot substitute the feature bit.");
+        Require(VulkanProbe.SelectMaintenance1([khrSurface], [khr], true) is null &&
+            VulkanProbe.SelectMaintenance1([surface, khrSurface], [khr], true) is null &&
+            VulkanProbe.SelectMaintenance1([khrSurface], [swapchain, khr], true) is null,
+            "Both base swapchain and surface query support are required.");
+        Console.WriteLine("Passed 5 maintenance profile checks.");
+        return 0;
     }
 
     private static void Require(bool condition, string message)

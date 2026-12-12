@@ -88,6 +88,28 @@ internal static partial class Program
             Require(sessionBudget.Count == 2 && sessionBudget.TryReserve(new object()) && sessionBudget.Count == 3,
                 "Only proven close should make capacity available.");
             checks.Add("Two quarantines retain distinct owners, healthy progress and capacity released after proof");
+
+            var late = new RetirementPolicyFixture(1);
+            var quarantine = new WindowsVulkanSessionBudget(1);
+            var owner = new object();
+            var replacement = new object();
+            Require(quarantine.TryReserve(owner), "The late proof test could not reserve an owner.");
+            var lateFrame = late.Add();
+            late.Clock.Milliseconds = 2_001;
+            late.Queue.Tick();
+            Require(late.Queue.Close(0, unresolved: false).Unresolved && !lateFrame.Disposed,
+                "The first close discarded a frame without a terminal witness.");
+            lateFrame.GraphicsRetired = true;
+            Require(late.Queue.Close(0, unresolved: false).Unresolved && !lateFrame.Disposed &&
+                !quarantine.TryReserve(replacement), "Late graphics completion alone freed ownership.");
+            lateFrame.PresentRetired = true;
+            var lateProof = late.Queue.Close(0, unresolved: false);
+            Require(!lateProof.Unresolved && lateProof.Retired == 1 && lateFrame.Disposed,
+                "Independent late graphics and presentation completion did not retire the frame.");
+            Require(!quarantine.TryReserve(replacement), "Retiring a frame implicitly released its native owner.");
+            quarantine.Release(owner);
+            Require(quarantine.TryReserve(replacement), "The owner release did not restore admission.");
+            checks.Add("Late dual proof retires a timed-out frame before the owner explicitly releases admission");
         }
         catch (Exception error) {
             failure = error.ToString();

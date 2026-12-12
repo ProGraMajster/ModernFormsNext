@@ -49,7 +49,9 @@ public sealed class GaneshActivity : Activity
                 ? fault : AndroidVulkanFault.None;
             DenyFallback = Intent?.GetBooleanExtra("deny", false) == true;
             Renderer = Intent?.GetStringExtra("renderer") ?? HostQualificationIdentity.DefaultRenderer;
-            Evidence = new(Fault);
+            Evidence = new(Fault) {
+                CaptureGraphiteCache = Intent?.GetBooleanExtra("picture-soak", false) == true
+            };
             AndroidWindowKit.Initialize(new AndroidWindowKitOptions(this));
         }
         Current = this;
