@@ -4,7 +4,7 @@ namespace ModernFormsNext.GpuQualification;
 
 internal enum FaultPoint { None, Initialize, Present, Resize, Drawable }
 
-internal sealed class Direct3D12Qualification(bool debug, FaultPoint fault, bool simulateRemoval)
+internal sealed class Direct3D12Qualification(bool debug, FaultPoint fault, bool simulateRemoval, bool intel = false)
 {
     internal sealed record Frame(long Generation, int BufferIndex, int Width, int Height, double Scale,
         uint State, bool FlushSucceeded, bool SemaphoresScheduled, bool Submitted, int PresentHResult, ulong Fence);
@@ -15,6 +15,7 @@ internal sealed class Direct3D12Qualification(bool debug, FaultPoint fault, bool
     internal List<string> RetirementDiagnostics { get; } = [];
     internal string? DeviceName { get; set; }
     internal bool Debug => debug;
+    internal bool Intel => intel;
     internal bool FaultArmed { get; set; } = fault == FaultPoint.Initialize;
     internal int DebugErrors { get; set; }
     internal long LastGeneration { get; set; }
