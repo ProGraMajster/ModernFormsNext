@@ -70,28 +70,60 @@ public sealed class AttachedProperty<T>
     /// <summary>Assigns a local value to the control.</summary>
     /// <param name="control">The control whose metadata to change.</param>
     /// <param name="value">The value to store.</param>
-    /// <remarks>The callback runs when the effective value differs according to <see cref="EqualityComparer{T}.Default"/>.</remarks>
+    /// <remarks>
+    /// The callback runs when the effective value differs according to <see cref="EqualityComparer{T}.Default"/>.
+    /// Equality is evaluated before committing a change when a callback is registered.
+    /// </remarks>
+    /// <exception cref="InvalidOperationException">The equality comparison changes the local value of this property.</exception>
     public void SetValue(Control control, T value)
     {
         ArgumentNullException.ThrowIfNull(control);
-        T previous = valueChanged is null ? default! : GetValue(control);
 
         // A single representation preserves arbitrary value types and explicit nulls under this key.
-        control.Properties.SetObject(key, value);
-        if (valueChanged is not null && !EqualityComparer<T>.Default.Equals(previous, value))
+        var store = control.Properties;
+        if (valueChanged is null)
+        {
+            store.SetObject(key, value);
+            return;
+        }
+
+        object? stored = store.GetObject(key, out bool found);
+        T previous = found ? (T)stored! : DefaultValue;
+        bool notify = HasChanged(store, stored, found, previous, value);
+        store.SetObject(key, value);
+        if (notify)
             valueChanged(control, previous, value);
     }
 
     /// <summary>Removes the local value and restores this key's default for the control.</summary>
     /// <param name="control">The control whose metadata to clear.</param>
     /// <remarks>The callback runs when the effective value changes.</remarks>
+    /// <exception cref="InvalidOperationException">The equality comparison changes the local value of this property.</exception>
     public void ClearValue(Control control)
     {
-        if (!TryGetLocalValue(control, out T? previous))
+        ArgumentNullException.ThrowIfNull(control);
+        var store = control.Properties;
+        object? stored = store.GetObject(key, out bool found);
+        if (!found)
             return;
 
-        control.Properties.RemoveObject(key);
-        if (valueChanged is not null && !EqualityComparer<T>.Default.Equals(previous, DefaultValue))
-            valueChanged(control, previous, DefaultValue);
+        T previous = (T)stored!;
+        bool notify = valueChanged is not null && HasChanged(store, stored, found, previous, DefaultValue);
+        store.RemoveObject(key);
+        if (notify)
+            valueChanged!(control, previous, DefaultValue);
+    }
+
+    private bool HasChanged(PropertyStore store, object? stored, bool found, T previous, T next)
+    {
+        bool changed = !EqualityComparer<T>.Default.Equals(previous, next);
+
+        // Equality may execute application code. Preserve a replacement it committed and
+        // prevent the outer mutation from publishing a transition based on the old slot.
+        object? current = store.GetObject(key, out bool currentFound);
+        if (currentFound != found || !ReferenceEquals(current, stored))
+            throw new InvalidOperationException($"Equality comparison changed the local value of attached property '{Name}'.");
+
+        return changed;
     }
 }

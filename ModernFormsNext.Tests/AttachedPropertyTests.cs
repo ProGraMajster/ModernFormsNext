@@ -76,6 +76,38 @@ public sealed class AttachedPropertyTests
         Assert.Equal(0, property.GetValue(control));
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void ReentrantEqualityDoesNotPublishAStaleValue(bool clear)
+    {
+        using var control = new Control();
+        var fallback = new ReentrantValue();
+        var first = new ReentrantValue();
+        var replacement = new ReentrantValue();
+        var observed = new List<ReentrantValue>();
+        AttachedProperty<ReentrantValue>? property = null;
+        property = new("Metadata", fallback, (owner, _, current) => {
+            Assert.Same(current, property!.GetValue(owner));
+            observed.Add(current);
+        });
+        property.SetValue(control, first);
+        first.OnCompare = () => {
+            first.OnCompare = null;
+            property.SetValue(control, replacement);
+        };
+
+        Assert.Throws<InvalidOperationException>(() => {
+            if (clear)
+                property.ClearValue(control);
+            else
+                property.SetValue(control, new ReentrantValue());
+        });
+
+        Assert.Same(replacement, property.GetValue(control));
+        Assert.Equal(new[] { first, replacement }, observed);
+    }
+
     [Fact]
     public void ConcurrentRegistrationDoesNotAliasKeys()
     {
@@ -103,6 +135,17 @@ public sealed class AttachedPropertyTests
         parent.Controls.Remove(child);
 
         Assert.Equal(Marker.High, property.GetValue(child));
+    }
+
+    private sealed class ReentrantValue : IEquatable<ReentrantValue>
+    {
+        public Action? OnCompare { get; set; }
+
+        public bool Equals(ReentrantValue? other)
+        {
+            OnCompare?.Invoke();
+            return ReferenceEquals(this, other);
+        }
     }
 
     private enum Marker : ulong { High = 1UL << 63 }
