@@ -1,0 +1,165 @@
+using System.Drawing;
+using ModernFormsNext.Animations;
+using SkiaSharp;
+using Xunit;
+
+namespace ModernFormsNext.Tests;
+
+[Collection(InputBindingCollectionTests.Name)]
+public sealed class StyleSelectorTests
+{
+    private static readonly ResourceProperty<Control, SKColor> Background = new(
+        nameof(Control.BackColor), static control => control.BackColor, static (control, value) => control.BackColor = value);
+
+    [Fact]
+    public void SpecificityAndDeclarationOrderResolveEachColorIndependently()
+    {
+        using var button = new Button
+        {
+            StyleRules = new StyleRuleSet(
+                new StyleRule(typeof(Button), "priority") { BackgroundColor = SKColors.Orange },
+                new StyleRule(null, "priority", "compact") { BackgroundColor = SKColors.Purple },
+                new StyleRule(typeof(Button), "priority") { BackgroundColor = SKColors.Navy },
+                new StyleRule(null, "priority") { BackgroundColor = SKColors.Lime, ForegroundColor = SKColors.Gold },
+                new StyleRule(typeof(Label), "priority", "compact") { BackgroundColor = SKColors.Red })
+        };
+
+        Assert.True(button.SetStyleClass("priority", true));
+        Assert.False(button.SetStyleClass("priority", true));
+        Assert.False(button.HasStyleClass("Priority"));
+        Assert.Equal(SKColors.Navy, button.BackColor);
+        Assert.Equal(SKColors.Gold, button.ForeColor);
+
+        Assert.True(button.SetStyleClass("compact", true));
+        Assert.Equal(SKColors.Purple, button.BackColor);
+        Assert.Equal(SKColors.Gold, button.ForeColor);
+        Assert.True(button.SetStyleClass("compact", false));
+        Assert.Equal(SKColors.Navy, button.BackColor);
+    }
+
+    [Fact]
+    public void SelectorsFillUnsetStyleValuesAfterLocalWritesAndBeforeInheritance()
+    {
+        using var button = new Button { StyleRules = ColorRuleSet(SKColors.Navy) };
+        button.Style.ParentStyle = new ControlStyle(null) { BackgroundColor = SKColors.Purple };
+        button.SetStyleClass("primary", true);
+
+        Assert.Null(button.Style.BackgroundColor);
+        Assert.Equal(SKColors.Navy, button.BackColor);
+        button.BackColor = SKColors.Black;
+        Assert.Equal(SKColors.Black, button.BackColor);
+        button.Style.BackgroundColor = null;
+        Assert.Equal(SKColors.Navy, button.BackColor);
+
+        button.SetStyleClass("primary", false);
+        Assert.Equal(SKColors.Purple, button.BackColor);
+        button.Style.ParentStyle!.BackgroundColor = null;
+        Assert.Equal(Theme.ControlMidColor, button.BackColor);
+        button.SetStyleClass("primary", true);
+        button.StyleRules = null;
+        Assert.Equal(Theme.ControlMidColor, button.BackColor);
+    }
+
+    [Fact]
+    public void DynamicResourceKeepsLocalSetterAndCapturedFallbackBehavior()
+    {
+        using var parent = new Panel();
+        using var other = new Panel();
+        var button = parent.Controls.Add(new Button { StyleRules = ColorRuleSet(SKColors.Navy) });
+        button.SetStyleClass("primary", true);
+        var key = new object();
+        parent.Resources[key] = SKColors.Orange;
+        other.Resources[key] = SKColors.Purple;
+
+        button.SetResourceReference(Background, key);
+        Assert.Equal(SKColors.Orange, button.BackColor);
+        button.BackColor = SKColors.Black;
+        Assert.Equal(SKColors.Black, button.BackColor);
+        parent.Resources[key] = SKColors.Gold;
+        Assert.Equal(SKColors.Gold, button.BackColor);
+
+        other.Controls.Add(button);
+        Assert.Equal(SKColors.Purple, button.BackColor);
+        button.SetStyleClass("primary", false);
+        Assert.True(button.ClearResourceReference(nameof(Control.BackColor)));
+        Assert.Equal(SKColors.Navy, button.Style.BackgroundColor);
+        Assert.Equal(SKColors.Navy, button.BackColor);
+    }
+
+    [Fact]
+    public void StateTransitionReadsExistingColorEndpoints()
+    {
+        using var harness = new AnimationSchedulerTestHarness();
+        using var button = new Button
+        {
+            AnimationSchedulerOverride = harness.Scheduler,
+            StyleRules = ColorRuleSet(SKColors.Red)
+        };
+        button.SetStyleClass("primary", true);
+        button.StyleFocused.BackgroundColor = SKColors.Blue;
+        button.StyleTransitions.Add(VisualState.Normal, VisualState.Focused,
+            new VisualStateTransition { Duration = TimeSpan.FromMilliseconds(100), Easing = Easings.Linear });
+
+        button.SetVisualFocus(true);
+        harness.AdvanceAndTick(TimeSpan.FromMilliseconds(50));
+        Assert.Equal(new SKColor(128, 0, 128), button.CurrentStyle.GetBackgroundColor());
+        Assert.Equal(SKColors.Red, button.BackColor);
+        harness.AdvanceAndTick(TimeSpan.FromMilliseconds(50));
+        Assert.Same(button.StyleFocused, button.CurrentStyle);
+        Assert.Equal(SKColors.Blue, button.CurrentStyle.GetBackgroundColor());
+    }
+
+    [Fact]
+    public void ClassChangeRepaintsSelectedControlAndKeepsSiblingCache()
+    {
+        var rules = ColorRuleSet(SKColors.Navy);
+        using var root = new VisibleRoot { Size = new Size(48, 24) };
+        var first = root.Controls.Add(new Control { StyleRules = rules, Bounds = new Rectangle(4, 4, 12, 12) });
+        var sibling = root.Controls.Add(new Control { StyleRules = rules, Bounds = new Rectangle(26, 4, 12, 12) });
+        root.CreateControl();
+        using var bitmap = new SKBitmap(48, 24);
+        using var canvas = new SKCanvas(bitmap);
+        var args = new PaintEventArgs(bitmap.Info, canvas, 1);
+        root.PaintChildren(args);
+        SKColor siblingColor = bitmap.GetPixel(29, 8);
+        var siblingRevision = sibling.CachedPixelRevision;
+
+        Assert.True(first.SetStyleClass("primary", true));
+        Assert.True(first.NeedsPaint);
+        Assert.False(sibling.NeedsPaint);
+        root.PaintChildren(args);
+
+        Assert.Equal(SKColors.Navy, bitmap.GetPixel(8, 8));
+        Assert.Equal(siblingColor, bitmap.GetPixel(29, 8));
+        Assert.Equal(siblingRevision, sibling.CachedPixelRevision);
+    }
+
+    [Fact]
+    public void SelectorChangeRepaintsCachedChildWithInheritedStyle()
+    {
+        using var root = new VisibleRoot { Size = new Size(48, 24) };
+        var parent = root.Controls.Add(new Control { StyleRules = ColorRuleSet(SKColors.Navy), Size = root.Size });
+        var child = parent.Controls.Add(new Control { Bounds = new Rectangle(4, 4, 12, 12) });
+        child.Style.ParentStyle = parent.Style;
+        root.CreateControl();
+        using var bitmap = new SKBitmap(48, 24);
+        using var canvas = new SKCanvas(bitmap);
+        var args = new PaintEventArgs(bitmap.Info, canvas, 1);
+        root.PaintChildren(args);
+        Assert.NotEqual(SKColors.Navy, bitmap.GetPixel(8, 8));
+
+        parent.SetStyleClass("primary", true);
+        root.PaintChildren(args);
+
+        Assert.Equal(SKColors.Navy, child.BackColor);
+        Assert.Equal(SKColors.Navy, bitmap.GetPixel(8, 8));
+    }
+
+    private static StyleRuleSet ColorRuleSet(SKColor background) =>
+        new(new StyleRule(typeof(Control), "primary") { BackgroundColor = background });
+
+    private sealed class VisibleRoot : Control
+    {
+        public override bool Visible { get => true; set { } }
+    }
+}
