@@ -258,6 +258,12 @@ Aggregate Android qualification and release decision.
 | S09-a | [#537](ISSUES-AUDIT.md#issue-537) | P1 | plan · partial | Backlog | — |
 | S09-a | [#538](ISSUES-AUDIT.md#issue-538) | P1 | plan · partial | Backlog | — |
 
+### December 15 composition qualification
+
+The benchmark registry records exact-head checks for #656, #662, #663 and #664. Visible composition timing and ANGLE resize qualification stay open. [Current benchmark receipt](PERFORMANCE-BENCHMARKS.md#december-15-composition-qualification)
+
+The [text quality corpus](https://github.com/ProGraMajster/ModernFormsNext/blob/c1273add30db79f4aa57417379a1947929ed6c7a/docs/development/2.0.0/MODERNFORMSNEXT-2.0.0-S02-G1-TEXT-QUALITY-CORPUS.md) is a Draft offscreen qualification fixture. The [animation test change](https://github.com/ProGraMajster/ModernFormsNext/pull/683) removes the scheduling dependency from the #664 failing test with its same time limits. [Touch release #684](https://github.com/ProGraMajster/ModernFormsNext/pull/684) applies the final position of an already-owned drag and needs independent physical qualification.
+
 ### December 11 composition follow-up
 
 | Work | Evidence | Gate |

@@ -6444,6 +6444,104 @@
           "allocationSource": null,
           "manifestSha256": "8aa106280b42a657a9c175a0b6c8c38b53b9ac63f213a2ae68c09bf0ab126b84"
         },
+        "december15Composition": {
+          "date": "2026-12-15",
+          "evidenceClass": "focused-headless-and-native-offscreen",
+          "manifestSha256": "ccf239811dfa7066cb6cc2f782d75b099134ea3b49149524a74a207618c40ef1",
+          "adaptiveSnapshots": {
+            "pullRequest": 656,
+            "head": "47ed1a853dc989d1e206bffcd376861893c54d90",
+            "focusedChecks": 11,
+            "controlledVisibleTiming": null
+          },
+          "angleResize": {
+            "pullRequest": 662,
+            "head": "154d283f69490d2b12acf1b67a76e61f82be1fcd",
+            "freshHiddenRuns": 3,
+            "recreationsPerRun": 64,
+            "outerContextAndSurfaceRestored": true,
+            "visibleResizeCost": null
+          },
+          "mixedCollectionView": {
+            "pullRequest": 663,
+            "head": "722f2157948dfb00d93d04f7972c73cd0bf62949",
+            "headlessChecks": 12,
+            "items": 100000,
+            "exactFramePairsPerVariant": 6,
+            "repaintCounts": {
+              "legacy": 42,
+              "mixed": 30
+            },
+            "compositionCounts": {
+              "legacy": 78,
+              "mixed": 72
+            }
+          },
+          "combinedComposition": {
+            "pullRequest": 664,
+            "head": "6742d39d69be95bd88defbff6cf7274a6d8738bf",
+            "focusedChecks": 72,
+            "headlessChecks": 13,
+            "exactPixelsPerOffscreenBackend": 16384,
+            "retirementChargedBytes": 131072,
+            "visibleTiming": null,
+            "measuredVram": null
+          }
+        },
+        "december15TextQuality": {
+          "date": "2026-12-15",
+          "evidenceClass": "native-offscreen-functional",
+          "pullRequest": 685,
+          "fixtureCommit": "a3c6f3d85cdf8530160f351908f8e0419002d7fc",
+          "report": "https://github.com/ProGraMajster/ModernFormsNext/blob/c1273add30db79f4aa57417379a1947929ed6c7a/docs/development/2.0.0/MODERNFORMSNEXT-2.0.0-S02-G1-TEXT-QUALITY-CORPUS.md",
+          "manifestSha256": "3de9a6a0c6c8976a888bb57e615e946470454f1951f21ac47ce70f10f4d78e5f",
+          "casesPerBackend": 76,
+          "processesPerBackend": 3,
+          "rendersPerCasePerProcess": 2,
+          "dpi": [
+            96,
+            120,
+            144,
+            216
+          ],
+          "shapeHashesMatch": true,
+          "clipLeakPixels": 0,
+          "scoresByBackend": {
+            "software": {
+              "exact": 4,
+              "edgeOnly": 38,
+              "hardDifferences": 34
+            },
+            "wgl": {
+              "exact": 0,
+              "edgeOnly": 38,
+              "hardDifferences": 38
+            },
+            "angle": {
+              "exact": 0,
+              "edgeOnly": 38,
+              "hardDifferences": 38
+            }
+          },
+          "globalChannelTolerance": null,
+          "visibleTextAndAccessibility": null,
+          "rasterFallbackRequired": true
+        },
+        "december15AllocationCounter": {
+          "issue": 661,
+          "ordinaryFailures": 4,
+          "ordinaryObservedBytes": 568,
+          "blockingGcPasses": 4,
+          "thresholdBytes": 0,
+          "emptyProbeObservedBytes": [
+            568,
+            3688
+          ],
+          "positiveAllocationControlBytes": 64,
+          "originalObjectAllocationWitness": null,
+          "source": "https://github.com/ProGraMajster/ModernFormsNext/issues/661#issuecomment-7742841031",
+          "manifestSha256": "c5afd271dbf154037c3eec07394d9addc9584c4a063c49c71c3b92c609b0b512"
+        },
         "virtualizationAllocationDiagnostic": {
           "issue": 661,
           "thresholdBytes": 0,
