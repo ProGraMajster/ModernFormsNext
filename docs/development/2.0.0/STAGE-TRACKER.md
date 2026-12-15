@@ -268,6 +268,14 @@ The [text quality corpus](https://github.com/ProGraMajster/ModernFormsNext/blob/
 
 [#665](https://github.com/ProGraMajster/ModernFormsNext/pull/665) was refreshed without changing the attached-property contract. [#679](https://github.com/ProGraMajster/ModernFormsNext/pull/679) now discards the owned row if initialization fails before the generator takes ownership. [#681](https://github.com/ProGraMajster/ModernFormsNext/pull/681) invalidates cached monitor information before Windows DPI observers. Its hidden-window check defers physical display qualification. [#680](https://github.com/ProGraMajster/ModernFormsNext/pull/680) preserves both failures if an observer and a provider cancellation callback throw during the same cancellation.
 
+### December 15 owner review follow-up
+
+[#683](https://github.com/ProGraMajster/ModernFormsNext/pull/683) integrated the lifecycle handshake correction after its exact required build. [#686](https://github.com/ProGraMajster/ModernFormsNext/pull/686) integrated the first color selector scope after 35 local tests and its exact required build. The shared style ordering now precedes future CSS parsing work.
+
+The [visible Windows follow-up](PERFORMANCE-BENCHMARKS.md#follow-up-on-the-available-windows-station) records controlled #656 and #664 results, and visible #662 qualification. ANGLE process CPU for the combined candidate remains open.
+
+The exact [#681](https://github.com/ProGraMajster/ModernFormsNext/pull/681) build matched Windows native monitor resolution and scale from a hidden HWND. On NX769J, it matched Android display metrics in portrait and landscape, and after returning from the launcher. The exact [#684](https://github.com/ProGraMajster/ModernFormsNext/pull/684) build accepted the last sample of an owned drag on NX769J through native Activity event dispatch. Scroll position moved from 33 after Move to 60 after Up, stayed 33 on Cancel, and stayed zero on an unowned release. Windows physical touch remains open.
+
 ### December 11 composition follow-up
 
 | Work | Evidence | Gate |

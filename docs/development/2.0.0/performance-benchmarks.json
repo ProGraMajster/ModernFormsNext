@@ -6527,6 +6527,107 @@
           "visibleTextAndAccessibility": null,
           "rasterFallbackRequired": true
         },
+        "december15VisibleFollowUp": {
+          "adaptiveSnapshots": {
+            "pullRequest": 656,
+            "binarySource": "2f1f54558a13f228f0d0a59cacefa87a30799df1",
+            "runs": 36,
+            "runsPerCell": 3,
+            "maxAcceptedPretrialCpuPercent": 16.9,
+            "arms": [
+              "legacy",
+              "eager",
+              "adaptive"
+            ],
+            "medianProcessCpuMs": {
+              "wglStatic": [
+                812.5,
+                312.5,
+                218.75
+              ],
+              "angleStatic": [
+                343.75,
+                218.75,
+                203.125
+              ],
+              "wglChanging": [
+                1265.625,
+                1343.75,
+                1140.625
+              ],
+              "angleChanging": [
+                1875,
+                1312.5,
+                1156.25
+              ]
+            },
+            "nativeTransfers": null,
+            "measuredVram": null,
+            "manifestSha256": "42bda984f661314933f98d4c233b3cb9349f1f0bbe51041c7acb4507b9949fcc"
+          },
+          "standaloneAngleResize": {
+            "pullRequest": 662,
+            "binarySource": "154d283f69490d2b12acf1b67a76e61f82be1fcd",
+            "visibleProcessesPerBackend": 3,
+            "resizeAndPaintSamplesPerBackend": 96,
+            "eglRecreationSamples": 48,
+            "medianEglRecreationMs": 0.4088,
+            "medianResizeAndPaintMs": {
+              "angle": 4.4001,
+              "wgl": 4.1528
+            },
+            "report": "https://github.com/ProGraMajster/ModernFormsNext/blob/658e1435bb8ddb9dde6de8121b3db5653f1dba1e/docs/development/2.0.0/MODERNFORMSNEXT-2.0.0-S02-G1-ANGLE-RESIZE-QUALIFICATION.md"
+          },
+          "combinedComposition": {
+            "pullRequest": 664,
+            "binarySource": "6742d39d69be95bd88defbff6cf7274a6d8738bf",
+            "visibleExactMarkerSamplesPerBackend": 11,
+            "controlledTimingRuns": 18,
+            "runsPerCell": 3,
+            "arms": [
+              "legacy",
+              "mixed",
+              "combined"
+            ],
+            "completedFramesPerRun": 120,
+            "medianProcessCpuMs": {
+              "wgl": [
+                1359.375,
+                1109.375,
+                1265.625
+              ],
+              "angle": [
+                812.5,
+                1140.625,
+                1078.125
+              ]
+            },
+            "medianOfPerRunFrameworkRenderP95Ms": {
+              "wgl": [
+                3.1561,
+                1.8734,
+                1.896
+              ],
+              "angle": [
+                2.9041,
+                1.4183,
+                1.5833
+              ]
+            },
+            "presentationTimestamps": null,
+            "measuredVram": null,
+            "manifestSha256": "066da62c43027dfecad7f6d9080b936b0e6dd9ea7d037c6af20c471d07d079b5"
+          },
+          "bindingActivation": {
+            "pullRequest": 668,
+            "binarySource": "d379972239661bd72f4c0b3941dfc586bd6b0f0d",
+            "interleavedPairs": 6,
+            "controlsPerArm": 10000,
+            "medianPairedWallMs": 479.4738,
+            "medianPairedManagedBytes": 33565356,
+            "manifestSha256": "2d16c031bce589d6d840c58f7c676acd3ec2a7e4d81a9ad4eb5952d9e0efe1e7"
+          }
+        },
         "december15AllocationCounter": {
           "issue": 661,
           "ordinaryFailures": 4,

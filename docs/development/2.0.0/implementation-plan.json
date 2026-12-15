@@ -885,6 +885,39 @@
                       "physicalQualification": false
                     }
                   },
+                  "december15OwnerReview": {
+                    "styleSelectors": {
+                      "issue": 177,
+                      "pullRequest": 686,
+                      "mergeCommit": "64ab5e3259dda3c1203d5d800716c603fbac09fa",
+                      "scope": "explicit-rule-sets-for-persistent-foreground-and-background"
+                    },
+                    "lifecycleTest": {
+                      "pullRequest": 683,
+                      "mergeCommit": "9e65a51c7588c7615f07d5ee5752286b6a85be59"
+                    },
+                    "fractionalText": {
+                      "pullRequest": 685,
+                      "deltaOriginalAtQuarterPixel": 70,
+                      "deltaAtMatchedPhase": 1,
+                      "retainsExactGate": true,
+                      "manifestSha256": "df55636529c6c0584c6492b52db6ec1f532c5eff816794bd13d2529d60b8b143"
+                    },
+                    "display": {
+                      "pullRequest": 681,
+                      "binarySource": "25a6ef25fe79fc2ccc46f68a050182e112a317d1",
+                      "windowsMonitorAgreement": true,
+                      "androidPortraitLandscapeAndResumeAgreement": true,
+                      "manifestSha256": "6bebd5853d64403e377d9a97feea2b99d98acffbf5869445f49837076206a7f1"
+                    },
+                    "touchRelease": {
+                      "pullRequest": 684,
+                      "binarySource": "9246537dc162c62698636df5074838c8dde2b8ab",
+                      "androidActivityTouchTracePassed": true,
+                      "windowsPhysicalPointer": null,
+                      "manifestSha256": "b0b4c02918c0b953c08271a3c1aefa9bdb5efba76d9d997e381fd176c3758687"
+                    }
+                  },
                   "historicalCandidateSnapshotDate": "2026-12-10",
                   "followUp": {
                     "date": "2026-12-11",

@@ -292,7 +292,7 @@ Cross-family tests cover visual parent and style parent, a direct CLR assignment
 
 ### S03-e selector precedence review
 
-The accepted #194 contract records the value lookup already in production. Selector rules need a documented insertion point before #177 defines its public matching API. A first proposal is to resolve eligible unspecified persistent style fields from matching selectors before seeking inherited or default values. Explicit local values and current dynamic-resource writes retain their existing resolution. Selection among matching rules needs a stable order and specificity policy. Visual states and transitions use their existing paths until their selector interaction is qualified independently.
+The accepted [selector precedence](#accepted-selector-precedence) now has its first implementation in [#686](https://github.com/ProGraMajster/ModernFormsNext/pull/686). The initial scope covers explicitly opted-in controls with persistent color declarations. Additional properties and selectors still need their own invalidation and precedence coverage.
 
 Exercise a type or class match on an unset persistent field, a local override and reset, dynamic-resource refresh, and reparenting onto a different inherited style. Trace the fields and controls invalidated by a single class change to verify that ordinary rematching stays local. Matching rules that target the same field need explicit specificity and tie-order fixtures once their precedence is agreed.
 

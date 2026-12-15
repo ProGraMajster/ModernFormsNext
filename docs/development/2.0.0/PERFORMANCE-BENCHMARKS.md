@@ -269,16 +269,33 @@ The [separate two-window ANGLE proof](https://github.com/ProGraMajster/ModernFor
 
 ## December 15 composition qualification
 
-| Candidate | Exact source | Current evidence | Visible qualification |
+| Candidate | Exact source | Offscreen evidence | Visible gates at the checkpoint |
 | --- | --- | --- | --- |
 | [#656](https://github.com/ProGraMajster/ModernFormsNext/pull/656) | `47ed1a8` | 11 focused tests passed. Earlier loaded-host logical snapshot-copy counters stay diagnostic. | Interleaved static and changing-collection timing and separate GL transfer diagnostics. |
 | [#662](https://github.com/ProGraMajster/ModernFormsNext/pull/662) | `154d283` | Three fresh hidden processes each completed 64 alternating EGL recreations. Both context identities survived and the outer context and draw surface were restored. | Visible rapid resize and multiwindow lifecycle, minimize and restore, DPI, and controlled resize cost. |
 | [#663](https://github.com/ProGraMajster/ModernFormsNext/pull/663) | `722f215` | 12 headless checks passed. Both 100,000-item workloads retained exact images for six paired frames. Each reduced bitmap repaint counts from 42 to 30 and compositions from 78 to 72. | Visible lifetime and rendering comparison with the eligible backend and DPI matrix. |
 | [#664](https://github.com/ProGraMajster/ModernFormsNext/pull/664) | `6742d39` | 72 focused and 13 headless checks passed. On WGL and ANGLE, each native offscreen probe matched 16,384 pixels and held 131,072 owned GPU bytes until the completion witness and deletion. | Visible A–D comparison, device and context loss, idle retirement across windows, native transfers, and measured residency. |
 
-The focused and offscreen results are in owner archive `S02-g1-composition-qualification/20261215-offscreen`. Its manifest SHA-256 is `ccf239811dfa7066cb6cc2f782d75b099134ea3b49149524a74a207618c40ef1`. The current receipts provide no new controlled visible timing, scanout, or VRAM comparison. The focused tests and hidden resize replays ran outside the timed harness. Published v1.12.1 remains the official comparison source.
+The focused and offscreen results are in owner archive `S02-g1-composition-qualification/20261215-offscreen`. Its manifest SHA-256 is `ccf239811dfa7066cb6cc2f782d75b099134ea3b49149524a74a207618c40ef1`. The offscreen receipts cover focused correctness and resource ownership. The focused tests and hidden resize replays ran outside the timed harness. Published v1.12.1 remains the official comparison source.
 
 For the next integration review, qualify the standalone ANGLE correction before bringing it into the retained pipeline. Reconcile #656 and #663 against the current development branch, then compare their opt-in paths independently. The combined #664 candidate needs both scoped correctness and its own visible lifetime and timing evidence. Keep the existing renderer and fallback policies in effect through qualification.
+
+### Follow-up on the available Windows station
+
+| Workload and renderer | Legacy CPU (ms) | Eager CPU (ms) | Adaptive CPU (ms) |
+| --- | ---: | ---: | ---: |
+| Static Form, WGL | 812.50 | 312.50 | 218.75 |
+| Static Form, ANGLE | 343.75 | 218.75 | 203.13 |
+| Changing CollectionView, WGL | 1,265.63 | 1,343.75 | 1,140.63 |
+| Changing CollectionView, ANGLE | 1,875.00 | 1,312.50 | 1,156.25 |
+
+[#656](https://github.com/ProGraMajster/ModernFormsNext/pull/656) ran 36 fresh visible processes on RTX 5090, each with its existing workload and pretrial CPU gate. The table shows median total process CPU from three runs per cell. The largest accepted pretrial sample was 16.9%. Changing rows on both backends recorded 326,991,360 B of eager logical snapshot copies versus 130,560 B with adaptive admission. Those bytes describe the snapshot counter. Native transfer and VRAM need separate measurements. The exact measured binary came from `2f1f545`. Manifest SHA-256 `42bda984f661314933f98d4c233b3cb9349f1f0bbe51041c7acb4507b9949fcc`.
+
+[#662](https://github.com/ProGraMajster/ModernFormsNext/pull/662) passed the standalone visible resize, two-window, hide/show, minimize/restore, synthetic DPI and recovery checks in three processes per renderer. The ANGLE EGL interval covered 48 samples at a median of 0.4088 ms. Full resize and paint medians across 96 samples per renderer were 4.4001 ms on ANGLE and 4.1528 ms on WGL. [Standalone qualification](https://github.com/ProGraMajster/ModernFormsNext/blob/658e1435bb8ddb9dde6de8121b3db5653f1dba1e/docs/development/2.0.0/MODERNFORMSNEXT-2.0.0-S02-G1-ANGLE-RESIZE-QUALIFICATION.md)
+
+[#664](https://github.com/ProGraMajster/ModernFormsNext/pull/664) also passed eleven pixel checks per backend in the visible retained Form. The 100,000-item changing CollectionView ran 18 fresh processes, with 120 completed frames in each and three runs per backend and mode. On WGL, the medians for legacy, mixed and combined process CPU were 1,359.38, 1,109.38 and 1,265.63 ms. On ANGLE they were 812.50, 1,140.63 and 1,078.13 ms. The combined route lowered the median per-run framework render P95 from 3.1561 to 1.8960 ms on WGL and from 2.9041 to 1.5833 ms on ANGLE. Its higher process CPU on ANGLE remains a follow-up. Presentation timestamps and measured VRAM were unavailable. Manifest SHA-256 `066da62c43027dfecad7f6d9080b936b0e6dd9ea7d037c6af20c471d07d079b5`.
+
+The matched DataBinding fixture from [#668](https://github.com/ProGraMajster/ModernFormsNext/pull/668) ran six interleaved pairs with 10,000 Labels per arm. The median paired incremental activation cost was 479.47 ms and 33,565,356 managed bytes for this workload. The time deltas ranged from 350.88 to 1,686.33 ms. The benchmark estimates binding setup over the same source and control creation workload. It does not characterize steady-state updates or a 2.0 release improvement. Manifest SHA-256 `2d16c031bce589d6d840c58f7c676acd3ec2a7e4d81a9ad4eb5952d9e0efe1e7`.
 
 ### Direct text quality corpus
 
