@@ -264,6 +264,10 @@ The benchmark registry records exact-head checks for #656, #662, #663 and #664. 
 
 The [text quality corpus](https://github.com/ProGraMajster/ModernFormsNext/blob/c1273add30db79f4aa57417379a1947929ed6c7a/docs/development/2.0.0/MODERNFORMSNEXT-2.0.0-S02-G1-TEXT-QUALITY-CORPUS.md) is a Draft offscreen qualification fixture. The [animation test change](https://github.com/ProGraMajster/ModernFormsNext/pull/683) removes the scheduling dependency from the #664 failing test with its same time limits. [Touch release #684](https://github.com/ProGraMajster/ModernFormsNext/pull/684) applies the final position of an already-owned drag and needs independent physical qualification.
 
+[#656](https://github.com/ProGraMajster/ModernFormsNext/pull/656) was refreshed onto the current development branch at `80017f0`. Six focused cache tests passed. The earlier logical copy counters retain their original source identity.
+
+[#665](https://github.com/ProGraMajster/ModernFormsNext/pull/665) was refreshed without changing the attached-property contract. [#679](https://github.com/ProGraMajster/ModernFormsNext/pull/679) now discards the owned row if initialization fails before the generator takes ownership. [#681](https://github.com/ProGraMajster/ModernFormsNext/pull/681) invalidates cached monitor information before Windows DPI observers. Its hidden-window check defers physical display qualification. [#680](https://github.com/ProGraMajster/ModernFormsNext/pull/680) preserves both failures if an observer and a provider cancellation callback throw during the same cancellation.
+
 ### December 11 composition follow-up
 
 | Work | Evidence | Gate |

@@ -851,6 +851,40 @@
                       "physicalQualification": false
                     }
                   },
+                  "december15DraftRefreshes": {
+                    "adaptiveSnapshots": {
+                      "pullRequest": 656,
+                      "head": "80017f016bdfabc6736a16289cef8fd28ee7ce51",
+                      "historicalMeasurementHead": "47ed1a853dc989d1e206bffcd376861893c54d90",
+                      "focusedChecks": 6,
+                      "controlledVisibleTiming": null
+                    },
+                    "attachedProperties": {
+                      "pullRequest": 665,
+                      "head": "70d9d5f7a3d55dc284425878afd5cfa678ac10ce",
+                      "focusedChecks": 6
+                    },
+                    "typedDataTemplate": {
+                      "pullRequest": 679,
+                      "head": "4266ece3eb09e82eb0414d68b53c94c69b5722fe",
+                      "scope": "owned-row-cleanup-before-generator-transfer",
+                      "focusedChecks": 147
+                    },
+                    "asynchronousDataBinding": {
+                      "pullRequest": 680,
+                      "head": "b2feeb7e4ed1ae63f435a32a845fd8e1fd9dc093",
+                      "scope": "preserve-observer-and-cancellation-exceptions",
+                      "focusedChecks": 211
+                    },
+                    "windowDisplayCapabilities": {
+                      "pullRequest": 681,
+                      "head": "25a6ef25fe79fc2ccc46f68a050182e112a317d1",
+                      "scope": "refresh-screen-cache-before-windows-dpi-notification",
+                      "windowsChecks": 8,
+                      "projectionChecks": 4,
+                      "physicalQualification": false
+                    }
+                  },
                   "historicalCandidateSnapshotDate": "2026-12-10",
                   "followUp": {
                     "date": "2026-12-11",
