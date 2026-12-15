@@ -195,6 +195,59 @@ public sealed class AsyncBindingSourceTests
         Assert.Equal(AsyncBindingState.Empty, source.State);
     }
 
+    [Theory]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    [InlineData(true, true)]
+    public void CancelRetiresTheLoadAndPreservesCallbackFailures(bool observerThrows, bool cancellationThrows)
+    {
+        using var host = ModernFormsTestHost.Create();
+        using var source = new AsyncBindingSource<int>();
+        var observerFailure = new InvalidOperationException("The state observer failed.");
+        var cancellationFailure = new InvalidOperationException("The cancellation callback failed.");
+        var provider = new TaskCompletionSource<int>();
+        CancellationToken token = default;
+        CancellationTokenRegistration registration = default;
+        var operation = source.LoadAsync(loadToken =>
+        {
+            token = loadToken;
+            registration = token.Register(() =>
+            {
+                if (cancellationThrows) throw cancellationFailure;
+            });
+            return new(provider.Task);
+        });
+        source.PropertyChanged += (_, _) =>
+        {
+            if (observerThrows && source.State == AsyncBindingState.Empty)
+                throw observerFailure;
+        };
+
+        using (registration)
+        {
+            var failure = Record.Exception(source.Cancel);
+            Assert.True(token.IsCancellationRequested);
+            Assert.Equal(AsyncBindingState.Empty, source.State);
+            Assert.Equal(default, source.Value);
+            Assert.Null(source.Error);
+
+            var replacement = source.LoadAsync(_ => ValueTask.FromResult(23));
+            provider.SetResult(42);
+            Complete(host.Dispatcher, operation, replacement);
+            Assert.Equal(AsyncBindingState.Loaded, source.State);
+            Assert.Equal(23, source.Value);
+            Assert.Null(source.Error);
+
+            if (observerThrows && cancellationThrows)
+                Assert.Equal(new[] { observerFailure, cancellationFailure },
+                    Assert.IsType<AggregateException>(failure).Flatten().InnerExceptions);
+            else if (observerThrows)
+                Assert.Same(observerFailure, failure);
+            else
+                Assert.Same(cancellationFailure, Assert.Single(Assert.IsType<AggregateException>(failure).InnerExceptions));
+        }
+    }
+
     private static void Complete(UiTestDispatcher dispatcher, params Task[] operations)
     {
         dispatcher.Drain();

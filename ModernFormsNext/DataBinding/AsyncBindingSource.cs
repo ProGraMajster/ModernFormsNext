@@ -99,7 +99,10 @@ public sealed class AsyncBindingSource<T> : INotifyPropertyChanged, IDisposable
     }
 
     /// <summary>Cancels an active load and clears the source immediately.</summary>
-    /// <remarks>The provider can complete later, and its result is discarded.</remarks>
+    /// <remarks>
+    /// The provider can complete later, and its result is discarded. If both state notification and
+    /// provider cancellation fail, both exceptions are reported.
+    /// </remarks>
     public void Cancel()
     {
         VerifyUsable();
@@ -109,7 +112,16 @@ public sealed class AsyncBindingSource<T> : INotifyPropertyChanged, IDisposable
 
         active = null;
         try { Publish(AsyncBindingState.Empty); }
-        finally { request.Cancel(); }
+        catch (Exception notificationFailure)
+        {
+            try { request.Cancel(); }
+            catch (Exception cancellationFailure)
+            {
+                throw new AggregateException(notificationFailure, cancellationFailure);
+            }
+            throw;
+        }
+        request.Cancel();
     }
 
     /// <summary>Cancels the active load and releases the current value, error and notification subscriptions.</summary>
