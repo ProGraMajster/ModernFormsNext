@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.Text.Json;
 using ModernFormsNext;
+using ModernFormsNext.Animations;
 using SkiaSharp;
 
 var types = new Dictionary<string, Type>(StringComparer.Ordinal)
@@ -25,6 +26,14 @@ button.SetStyleClass("compact", false);
 Require(button.BackColor == SKColors.Black, "Class membership overtook a local value.");
 button.Style.BackgroundColor = null;
 Require(button.BackColor == SKColors.Navy, "Clearing a local value did not reveal the selector.");
+button.StyleDisabled.BackgroundColor = SKColors.Orange;
+button.Enabled = false;
+button.SetStyleClass("compact", true);
+Require(button.VisualState == VisualState.Disabled && button.CurrentStyle.GetBackgroundColor() == SKColors.Orange,
+    "A class update replaced the active disabled style.");
+button.Enabled = true;
+Require(button.VisualState == VisualState.Normal && button.CurrentStyle.GetBackgroundColor() == SKColors.Purple,
+    "Returning to the normal state did not reveal the current selector value.");
 
 foreach (string unsupported in new[]
 {
