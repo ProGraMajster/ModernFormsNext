@@ -16,7 +16,7 @@ The specimens cover 9–24 logical-pixel sizes, light, dark and disabled text, s
 | Japanese, Chinese and Korean sample requested in Segoe UI | Yu Gothic UI, Segoe UI and Malgun Gothic |
 | Emoji sequence and Latin text | Segoe UI and Segoe UI Emoji |
 
-The layout fingerprint includes measured extents, line ranges and baselines, run direction, measured advances, resolved face attributes, glyph IDs, clusters, positions and caret rectangles. All 76 cells matched between raster and direct paths and across the three backends, with zero missing glyph IDs. Initial and repeated pixels matched within each process on both paths. The respective raster and direct hashes were stable across the three fresh processes of each backend. WGL and ANGLE returned identical raster and direct hashes in all 76 matched cells on this adapter.
+The layout fingerprint includes measured extents, line ranges and baselines, run direction, measured advances, resolved face attributes, glyph IDs, clusters, positions and computed RichTextKit caret rectangles. All 76 cells matched between raster and direct paths and across the three backends, with zero missing glyph IDs. Initial and repeated pixels matched within each process on both paths. The respective raster and direct hashes were stable across the three fresh processes of each backend. WGL and ANGLE returned identical raster and direct hashes in all 76 matched cells on this adapter. Interactive caret movement, focus, UI Automation and accessibility require their own checks through real controls.
 
 ## Protected pixels and diagnostic results
 
@@ -34,13 +34,19 @@ The Arabic case at 144 DPI changed two protected pixels on each backend, at maxi
 
 For review on the 38 shared-eligible cells, preserve all protected-pixel and shape checks before applying the table below. P95 takes the maximum absolute channel delta per edge pixel, including unchanged edges. Maximum takes the largest such channel delta in the cell. The proposed initial limits are the observed limits for these exact corpus profiles on the tested WGL and ANGLE device.
 
-| Eligible profile and measured DPI | Edge P95 limit | Maximum edge channel delta |
-| --- | ---: | ---: |
-| Segoe UI small Latin, large Latin, disabled and wrapped text at 96, 120, 144 and 216 DPI | 1 | 1 |
-| Arabic in Arial and Devanagari in Nirmala UI at 96, 120 and 216 DPI | 1 | 2 |
-| Consolas dark, Hebrew in Arial and CJK fallback at 96, 120, 144 and 216 DPI | 2 | 2 |
-| Times New Roman on the light backdrop at 96, 120, 144 and 216 DPI | 2 | 4 |
+| Eligible profile and measured DPI | Edge P95 limit | Maximum edge channel delta | Largest observed share of reference edges changed |
+| --- | ---: | ---: | ---: |
+| Segoe UI small Latin at 96, 120, 144 and 216 DPI | 1 | 1 | 66.53% |
+| Segoe UI large Latin at 96, 120, 144 and 216 DPI | 1 | 1 | 59.06% |
+| Segoe UI disabled text at 96, 120, 144 and 216 DPI | 1 | 1 | 89.08% |
+| Segoe UI wrapped text at 96, 120, 144 and 216 DPI | 1 | 1 | 70.45% |
+| Arabic in Arial at 96, 120 and 216 DPI | 1 | 2 | 64.91% |
+| Devanagari in Nirmala UI at 96, 120 and 216 DPI | 1 | 2 | 69.49% |
+| Consolas on the dark backdrop at 96, 120, 144 and 216 DPI | 2 | 2 | 100% |
+| Hebrew in Arial at 96, 120, 144 and 216 DPI | 2 | 2 | 91.18% |
+| CJK fallback at 96, 120, 144 and 216 DPI | 2 | 2 | 92.73% |
+| Times New Roman on the light backdrop at 96, 120, 144 and 216 DPI | 2 | 4 | 94.44% |
 
-Keep the changed-edge fraction in the receipt. The observed ceiling ranged from 59.06% in large Latin to 100% in Consolas despite small magnitudes. Owner review, normal-size visible comparison, Intel or another adapter, and repetition under additional display and font configurations remain necessary before using a numerical policy in a backend. Android EGL/GLES, Direct3D 12, Ganesh Vulkan and Graphite Vulkan have no corresponding run in this corpus.
+Use the changed-edge fraction for diagnostics. A high fraction can accompany small magnitudes, as in Consolas. Owner review, normal-size visible comparison, Intel or another adapter, and repetition under additional display and font configurations remain necessary before using a numerical policy in a backend. Android EGL/GLES, Direct3D 12, Ganesh Vulkan and Graphite Vulkan have no corresponding run in this corpus.
 
 The owner archive is `2.0.0/S02-g1-text-quality-contract/a3c6f3d85cdf8530160f351908f8e0419002d7fc`. Its 195 verified entries include the nine raw reports, source and binary identifiers, Windows font file hashes, raw RGBA samples and reference masks, the reduction script, and `text-quality-comparison.png`. The SHA-256 digest of `SHA256SUMS` is `3de9a6a0c6c8976a888bb57e615e946470454f1951f21ac47ce70f10f4d78e5f`.
