@@ -133,6 +133,9 @@ internal static class TextQualityCorpus
         string? sample = landmark && dpi == 144 ? scene.Name : null;
         if (sample is not null)
             SaveSamples(output, sample, cold.Reference, cold.Direct, coverage, info);
+        if (scene.Fractional)
+            MeasureFractionalPhases(scene, referenceLayout, candidateLayout,
+                CreateLayout(scene, face, fontSize, bounds.Size, SKColors.White), info, panel, bounds, context, output, dpi);
 
         rows.Add(new(scene.Name, dpi, "measured", face.FamilyName, scene.Text, fontSize, scene.Profile, scene.ExactOnly,
             shape, candidateShape.Sha256, metrics, warmMetrics, Hash(cold.Reference), Hash(cold.Direct),
@@ -173,13 +176,47 @@ internal static class TextQualityCorpus
             lines.Sum(line => line.Runs.Sum(run => run.Glyphs.Count(glyph => glyph == 0))));
     }
 
+    private static void MeasureFractionalPhases(Case scene, TextBlock referenceLayout, TextBlock candidateLayout,
+        TextBlock coverageLayout, SKImageInfo info, SKImageInfo panel, Rectangle bounds, GRContext? context, string output, int dpi)
+    {
+        var integerOrigin = new SKPoint(13, 11);
+        byte[] integerRaster = Raster(scene, referenceLayout, info, panel, bounds, integerOrigin, context, coverage: false);
+        byte[] integerDirect = Direct(scene, candidateLayout, info, new(panel.Width, panel.Height), bounds, integerOrigin, context);
+        var rows = new List<object>();
+        foreach (float phase in new[] { 0f, 0.125f, 0.25f, 0.375f })
+        {
+            var fractionalOrigin = new SKPoint(integerOrigin.X + phase, integerOrigin.Y);
+            var clip = new SKRect(fractionalOrigin.X + bounds.Left, fractionalOrigin.Y + bounds.Top,
+                fractionalOrigin.X + bounds.Right, fractionalOrigin.Y + bounds.Bottom);
+            byte[] coverage = Raster(scene, coverageLayout, info, panel, bounds, fractionalOrigin, null, coverage: true);
+            byte[] snappedRaster = Raster(scene, referenceLayout, info, panel, bounds, fractionalOrigin, context, coverage: false);
+            byte[] matchedRaster = Raster(scene, referenceLayout, info, panel, bounds, integerOrigin, context, coverage: false, textPhase: phase);
+            byte[] direct = Direct(scene, candidateLayout, info, new(panel.Width, panel.Height), bounds, fractionalOrigin, context);
+
+            rows.Add(new
+            {
+                Phase = phase,
+                NearestEqualsIntegerRaster = snappedRaster.AsSpan().SequenceEqual(integerRaster),
+                DirectEqualsIntegerDirect = direct.AsSpan().SequenceEqual(integerDirect),
+                SnapshotVsDirect = Compare(snappedRaster, direct, coverage, info.Width, clip, exactOnly: true),
+                PhaseMatchedVsDirect = Compare(matchedRaster, direct, coverage, info.Width, clip, exactOnly: true)
+            });
+        }
+
+        string path = IOPath.Combine(output, $"fractional-phase-controls-{dpi}.json");
+        File.WriteAllText(path, JsonSerializer.Serialize(rows, JsonOptions));
+    }
+
     private static byte[] Raster(Case scene, TextBlock layout, SKImageInfo info, SKImageInfo panel,
-        Rectangle bounds, SKPoint origin, GRContext? context, bool coverage)
+        Rectangle bounds, SKPoint origin, GRContext? context, bool coverage, float textPhase = 0)
     {
         using var bitmap = new SKBitmap(panel);
         using (var raster = new SKCanvas(bitmap))
         {
             raster.Clear(coverage ? SKColors.Transparent : scene.Backdrop);
+            // The phase-matched control shifts glyph coverage before the bitmap is sampled.
+            if (textPhase != 0)
+                raster.Translate(textPhase, 0);
             PaintText(raster, scene, layout, bounds);
         }
 

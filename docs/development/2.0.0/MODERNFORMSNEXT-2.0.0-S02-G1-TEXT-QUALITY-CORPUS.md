@@ -30,6 +30,23 @@ The raster path independently renders a reference coverage image. Only pixels wi
 
 The Arabic case at 144 DPI changed two protected pixels on each backend, at maximum delta 2. The Devanagari case at 144 DPI changed four protected pixels on Software and two on each GL route, at maximum delta 1. Those cells retain fallback. Fractional placement reached delta 70 on all three paths. The four exact Software results were the matched linear profile. The corresponding WGL and ANGLE cells still differed. At 144 DPI the decorated WGL specimen changed 645 protected pixels with maximum delta 1. These cases demonstrate why a small channel delta gives insufficient evidence on its own.
 
+## Fractional placement control
+
+The original fractional specimen first rasterizes the snapshot's glyphs in its integer-origin bitmap. It then samples that bitmap with nearest filtering at x = 13.25. The direct path translates the canvas to x = 13.25 before drawing the same shaped text. The two paths therefore compare different glyph coverage phases. This can occur entirely on Software.
+
+To isolate the phase, the companion controls use offsets of 0, 0.125, 0.25 and 0.375 device pixels. In one arm the bitmap is sampled at the requested offset as before. In the matched arm the glyphs get that offset during bitmap rasterization and the finished image is placed at the integer origin. Layout, text, font, backdrop and comparison stay the same. The nearest-path bitmap stayed byte-identical to the integer-phase bitmap at every offset. The direct image changed at each nonzero offset.
+
+| Offset in device pixels | Original maximum channel delta | Same-phase maximum channel delta |
+| --- | ---: | ---: |
+| 0 | 1 | 1 |
+| 0.125 | 70 | 1 |
+| 0.25 | 70 | 1 |
+| 0.375 | 98 | 1 |
+
+Every row gave the same maxima across four DPI values and Software, WGL and ANGLE. Three fresh processes per backend reproduced the complete control reports. For example, at 144 DPI on Software the 0.25 px control went from 1,204 differing pixels to 598 when phase was matched. The remaining delta of 1 still fails this specimen's exact comparison. Production keeps its existing raster text route and exact gates. The same-phase control adds evidence about the comparison and does not qualify a different production sampling or rendering policy.
+
+The original 76 case records were unchanged on each backend. The owner archive `S02-g1-text-quality-contract/20261215-fractional-phase` contains the 36 phase reports, the nine complete corpus captures, exact source and binary hashes and the manifest. Manifest SHA-256 `df55636529c6c0584c6492b52db6ec1f532c5eff816794bd13d2529d60b8b143`. [Sampling API](https://skia.googlesource.com/skia/+/860d01ca8bae3a8a85a104fa755c4149fd1349c5/include/core/SkCanvas.h)
+
 ## Proposed limits for the observed profiles
 
 For review on the 38 shared-eligible cells, preserve all protected-pixel and shape checks before applying the table below. P95 takes the maximum absolute channel delta per edge pixel, including unchanged edges. Maximum takes the largest such channel delta in the cell. The proposed initial limits are the observed limits for these exact corpus profiles on the tested WGL and ANGLE device.
