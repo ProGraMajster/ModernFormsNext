@@ -223,3 +223,51 @@ Use one render-finished semaphore per swapchain image in the isolated probe. Reu
 ### Experimental SkiaSharp restore
 
 Prefer released upstream bindings and the official package graph when qualified. For an internal experimental profile, prefer explicit rewritten companion IDs if separate distribution becomes necessary. Lock the full graph, validate source provenance and compare the selected RID asset to the deployed native bytes. Production changes require owner review of physical Android qualification, signing and rollback. [Comparison and evidence](https://github.com/ProGraMajster/ModernFormsNext/pull/630)
+
+### S02-h deferred first reveal
+
+Issue #439 starts from the common Form preparation path. `WindowBase.TryPrepareShow` owns request version and reentrancy. `Form.PrepareToShow` runs managed layout, one-shot Load, then layout again for Load mutations. Position is finalized before visibility commitment. The existing sequence is Load, visible notification, native show and activation, then Shown. Hidden re-entry and canceled modal attempts retain their current ownership rules.
+
+An opt-in Windows policy should request a backend capability for preparing the first complete frame without exposing it. Readiness is scoped to the current visibility version, size, DPI and surface generation. A complete render from that generation may release the reveal. If the backend lacks a concealed target, initialization fails, or the bounded UI readiness budget expires, complete the ordinary show with a diagnostic. Hide, close, reentrant show and geometry changes invalidate the pending request. Keep focus and modal owner input on the existing show path and release cancellation exactly once. Initial preparation covers synchronous layout and theming. Asynchronous application work runs through the normal dispatcher.
+
+Production Windows Software, WGL and ANGLE need independent capability and compositor checks. Showing the ordinary HWND or painting a headless snapshot provides evidence for different parts of startup. A contained Windows proof needs user-visible first-frame readback and the themed layout marker before a public API change. Android visibility is hosted by Activity and Surface/Texture lifecycles. Android launch and splash qualification is a separate platform decision.
+
+The characterization test verifies that modeless and modal Load install the final theme and layout while the host is still hidden. The first headless frame after the ordinary show contains that layout and styling. This test establishes the starting contract for a Windows reveal experiment. [Issue #439](https://github.com/ProGraMajster/ModernFormsNext/issues/439)
+
+### S02-h scoped bulk mutations
+
+Use `Control.BeginBulkUpdate()` around short synchronous changes on the control's owning dispatcher. The scope reuses the control's `SuspendLayout` nesting and the application's existing damage batch. Only the target control's layout is suspended. Dirty regions for every affected window on that dispatcher are retained. The final scope resumes layout and delivers that damage through the existing window path. Changes made as part of a theme commit use the same invalidation batch.
+
+```csharp
+using (panel.BeginBulkUpdate())
+{
+    panel.Controls.Clear();
+    panel.Controls.Add(new Label { Text = "Updated content" });
+}
+```
+
+Keep the scope within a synchronous operation. Layout, focus, resource changes, binding, accessibility and native view callbacks keep their existing contracts. The scope covers application-generated invalidation requests. Existing platform paint callbacks can still execute. Do large asynchronous updates in bounded dispatcher batches. A disposing target releases the scope without requesting another layout.
+
+The targeted instrumentation comparison issued 250 equivalent layout requests and 250 invalidations. The ordinary path delivered 250 of each. The nested update delivered one layout and one window invalidation. The tests also cover an existing manual suspension, a throwing mutation and a throwing layout-resuming callback.
+
+A visible Software Form with a CollectionView, FlowLayoutPanel and focused text box passed 12 update cases at 96 DPI and after a synthetic change to 144 DPI. Eighty iterations produced one scoped root layout and 159–160 ordinary root layouts. The final pixels and text box focus were checked after each case. Controlled timing, physical mixed-display DPI and broader complex-control and native-host qualification remain open. [Issue #438](https://github.com/ProGraMajster/ModernFormsNext/issues/438)
+
+The visible checks used `d1ce94958072ccb5e7fdc93f13ded5975d492a86`. The owner archive `2.0.0/independent-draft-qualification/183721a-20261210` contains the probe source and receipts under manifest SHA-256 `d3f9d871a546ab5a3da8da02e197ba19868b489fa1e8752090208e87ad9c3191`.
+
+### S03-a property value precedence
+
+Issue #194 specifies the existing value paths so new styling sources can attach to the same contracts. The framework chooses the effective value according to the property family and when it is read.
+
+| Property family | Effective resolution | Clearing and composition |
+| --- | --- | --- |
+| Ordinary CLR property | The property's own getter, setter, default and validation define its persistent value. Data binding, a dynamic resource and a setter-based animation write through the same accessor. | A direct assignment takes effect immediately. A binding or resource that still owns a subscription can write again. Read the property's own contract for reset behavior. |
+| Normal foreground and background colors | Base `Style` value, the nearest valid explicit `ParentStyle` value, then the theme color. `BackColor` and `ForeColor` delegate to the normal style. | Null in the style reveals the inherited or theme value. A control's visual parent does not implicitly replace the `ParentStyle` chain. |
+| Visual-state color or metrics | Effective priority is Disabled, Pressed, Hover, Focused, Normal. Use the selected style and follow its actual `ParentStyle` chain. The default Pressed style inherits Hover. Focused and Disabled inherit Normal. The control type defines its Hover chain. | An active visual-state transition exposes temporary presentation values through `CurrentStyle`. The normal style and compatibility getters stay persistent. An unmatched state resolves immediately. Null resets to the next value in that chain. |
+| Background and text brushes | An explicit `BackgroundBrush` or `TextBrush` is painted first. The current presentation style supplies an inherited brush next and supplies the color if no brush resolves. | Null on the explicit brush exposes the current state or transition brush. A color assigned through the compatibility setter leaves an explicit brush in place. |
+| Font descriptors and size | Typeface and style use the nearest configured `TextFont` or low-level typeface. A nearer low-level typeface terminates inherited text effects. Font size resolves separately, taking an explicit `FontSize` before the same style's descriptor size, then continuing to parents and the theme. | Clear a local source to resume inheritance. A `TextFont` supplies underline and strikeout. An assigned typeface clears the local descriptor and supplies only the flags available from that typeface. |
+| Padding and transforms | Presentation padding uses active-state padding, then the persistent CLR `Padding`. Visual opacity multiplies persistent opacity. Translation and rotation add to their persistent values. Scale multiplies persistent scale, visual-state scale and interaction scale. | Cancellation retires presentation overlays through the existing animation scheduler. Padding can trigger layout while the persistent CLR value remains unchanged. |
+| Scoped resources | Control, nearest visual ancestors, containing window, application, then theme resources. Within a resource dictionary a local entry wins and the latest matching merged dictionary wins next. A present null value is found. | A dynamic resource writes the resolved value through a CLR setter. Unresolved keys restore the value captured when the reference was installed. Reparenting refreshes the lookup. Clear the resource reference to restore its captured value and detach notifications. |
+
+Style cycles stop after each unique style has been inspected. This contract does not assign selector-level precedence. The selector work must specify the insertion point for each property family and preserve the documented CLR and resource semantics. Typed attached metadata in #174 uses a separate typed key on the existing property store, with explicit defaults and clear semantics. It has no implicit participation in style, resource, state or animation resolution.
+
+Cross-family tests cover visual parent and style parent, a direct CLR assignment with an active dynamic resource, reparenting and clear, transition and explicit brush, state layout and transform composition, and independent font size and text effects. [Issue #194](https://github.com/ProGraMajster/ModernFormsNext/issues/194) · [Theme and resource design](../../architecture/decisions/ADR-Dynamic-Resources.md)
