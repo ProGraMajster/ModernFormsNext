@@ -4,6 +4,8 @@ using System.Text.Json;
 using ModernFormsNext;
 using ModernFormsNext.DataBinding;
 
+if (args is [var comparisonFile, "--compiled-comparison", var comparisonArm])
+    return CompiledBindingComparison.Run(comparisonFile, comparisonArm);
 if (args is not [var file]) return 2;
 using var receipt = new FileStream(file, FileMode.CreateNew);
 using var panel = new Panel { BindingContext = new BindingContext() };

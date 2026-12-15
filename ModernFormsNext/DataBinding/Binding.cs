@@ -1,4 +1,4 @@
-﻿using ModernFormsNext.Layout;
+using ModernFormsNext.Layout;
 using ModernFormsNext.Extensions;
 using System;
 using System.Collections.Generic;
@@ -28,6 +28,18 @@ namespace ModernFormsNext.DataBinding
         private BindingManagerBase? _bindingManagerBase;
 
         private readonly BindToObject _bindToObject;
+        private CompiledBindingSourceAccessor? _compiledSourceRead;
+
+        // This experiment only replaces direct one-way source reads. Source writes,
+        // chaining, property-change notification and target updates use the existing binding.
+        internal static Binding CreateWithCompiledSourceRead(string propertyName, object dataSource,
+            CompiledBindingSourceAccessor accessor)
+        {
+            ArgumentNullException.ThrowIfNull(dataSource);
+            ArgumentNullException.ThrowIfNull(accessor);
+            return new Binding(propertyName, dataSource, accessor.MemberName, formattingEnabled: true,
+                DataSourceUpdateMode.Never) { _compiledSourceRead = accessor };
+        }
 
         private PropertyDescriptor? _propInfo;
         private PropertyDescriptor? _propIsNullInfo;

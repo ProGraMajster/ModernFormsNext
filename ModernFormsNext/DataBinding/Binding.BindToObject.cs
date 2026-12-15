@@ -1,4 +1,4 @@
-﻿using ModernFormsNext.Layout;
+using ModernFormsNext.Layout;
 using System;
 using System.Collections.Generic;
 using System.ComponentModel;
@@ -15,6 +15,7 @@ namespace ModernFormsNext.DataBinding
             private readonly Binding _owner;
             private bool _dataSourceInitialized;
             private bool _waitingOnDataSource;
+            private CompiledBindingSourceAccessor? _activeCompiledRead;
 
             private void PropValueChanged(object? sender, EventArgs e)
             {
@@ -136,7 +137,9 @@ namespace ModernFormsNext.DataBinding
 
                 if (FieldInfo is not null)
                 {
-                    obj = FieldInfo.GetValue(obj);
+                    obj = _activeCompiledRead is { } accessor && ReferenceEquals(obj, _owner.DataSource)
+                        ? accessor.Read(obj!)
+                        : FieldInfo.GetValue(obj);
                 }
 
                 return obj;
@@ -206,6 +209,8 @@ namespace ModernFormsNext.DataBinding
                     return;
                 }
 
+                _activeCompiledRead = null;
+
                 // Remove propertyChangedNotification when this binding is deleted
                 if (_bindingManager is not null
                     && FieldInfo is not null
@@ -223,6 +228,13 @@ namespace ModernFormsNext.DataBinding
                     string dataField = _owner.BindingMemberInfo.BindingField;
 
                     FieldInfo = _bindingManager.GetItemProperties().Find(dataField, true);
+                    if (_owner._compiledSourceRead is { } accessor && _bindingManager is PropertyManager &&
+                        _owner.DataSource is { } source && source is not ICustomTypeDescriptor &&
+                        source.GetType() == accessor.SourceType &&
+                        FieldInfo is { } field && field.Name == accessor.MemberName &&
+                        field.PropertyType == accessor.ValueType)
+                        _activeCompiledRead = accessor;
+
                     if (_bindingManager.DataSource is not null && FieldInfo is null && dataField.Length > 0)
                     {
                         throw new ArgumentException(string.Format(SR.ListBindingBindField, dataField), "dataMember");

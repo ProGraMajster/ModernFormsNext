@@ -69,3 +69,41 @@ refusal under manifest SHA-256
 Next compare targeted value-type, conversion and virtualized-template cases
 through the same Binding path. Evaluate trimming and Designer constraints
 before recommending a public typed-accessor API. [#335](https://github.com/ProGraMajster/ModernFormsNext/issues/335).
+
+## Compiled source getter comparison
+
+Run a fresh Release process with a new receipt path for each arm.
+
+\`\`\`powershell
+dotnet run -c Release --no-build --project scripts/tests/fixtures/BindingBaseline -- artifacts/compiled-direct.jsonl --compiled-comparison direct
+dotnet run -c Release --no-build --project scripts/tests/fixtures/BindingBaseline -- artifacts/compiled-classic.jsonl --compiled-comparison classic
+dotnet run -c Release --no-build --project scripts/tests/fixtures/BindingBaseline -- artifacts/compiled-typed.jsonl --compiled-comparison compiled
+\`\`\`
+
+The internal candidate replaces the direct source getter with a shared typed delegate. It uses
+the existing binding manager, descriptors for metadata and event subscriptions, conversion and
+target setters. It continues to use the descriptor for an incompatible or custom descriptor
+source. Source replacement clears the old binding and checks that old notifications cannot
+change the target. Recycling repeatedly reuses 128 realized controls for eight rounds.
+
+The match uses the same controls, source objects, values, and panel layout as the established
+[#668 comparison](https://github.com/ProGraMajster/ModernFormsNext/pull/668#issuecomment-7745458422).
+This fixture adds notifications, replacement and recycling and has its own receipts. Three fresh
+processes per arm ran in rotating order. All value and stale-source checks passed. The largest
+accepted pretrial CPU sample was 15.0%. The table reports median wall time in ms and UI-thread managed allocation
+in bytes per workload.
+
+| Workload | Direct ms / B | Classic ms / B | Compiled source read ms / B |
+| --- | ---: | ---: | ---: |
+| Activation (10,000) | 1,799.31 / 67,645,656 | 2,338.50 / 101,944,672 | 2,344.62 / 102,072,680 |
+| Notifications (10,000) | 19.47 / 1,760,000 | 36.23 / 6,560,272 | 36.78 / 6,560,272 |
+| Source replacement (10,000) | 19.57 / 2,080,000 | 650.23 / 32,900,232 | 645.58 / 32,897,008 |
+| Recycling (1,024) | 3.30 / 393,216 | 88.42 / 3,932,160 | 81.24 / 3,932,160 |
+
+
+The timings overlap for the two Binding arms, and the source getter alone did not reduce
+notification or recycling allocations. The next experiment should measure manager/metadata
+setup and target, event subscription and allocation costs before selecting a public compiled
+binding API. Runtime trimming and NativeAOT require separate coverage of the remaining
+descriptor path. Owner archive `S03-compiled-binding/20261215-first-comparison`, manifest SHA-256
+`73baba7ecfb8f764f83e2663ef0199333a6d17c6140037f468df715b405d69d2`.
