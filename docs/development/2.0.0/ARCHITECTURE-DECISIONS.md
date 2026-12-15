@@ -224,6 +224,36 @@ Use one render-finished semaphore per swapchain image in the isolated probe. Reu
 
 Prefer released upstream bindings and the official package graph when qualified. For an internal experimental profile, prefer explicit rewritten companion IDs if separate distribution becomes necessary. Lock the full graph, validate source provenance and compare the selected RID asset to the deployed native bytes. Production changes require owner review of physical Android qualification, signing and rollback. [Comparison and evidence](https://github.com/ProGraMajster/ModernFormsNext/pull/630)
 
+### S02-h deferred first reveal
+
+Issue #439 starts from the common Form preparation path. `WindowBase.TryPrepareShow` owns request version and reentrancy. `Form.PrepareToShow` runs managed layout, one-shot Load, then layout again for Load mutations. Position is finalized before visibility commitment. The existing sequence is Load, visible notification, native show and activation, then Shown. Hidden re-entry and canceled modal attempts retain their current ownership rules.
+
+An opt-in Windows policy should request a backend capability for preparing the first complete frame without exposing it. Readiness is scoped to the current visibility version, size, DPI and surface generation. A complete render from that generation may release the reveal. If the backend lacks a concealed target, initialization fails, or the bounded UI readiness budget expires, complete the ordinary show with a diagnostic. Hide, close, reentrant show and geometry changes invalidate the pending request. Keep focus and modal owner input on the existing show path and release cancellation exactly once. Initial preparation covers synchronous layout and theming. Asynchronous application work runs through the normal dispatcher.
+
+Production Windows Software, WGL and ANGLE need independent capability and compositor checks. Showing the ordinary HWND or painting a headless snapshot provides evidence for different parts of startup. A contained Windows proof needs user-visible first-frame readback and the themed layout marker before a public API change. Android visibility is hosted by Activity and Surface/Texture lifecycles. Android launch and splash qualification is a separate platform decision.
+
+The characterization test verifies that modeless and modal Load install the final theme and layout while the host is still hidden. The first headless frame after the ordinary show contains that layout and styling. This test establishes the starting contract for a Windows reveal experiment. [Issue #439](https://github.com/ProGraMajster/ModernFormsNext/issues/439)
+
+### S02-h scoped bulk mutations
+
+Use `Control.BeginBulkUpdate()` around short synchronous changes on the control's owning dispatcher. The scope reuses the control's `SuspendLayout` nesting and the application's existing damage batch. Only the target control's layout is suspended. Dirty regions for every affected window on that dispatcher are retained. The final scope resumes layout and delivers that damage through the existing window path. Changes made as part of a theme commit use the same invalidation batch.
+
+```csharp
+using (panel.BeginBulkUpdate())
+{
+    panel.Controls.Clear();
+    panel.Controls.Add(new Label { Text = "Updated content" });
+}
+```
+
+Keep the scope within a synchronous operation. Layout, focus, resource changes, binding, accessibility and native view callbacks keep their existing contracts. The scope covers application-generated invalidation requests. Existing platform paint callbacks can still execute. Do large asynchronous updates in bounded dispatcher batches. A disposing target releases the scope without requesting another layout.
+
+The targeted instrumentation comparison issued 250 equivalent layout requests and 250 invalidations. The ordinary path delivered 250 of each. The nested update delivered one layout and one window invalidation. The tests also cover an existing manual suspension, a throwing mutation and a throwing layout-resuming callback.
+
+A visible Software Form with a CollectionView, FlowLayoutPanel and focused text box passed 12 update cases at 96 DPI and after a synthetic change to 144 DPI. Eighty iterations produced one scoped root layout and 159–160 ordinary root layouts. The final pixels and text box focus were checked after each case. Controlled timing, physical mixed-display DPI and broader complex-control and native-host qualification remain open. [Issue #438](https://github.com/ProGraMajster/ModernFormsNext/issues/438)
+
+The visible checks used `d1ce94958072ccb5e7fdc93f13ded5975d492a86`. The owner archive `2.0.0/independent-draft-qualification/183721a-20261210` contains the probe source and receipts under manifest SHA-256 `d3f9d871a546ab5a3da8da02e197ba19868b489fa1e8752090208e87ad9c3191`.
+
 ### S03-a property value precedence
 
 Issue #194 specifies the existing value paths so new styling sources can attach to the same contracts. The framework chooses the effective value according to the property family and when it is read.
