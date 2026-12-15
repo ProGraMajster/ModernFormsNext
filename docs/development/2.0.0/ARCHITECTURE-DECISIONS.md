@@ -145,6 +145,12 @@ Controls and borrowed canvases remain thread-affine. Research an opt-in immutabl
 - **Variants.** Document and refine current rules, connect selectors as a style source or replace the mechanism with a property system.
 - **Recommendation.** #194 in a separate PR establishes the default/inherited/theme/resource/local/visual state/animation matrix, with cases of different property types, reset, and parent change. #177/#178 apply this resolver, with selective rematch and one source `VisualState`. #174 utilizes the existing `PropertyStore` without per-control cost when metadata is absent. #404 after #194, #177 and #178 in S03-e parses limited CSS into the same rules. The scope of the first experiment includes selectors, variables, and conditions, without HTML DOM and without independent cascade. `ControlTemplate` (#180) has a different property, requires a separate decision. #340 and #189 share normal layout transaction, and geometric transitions remain on the scheduler. [ThemeManager ADR](../../architecture/decisions/ADR-Theme-System.md) · [DynamicResource ADR](../../architecture/decisions/ADR-Dynamic-Resources.md) · [Layout-aware visual states](../../architecture/layout-aware-visual-state-metrics.md)
 
+### Accepted selector precedence
+
+For selector-eligible persistent fields, keep local values and the DynamicResource CLR setter contract first, followed by matched selectors, style inheritance and theme defaults. Order matching declarations by specificity and use later declaration order at equal specificity. Visual States and animations continue through the existing presentation style chains.
+
+The initial code-first rules cover assignable control types, class matching, and persistent foreground and background colors. A class change rematches that control and invalidates affected inherited pixels. Future CSS declarations compile into the same selector ordering and style resolution. [Theme ADR and example](../../architecture/decisions/ADR-Theme-System.md#code-first-selector-rules)
+
 ## D05. Binding and data factories
 
 - **Variants.** Stick with descriptors, use typed accessors with cache or add a generator for the limited fast path cross-section. Select scope after measurement and trim/AOT. Maintain dispatch compatibility, source changes, conversions, and `OnValidation`.
