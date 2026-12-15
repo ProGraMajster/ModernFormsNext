@@ -14,6 +14,7 @@ internal sealed class AngleEglApi
         0x3033, 5, 0x3040, 0x40, None // Window + pbuffer and OpenGL ES 3.
     ];
     internal const int None = 0x3038;
+    internal const int SurfaceWidth = 0x3057, SurfaceHeight = 0x3056;
     internal const uint OpenGlesApi = 0x30A0;
     internal static AngleEglApi Instance => instance.Value;
     private readonly object sync = new();
@@ -32,6 +33,7 @@ internal sealed class AngleEglApi
     internal readonly DestroyResource DestroyContext, DestroySurface;
     internal readonly MakeCurrent SetCurrent;
     internal readonly Swap SwapBuffers;
+    internal readonly QuerySurface ReadSurface;
     private readonly GetPlatformDisplay getPlatformDisplay;
     private readonly Initialize initialize;
     private readonly ChooseConfig chooseConfig;
@@ -55,6 +57,7 @@ internal sealed class AngleEglApi
         DestroySurface = Load<DestroyResource>("eglDestroySurface");
         SetCurrent = Load<MakeCurrent>("eglMakeCurrent");
         SwapBuffers = Load<Swap>("eglSwapBuffers");
+        ReadSurface = Load<QuerySurface>("eglQuerySurface");
         getPlatformDisplay = Load<GetPlatformDisplay>("eglGetPlatformDisplayEXT");
         initialize = Load<Initialize>("eglInitialize");
         chooseConfig = Load<ChooseConfig>("eglChooseConfig");
@@ -129,6 +132,7 @@ internal sealed class AngleEglApi
     [UnmanagedFunctionPointer(CallingConvention.Winapi)] internal delegate uint DestroyResource(nint display, nint resource);
     [UnmanagedFunctionPointer(CallingConvention.Winapi)] internal delegate uint MakeCurrent(nint display, nint draw, nint read, nint context);
     [UnmanagedFunctionPointer(CallingConvention.Winapi)] internal delegate uint Swap(nint display, nint surface);
+    [UnmanagedFunctionPointer(CallingConvention.Winapi)] internal delegate uint QuerySurface(nint display, nint surface, int attribute, out int value);
     [UnmanagedFunctionPointer(CallingConvention.Winapi)] private delegate nint GetPlatformDisplay(uint platform, nint display, int[] attrs);
     [UnmanagedFunctionPointer(CallingConvention.Winapi)] private delegate uint Initialize(nint display, out int major, out int minor);
     [UnmanagedFunctionPointer(CallingConvention.Winapi)] private delegate uint Terminate(nint display);
