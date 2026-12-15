@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using ModernFormsNext.Drawing;
 using SkiaSharp;
 
@@ -13,6 +13,20 @@ namespace ModernFormsNext
         private Font? textFont;
         private double? lineHeight;
         private double? letterSpacing;
+        private SelectorColors? selectorColors;
+
+        private sealed record SelectorColors(SKColor? BackgroundColor, SKColor? ForegroundColor);
+
+        internal bool SetSelectorColors(SKColor? background, SKColor? foreground)
+        {
+            if (selectorColors?.BackgroundColor == background && selectorColors?.ForegroundColor == foreground)
+                return false;
+
+            // Selector values are a fallback for this style node. They never write the local
+            // values used by CLR setters and by the existing resource binding pipeline.
+            selectorColors = background is null && foreground is null ? null : new(background, foreground);
+            return true;
+        }
 
         /// <summary>Gets or sets the optional line-height multiplier for shared text layout.</summary>
         /// <remarks>
@@ -322,6 +336,16 @@ namespace ModernFormsNext
         internal Padding? GetResolvedPadding()
             => ResolveNullableValue(static style => style.Padding);
 
+        internal bool IncludesStyleNode(ControlStyle style)
+        {
+            int remaining = GetInheritanceTraversalLimit();
+            for (ControlStyle? current = this; current is not null && remaining-- > 0; current = current.ParentStyle)
+                if (ReferenceEquals(current, style))
+                    return true;
+
+            return false;
+        }
+
         internal int GetInheritanceTraversalLimit ()
             => StyleInheritanceTraversal.GetLimit(this, static style => style.ParentStyle);
 
@@ -389,7 +413,7 @@ namespace ModernFormsNext
 
         private static bool TryGetBackgroundColor (ControlStyle style, out SKColor value)
         {
-            if (style.BackgroundColor is { } color)
+            if ((style.BackgroundColor ?? style.selectorColors?.BackgroundColor) is { } color)
             {
                 value = color;
                 return true;
@@ -455,7 +479,7 @@ namespace ModernFormsNext
 
         private static bool TryGetForegroundColor (ControlStyle style, out SKColor value)
         {
-            if (style.ForegroundColor is { } color)
+            if ((style.ForegroundColor ?? style.selectorColors?.ForegroundColor) is { } color)
             {
                 value = color;
                 return true;
