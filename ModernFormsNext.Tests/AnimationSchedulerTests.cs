@@ -335,19 +335,33 @@ public sealed class AnimationSchedulerTests
         using var lifecycle = new BlockingInitialLifecycle(PlatformApplicationLifecycleState.Foreground);
         var clock = new ManualAnimationClock();
         var tickSource = new ManualAnimationTickSource();
-        Task<AnimationScheduler> createScheduler = Task.Run(() => new AnimationScheduler(
+        // The constructor deliberately blocks while reading lifecycle state. Run it on a
+        // dedicated worker and yield the test thread so the race can proceed with one pool worker.
+        Task<AnimationScheduler> createScheduler = Task.Factory.StartNew(() => new AnimationScheduler(
             clock,
             new ImmediateAnimationDispatcher(),
             tickSource,
             new AnimationPolicy(),
-            lifecycle));
-        Assert.True(lifecycle.InitialStateReadStarted.Wait(TimeSpan.FromSeconds(5)));
+            lifecycle), CancellationToken.None, TaskCreationOptions.LongRunning, TaskScheduler.Default);
 
-        lifecycle.Publish(PlatformApplicationLifecycleState.Background);
-        lifecycle.ReleaseInitialStateRead();
+        AnimationScheduler scheduler;
+        bool publishedBackground = false;
+        try
+        {
+            await lifecycle.InitialStateReadStarted.WaitAsync(TimeSpan.FromSeconds(5));
+            lifecycle.Publish(PlatformApplicationLifecycleState.Background);
+            publishedBackground = true;
+        }
+        finally
+        {
+            lifecycle.ReleaseInitialStateRead();
+            scheduler = await createScheduler;
+            if (!publishedBackground)
+                scheduler.Dispose();
+        }
 
-        using AnimationScheduler scheduler = await createScheduler;
-        AnimationHandle handle = scheduler.Start(
+        using var boundScheduler = scheduler;
+        AnimationHandle handle = boundScheduler.Start(
             new object(),
             "LifecycleBindingRace",
             _ => { },
@@ -706,6 +720,7 @@ public sealed class AnimationSchedulerTests
     {
         private readonly PlatformApplicationLifecycleState initialState;
         private readonly ManualResetEventSlim releaseInitialStateRead = new();
+        private readonly TaskCompletionSource initialStateReadStarted = new(TaskCreationOptions.RunContinuationsAsynchronously);
         private int initialRead = 1;
         private PlatformApplicationLifecycleState state;
 
@@ -715,7 +730,7 @@ public sealed class AnimationSchedulerTests
             state = initialState;
         }
 
-        public ManualResetEventSlim InitialStateReadStarted { get; } = new();
+        public Task InitialStateReadStarted => initialStateReadStarted.Task;
 
         public PlatformApplicationLifecycleState State
         {
@@ -723,7 +738,7 @@ public sealed class AnimationSchedulerTests
             {
                 if (Interlocked.Exchange(ref initialRead, 0) != 0)
                 {
-                    InitialStateReadStarted.Set();
+                    initialStateReadStarted.SetResult();
                     if (!releaseInitialStateRead.Wait(TimeSpan.FromSeconds(10)))
                         throw new TimeoutException("The test did not release the initial lifecycle read.");
                     return initialState;
@@ -746,7 +761,6 @@ public sealed class AnimationSchedulerTests
 
         public void Dispose()
         {
-            InitialStateReadStarted.Dispose();
             releaseInitialStateRead.Dispose();
         }
     }
