@@ -1,6 +1,7 @@
 using System.Drawing;
 using System.Reflection;
 using ModernFormsNext.WindowKit.Input;
+using SkiaSharp;
 using Xunit;
 
 namespace ModernFormsNext.Testing.Tests;
@@ -48,6 +49,38 @@ public sealed class FormLoadTests
         if (modal) Assert.False(Backend(owner).IsEnabled);
         form.Close();
         if (modal) Assert.True(result!.IsCompletedSuccessfully);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void LoadPreparesFinalLayoutAndColorBeforeTheFirstHeadlessFrame(bool modal)
+    {
+        using var host = ModernFormsTestHost.Create();
+        using var owner = new Form();
+        owner.Show();
+        using var form = new Form { ClientSize = new Size(200, 150) };
+        using var content = new Panel { Dock = DockStyle.Fill };
+        var backend = Backend(form);
+        form.Load += (_, _) =>
+        {
+            Assert.False(backend.IsShown);
+            Assert.Equal(0, backend.ShowCallCount);
+            Assert.Throws<InvalidOperationException>(() => backend.CaptureRenderedSnapshot(16_777_216));
+            form.ClientSize = new Size(280, 190);
+            content.BackColor = SKColors.CornflowerBlue;
+            form.Controls.Add(content);
+        };
+
+        var completion = modal ? form.ShowDialog(owner) : null;
+        if (!modal) form.Show();
+
+        Assert.Equal(1, backend.ShowCallCount);
+        Assert.Equal(form.ClientSize, content.Size);
+        using var frame = backend.CaptureRenderedSnapshot(16_777_216);
+        Assert.Equal(SKColors.CornflowerBlue, frame.GetPixel(frame.PixelWidth / 2, frame.PixelHeight / 2));
+        form.Close();
+        if (modal) Assert.True(completion!.IsCompletedSuccessfully);
     }
 
     [Fact]
