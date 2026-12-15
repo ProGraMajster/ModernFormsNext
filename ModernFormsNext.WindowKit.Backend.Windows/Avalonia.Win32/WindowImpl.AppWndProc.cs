@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
@@ -188,6 +188,9 @@ namespace ModernFormsNext.WindowKit.Backend.Windows.Win32
                         var newDisplayRect = Marshal.PtrToStructure<RECT>(lParam);
                         double scale = dpi / 96.0;
                         _scaling = scale;
+                        // The current monitor's DPI can change without a display-mode notification.
+                        // Geometry and scaling observers must see fresh screen data.
+                        (Screen as ScreenImpl)?.InvalidateScreensCache();
 
                         using (SetResizeReason(WindowResizeReason.DpiChange))
                         {
