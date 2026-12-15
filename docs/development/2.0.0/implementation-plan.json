@@ -15554,6 +15554,45 @@
       }
     ]
   },
+  "december15IndependentQualification": {
+    "angleResize": {
+      "pullRequest": 662,
+      "state": "integrated",
+      "reviewedHead": "34ed5fa80e9e8b5d531b729e22937d0d9dc016b2",
+      "mergeCommit": "14c234b3f6f99c55fdc419b661c7cb6542947484"
+    },
+    "composition": {
+      "adaptiveSnapshots": {"pullRequest": 656, "requires": [662], "state": "independent-qualification"},
+      "mixedCollection": {"pullRequest": 663, "requires": [655, 662], "state": "independent-qualification"},
+      "combined": {
+        "pullRequest": 664,
+        "requires": [656, 657, 659, 662, 663],
+        "state": "draft",
+        "remainingEvidence": ["native-cpu-attribution", "visible-texture-transfers", "presentation-timestamps", "process-gpu-utilization", "resident-vram"],
+        "rasterTextFallbackRequired": true
+      }
+    },
+    "compiledBinding": {
+      "issue": 175,
+      "baselinePullRequest": 668,
+      "prototypePullRequest": 688,
+      "state": "typed-source-getter-measured",
+      "nextAttribution": ["descriptor-discovery", "target-conversion", "notification", "source-retirement"]
+    },
+    "typedCollectionTemplate": {
+      "pullRequest": 679,
+      "requires": [683],
+      "state": "integrated",
+      "mergeCommit": "32799412da463e6e9d97f61dcc665279f3c61984"
+    },
+    "styling": {
+      "attachedMetadataPullRequest": 665,
+      "issueOrder": [194, 177, 178, 404],
+      "sharedPropertyResolution": true
+    },
+    "deviceCapabilities": {"pullRequest": 681, "state": "independent-qualification"},
+    "smoothScrolling": {"pullRequest": 684, "state": "awaiting-physical-windows-touch"}
+  },
   "performanceBenchmarkProgram": {
     "policy": "PERFORMANCE-BENCHMARKS.md",
     "registry": "performance-benchmarks.json",

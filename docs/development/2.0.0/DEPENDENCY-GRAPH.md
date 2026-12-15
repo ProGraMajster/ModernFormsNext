@@ -788,8 +788,15 @@ Hardware stations can work in parallel on a single candidate identifier.
 
 ### Composition qualification dependencies
 
-- [#662](https://github.com/ProGraMajster/ModernFormsNext/pull/662) qualifies ANGLE surface recreation independently of retained paint in [#657](https://github.com/ProGraMajster/ModernFormsNext/pull/657).
+- Integrated [#662](https://github.com/ProGraMajster/ModernFormsNext/pull/662) supplies the Windows ANGLE resize baseline for independent [#656](https://github.com/ProGraMajster/ModernFormsNext/pull/656) and [#663](https://github.com/ProGraMajster/ModernFormsNext/pull/663) qualification and retained paint in [#657](https://github.com/ProGraMajster/ModernFormsNext/pull/657).
 - [#664](https://github.com/ProGraMajster/ModernFormsNext/pull/664) uses [#659](https://github.com/ProGraMajster/ModernFormsNext/pull/659) ownership and the [#656](https://github.com/ProGraMajster/ModernFormsNext/pull/656) and #657 opt-in paths. Retained visual recording in #338 needs completed per-backend lifetime and retirement contracts.
 - [#663](https://github.com/ProGraMajster/ModernFormsNext/pull/663) extends [#655](https://github.com/ProGraMajster/ModernFormsNext/pull/655) to the stock CollectionView viewport. Real-window qualification precedes rollout to DataGridView and TreeView.
 - The [text quality corpus](https://github.com/ProGraMajster/ModernFormsNext/blob/c1273add30db79f4aa57417379a1947929ed6c7a/docs/development/2.0.0/MODERNFORMSNEXT-2.0.0-S02-G1-TEXT-QUALITY-CORPUS.md) precedes visible native text, interactive caret, accessibility and target-backend qualification. The raster leaf stays active until those gates pass.
 - Android retained paint needs epoch-scoped damage transport and a backend preservation lease before partial damage controls the render extent.
+
+### Independent binding, styling and input dependencies
+
+- [#668](https://github.com/ProGraMajster/ModernFormsNext/pull/668) → [#688](https://github.com/ProGraMajster/ModernFormsNext/pull/688) → [#175](ISSUES-AUDIT.md#issue-175). The typed getter prototype uses the existing Binding lifecycle. Descriptor and subscription attribution precedes API expansion.
+- [#194](ISSUES-AUDIT.md#issue-194) → [#665](https://github.com/ProGraMajster/ModernFormsNext/pull/665) for attached metadata. The shared value precedence contract also governs [#177](ISSUES-AUDIT.md#issue-177) → [#178](ISSUES-AUDIT.md#issue-178) → [#404](ISSUES-AUDIT.md#issue-404). CSS compiles selectors and declarations into shared rule and property resolution.
+- The [#683](https://github.com/ProGraMajster/ModernFormsNext/pull/683) scheduler test correction is in the reviewed [#679](https://github.com/ProGraMajster/ModernFormsNext/pull/679) base. The integrated typed template slice continues through canonical item recycling and binding cleanup.
+- [#681](https://github.com/ProGraMajster/ModernFormsNext/pull/681) and [#684](https://github.com/ProGraMajster/ModernFormsNext/pull/684) have independent device evidence. Physical Windows touch still qualifies gesture ownership for #684.

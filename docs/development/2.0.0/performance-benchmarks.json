@@ -6628,6 +6628,71 @@
             "manifestSha256": "2d16c031bce589d6d840c58f7c676acd3ec2a7e4d81a9ad4eb5952d9e0efe1e7"
           }
         },
+        "december15AnglePhaseAttribution": {
+          "pullRequest": 664,
+          "sourceCommit": "6742d39d69be95bd88defbff6cf7274a6d8738bf",
+          "evidenceClass": "archived-visible-phase-analysis-and-new-offscreen-diagnostics",
+          "visible": {
+            "arms": ["legacy", "mixed", "combined"],
+            "processesPerArm": 3,
+            "completedFramesPerRun": 120,
+            "medianProcessCpuMs": [812.5, 1140.625, 1078.125],
+            "medianNativePaintElapsedMs": [294.318, 147.286, 167.443],
+            "medianFrameworkRenderElapsedMs": [269.234, 117.532, 128.275],
+            "medianFlushCallElapsedMs": [9.343, 13.899, 19.594],
+            "medianSubmitCallElapsedMs": [0.225, 0.275, 0.183],
+            "medianPresentCallElapsedMs": [8.199, 8.304, 8.293],
+            "repaints": [598, 358, 358],
+            "compositions": [3360, 3240, 3240],
+            "cacheHits": [2762, 2762, 2762],
+            "surfaceAllocations": [238, 238, 238],
+            "medianManagedBytes": [5491384, 5788176, 5969016],
+            "nativeThreadCpuAttribution": null,
+            "presentationTimestamps": null,
+            "gpuUtilizationPercent": null,
+            "nativeTextureTransferBytes": null,
+            "residentVramBytes": null
+          },
+          "offscreen": {
+            "runtime": ".NET 10.0.16",
+            "workload": "synthetic scrolling",
+            "processesPerCell": 3,
+            "completedFramesPerRun": 60,
+            "backends": ["angle", "wgl"],
+            "arms": ["baseline", "snapshot", "texture", "damage", "layers"],
+            "pixelSha256": "305ed58673f21557f2a2e1b5c60e4ca3aceb1a382265675121df9ae68065d252",
+            "glTexSubImage2DCallsPerRun": [120, 120, 120, 120, 0],
+            "observedGlPayloadBytesPerRun": [155750400, 155750400, 155750400, 155750400, 0],
+            "angleMedianProcessCpuMs": [125, 140.625, 156.25, 156.25, 78.125],
+            "angleMedianUiThreadCpuMs": [78.125, 93.75, 109.375, 109.375, 46.875],
+            "angleMedianBlockingSubmitElapsedMs": [14.160, 14.824, 18.576, 23.748, 8.951],
+            "managedEventPipeCaptures": ["angle-baseline", "angle-texture", "angle-layers"]
+          },
+          "ownerReceipt": "S02-g1-composition-qualification/20261215-stage-attribution",
+          "manifestSha256": "1c5f6c3d369de42a8870b4314828d7b6c0efe9e382b9116a518ab0e97f7f4ed5"
+        },
+        "december15CompiledBindingPrototype": {
+          "pullRequest": 688,
+          "baselinePullRequest": 668,
+          "sourceCommit": "08e74e4cd3d7dd3476a46a375b21a08fda020722",
+          "evidenceClass": "managed-headless-prototype",
+          "arms": ["direct", "classic", "compiled-getter"],
+          "processesPerArm": 3,
+          "controlsPerArm": 10000,
+          "recyclingOperationsPerRun": 1024,
+          "medianMs": {
+            "activation": [1799.31, 2338.50, 2344.62],
+            "notifications": [19.47, 36.23, 36.78],
+            "sourceReplacement": [19.57, 650.23, 645.58],
+            "recycling": [3.30, 88.42, 81.24]
+          },
+          "classicAndCompiledAllocationBytes": {
+            "notifications": 6560272,
+            "recycling": 3932160
+          },
+          "ownerReceipt": "S03-compiled-binding/20261215-first-comparison",
+          "manifestSha256": "73baba7ecfb8f764f83e2663ef0199333a6d17c6140037f468df715b405d69d2"
+        },
         "december15AllocationCounter": {
           "issue": 661,
           "ordinaryFailures": 4,

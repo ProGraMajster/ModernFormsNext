@@ -278,7 +278,7 @@ The [separate two-window ANGLE proof](https://github.com/ProGraMajster/ModernFor
 
 The focused and offscreen results are in owner archive `S02-g1-composition-qualification/20261215-offscreen`. Its manifest SHA-256 is `ccf239811dfa7066cb6cc2f782d75b099134ea3b49149524a74a207618c40ef1`. The offscreen receipts cover focused correctness and resource ownership. The focused tests and hidden resize replays ran outside the timed harness. Published v1.12.1 remains the official comparison source.
 
-For the next integration review, qualify the standalone ANGLE correction before bringing it into the retained pipeline. Reconcile #656 and #663 against the current development branch, then compare their opt-in paths independently. The combined #664 candidate needs both scoped correctness and its own visible lifetime and timing evidence. Keep the existing renderer and fallback policies in effect through qualification.
+The standalone ANGLE correction [#662](https://github.com/ProGraMajster/ModernFormsNext/pull/662) is integrated. Compare the #656 and #663 opt-in paths independently on their refreshed development bases. The combined #664 candidate needs both scoped correctness and its own visible lifetime and timing evidence. Keep the existing renderer and fallback policies in effect through qualification.
 
 ### Follow-up on the available Windows station
 
@@ -296,6 +296,40 @@ For the next integration review, qualify the standalone ANGLE correction before 
 [#664](https://github.com/ProGraMajster/ModernFormsNext/pull/664) also passed eleven pixel checks per backend in the visible retained Form. The 100,000-item changing CollectionView ran 18 fresh processes, with 120 completed frames in each and three runs per backend and mode. On WGL, the medians for legacy, mixed and combined process CPU were 1,359.38, 1,109.38 and 1,265.63 ms. On ANGLE they were 812.50, 1,140.63 and 1,078.13 ms. The combined route lowered the median per-run framework render P95 from 3.1561 to 1.8960 ms on WGL and from 2.9041 to 1.5833 ms on ANGLE. Its higher process CPU on ANGLE remains a follow-up. Presentation timestamps and measured VRAM were unavailable. Manifest SHA-256 `066da62c43027dfecad7f6d9080b936b0e6dd9ea7d037c6af20c471d07d079b5`.
 
 The matched DataBinding fixture from [#668](https://github.com/ProGraMajster/ModernFormsNext/pull/668) ran six interleaved pairs with 10,000 Labels per arm. The median paired incremental activation cost was 479.47 ms and 33,565,356 managed bytes for this workload. The time deltas ranged from 350.88 to 1,686.33 ms. The benchmark estimates binding setup over the same source and control creation workload. It does not characterize steady-state updates or a 2.0 release improvement. Manifest SHA-256 `2d16c031bce589d6d840c58f7c676acd3ec2a7e4d81a9ad4eb5952d9e0efe1e7`.
+
+### ANGLE phase attribution and offscreen transfers
+
+The archived [#664](https://github.com/ProGraMajster/ModernFormsNext/pull/664) ANGLE results use three fresh processes per arm with 120 completed frames each. Process CPU covers all threads during the measured interval after scenario setup. Paint, render, flush, submit and present call scopes measure elapsed time. The scopes can overlap. Use them to locate changes in the pipeline and keep CPU and elapsed time as separate measurements.
+
+| Median across runs, ms | Legacy | Mixed | Combined |
+| --- | ---: | ---: | ---: |
+| Measured interval process CPU | 812.50 | 1,140.63 | 1,078.13 |
+| Sum of native paint elapsed time | 294.32 | 147.29 | 167.44 |
+| Sum of framework render elapsed time | 269.23 | 117.53 | 128.28 |
+| Sum of GL flush call elapsed time | 9.34 | 13.90 | 19.59 |
+| Sum of GL submit call elapsed time | 0.225 | 0.275 | 0.183 |
+| Sum of present call elapsed time | 8.20 | 8.30 | 8.29 |
+
+Both opt-in arms reduced repaints from 598 to 358 and compositions from 3,360 to 3,240. The managed allocation medians were 5,491,384, 5,788,176 and 5,969,016 B, respectively. All three arms recorded 238 surface allocations and 2,762 cache hits. The mixed arm reproduced the CPU increase without the adaptive snapshot cache. The existing scopes do not identify which threads or native stacks account for the difference.
+
+An offscreen control on the same candidate source executed 30 fresh ANGLE and WGL processes on .NET 10.0.16, three per renderer and strategy, with 60 scrolling frames and exact final pixels in every process. On ANGLE the baseline, snapshot, reusable texture and damage strategies each recorded 120 `glTexSubImage2D` calls covering 155,750,400 B of payload. The GPU layer control recorded zero calls at the hooked entry points. Median process and UI-thread CPU moved from 125.00 and 78.125 ms with the baseline to 78.125 and 46.875 ms with the layer control. The synthetic workload measures calls through the probe resolver and synchronous submit time. The real CollectionView transfer path still needs its own capture.
+
+Managed EventPipe captures of the baseline, reusable textures and GPU layers include the measured interval markers. Whole-launch summaries contain fixture initialization and managed drawing paths. Native driver stacks, DXGI presentation timestamps, process GPU utilization and resident VRAM remain unmeasured for the real-window candidate. Windows rejected WPR and PresentMon collection with the current token. The next controlled comparison separates the mixed, retained and snapshot switches and aligns native CPU stacks with UI-thread CPU and presentation events.
+
+Owner evidence `S02-g1-composition-qualification/20261215-stage-attribution`. Manifest SHA-256 `1c5f6c3d369de42a8870b4314828d7b6c0efe9e382b9116a518ab0e97f7f4ed5`.
+
+### First Compiled Binding comparison
+
+[#688](https://github.com/ProGraMajster/ModernFormsNext/pull/688) extends the #668 fixture with direct assignments, classic Binding and a reusable typed source getter through the existing Binding lifecycle. Three fresh processes per arm measured 10,000 controls for activation, source notifications and replacement, and 1,024 recycling operations. The fixture checks the resulting values and verifies that the retired source can no longer update its old targets.
+
+| Median, ms | Direct | Classic | Compiled source getter |
+| --- | ---: | ---: | ---: |
+| Activation | 1,799.31 | 2,338.50 | 2,344.62 |
+| Notifications | 19.47 | 36.23 | 36.78 |
+| Source replacement | 19.57 | 650.23 | 645.58 |
+| Recycling | 3.30 | 88.42 | 81.24 |
+
+The classic and compiled recycling ranges overlap. Both measured 6,560,272 managed bytes for notifications and 3,932,160 bytes for recycling. This experiment provides an estimate for the typed getter alone. The fixture can now isolate descriptor discovery, subscriptions and retirement without changing source ownership or notification semantics. Owner evidence `S03-compiled-binding/20261215-first-comparison`. Manifest SHA-256 `73baba7ecfb8f764f83e2663ef0199333a6d17c6140037f468df715b405d69d2`.
 
 ### Direct text quality corpus
 
