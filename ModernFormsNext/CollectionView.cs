@@ -25,14 +25,15 @@ namespace ModernFormsNext;
 public class CollectionView : ItemsControl
 {
     private IItemContainerFactory<Control>? itemTemplate;
+    private DataTemplate? dataTemplate;
     // A replacement factory must never clear/discard containers created by its predecessor.
     // This bounded association records ownership only; the generator remains the sole recycler.
-    private sealed record TemplateBinding(IItemContainerFactory<Control>? Factory);
+    private sealed record TemplateBinding(IItemContainerFactory<Control>? Factory, DataTemplate? Template);
     private readonly ConditionalWeakTable<Control, TemplateBinding> containerTemplates = new();
 
     internal bool OwnsItemContainer(Control container) => containerTemplates.TryGetValue(container, out _);
     internal object? GetAccessibilityItem(int index) => GetItem(index);
-    internal bool UsesDefaultItemTemplate => itemTemplate is null;
+    internal bool UsesDefaultItemTemplate => itemTemplate is null && dataTemplate is null;
 
     // Composite consumers may couple their current page to a canonical item reveal.
     // The existing logical peer remains the sole semantic node and action dispatcher.
@@ -65,6 +66,7 @@ public class CollectionView : ItemsControl
     /// Canonical DataBindings are cleared before that callback. DiscardContainer releases factory
     /// resources; the host also disposes the control. The factory itself is never disposed.
     /// Templates/delegates are runtime-only and are not invoked or serialized by Designer.
+    /// Assigning a non-null factory replaces any active <see cref="DataTemplate"/>.
     /// </remarks>
     /// <example><code>
     /// sealed class TextRows(CollectionView owner) : IItemContainerFactory&lt;Control&gt;
@@ -86,6 +88,29 @@ public class CollectionView : ItemsControl
             VerifyItemMutationAccess();
             if (ReferenceEquals(itemTemplate, value)) return;
             itemTemplate = value;
+            dataTemplate = null;
+            ResetItemContainers();
+        }
+    }
+
+    /// <summary>Gets or sets the borrowed typed template for all realized items.</summary>
+    /// <remarks>
+    /// UI thread only. Setting a non-null template replaces any active <see cref="ItemTemplate"/>.
+    /// Clearing the active template restores the default text row. Replacing a template retires its
+    /// controls, resets item measurements and retains logical selection. Typed callbacks receive
+    /// the item captured by the view, including the original item at cleanup after source changes.
+    /// The template is runtime-only and is never invoked or serialized by Designer.
+    /// </remarks>
+    [Browsable(false), DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
+    public DataTemplate? DataTemplate
+    {
+        get { VerifyItemMutationAccess(); return dataTemplate; }
+        set
+        {
+            VerifyItemMutationAccess();
+            if (ReferenceEquals(dataTemplate, value)) return;
+            dataTemplate = value;
+            itemTemplate = null;
             ResetItemContainers();
         }
     }
@@ -164,15 +189,23 @@ public class CollectionView : ItemsControl
     /// <inheritdoc/>
     protected override Control CreateItemContainer()
     {
-        var template = itemTemplate;
-        var row = template is null ? base.CreateItemContainer() : template.CreateContainer()
-            ?? throw new InvalidOperationException("ItemTemplate returned a null container.");
+        var factory = itemTemplate;
+        var template = dataTemplate;
+        Control? row;
+        if (template is not null)
+            row = template.CreateContainer();
+        else
+            row = factory is null ? base.CreateItemContainer() : factory.CreateContainer();
+
+        string propertyName = template is null ? nameof(ItemTemplate) : nameof(DataTemplate);
+        if (row is null)
+            throw new InvalidOperationException($"{propertyName} returned a null container.");
         if (row.IsDisposed || row.Parent is not null || containerTemplates.TryGetValue(row, out _))
-            throw new InvalidOperationException("ItemTemplate must return a distinct, unparented, undisposed container.");
+            throw new InvalidOperationException($"{propertyName} must return a distinct, unparented, undisposed container.");
         // The owned row is the canonical keyboard target even when a factory returns a Label
         // or Panel that is normally not selectable. Interactive descendants retain their own focus.
         row.SetControlBehavior(ControlBehaviors.Selectable, true);
-        containerTemplates.Add(row, new(template));
+        containerTemplates.Add(row, new(factory, template));
         return row;
     }
 
@@ -181,15 +214,17 @@ public class CollectionView : ItemsControl
     {
         if (!containerTemplates.TryGetValue(container, out var binding))
             throw new InvalidOperationException("The item container no longer belongs to this template operation.");
-        if (binding.Factory is { } template) template.PrepareContainer(container, index);
+        if (binding.Template is { } template) template.PrepareContainer(container, item);
+        else if (binding.Factory is { } factory) factory.PrepareContainer(container, index);
         else base.PrepareItemContainer(container, item, index);
     }
 
     /// <inheritdoc/>
     protected override void ClearItemContainer(Control container, object? item, int index)
     {
-        if (containerTemplates.TryGetValue(container, out var binding) && binding.Factory is { } template)
-            template.ClearContainer(container, index);
+        containerTemplates.TryGetValue(container, out var binding);
+        if (binding?.Template is { } template) template.ClearContainer(container, item);
+        else if (binding?.Factory is { } factory) factory.ClearContainer(container, index);
         else base.ClearItemContainer(container, item, index);
     }
 
