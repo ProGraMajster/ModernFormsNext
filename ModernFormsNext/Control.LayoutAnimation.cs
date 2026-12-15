@@ -554,7 +554,9 @@ public partial class Control
     {
         NotifyNativePresentationChanged();
         Control compositionOwner = Parent ?? this;
-        compositionOwner.SetState(States.IsDirty, true);
+        if (!ReferenceEquals(compositionOwner, this))
+            RenderCompositionRevision++;
+        compositionOwner.MarkRenderCompositionDirty();
 
         RectangleF union = RectangleF.Union(previous, current);
         var invalidated = Rectangle.FromLTRB(

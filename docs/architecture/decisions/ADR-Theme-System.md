@@ -180,3 +180,33 @@ still required before claiming Android runtime parity.
 - Reflection-based polymorphic JSON would admit arbitrary types across an untrusted input boundary.
 - Replacing `ControlStyle`, renderers, or CLR properties with a foreign styling/dependency-property
   system would be a broad breaking redesign.
+
+## Code-first selector rules
+
+Set `Control.StyleRules` on each participating control. A rule set is immutable and can be
+shared. The initial declarations cover foreground and background colors in the persistent
+`ControlStyle`. A rule matches an assignable control type and all of its ordinal class names.
+More class constraints take priority, then a type constraint. Later declarations win equal
+specificity. Background and foreground are resolved independently.
+
+```csharp
+var actionColors = new StyleRuleSet(
+    new StyleRule(typeof(Button)) { ForegroundColor = SkiaSharp.SKColors.White },
+    new StyleRule(typeof(Button), "primary") { BackgroundColor = SkiaSharp.SKColors.Navy });
+
+var save = new Button { Text = "Save", StyleRules = actionColors };
+save.SetStyleClass("primary", true);
+```
+
+Local values and DynamicResource setter writes retain priority. Clearing a dynamic reference
+restores the value captured when it was installed, as it does for other CLR properties.
+Unset fields take the winning selector value, then continue through the existing style-parent
+chain and theme fallback. Removing a class rematches the affected control. A descendant
+borrowing that style through the existing parent chain repaints its cached pixels without
+rematching its selectors. Set classes and rule sets on the owning UI thread.
+
+The existing Visual State styles and animation scheduler consume these resolved values through
+their usual style chains. The first selector slice uses explicit rule-set assignment and the
+normal style's two color slots. Future CSS declarations should compile into this rule ordering
+and the existing `ControlStyle` resolution. More property families and tree or state selectors
+require individual invalidation and precedence coverage.

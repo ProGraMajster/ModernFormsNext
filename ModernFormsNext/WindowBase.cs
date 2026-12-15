@@ -606,8 +606,7 @@ namespace ModernFormsNext
 
                 e.Canvas.ClipRect (new SKRect (scaled_display_rect.Left, scaled_display_rect.Top, scaled_display_rect.Right, scaled_display_rect.Bottom));
 
-                adapter.RaisePaintBackground (e);
-                adapter.RaisePaint (e);
+                adapter.RaisePaint (e, includeBackground: true);
             }
             finally { if (saveCount >= 0) canvas.RestoreToCount(saveCount); }
             performance.Complete();

@@ -230,8 +230,7 @@ public sealed partial class SkiaControlSurface : IDisposable, IPlatformAccessibi
         int saveCount = PerformanceRecorder.IsEnabled ? canvas.Save() : -1;
         try
         {
-            surfaceRoot.RaisePaintBackground(args);
-            surfaceRoot.RaisePaint(args);
+            surfaceRoot.RaisePaint(args, includeBackground: true);
         }
         finally { if (saveCount >= 0) canvas.RestoreToCount(saveCount); }
         performance.Complete();

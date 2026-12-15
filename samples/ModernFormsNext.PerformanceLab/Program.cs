@@ -21,6 +21,8 @@ internal static class Program
             Console.WriteLine("       ModernFormsNext.PerformanceLab --window-overhead software|opengl|angle --output <new directory>");
             Console.WriteLine("       ModernFormsNext.PerformanceLab --glyph-composition-probe software|wgl|angle --output <new file>");
             Console.WriteLine("       Collection composition: --mixed-composition enabled|disabled");
+            Console.WriteLine("       ModernFormsNext.PerformanceLab --gpu-retirement-probe wgl|angle --output <new file>");
+            Console.WriteLine("       ModernFormsNext.PerformanceLab --text-quality-corpus software|wgl|angle --output <new directory>");
             return 0;
         }
 
@@ -28,6 +30,10 @@ internal static class Program
         {
             if (args is ["--glyph-composition-probe", var glyphBackend, "--output", var glyphOutput])
                 return GlyphCompositionProbe.Run(glyphBackend, IOPath.GetFullPath(glyphOutput));
+            if (args is ["--text-quality-corpus", var textBackend, "--output", var textOutput])
+                return TextQualityCorpus.Run(textBackend, IOPath.GetFullPath(textOutput));
+            if (args is ["--gpu-retirement-probe", var fenceBackend, "--output", var fenceOutput])
+                return GpuResourceRetirementProbe.Run(fenceBackend, IOPath.GetFullPath(fenceOutput));
             if (args is ["--composition-probe", var engine, var variant, var workload, "--output", var probeOutput])
                 return CompositionUploadProbe.Run(engine, variant, workload, IOPath.GetFullPath(probeOutput));
             if (args is ["--gpu-probe", var mode, "--output", var folder])

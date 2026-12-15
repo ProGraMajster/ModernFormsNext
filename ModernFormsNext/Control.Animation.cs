@@ -24,6 +24,7 @@ namespace ModernFormsNext
         /// </summary>
         private void InvalidateAnimation ()
         {
+            RenderCompositionRevision++;
             NotifyNativePresentationChanged();
             Invalidate ();
         }
