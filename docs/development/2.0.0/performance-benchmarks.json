@@ -6666,10 +6666,23 @@
             "angleMedianProcessCpuMs": [125, 140.625, 156.25, 156.25, 78.125],
             "angleMedianUiThreadCpuMs": [78.125, 93.75, 109.375, 109.375, 46.875],
             "angleMedianBlockingSubmitElapsedMs": [14.160, 14.824, 18.576, 23.748, 8.951],
-            "managedEventPipeCaptures": ["angle-baseline", "angle-texture", "angle-layers"]
+            "managedEventPipeCaptures": ["angle-baseline", "angle-texture", "angle-layers"],
+            "perfViewProfileFormat": "speedscope",
+            "inPhaseUiThreadSamples": [60, 53, 20]
+          },
+          "offscreenWddm": {
+            "backend": "angle",
+            "arms": ["baseline", "layers"],
+            "processesPerCell": 2,
+            "completedFramesPerRun": 3600,
+            "maxObserved3dEngineUtilizationPercent": [19, null],
+            "maxObservedProcessDedicatedUsageBytes": [23199744, 20234240],
+            "inPhaseMemorySamplesPerProcess": [[5, 6], [1, 1]],
+            "evidenceClass": "offscreen-process-counters",
+            "residentVramBytes": null
           },
           "ownerReceipt": "S02-g1-composition-qualification/20261215-stage-attribution",
-          "manifestSha256": "1c5f6c3d369de42a8870b4314828d7b6c0efe9e382b9116a518ab0e97f7f4ed5"
+          "manifestSha256": "85810caa12d469680cda82628e87642fb29e122301819113ec05f4393ae1f40a"
         },
         "december15CompiledBindingPrototype": {
           "pullRequest": 688,
@@ -6692,6 +6705,18 @@
           },
           "ownerReceipt": "S03-compiled-binding/20261215-first-comparison",
           "manifestSha256": "73baba7ecfb8f764f83e2663ef0199333a6d17c6140037f468df715b405d69d2"
+        },
+        "december15CssSelectorCompilation": {
+          "pullRequest": 689,
+          "sourceCommit": "94cdb572d5353cd5bced86a9fa3a0a6d7cb5e3b5",
+          "evidenceClass": "fixture-parser-and-rule-construction",
+          "processes": 5,
+          "rulesPerSheet": 320,
+          "iterationsPerProcess": 200,
+          "medianMillisecondsPerSheet": 0.2387785,
+          "rangeMillisecondsPerSheet": [0.2352045, 0.244127],
+          "managedBytesPerSheet": 128056,
+          "manifestSha256": "34ed13e70771869b9679aefedd0caa0e120d37eb33cddb478cfd0087876e1068"
         },
         "december15AllocationCounter": {
           "issue": 661,

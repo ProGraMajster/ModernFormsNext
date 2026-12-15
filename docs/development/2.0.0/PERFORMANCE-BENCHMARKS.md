@@ -314,9 +314,11 @@ Both opt-in arms reduced repaints from 598 to 358 and compositions from 3,360 to
 
 An offscreen control on the same candidate source executed 30 fresh ANGLE and WGL processes on .NET 10.0.16, three per renderer and strategy, with 60 scrolling frames and exact final pixels in every process. On ANGLE the baseline, snapshot, reusable texture and damage strategies each recorded 120 `glTexSubImage2D` calls covering 155,750,400 B of payload. The GPU layer control recorded zero calls at the hooked entry points. Median process and UI-thread CPU moved from 125.00 and 78.125 ms with the baseline to 78.125 and 46.875 ms with the layer control. The synthetic workload measures calls through the probe resolver and synchronous submit time. The real CollectionView transfer path still needs its own capture.
 
-Managed EventPipe captures of the baseline, reusable textures and GPU layers include the measured interval markers. Whole-launch summaries contain fixture initialization and managed drawing paths. Native driver stacks, DXGI presentation timestamps, process GPU utilization and resident VRAM remain unmeasured for the real-window candidate. Windows rejected WPR and PresentMon collection with the current token. The next controlled comparison separates the mixed, retained and snapshot switches and aligns native CPU stacks with UI-thread CPU and presentation events.
+PerfView converted three EventPipe traces into managed stack profiles. Within the fixture markers, the ANGLE baseline recorded 60 UI-thread samples, including 21 at the managed `SKImage.FromBitmap` boundary and 14 at `gr_direct_context_submit`. The GPU layer control recorded 20 samples, including 16 at `SKCanvas.DrawImage`. These are phase-aligned samples from one profiled process per strategy, with different measured durations.
 
-Owner evidence `S02-g1-composition-qualification/20261215-stage-attribution`. Manifest SHA-256 `1c5f6c3d369de42a8870b4314828d7b6c0efe9e382b9116a518ab0e97f7f4ed5`.
+A separate extended ANGLE control collected WDDM counters for the test process in two 3,600-frame runs per arm. The baseline reached 19% on the reported 3D engine in both runs. The shorter layer intervals supplied no in-phase engine samples. The maximum reported dedicated-memory usage was 23,199,744 B in both baseline runs and 20,234,240 B from one in-phase memory sample per layer run. These counters describe the hidden process. Native driver stacks, DXGI presentation timestamps, process GPU utilization and resident VRAM remain unmeasured for the real-window candidate. Windows rejected WPR and PresentMon collection with the current token. The next controlled comparison separates the mixed, retained and snapshot switches and aligns native CPU stacks with UI-thread CPU and presentation events.
+
+Owner evidence `S02-g1-composition-qualification/20261215-stage-attribution`. Manifest SHA-256 `85810caa12d469680cda82628e87642fb29e122301819113ec05f4393ae1f40a`.
 
 ### First Compiled Binding comparison
 
@@ -330,6 +332,10 @@ Owner evidence `S02-g1-composition-qualification/20261215-stage-attribution`. Ma
 | Recycling | 3.30 | 88.42 | 81.24 |
 
 The classic and compiled recycling ranges overlap. Both measured 6,560,272 managed bytes for notifications and 3,932,160 bytes for recycling. This experiment provides an estimate for the typed getter alone. The fixture can now isolate descriptor discovery, subscriptions and retirement without changing source ownership or notification semantics. Owner evidence `S03-compiled-binding/20261215-first-comparison`. Manifest SHA-256 `73baba7ecfb8f764f83e2663ef0199333a6d17c6140037f468df715b405d69d2`.
+
+### CSS selector compilation probe
+
+[#689](https://github.com/ProGraMajster/ModernFormsNext/pull/689) compiled a 320-rule color stylesheet directly into the shared selector model. Five fresh processes measured a median of 0.239 ms per sheet and 128,056 managed bytes. Times ranged from 0.235 to 0.244 ms. The interval covers parsing and rule construction. Selector attachment and repaint cost remain separate measurements. Owner manifest SHA-256 `34ed13e70771869b9679aefedd0caa0e120d37eb33cddb478cfd0087876e1068`.
 
 ### Direct text quality corpus
 

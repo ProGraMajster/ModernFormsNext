@@ -260,7 +260,7 @@ Aggregate Android qualification and release decision.
 
 ### December 15 composition qualification
 
-The benchmark registry records exact-head checks for #656, #662, #663 and #664. Visible composition timing and ANGLE resize qualification stay open. [Current benchmark receipt](PERFORMANCE-BENCHMARKS.md#december-15-composition-qualification)
+The benchmark registry preserves the first exact-head checks for #656, #662, #663 and #664. The later standalone ANGLE resize qualification and merge are recorded below. [Benchmark receipt](PERFORMANCE-BENCHMARKS.md#december-15-composition-qualification)
 
 The [text quality corpus](https://github.com/ProGraMajster/ModernFormsNext/blob/c1273add30db79f4aa57417379a1947929ed6c7a/docs/development/2.0.0/MODERNFORMSNEXT-2.0.0-S02-G1-TEXT-QUALITY-CORPUS.md) is a Draft offscreen qualification fixture. The [animation test change](https://github.com/ProGraMajster/ModernFormsNext/pull/683) removes the scheduling dependency from the #664 failing test with its same time limits. [Touch release #684](https://github.com/ProGraMajster/ModernFormsNext/pull/684) applies the final position of an already-owned drag and needs independent physical qualification.
 
@@ -273,6 +273,10 @@ The [text quality corpus](https://github.com/ProGraMajster/ModernFormsNext/blob/
 [#683](https://github.com/ProGraMajster/ModernFormsNext/pull/683) integrated the lifecycle handshake correction after its exact required build. [#686](https://github.com/ProGraMajster/ModernFormsNext/pull/686) integrated the first color selector scope after 35 local tests and its exact required build. The shared style ordering now precedes future CSS parsing work.
 
 The [visible Windows follow-up](PERFORMANCE-BENCHMARKS.md#follow-up-on-the-available-windows-station) records controlled #656 and #664 results, and visible #662 qualification. ANGLE process CPU for the combined candidate remains open.
+
+The standalone ANGLE fix [#662](https://github.com/ProGraMajster/ModernFormsNext/pull/662) and typed CollectionView template [#679](https://github.com/ProGraMajster/ModernFormsNext/pull/679) are integrated. Current #656 and #663 heads passed 11 and 12 focused checks independently. [#664](https://github.com/ProGraMajster/ModernFormsNext/pull/664) remains Draft with real-window native CPU, GPU and presentation attribution open. [Phase evidence](PERFORMANCE-BENCHMARKS.md#angle-phase-attribution-and-offscreen-transfers)
+
+The [#688](https://github.com/ProGraMajster/ModernFormsNext/pull/688) getter experiment adds an update and recycling comparison to the binding baseline. [#665](https://github.com/ProGraMajster/ModernFormsNext/pull/665) qualifies attached metadata when equality executes application callbacks. [#689](https://github.com/ProGraMajster/ModernFormsNext/pull/689) compiles a bounded CSS color subset through the shared selector model. State selectors still need their own interruption and precedence qualification.
 
 The exact [#681](https://github.com/ProGraMajster/ModernFormsNext/pull/681) build matched Windows native monitor resolution and scale from a hidden HWND. On NX769J, it matched Android display metrics in portrait and landscape, and after returning from the launcher. The exact [#684](https://github.com/ProGraMajster/ModernFormsNext/pull/684) build accepted the last sample of an owned drag on NX769J through native Activity event dispatch. Scroll position moved from 33 after Move to 60 after Up, stayed 33 on Cancel, and stayed zero on an unowned release. Windows physical touch remains open.
 

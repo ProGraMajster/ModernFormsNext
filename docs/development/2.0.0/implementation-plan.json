@@ -15585,13 +15585,38 @@
       "state": "integrated",
       "mergeCommit": "32799412da463e6e9d97f61dcc665279f3c61984"
     },
+    "asyncBindingSource": {
+      "pullRequest": 680,
+      "state": "integrated",
+      "reviewedHead": "fd3554a35bb1508f3c362edc8677586974ee886c",
+      "mergeCommit": "2d11f84e767f1e420f9fc9f8d190232f3761198c"
+    },
     "styling": {
       "attachedMetadataPullRequest": 665,
+      "attachedMetadataHead": "2346fa4f14e4594073ba877db27da716cb982943",
+      "focusedAttachedPropertySelectorAndStateTests": 24,
       "issueOrder": [194, 177, 178, 404],
-      "sharedPropertyResolution": true
+      "sharedPropertyResolution": true,
+      "cssSelectorProbePullRequest": 689,
+      "cssSelectorProbeHead": "ee0cc57a8073b8b320aa49da6523d88e841984cb",
+      "cssSelectorDisabledStateRematching": "fixture-passed",
+      "pseudoStateGate": "existing-visual-state-resolution-and-transition-interruption"
     },
-    "deviceCapabilities": {"pullRequest": 681, "state": "independent-qualification"},
-    "smoothScrolling": {"pullRequest": 684, "state": "awaiting-physical-windows-touch"}
+    "deviceCapabilities": {
+      "pullRequest": 681,
+      "state": "independent-qualification",
+      "reviewHead": "d925f95583385ffc19e0363040c4bd064c09ede8",
+      "nativeEvidenceSource": "25a6ef25fe79fc2ccc46f68a050182e112a317d1",
+      "focusedTests": {"core": 4, "win32Geometry": 25, "androidWindowing": 36},
+      "manifestSha256": "6bebd5853d64403e377d9a97feea2b99d98acffbf5869445f49837076206a7f1"
+    },
+    "smoothScrolling": {
+      "pullRequest": 684,
+      "state": "awaiting-physical-digitizer-qualification",
+      "androidSyntheticHostEvidenceSource": "9246537dc162c62698636df5074838c8dde2b8ab",
+      "manifestSha256": "b0b4c02918c0b953c08271a3c1aefa9bdb5efba76d9d997e381fd176c3758687",
+      "focusedTestsOnRefreshedBase": 116
+    }
   },
   "performanceBenchmarkProgram": {
     "policy": "PERFORMANCE-BENCHMARKS.md",
