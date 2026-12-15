@@ -22,11 +22,14 @@ internal static class Program
             Console.WriteLine("       ModernFormsNext.PerformanceLab --window-overhead software|opengl|angle --output <new directory>");
             Console.WriteLine("       Composition experiment: --scenario composition-static --composition snapshots|adaptive-snapshots");
             Console.WriteLine("       ModernFormsNext.PerformanceLab --gpu-retirement-probe wgl|angle --output <new file>");
+            Console.WriteLine("       ModernFormsNext.PerformanceLab --text-quality-corpus software|wgl|angle --output <new directory>");
             return 0;
         }
 
         try
         {
+            if (args is ["--text-quality-corpus", var textBackend, "--output", var textOutput])
+                return TextQualityCorpus.Run(textBackend, IOPath.GetFullPath(textOutput));
             if (args is ["--gpu-retirement-probe", var fenceBackend, "--output", var fenceOutput])
                 return GpuResourceRetirementProbe.Run(fenceBackend, IOPath.GetFullPath(fenceOutput));
             if (args is ["--composition-probe", var engine, var variant, var workload, "--output", var probeOutput])
