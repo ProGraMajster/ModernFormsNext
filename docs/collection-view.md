@@ -60,7 +60,8 @@ to the prepare callback on both first use and recycling. When an occurrence is
 retired, the optional clear callback receives that original item after its data
 bindings have been removed. Recreate explicit-source bindings in prepare when
 needed. Use clear for any additional per-item subscriptions or transient state.
-The view owns and disposes the controls.
+The view owns and disposes the controls. If initialization fails before item
+preparation begins, the view discards its unbound control without invoking clear.
 
 The source must supply values compatible with the template item type. Reference
 and nullable value types support null. The template is reusable across views

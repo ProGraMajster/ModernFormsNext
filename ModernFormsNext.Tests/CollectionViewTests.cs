@@ -238,6 +238,57 @@ public sealed class CollectionViewTests
         Assert.Empty(view.Controls);
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void TypedTemplateRetiresOnlyOwnedRowsWhenInitialTabStopCallbackThrows(bool reparent)
+    {
+        using var sourceItem = new Label { Text = "Borrowed item" };
+        using var newParent = new Panel();
+        using var view = new Probe { Size = new(240, 120), ItemSize = new(220, 20) };
+        var failure = new InvalidOperationException("Initial TabStop callback failed.");
+        using var row = new Label { TabStop = true };
+        row.TabStopChanged += (_, _) =>
+        {
+            if (reparent) newParent.Controls.Add(row);
+            throw failure;
+        };
+        int prepared = 0;
+        int cleared = 0;
+        view.DataTemplate = DataTemplate.Create<Label, Label>(
+            () => row, (_, _) => prepared++, (_, _) => cleared++);
+
+        var observed = Assert.Throws<InvalidOperationException>(() => view.ItemsSource = new[] { sourceItem });
+
+        Assert.Same(failure, observed);
+        Assert.Equal(!reparent, row.IsDisposed);
+        Assert.Same(reparent ? newParent : null, row.Parent);
+        Assert.False(sourceItem.IsDisposed);
+        Assert.Equal(0, prepared);
+        Assert.Equal(0, cleared);
+        Assert.Empty(view.Controls);
+    }
+
+    [Fact]
+    public void InitialRowFailurePreservesTheOriginalAndDiscardExceptions()
+    {
+        using var view = new Probe { Size = new(240, 120), ItemSize = new(220, 20) };
+        using var row = new Label { TabStop = true };
+        var initialization = new InvalidOperationException("Initial TabStop callback failed.");
+        var discard = new InvalidOperationException("Factory discard failed.");
+        row.TabStopChanged += (_, _) => throw initialization;
+        var factory = new Factory(() => view.ItemsSource) { Create = () => row, Discard = _ => throw discard };
+        view.ItemTemplate = factory;
+
+        var observed = Assert.Throws<AggregateException>(() => view.ItemsSource = new[] { "Borrowed item" });
+
+        Assert.Equal(new[] { initialization, discard }, observed.InnerExceptions);
+        Assert.Same(row, Assert.Single(factory.Discarded));
+        Assert.True(row.IsDisposed);
+        Assert.Empty(factory.Cleared);
+        Assert.Empty(view.Controls);
+    }
+
     [Fact]
     public void TypedTemplatePartialPreparationClearsTheCapturedItemAndDisposesTheControl()
     {
