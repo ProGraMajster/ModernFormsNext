@@ -21,11 +21,14 @@ internal static class Program
             Console.WriteLine("       Collection diagnostics: virtualized-cache-changing | virtualized-cache-constant | virtualized-cache-retained");
             Console.WriteLine("       ModernFormsNext.PerformanceLab --window-overhead software|opengl|angle --output <new directory>");
             Console.WriteLine("       Composition experiment: --scenario composition-static --composition snapshots|adaptive-snapshots");
+            Console.WriteLine("       ModernFormsNext.PerformanceLab --gpu-retirement-probe wgl|angle --output <new file>");
             return 0;
         }
 
         try
         {
+            if (args is ["--gpu-retirement-probe", var fenceBackend, "--output", var fenceOutput])
+                return GpuResourceRetirementProbe.Run(fenceBackend, IOPath.GetFullPath(fenceOutput));
             if (args is ["--composition-probe", var engine, var variant, var workload, "--output", var probeOutput])
                 return CompositionUploadProbe.Run(engine, variant, workload, IOPath.GetFullPath(probeOutput));
             if (args is ["--gpu-probe", var mode, "--output", var folder])
