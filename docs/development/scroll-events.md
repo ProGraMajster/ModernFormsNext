@@ -52,6 +52,11 @@ if an observer removes/disables the target, vertical is not attempted and the ac
 false. Each committed axis can therefore also publish an accessibility metadata snapshot.
 Nested wheel routing still consumes movement in the innermost viewport and bubbles at its endpoint.
 
+A touch drag already assigned to a viewport applies any final movement in the release sample
+before finishing. The router converts cumulative positions to logical pixels and applies their
+difference, including at fractional DPI. A cancelled gesture discards the terminal sample.
+Release does not start a new drag or transfer the current drag to an ancestor.
+
 An observer can change either axis. This commits normally but defers further notifications
 until the current callback returns. Remaining callbacks for an obsolete position stop; the
 next event is created from current state after refreshing the derived viewport. For example,
