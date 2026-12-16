@@ -48,6 +48,26 @@ public sealed class ExperimentalCollectionCompositionTests(ITestOutputHelper out
     }
 
     [Fact]
+    public void CustomTypedTemplateMaintainsRasterPixelsAndRecycleStateWithMixedCompositionRequested()
+    {
+        var items = Enumerable.Range(0, 100_000).Select(index => $"Item {index:D6}").ToArray();
+        AppContext.TryGetSwitch(Control.ExperimentalDirectFormLabelsSwitch, out bool original);
+        try {
+            var raster = CaptureFrames(items, mixed: false, customTemplate: true);
+            var requested = CaptureFrames(items, mixed: true, customTemplate: true);
+            Assert.Equal(raster.Frames.Count, requested.Frames.Count);
+            for (int i = 0; i < raster.Frames.Count; i++)
+                Assert.Equal(raster.Frames[i].Pixels, requested.Frames[i].Pixels);
+            Assert.Equal(raster.FinalStartIndex, requested.FinalStartIndex);
+            Assert.Equal(raster.FinalReused, requested.FinalReused);
+            Assert.True(requested.FinalReused > 0);
+            Assert.Equal(raster.SelectedIndex, requested.SelectedIndex);
+        } finally {
+            AppContext.SetSwitch(Control.ExperimentalDirectFormLabelsSwitch, original);
+        }
+    }
+
+    [Fact]
     public void RealizedCollectionLeavesReuseSnapshotsOnTheFinalCanvas()
     {
         AppContext.TryGetSwitch(Control.ExperimentalDirectFormLabelsSwitch, out bool original);
@@ -93,7 +113,7 @@ public sealed class ExperimentalCollectionCompositionTests(ITestOutputHelper out
         }
     }
 
-    private static Capture CaptureFrames(string[] source, bool mixed)
+    private static Capture CaptureFrames(string[] source, bool mixed, bool customTemplate = false)
     {
         AppContext.SetSwitch(Control.ExperimentalDirectFormLabelsSwitch, mixed);
         using var host = ModernFormsTestHost.Create();
@@ -105,6 +125,12 @@ public sealed class ExperimentalCollectionCompositionTests(ITestOutputHelper out
             CacheItemCount = 2,
             ItemsSource = source
         });
+        if (customTemplate) {
+            view.DataTemplate = DataTemplate.Create<string, Label>(
+                () => new Label { BackColor = SKColors.Transparent },
+                (row, value) => row.Text = $"Custom {value}");
+            Assert.False(view.UsesDefaultItemTemplate);
+        }
         var isolated = form.Controls.Add(new Panel {
             Bounds = new Rectangle(188, 18, 68, 66), BackColor = SKColors.Teal
         });

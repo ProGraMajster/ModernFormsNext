@@ -61,12 +61,16 @@ public sealed class ExperimentalDirectFormLabelTests
     }
 
     [Theory]
-    [InlineData("derived")]
-    [InlineData("renderer")]
-    [InlineData("opacity")]
-    [InlineData("clip")]
-    [InlineData("high-dpi")]
-    public void IneligibleClientsKeepTheExistingRasterPaint(string exclusion)
+    [InlineData("derived", 1d)]
+    [InlineData("renderer", 1d)]
+    [InlineData("opacity", 1d)]
+    [InlineData("clip", 1d)]
+    [InlineData("high-dpi", 1.25)]
+    [InlineData("high-dpi", 1.5)]
+    [InlineData("high-dpi", 1.75)]
+    [InlineData("high-dpi", 2d)]
+    [InlineData("high-dpi", 2.25)]
+    public void IneligibleClientsKeepTheExistingRasterPaint(string exclusion, double renderScale)
     {
         AppContext.TryGetSwitch(Control.ExperimentalDirectFormLabelsSwitch, out bool original);
         using var rendererProbe = new Label();
@@ -88,7 +92,7 @@ public sealed class ExperimentalDirectFormLabelTests
                     break;
             }
             form.Controls.Add(label);
-            var window = host.Show(form, new TestViewport(150, 100, exclusion == "high-dpi" ? 1.25 : 1));
+            var window = host.Show(form, new TestViewport(150, 100, renderScale));
             using var profiler = PerformanceProfiler.Start();
             using var optedIn = window.CaptureRenderedSnapshot();
             Assert.True(Assert.Single(profiler.Capture().Frames).Work.ControlsRepainted >= 2);
