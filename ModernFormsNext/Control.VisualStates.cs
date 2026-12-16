@@ -187,7 +187,7 @@ public partial class Control
         VisualState previousState = currentVisualState;
         if (targetState == previousState)
         {
-            if (RefreshCombinedStateSelector(targetState)) {
+            if (RefreshInteractionStateSelectors(targetState)) {
                 if (transitionStyle is not null)
                     RefreshVisualStateAfterThemeChange();
                 Invalidate();
@@ -196,7 +196,7 @@ public partial class Control
         }
 
         VisualStateLayoutMetrics previousMetrics = CapturePresentationLayoutMetrics();
-        RefreshCombinedStateSelector(targetState);
+        RefreshInteractionStateSelectors(targetState);
         bool continuesActiveTransition = transitionStyle is not null;
         ControlStyle sourceStyle = transitionStyle ?? GetStyleForState(previousState);
         ControlStyle targetStyle = GetStyleForState(targetState);

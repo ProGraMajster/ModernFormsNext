@@ -87,7 +87,7 @@ public sealed class StyleRuleSet
 {
     private readonly StyleRule[] priorityOrder;
     internal bool HasStateRules { get; }
-    internal bool HasCombinedStateRules { get; }
+    internal bool RequiresInteractionRematch { get; }
 
     /// <summary>Creates a rule set from the supplied declarations in source order.</summary>
     /// <param name="rules">The rules, ordered from first to last declaration.</param>
@@ -101,7 +101,8 @@ public sealed class StyleRuleSet
         if (Array.Exists(rules, static rule => rule.State is not (null or VisualState.Hover or VisualState.Pressed or VisualState.Focused or VisualState.Disabled)))
             throw new ArgumentException("The state selector supports Hover, Pressed, Focused and Disabled.", nameof(rules));
         HasStateRules = Array.Exists(rules, static rule => rule.State.HasValue);
-        HasCombinedStateRules = Array.Exists(rules, static rule => rule.AdditionalConditions != SelectorConditions.None);
+        RequiresInteractionRematch = Array.Exists(rules,
+            static rule => rule.State == VisualState.Hover || rule.AdditionalConditions != SelectorConditions.None);
 
         // Stable ordering retains the reversed declaration list on equal specificity.
         priorityOrder = rules.Reverse()

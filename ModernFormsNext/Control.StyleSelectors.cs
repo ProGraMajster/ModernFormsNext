@@ -96,7 +96,8 @@ public partial class Control
             MarkSelectorStyleDependentsDirty(style);
 
         if (rules?.HasStateRules == true || hasStateSelectorValues) {
-            var hover = RefreshStateSelector(StyleHover, VisualState.Hover, rules, style, GetSelectorConditions(VisualState.Hover));
+            var hover = RefreshStateSelector(StyleHover, VisualState.Hover, IsHovering ? rules : null,
+                style, GetSelectorConditions(VisualState.Hover));
             var focused = RefreshStateSelector(StyleFocused, VisualState.Focused, rules, style);
             var disabled = RefreshStateSelector(StyleDisabled, VisualState.Disabled, rules, style);
             // Creating the pressed style would opt an ordinary input surface into
@@ -146,18 +147,19 @@ public partial class Control
         return conditions;
     }
 
-    private bool RefreshCombinedStateSelector(VisualState state)
+    private bool RefreshInteractionStateSelectors(VisualState state)
     {
-        if (StyleRules is not { HasCombinedStateRules: true } rules)
+        if (StyleRules is not { RequiresInteractionRematch: true } rules)
             return false;
 
-        // Pressed can borrow colors from the hover style. Refresh that node first
-        // using the live hover/focus state rather than a previously matched compound.
+        // Pressed inherits the hover style. When the pointer leaves, clear the
+        // selector values from that node while preserving its explicit colors.
         if (state is not (VisualState.Hover or VisualState.Pressed))
             return false;
 
         ControlStyle style = Style;
-        var hover = RefreshStateSelector(StyleHover, VisualState.Hover, rules, style, GetSelectorConditions(VisualState.Hover));
+        var hover = RefreshStateSelector(StyleHover, VisualState.Hover, IsHovering ? rules : null,
+            style, GetSelectorConditions(VisualState.Hover));
         if (state == VisualState.Hover)
             return hover.Style;
         var pressed = RefreshStateSelector(StylePressed, VisualState.Pressed, rules, style, GetSelectorConditions(state));

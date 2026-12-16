@@ -167,6 +167,30 @@ public sealed class StyleSelectorTests
     }
 
     [Fact]
+    public void HoverSelectorStopsApplyingWhenPointerLeavesWhilePressed()
+    {
+        using var button = new PointerButton();
+        var originalPressedColor = button.StylePressed.GetForegroundColor();
+        button.StyleRules = new StyleRuleSet(
+            new StyleRule(typeof(Button)) { State = VisualState.Hover, ForegroundColor = SKColors.Gold });
+
+        button.SimulatePointerEnter();
+        Assert.Equal(SKColors.Gold, button.CurrentStyle.GetForegroundColor());
+        button.SetKeyboardVisualPressed(true);
+        Assert.Equal(SKColors.Gold, button.CurrentStyle.GetForegroundColor());
+
+        button.SimulatePointerLeave();
+        Assert.Equal(VisualState.Pressed, button.VisualState);
+        Assert.Equal(originalPressedColor, button.CurrentStyle.GetForegroundColor());
+        button.StyleHover.ForegroundColor = SKColors.Purple;
+        Assert.Equal(SKColors.Purple, button.CurrentStyle.GetForegroundColor());
+
+        button.StyleHover.ForegroundColor = null;
+        button.SimulatePointerEnter();
+        Assert.Equal(SKColors.Gold, button.CurrentStyle.GetForegroundColor());
+    }
+
+    [Fact]
     public void CompoundRematchSettlesAnExistingPressedTransition()
     {
         using var harness = new AnimationSchedulerTestHarness();
