@@ -794,6 +794,8 @@ Hardware stations can work in parallel on a single candidate identifier.
 - The [text quality corpus](https://github.com/ProGraMajster/ModernFormsNext/blob/c1273add30db79f4aa57417379a1947929ed6c7a/docs/development/2.0.0/MODERNFORMSNEXT-2.0.0-S02-G1-TEXT-QUALITY-CORPUS.md) precedes visible native text, interactive caret, accessibility and target-backend qualification. The raster leaf stays active until those gates pass.
 - Android retained paint needs epoch-scoped damage transport and a backend preservation lease before partial damage controls the render extent.
 
+The ANGLE changing-collection comparison depends on #664's explicit realization switch and an unchanged stock Form workload. A supplies immutable images to B. C preserves the backing independently of B, and D can render with or without A and C. Texture atlas and partial texture updates depend on consistent occurrence identity, byte-budget accounting, and confirmed retirement. Higher-DPI and custom-template composition retain their own pixel and behavior gates.
+
 ### Independent binding, styling and input dependencies
 
 - The [ANGLE factorial](PERFORMANCE-BENCHMARKS.md#angle-factorial-on-the-updated-development-base) separates mixed clients, snapshot admission and backing retention. Qualify visible CPU and presentation with native traces before combined rollout. Direct Composition at fractional DPI and typed CollectionView template admission have separate pixel, behavior and lifetime gates.
