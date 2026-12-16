@@ -6,6 +6,12 @@ using ModernFormsNext.WindowKit.Rendering;
 
 namespace ModernFormsNext.PerformanceLab;
 
+internal sealed record NativeClockObservation(string Mode, Distribution? RefreshIntervalsMs,
+    Distribution? RefreshToUpdateMs, Distribution? SynchronousUpdateMs);
+
+internal sealed record JitWindowObservation(int RequestedWarmupMs, bool QuietGateReached,
+    double LastWarmupWindowJitMs, double MeasuredJitMs);
+
 internal sealed record BenchmarkResult(
     int SchemaVersion,
     string Scenario,
@@ -28,6 +34,10 @@ internal sealed record BenchmarkResult(
     public CompositionSnapshotActivity? SnapshotActivity { get; init; }
     public bool TextureCacheRequested { get; init; }
     public int SnapshotEntryLimit { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public NativeClockObservation? NativeClock { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public JitWindowObservation? JitWindow { get; init; }
     public bool? MixedCompositionRequested { get; init; }
     public string FormType { get; init; } = string.Empty;
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
@@ -82,7 +92,7 @@ internal sealed record StartupObservation(
 
 internal sealed record ScrollObservation(
     int LogicalItemCount, int RowHeight, int CacheItems, int WarmupSteps, int Steps,
-    int StepLogicalPixels, int RequestedIntervalMs, int StartOffset, int EndOffset,
+    int StepLogicalPixels, int? RequestedIntervalMs, int StartOffset, int EndOffset,
     ItemVirtualizationSnapshot Before, ItemVirtualizationSnapshot After);
 
 internal readonly record struct ProcessSample(

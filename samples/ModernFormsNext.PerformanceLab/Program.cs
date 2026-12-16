@@ -20,6 +20,7 @@ internal static class Program
             Console.WriteLine(Usage);
             Console.WriteLine("       ModernFormsNext.PerformanceLab --composition-probe software|wgl|angle baseline|snapshot|texture|damage|layers static|small|scroll|motion|dense|dpi --output <new file>");
             Console.WriteLine("       Collection diagnostics: virtualized-cache-changing | virtualized-cache-constant | virtualized-cache-retained");
+            Console.WriteLine("       Native clocks: virtualized-cache-throughput | virtualized-cache-vblank");
             Console.WriteLine("       ModernFormsNext.PerformanceLab --window-overhead software|opengl|angle --output <new directory>");
             Console.WriteLine("       Composition experiment: --scenario composition-static --composition snapshots|adaptive-snapshots");
             Console.WriteLine("       ModernFormsNext.PerformanceLab --gpu-retirement-probe wgl|angle --output <new file>");
@@ -58,7 +59,7 @@ internal static class Program
 
             var profilerOptions = new PerformanceProfilerOptions
             {
-                FrameCapacity = options.WarmupMs > 0 ? 2048 : 512,
+                FrameCapacity = options.WarmupMs > 0 ? 8192 : 512,
                 TrackAllocations = true,
                 TrackGarbageCollections = true
             };
@@ -79,7 +80,8 @@ internal static class Program
             var run = new BenchmarkRun(options.Scenario, profiler, process, initial,
                 enteredMain, recorderStartLower, recorderStartUpper, options.Pacing, options.WarmupMs, options.CompositionSnapshots,
                 options.TextureCacheEnabled, options.SnapshotEntryLimit,
-                options.RetainedDamage.HasValue, options.RetainedDamage == true
+                options.RetainedDamage.HasValue || options.Scenario is VirtualizedScrollScenario { UsesNativeClock: true },
+                options.RetainedDamage == true
                     ? new GpuRenderingBackend(options.Rendering.CopySelection(), enableRetainedComposition: true)
                     : null, nativeUploads);
             BenchmarkResult result;
@@ -124,6 +126,8 @@ internal static class Program
             "startup" => new StartupScenario(),
             "virtualized-scroll" => new VirtualizedScrollScenario(),
             "virtualized-cache-changing" => new VirtualizedScrollScenario(CollectionCacheWorkload.Changing),
+            "virtualized-cache-throughput" => new VirtualizedScrollScenario(CollectionCacheWorkload.Changing, CollectionClockMode.Throughput),
+            "virtualized-cache-vblank" => new VirtualizedScrollScenario(CollectionCacheWorkload.Changing, CollectionClockMode.DisplayVBlank),
             "virtualized-cache-constant" => new VirtualizedScrollScenario(CollectionCacheWorkload.Constant),
             "virtualized-cache-retained" => new VirtualizedScrollScenario(CollectionCacheWorkload.Retained),
             "composition-static" => new StaticCompositionScenario(),
@@ -153,12 +157,15 @@ internal static class Program
         if (pacing is not (null or "reference" or "refresh"))
             throw new ArgumentException("Choose reference or refresh pacing.");
         if (scenario is PacingScenario && pacing is null) pacing = "reference";
+        if (pacing is not null && scenario is VirtualizedScrollScenario { UsesNativeClock: true })
+            throw new ArgumentException("Native clock scenarios already select their frame-request clock.");
         string? warmup = arguments.GetValueOrDefault("--warmup-ms");
         int warmupMs = 0;
         if (warmup is not null &&
             (!int.TryParse(warmup, System.Globalization.CultureInfo.InvariantCulture, out warmupMs) ||
-             warmupMs is < 0 or > 8000 || pacing is null || scenario is StartupScenario || scenario.AllowsEmptyMeasurement))
-            throw new ArgumentException("A warmup of up to 8000 ms requires a working pacing scenario.");
+             warmupMs is < 0 or > 8000 || (pacing is null && scenario is not VirtualizedScrollScenario) ||
+             scenario is StartupScenario || scenario.AllowsEmptyMeasurement))
+            throw new ArgumentException("A warmup of up to 8000 ms requires an active pacing or CollectionView workload.");
         CompositionSnapshotAdmission? compositionSnapshots = arguments.GetValueOrDefault("--composition") switch
         {
             null => null,

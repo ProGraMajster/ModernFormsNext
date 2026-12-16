@@ -4,6 +4,7 @@ using System.Runtime;
 using ModernFormsNext.Rendering;
 using ModernFormsNext.Diagnostics;
 using ModernFormsNext.WindowKit.Rendering;
+using ModernFormsNext.WindowKit.Threading;
 using UiTimer = ModernFormsNext.Timer;
 
 namespace ModernFormsNext.PerformanceLab;
@@ -45,6 +46,10 @@ internal sealed class BenchmarkRun(
     private long warmupStarted, lastJitCheck;
     private TimeSpan lastJit, measuredJit;
     private bool observedQuietJit;
+    private int quietJitWindows;
+    private readonly List<double> refreshPeriods = new(), refreshToUi = new(), synchronousPaint = new();
+    private long previousRefresh;
+    private string? nativeClock;
     private double warmupJitDeltaMs;
 
     internal Form Window => window;
@@ -62,7 +67,8 @@ internal sealed class BenchmarkRun(
             {
                 var count = JitInfo.GetCompilationTime();
                 warmupJitDeltaMs = (count - lastJit).TotalMilliseconds;
-                observedQuietJit = warmupJitDeltaMs <= 5;
+                quietJitWindows = warmupJitDeltaMs <= 5 ? quietJitWindows + 1 : 0;
+                observedQuietJit = quietJitWindows >= 2;
                 lastJit = count;
                 lastJitCheck = now;
             }
@@ -113,15 +119,35 @@ internal sealed class BenchmarkRun(
         timer.Start();
     }
 
+    internal void StopSchedule() => timer.Stop();
+
+    internal void PostStep(Action action)
+        => Dispatcher.UIThread.Post(() => {
+            if (!window.IsBackendClosed)
+                ExecuteStep(action);
+        }, DispatcherPriority.Background);
+
+    internal void SetNativeClock(string clock) => nativeClock = clock;
+
+    internal void RecordClockPaint(long refresh, long startedPaint, long completedPaint)
+    {
+        if (refresh != 0) {
+            if (previousRefresh != 0)
+                refreshPeriods.Add(Stopwatch.GetElapsedTime(previousRefresh, refresh).TotalMilliseconds);
+            refreshToUi.Add(Stopwatch.GetElapsedTime(refresh, startedPaint).TotalMilliseconds);
+            previousRefresh = refresh;
+        }
+        synchronousPaint.Add(Stopwatch.GetElapsedTime(startedPaint, completedPaint).TotalMilliseconds);
+    }
+
     /// <summary>Starts the timed phase after setup and warmup have finished.</summary>
     internal void BeginMeasurement()
     {
         measuredStartOffset = pacing is null ? profiler.Capture().Elapsed : profiler.ReadElapsedMark();
         if (pacing is { } probe)
-        {
             measuredRequests = probe.Counts;
+        if (pacing is not null || warmupMs > 0)
             measuredJit = JitInfo.GetCompilationTime();
-        }
         measuredStart = ProcessSample.Capture(process);
         PhaseCpuProbe.Start();
         if (nativeUploads is not null) {
@@ -138,7 +164,8 @@ internal sealed class BenchmarkRun(
         var compositionDetails = compositionQualification?.Complete();
         var uploads = uploadsBefore is null ? null : nativeUploads!.SelectMany(probe =>
             probe.Difference(uploadsBefore.GetValueOrDefault(probe) ?? [])).ToArray();
-        var endingJit = pacing is null ? TimeSpan.Zero : JitInfo.GetCompilationTime();
+        bool recordJit = pacing is not null || warmupMs > 0;
+        var endingJit = recordJit ? JitInfo.GetCompilationTime() : TimeSpan.Zero;
         var snapshot = profiler.Capture();
         if (snapshot.DroppedFrames != 0 || snapshot.DroppedScopes != 0 ||
             snapshot.DroppedSources != 0 || snapshot.RecorderFailures != 0)
@@ -187,7 +214,11 @@ internal sealed class BenchmarkRun(
                 SnapshotActivity = window.CompositionSnapshotActivityForDiagnostics,
                 FormType = window.GetType().FullName!,
                 CompositionDetails = compositionDetails,
-                GaneshUploadCalls = uploads
+                GaneshUploadCalls = uploads,
+                NativeClock = nativeClock is null ? null : new(nativeClock, Distribution.From(refreshPeriods),
+                    Distribution.From(refreshToUi), Distribution.From(synchronousPaint)),
+                JitWindow = recordJit ? new(warmupMs, observedQuietJit, warmupJitDeltaMs,
+                    (endingJit - measuredJit).TotalMilliseconds) : null
             };
 
         window.Close();
@@ -229,13 +260,15 @@ internal sealed class BenchmarkRun(
         }
     }
 
-    private void OnTick(object? sender, EventArgs e)
+    private void OnTick(object? sender, EventArgs e) => ExecuteStep(tick);
+
+    private void ExecuteStep(Action action)
     {
         try
         {
             if (Stopwatch.GetElapsedTime(enteredMain) > TimeSpan.FromSeconds(30))
                 throw new TimeoutException("Timed out waiting for the benchmark viewport and render callbacks.");
-            tick();
+            action();
         }
         catch (Exception error)
         {

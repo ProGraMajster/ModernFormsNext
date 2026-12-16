@@ -1,4 +1,7 @@
+using System.ComponentModel;
+using System.Diagnostics;
 using System.Drawing;
+using System.Runtime.InteropServices;
 
 namespace ModernFormsNext.PerformanceLab;
 
@@ -43,7 +46,10 @@ internal sealed class StartupScenario : BenchmarkScenario
 
 internal enum CollectionCacheWorkload { Original, Changing, Constant, Retained }
 
-internal sealed class VirtualizedScrollScenario(CollectionCacheWorkload cache = CollectionCacheWorkload.Original) : BenchmarkScenario
+internal enum CollectionClockMode { DispatcherTimer, Throughput, DisplayVBlank }
+
+internal sealed class VirtualizedScrollScenario(CollectionCacheWorkload cache = CollectionCacheWorkload.Original,
+    CollectionClockMode clock = CollectionClockMode.DispatcherTimer) : BenchmarkScenario
 {
     private const int ItemCount = 100_000;
     private const int ItemHeight = 28;
@@ -56,7 +62,13 @@ internal sealed class VirtualizedScrollScenario(CollectionCacheWorkload cache = 
 
     private const string ConstantText = "Entry 000000";
     private bool Constant => cache is CollectionCacheWorkload.Constant or CollectionCacheWorkload.Retained;
-    internal override string Id => cache switch {
+    internal bool UsesNativeClock => clock != CollectionClockMode.DispatcherTimer;
+    internal override string Id => clock switch {
+        CollectionClockMode.Throughput => "virtualized-cache-throughput",
+        CollectionClockMode.DisplayVBlank => "virtualized-cache-vblank",
+        _ => TimerScenarioId
+    };
+    private string TimerScenarioId => cache switch {
         CollectionCacheWorkload.Changing => "virtualized-cache-changing",
         CollectionCacheWorkload.Constant => "virtualized-cache-constant",
         CollectionCacheWorkload.Retained => "virtualized-cache-retained",
@@ -85,6 +97,11 @@ internal sealed class VirtualizedScrollScenario(CollectionCacheWorkload cache = 
         int startPosition = scroll.Value;
         if (scroll.Maximum - startPosition < MeasuredSteps * StepPixels)
             throw new InvalidOperationException("The viewport does not expose the required scroll range.");
+
+        if (UsesNativeClock) {
+            BeginNativeClock(run, scroll, startPosition);
+            return;
+        }
 
         int warmup = 0;
         int measured = 0;
@@ -127,20 +144,99 @@ internal sealed class VirtualizedScrollScenario(CollectionCacheWorkload cache = 
         {
             if (run.PaintPasses == lastStepPaint)
                 return;
-            var final = view.GetVirtualizationSnapshot();
-            if (scroll.Value - startPosition != MeasuredSteps * StepPixels ||
-                final.RealizedRange.StartIndex <= initial.RealizedRange.StartIndex ||
-                final.RealizedContainerCount >= final.ItemCount ||
-                final.ReusedContainerCount <= initial.ReusedContainerCount)
-                throw new InvalidOperationException("Expected movement and bounded container recycling were not observed.");
-
-            if (Constant && view.GetItemContainer(final.RealizedRange.StartIndex)?.Text != ConstantText)
-                throw new InvalidOperationException("The realized viewport did not keep its expected constant text.");
-
-            run.Complete(new(ItemCount, ItemHeight, CacheItems, warmup, MeasuredSteps,
-                StepPixels, StepIntervalMilliseconds, startPosition, scroll.Value, initial, final));
+            Complete(run, scroll.Value, startPosition, warmup, StepIntervalMilliseconds, initial);
         }
     }
+
+    private void BeginNativeClock(BenchmarkRun run, ScrollProperties scroll, int startPosition)
+    {
+        run.StopSchedule();
+        var hwnd = run.Window.PlatformHandle.Handle;
+        const uint defaultToNearestMonitor = 2;
+        nint monitor = clock == CollectionClockMode.DisplayVBlank ? MonitorFromWindow(hwnd, defaultToNearestMonitor) : 0;
+        run.SetNativeClock(clock.ToString());
+        int warmup = 0, measured = 0;
+        bool measuring = false;
+        ItemVirtualizationSnapshot initial = default;
+
+        LabVBlankClock? source = null;
+        if (clock == CollectionClockMode.DisplayVBlank)
+            source = new(monitor, stamp => run.PostStep(() => Step(stamp)), error => run.PostStep(() => throw error));
+        run.Window.Closed += (_, _) => source?.Dispose();
+        Request();
+
+        void Request()
+        {
+            if (source is null)
+                run.PostStep(() => Step(0));
+            else
+                source.RequestNext();
+        }
+
+        void Step(long refresh)
+        {
+            if (source is not null && MonitorFromWindow(hwnd, defaultToNearestMonitor) != monitor)
+                throw new InvalidOperationException("The benchmark moved to another monitor during the capture.");
+
+            long started = Stopwatch.GetTimestamp();
+            long paints = run.PaintPasses;
+            scroll.Value += StepPixels;
+            PaintSynchronously(paints);
+
+            if (!measuring) {
+                if (++warmup < WarmupSteps || !run.CanStartMeasuredWork) {
+                    Request();
+                    return;
+                }
+
+                paints = run.PaintPasses;
+                scroll.Value = startPosition;
+                PaintSynchronously(paints);
+                initial = view.GetVirtualizationSnapshot();
+                run.BeginMeasurement();
+                measuring = true;
+                Request();
+                return;
+            }
+
+            run.RecordClockPaint(refresh, started, Stopwatch.GetTimestamp());
+            if (++measured < MeasuredSteps)
+                Request();
+            else
+                Complete(run, scroll.Value, startPosition, warmup, null, initial);
+        }
+
+        void PaintSynchronously(long before)
+        {
+            if (!UpdateWindow(hwnd))
+                throw new Win32Exception(Marshal.GetLastWin32Error());
+            if (run.PaintPasses <= before)
+                throw new InvalidOperationException("The synchronous update did not complete a native paint.");
+        }
+    }
+
+    private void Complete(BenchmarkRun run, int finalPosition, int startPosition, int warmup,
+        int? timerInterval, ItemVirtualizationSnapshot initial)
+    {
+        var final = view.GetVirtualizationSnapshot();
+        if (finalPosition - startPosition != MeasuredSteps * StepPixels ||
+            final.RealizedRange.StartIndex <= initial.RealizedRange.StartIndex ||
+            final.RealizedContainerCount >= final.ItemCount ||
+            final.ReusedContainerCount <= initial.ReusedContainerCount)
+            throw new InvalidOperationException("Expected movement and bounded container recycling were not observed.");
+
+        if (Constant && view.GetItemContainer(final.RealizedRange.StartIndex)?.Text != ConstantText)
+            throw new InvalidOperationException("The realized viewport did not keep its expected constant text.");
+
+        run.Complete(new(ItemCount, ItemHeight, CacheItems, warmup, MeasuredSteps,
+            StepPixels, timerInterval, startPosition, finalPosition, initial, final));
+    }
+
+    [DllImport("user32.dll", ExactSpelling = true)]
+    private static extern nint MonitorFromWindow(nint hwnd, uint flags);
+
+    [DllImport("user32.dll", ExactSpelling = true, SetLastError = true)]
+    private static extern bool UpdateWindow(nint hwnd);
 
     // This diagnostic keeps one constant visual value across detach/reattach.
     // ItemsControl still clears bindings, retires item identity and reassigns the container.
