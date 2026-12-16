@@ -296,7 +296,9 @@ internal sealed class BlockingStartAnimationTickSource : IAnimationTickSource
     private int isRunning;
     private int isDisposed;
 
-    public ManualResetEventSlim StartEntered { get; } = new();
+    private readonly TaskCompletionSource startEntered = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+    public Task StartEntered => startEntered.Task;
 
     public bool IsRunning => Volatile.Read(ref isRunning) != 0;
 
@@ -304,7 +306,7 @@ internal sealed class BlockingStartAnimationTickSource : IAnimationTickSource
     {
         ArgumentNullException.ThrowIfNull(tickRequested);
         ObjectDisposedException.ThrowIf(Volatile.Read(ref isDisposed) != 0, this);
-        StartEntered.Set();
+        startEntered.TrySetResult();
         if (!releaseStart.Wait(TimeSpan.FromSeconds(10)))
             throw new TimeoutException("The test did not release the blocked tick-source start.");
         Volatile.Write(ref isRunning, 1);
@@ -320,7 +322,6 @@ internal sealed class BlockingStartAnimationTickSource : IAnimationTickSource
             return;
         releaseStart.Set();
         Volatile.Write(ref isRunning, 0);
-        StartEntered.Dispose();
         releaseStart.Dispose();
     }
 }
