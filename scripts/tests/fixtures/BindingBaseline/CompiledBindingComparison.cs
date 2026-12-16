@@ -36,6 +36,8 @@ internal static class CompiledBindingComparison
         var rows = new (Label Target, SourceRow Source)[Rows];
         foreach (var workload in new[] { "activation", "notifications", "source-replacement", "recycling" })
         {
+            var probe = Environment.GetEnvironmentVariable("MFN_LAB_BINDING_DETAIL") == "1"
+                ? BindingCostProbe.Start() : null;
             process.Refresh();
             long memory = process.PrivateMemorySize64;
             long allocated = GC.GetAllocatedBytesForCurrentThread();
@@ -72,6 +74,7 @@ internal static class CompiledBindingComparison
                     for (int round = 0; round < RecycleRounds; round++)
                         for (int i = 0; i < RecycledRows; i++)
                         {
+                            using var recycling = BindingCostProbe.Measure(BindingCostProbe.Phase.Recycling);
                             var (target, oldSource) = rows[i];
                             var next = new SourceRow(round % 2 == 0 ? "even" : "odd");
                             Replace(target, oldSource, next, mode);
@@ -92,6 +95,7 @@ internal static class CompiledBindingComparison
                 operations = workload == "recycling" ? RecycledRows * RecycleRounds : Rows,
                 wallMs,
                 allocatedBytes = allocated,
+                phases = probe?.Complete(),
                 privateDeltaBytes = process.PrivateMemorySize64 - memory,
                 runtime = RuntimeInformation.FrameworkDescription
             }));
@@ -124,6 +128,7 @@ internal static class CompiledBindingComparison
 
     private static void Replace(Label target, SourceRow oldSource, SourceRow nextSource, string mode)
     {
+        using var replacement = BindingCostProbe.Measure(BindingCostProbe.Phase.Replacement);
         if (mode != "direct")
             target.DataBindings.Clear();
         Attach(target, nextSource, mode);

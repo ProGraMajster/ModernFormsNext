@@ -216,6 +216,7 @@ namespace ModernFormsNext.DataBinding
         /// </summary>
         private BindingManagerBase EnsureListManager(object dataSource, string? dataMember)
         {
+            using var lookup = BindingCostProbe.Measure(BindingCostProbe.Phase.ContextLookup);
             BindingManagerBase? bindingManagerBase = null;
 
             dataMember ??= string.Empty;
@@ -245,6 +246,7 @@ namespace ModernFormsNext.DataBinding
 
             if (dataMember.Length == 0)
             {
+                using var creation = BindingCostProbe.Measure(BindingCostProbe.Phase.ManagerCreation);
                 // No data member specified, so create binding manager directly on the data source
                 if (dataSource is IList or IListSource)
                 {
@@ -320,6 +322,7 @@ namespace ModernFormsNext.DataBinding
 
         private void ScrubWeakRefs()
         {
+            using var sweep = BindingCostProbe.Measure(BindingCostProbe.Phase.WeakManagerSweep);
             List<HashKey>? cleanupList = null;
             foreach (KeyValuePair<HashKey, WeakReference> de in _listManagers)
             {
@@ -350,7 +353,10 @@ namespace ModernFormsNext.DataBinding
             ArgumentNullException.ThrowIfNull(binding);
 
             BindingManagerBase? oldManager = binding.BindingManagerBase;
-            oldManager?.Bindings.Remove(binding);
+            if (oldManager is not null) {
+                using var removal = BindingCostProbe.Measure(BindingCostProbe.Phase.ManagerRemoval);
+                oldManager.Bindings.Remove(binding);
+            }
 
             if (newBindingContext is not null)
             {
@@ -362,6 +368,7 @@ namespace ModernFormsNext.DataBinding
                 }
 
                 BindingManagerBase newManager = newBindingContext.EnsureListManager(binding.DataSource!, binding.BindingMemberInfo.BindingPath);
+                using var registration = BindingCostProbe.Measure(BindingCostProbe.Phase.ManagerRegistration);
                 newManager.Bindings.Add(binding);
             }
         }

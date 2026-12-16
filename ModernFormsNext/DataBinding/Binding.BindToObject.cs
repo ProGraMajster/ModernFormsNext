@@ -92,6 +92,7 @@ namespace ModernFormsNext.DataBinding
                     && _bindingManager.IsBinding
                     && _bindingManager is not CurrencyManager)
                 {
+                    using var unsubscription = BindingCostProbe.Measure(BindingCostProbe.Phase.SourceUnsubscription);
                     FieldInfo.RemoveValueChanged(_bindingManager.Current!, PropValueChanged);
                     FieldInfo = null;
                 }
@@ -129,6 +130,7 @@ namespace ModernFormsNext.DataBinding
 
             internal object? GetValue()
             {
+                using var read = BindingCostProbe.Measure(BindingCostProbe.Phase.SourceRead);
                 object? obj = _bindingManager?.Current;
 
                 // Update IDataErrorInfo text: it's ok to get this now because we're going to need
@@ -217,6 +219,7 @@ namespace ModernFormsNext.DataBinding
                     && _bindingManager.IsBinding
                     && _bindingManager is not CurrencyManager)
                 {
+                    using var unsubscription = BindingCostProbe.Measure(BindingCostProbe.Phase.SourceUnsubscription);
                     FieldInfo.RemoveValueChanged(_bindingManager.Current!, PropValueChanged);
                 }
 
@@ -227,7 +230,8 @@ namespace ModernFormsNext.DataBinding
                 {
                     string dataField = _owner.BindingMemberInfo.BindingField;
 
-                    FieldInfo = _bindingManager.GetItemProperties().Find(dataField, true);
+                    using (BindingCostProbe.Measure(BindingCostProbe.Phase.SourceDescriptor))
+                        FieldInfo = _bindingManager.GetItemProperties().Find(dataField, true);
                     if (_owner._compiledSourceRead is { } accessor && _bindingManager is PropertyManager &&
                         _owner.DataSource is { } source && source is not ICustomTypeDescriptor &&
                         source.GetType() == accessor.SourceType &&
@@ -250,6 +254,7 @@ namespace ModernFormsNext.DataBinding
                         && _bindingManager.IsBinding
                         && _bindingManager is not CurrencyManager)
                     {
+                        using var subscription = BindingCostProbe.Measure(BindingCostProbe.Phase.SourceSubscription);
                         FieldInfo.AddValueChanged(_bindingManager.Current!, PropValueChanged);
                     }
                 }

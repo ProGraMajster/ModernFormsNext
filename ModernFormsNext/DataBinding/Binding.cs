@@ -580,6 +580,7 @@ namespace ModernFormsNext.DataBinding
 
             if (bind)
             {
+                using var subscription = BindingCostProbe.Measure(BindingCostProbe.Phase.TargetSubscription);
                 if (IsBinding)
                 {
                     if (_propInfo is not null)
@@ -597,6 +598,7 @@ namespace ModernFormsNext.DataBinding
             }
             else
             {
+                using var unsubscription = BindingCostProbe.Measure(BindingCostProbe.Phase.TargetUnsubscription);
                 if (_propInfo is not null)
                 {
                     EventHandler handler = new(Target_PropertyChanged);
@@ -623,6 +625,7 @@ namespace ModernFormsNext.DataBinding
 
             if (BindableComponent is not null && !string.IsNullOrEmpty(PropertyName))
             {
+                using var discovery = BindingCostProbe.Measure(BindingCostProbe.Phase.TargetDescriptor);
                 BindableComponent.DataBindings.CheckDuplicates(this);
 
                 Type controlClass = BindableComponent.GetType();
@@ -898,6 +901,7 @@ namespace ModernFormsNext.DataBinding
 
         private object? FormatObject(object? value)
         {
+            using var conversion = BindingCostProbe.Measure(BindingCostProbe.Phase.Conversion);
             // We will not format the object when the control is in design time.
             // This is because if we bind a boolean property on a control to a
             // row that is full of DBNulls then we cause problems in the shell.
@@ -1233,6 +1237,7 @@ namespace ModernFormsNext.DataBinding
 
         private void SetPropValue(object? value)
         {
+            using var write = BindingCostProbe.Measure(BindingCostProbe.Phase.TargetWrite);
             // we will not pull the data from the back end into the control
             // when the control is in design time. this is because if we bind a boolean property on a control
             // to a row that is full of DBNulls then we cause problems in the shell.
