@@ -59,7 +59,7 @@ internal static class Program
 
             var profilerOptions = new PerformanceProfilerOptions
             {
-                FrameCapacity = options.WarmupMs > 0 ? 8192 : 512,
+                FrameCapacity = options.WarmupMs > 0 ? 2048 : 512,
                 TrackAllocations = true,
                 TrackGarbageCollections = true
             };
