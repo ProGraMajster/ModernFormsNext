@@ -1,4 +1,4 @@
-﻿using ModernFormsNext.Layout;
+using ModernFormsNext.Layout;
 using System;
 using System.Collections;
 using System.Collections.Generic;
@@ -19,6 +19,8 @@ namespace ModernFormsNext.DataBinding
         private readonly Dictionary<HashKey, WeakReference> _listManagers;
         private (int Gen0, int Gen1, int Gen2)? _lastCoalescedSweep;
         private bool _exposedWeakManagers;
+
+        internal bool CoalesceClassicWeakManagerSweeps { get; set; }
 
         /// <summary>
         ///  Initializes a new instance of the ModernFormsNext.BindingContext class.
@@ -291,7 +293,7 @@ namespace ModernFormsNext.DataBinding
                 wRef.Target = bindingManagerBase;
             }
 
-            if (coalesceSweep && !_exposedWeakManagers)
+            if ((coalesceSweep || CoalesceClassicWeakManagerSweeps && dataSource is not ICustomTypeDescriptor) && !_exposedWeakManagers)
             {
                 // Weak targets can only disappear at a collection while the dictionary
                 // owns the references. Read the epoch before scanning so a concurrent
@@ -342,23 +344,12 @@ namespace ModernFormsNext.DataBinding
         private void ScrubWeakRefs()
         {
             using var sweep = BindingCostProbe.Measure(BindingCostProbe.Phase.WeakManagerSweep);
-            List<HashKey>? cleanupList = null;
-            foreach (KeyValuePair<HashKey, WeakReference> de in _listManagers)
+            // Dictionary.Remove preserves active enumerators on the supported runtimes.
+            // Reclaim expired entries directly without allocating a temporary key list.
+            foreach (var (key, manager) in _listManagers)
             {
-                if (de.Value.Target is null)
-                {
-                    cleanupList ??= [];
-
-                    cleanupList.Add(de.Key);
-                }
-            }
-
-            if (cleanupList is not null)
-            {
-                foreach (HashKey key in cleanupList)
-                {
+                if (manager.Target is null)
                     _listManagers.Remove(key);
-                }
             }
         }
 

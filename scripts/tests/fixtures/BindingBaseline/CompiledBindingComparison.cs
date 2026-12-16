@@ -15,7 +15,7 @@ internal static class CompiledBindingComparison
 
     internal static int Run(string output, string mode)
     {
-        if (mode is not ("direct" or "classic" or "compiled" or "compiled-context"))
+        if (mode is not ("direct" or "classic" or "classic-context" or "compiled" or "compiled-context"))
             return 2;
 
         using var stream = File.Open(output, FileMode.CreateNew);
@@ -32,6 +32,7 @@ internal static class CompiledBindingComparison
             Require(warm.Text == "warm");
         }
 
+        panel.BindingContext!.CoalesceClassicWeakManagerSweeps = mode == "classic-context";
         panel.SuspendLayout();
         var rows = new (Label Target, SourceRow Source)[Rows];
         foreach (var workload in new[] { "activation", "notifications", "source-replacement", "recycling" })

@@ -77,6 +77,7 @@ Run a fresh Release process with a new receipt path for each arm.
 ```powershell
 dotnet run -c Release --no-build --project scripts/tests/fixtures/BindingBaseline -- artifacts/compiled-direct.jsonl --compiled-comparison direct
 dotnet run -c Release --no-build --project scripts/tests/fixtures/BindingBaseline -- artifacts/compiled-classic.jsonl --compiled-comparison classic
+dotnet run -c Release --no-build --project scripts/tests/fixtures/BindingBaseline -- artifacts/classic-context.jsonl --compiled-comparison classic-context
 dotnet run -c Release --no-build --project scripts/tests/fixtures/BindingBaseline -- artifacts/compiled-typed.jsonl --compiled-comparison compiled
 dotnet run -c Release --no-build --project scripts/tests/fixtures/BindingBaseline -- artifacts/compiled-context.jsonl --compiled-comparison compiled-context
 ```
@@ -121,6 +122,11 @@ The typed context arm retains the shared BindingContext and coalesces its weak
 manager sweep between observed GC collections. It uses the normal sweep when
 weak references have been exposed through collection APIs. Source replacement
 and recycling use the existing binding collection and notification lifecycle.
+
+The classic-context arm uses the original descriptor-based binding and only opts the
+shared context into coalescing. Custom type descriptors and exposed weak handles keep
+eager sweeping. Weak-entry cleanup uses in-place removal on .NET's dictionary
+enumerator and allocates no scratch list for expired keys.
 
 ### Source generation qualification
 
