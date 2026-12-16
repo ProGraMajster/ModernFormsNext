@@ -15,7 +15,7 @@ internal static class CompiledBindingComparison
 
     internal static int Run(string output, string mode)
     {
-        if (mode is not ("direct" or "classic" or "compiled"))
+        if (mode is not ("direct" or "classic" or "compiled" or "compiled-context"))
             return 2;
 
         using var stream = File.Open(output, FileMode.CreateNew);
@@ -112,8 +112,8 @@ internal static class CompiledBindingComparison
             return;
         }
 
-        Binding binding = mode == "compiled"
-            ? Binding.CreateWithCompiledSourceRead(nameof(Label.Text), source, Accessor)
+        Binding binding = mode is "compiled" or "compiled-context"
+            ? Binding.CreateWithCompiledSourceRead(nameof(Label.Text), source, Accessor, coalesceWeakManagerSweeps: mode == "compiled-context")
             : new Binding(nameof(Label.Text), source, nameof(SourceRow.Value), formattingEnabled: true, DataSourceUpdateMode.Never);
         target.DataBindings.Add(binding);
         Require(binding.IsBinding);

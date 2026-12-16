@@ -74,11 +74,12 @@ before recommending a public typed-accessor API. [#335](https://github.com/ProGr
 
 Run a fresh Release process with a new receipt path for each arm.
 
-\`\`\`powershell
+```powershell
 dotnet run -c Release --no-build --project scripts/tests/fixtures/BindingBaseline -- artifacts/compiled-direct.jsonl --compiled-comparison direct
 dotnet run -c Release --no-build --project scripts/tests/fixtures/BindingBaseline -- artifacts/compiled-classic.jsonl --compiled-comparison classic
 dotnet run -c Release --no-build --project scripts/tests/fixtures/BindingBaseline -- artifacts/compiled-typed.jsonl --compiled-comparison compiled
-\`\`\`
+dotnet run -c Release --no-build --project scripts/tests/fixtures/BindingBaseline -- artifacts/compiled-context.jsonl --compiled-comparison compiled-context
+```
 
 The internal candidate replaces the direct source getter with a shared typed delegate. It uses
 the existing binding manager, descriptors for metadata and event subscriptions, conversion and
@@ -107,3 +108,28 @@ setup and target, event subscription and allocation costs before selecting a pub
 binding API. Runtime trimming and NativeAOT require separate coverage of the remaining
 descriptor path. Owner archive `S03-compiled-binding/20261215-first-comparison`, manifest SHA-256
 `73baba7ecfb8f764f83e2663ef0199333a6d17c6140037f468df715b405d69d2`.
+
+### Lifecycle attribution
+
+Set `MFN_LAB_BINDING_DETAIL=1` for lifecycle attribution. The receipt measures
+inclusive phase time and current-thread allocation for source and target
+descriptor discovery, context lookup, weak manager sweeps, manager
+registration and removal, subscriptions, conversion and setter work. These
+phases nest. Compare an instrumented series to the same instrumented series.
+
+The typed context arm retains the shared BindingContext and coalesces its weak
+manager sweep between observed GC collections. It uses the normal sweep when
+weak references have been exposed through collection APIs. Source replacement
+and recycling use the existing binding collection and notification lifecycle.
+
+### Source generation qualification
+
+A source generator can emit direct getter, setter and typed subscription
+delegates for statically known endpoint pairs. The current getter and context
+probes still use descriptor discovery for the binding contract, notification
+attachment, conversion and the destination. The generated endpoint seam would
+need explicit contracts for two-way writes and validation, old-source cleanup,
+custom descriptors and converters. Keep these paths under the existing
+manager lifecycle and require paired JIT, trimmed and NativeAOT consumer
+qualification before claiming compatibility.
+[TypeDescriptor trimming annotations](https://learn.microsoft.com/en-us/dotnet/api/system.componentmodel.typedescriptor.getproperties)

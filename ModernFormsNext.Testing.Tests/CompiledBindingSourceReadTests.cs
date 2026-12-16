@@ -1,4 +1,5 @@
 using System.ComponentModel;
+using System.Runtime.CompilerServices;
 using ModernFormsNext.DataBinding;
 using Xunit;
 
@@ -6,8 +7,10 @@ namespace ModernFormsNext.Testing.Tests;
 
 public sealed class CompiledBindingSourceReadTests
 {
-    [Fact]
-    public void CompiledReadsUseBindingNotificationsAndRetireWithTheRecycledBinding()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void CompiledReadsUseBindingNotificationsAndRetireWithTheRecycledBinding(bool coalesce)
     {
         using var host = ModernFormsTestHost.Create();
         var label = new Label { BindingContext = new BindingContext() };
@@ -21,7 +24,7 @@ public sealed class CompiledBindingSourceReadTests
             return source.Value;
         });
 
-        var binding = Binding.CreateWithCompiledSourceRead(nameof(Label.Text), first, accessor);
+        var binding = Binding.CreateWithCompiledSourceRead(nameof(Label.Text), first, accessor, coalesce);
         label.DataBindings.Add(binding);
         Assert.True(binding.IsBinding);
         Assert.Equal("old", label.Text);
@@ -33,7 +36,7 @@ public sealed class CompiledBindingSourceReadTests
         Assert.True(reads > before);
 
         label.DataBindings.Clear();
-        label.DataBindings.Add(Binding.CreateWithCompiledSourceRead(nameof(Label.Text), second, accessor));
+        label.DataBindings.Add(Binding.CreateWithCompiledSourceRead(nameof(Label.Text), second, accessor, coalesce));
         Assert.Equal("new", label.Text);
 
         before = reads;
@@ -44,6 +47,31 @@ public sealed class CompiledBindingSourceReadTests
         Assert.Equal("live", label.Text);
         Assert.True(reads > before);
     }
+
+    [Fact]
+    public void CompiledContextSweepsRetiredManagersAfterCollection()
+    {
+        using var host = ModernFormsTestHost.Create();
+        var context = new BindingContext();
+        var label = new Label { BindingContext = context };
+        using var window = host.Show(label, 240, 80);
+
+        var retired = new Row("old");
+        RegisterWeakManager(context, retired);
+        Assert.True(context.Contains(retired));
+        GC.Collect(GC.MaxGeneration, GCCollectionMode.Forced, blocking: true);
+
+        var live = new Row("live");
+        var accessor = CompiledBindingSourceAccessor.Create<Row, string>(nameof(Row.Value), static row => row.Value);
+        label.DataBindings.Add(Binding.CreateWithCompiledSourceRead(nameof(Label.Text), live, accessor, coalesceWeakManagerSweeps: true));
+        Assert.False(context.Contains(retired));
+        Assert.Same(context[live], label.DataBindings[0].BindingManagerBase);
+        Assert.Equal("live", label.Text);
+    }
+
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static void RegisterWeakManager(BindingContext context, Row item)
+        => GC.KeepAlive(context[item]);
 
     [Fact]
     public void IncompatibleModelFallsBackToItsDescriptor()

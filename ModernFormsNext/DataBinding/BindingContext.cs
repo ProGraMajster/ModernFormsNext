@@ -17,6 +17,8 @@ namespace ModernFormsNext.DataBinding
     public partial class BindingContext : ICollection
     {
         private readonly Dictionary<HashKey, WeakReference> _listManagers;
+        private (int Gen0, int Gen1, int Gen2)? _lastCoalescedSweep;
+        private bool _exposedWeakManagers;
 
         /// <summary>
         ///  Initializes a new instance of the ModernFormsNext.BindingContext class.
@@ -45,6 +47,7 @@ namespace ModernFormsNext.DataBinding
         /// </summary>
         void ICollection.CopyTo(Array ar, int index)
         {
+            _exposedWeakManagers = true;
             ScrubWeakRefs();
             ((ICollection)_listManagers).CopyTo(ar, index);
         }
@@ -54,6 +57,7 @@ namespace ModernFormsNext.DataBinding
         /// </summary>
         IEnumerator IEnumerable.GetEnumerator()
         {
+            _exposedWeakManagers = true;
             ScrubWeakRefs();
             return ((IDictionary)_listManagers).GetEnumerator();
         }
@@ -214,7 +218,7 @@ namespace ModernFormsNext.DataBinding
         ///  - If the data source is an ICurrencyManagerProvider, just delegate to the data
         ///  source.
         /// </summary>
-        private BindingManagerBase EnsureListManager(object dataSource, string? dataMember)
+        private BindingManagerBase EnsureListManager(object dataSource, string? dataMember, bool coalesceSweep = false)
         {
             using var lookup = BindingCostProbe.Measure(BindingCostProbe.Phase.ContextLookup);
             BindingManagerBase? bindingManagerBase = null;
@@ -287,7 +291,22 @@ namespace ModernFormsNext.DataBinding
                 wRef.Target = bindingManagerBase;
             }
 
-            ScrubWeakRefs();
+            if (coalesceSweep && !_exposedWeakManagers)
+            {
+                // Weak targets can only disappear at a collection while the dictionary
+                // owns the references. Read the epoch before scanning so a concurrent
+                // collection during the scan will still trigger a subsequent sweep.
+                var collections = (GC.CollectionCount(0), GC.CollectionCount(1), GC.CollectionCount(2));
+                if (_lastCoalescedSweep != collections)
+                {
+                    ScrubWeakRefs();
+                    _lastCoalescedSweep = collections;
+                }
+            }
+            else
+            {
+                ScrubWeakRefs();
+            }
             // Return the final binding manager
             return bindingManagerBase;
         }
@@ -367,7 +386,8 @@ namespace ModernFormsNext.DataBinding
                     CheckPropertyBindingCycles(newBindingContext, binding);
                 }
 
-                BindingManagerBase newManager = newBindingContext.EnsureListManager(binding.DataSource!, binding.BindingMemberInfo.BindingPath);
+                BindingManagerBase newManager = newBindingContext.EnsureListManager(binding.DataSource!,
+                    binding.BindingMemberInfo.BindingPath, binding.CanCoalesceWeakManagerSweeps);
                 using var registration = BindingCostProbe.Measure(BindingCostProbe.Phase.ManagerRegistration);
                 newManager.Bindings.Add(binding);
             }

@@ -29,17 +29,28 @@ namespace ModernFormsNext.DataBinding
 
         private readonly BindToObject _bindToObject;
         private CompiledBindingSourceAccessor? _compiledSourceRead;
+        private bool _coalesceWeakManagerSweeps;
 
         // This experiment only replaces direct one-way source reads. Source writes,
         // chaining, property-change notification and target updates use the existing binding.
         internal static Binding CreateWithCompiledSourceRead(string propertyName, object dataSource,
-            CompiledBindingSourceAccessor accessor)
+            CompiledBindingSourceAccessor accessor, bool coalesceWeakManagerSweeps = false)
         {
             ArgumentNullException.ThrowIfNull(dataSource);
             ArgumentNullException.ThrowIfNull(accessor);
             return new Binding(propertyName, dataSource, accessor.MemberName, formattingEnabled: true,
-                DataSourceUpdateMode.Never) { _compiledSourceRead = accessor };
+                DataSourceUpdateMode.Never)
+            {
+                _compiledSourceRead = accessor,
+                _coalesceWeakManagerSweeps = coalesceWeakManagerSweeps
+            };
         }
+
+        internal bool CanCoalesceWeakManagerSweeps =>
+            _coalesceWeakManagerSweeps &&
+            DataSource is { } source && source is not ICustomTypeDescriptor &&
+            source.GetType() == _compiledSourceRead?.SourceType &&
+            BindingMemberInfo.BindingPath.Length == 0;
 
         private PropertyDescriptor? _propInfo;
         private PropertyDescriptor? _propIsNullInfo;
