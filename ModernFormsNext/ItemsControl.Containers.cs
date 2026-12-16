@@ -111,7 +111,22 @@ public abstract partial class ItemsControl
             var row = owner.CreateItemContainer() ?? throw new InvalidOperationException("CreateItemContainer returned null.");
             if (row.IsDisposed || row.Parent is not null)
                 throw new InvalidOperationException("CreateItemContainer must return a new unparented control.");
-            row.TabStop = false;
+            try { row.TabStop = false; }
+            catch (Exception initializationFailure)
+            {
+                // TabStopChanged can throw before the generator receives the row. The
+                // adapter still owns it unless the callback moved it into a parent tree.
+                if (row.Parent is null)
+                {
+                    try { DiscardContainer(row); }
+                    catch (Exception cleanupFailure)
+                    {
+                        throw new AggregateException("Container initialization and cleanup failed.",
+                            initializationFailure, cleanupFailure);
+                    }
+                }
+                throw;
+            }
             row.Click += owner.HandleContainerClick;
             row.DoubleClick += owner.HandleContainerDoubleClick;
             row.KeyDown += owner.HandleContainerKeyDown;
