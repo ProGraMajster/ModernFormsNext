@@ -27,7 +27,9 @@ Full issue description, owner alignment with 3 in October, production code, test
 
 Touch simulation goes through the adapter used by Android for common hit testing, capture, and scrolling. Windows message test goes through the real HWND, without a physical mouse. Results for real devices, system IME, native view hosting, and accessibility bridges come from separate qualifications. [Przewodnik TestHost](../../testing/testhost.md)
 
-## Wykonana walidacja
+<a name="wykonana-walidacja"></a>
+
+## Completed validation
 
 Packages with `e3726d9be60a5a76d277c7bc09ad2a020b744c4a` code were tested with the fixture in revision `add5651ebf55771401dbeee71af9e2917bb2d240`. Restore, Release build, and execution with a separate NuGet cache passed for both versions.
 
@@ -48,6 +50,6 @@ API Compatibility. The only new public method is `TestInput.Touch(int, ControlSu
 S02-b infrastructure has deterministic cases necessary to compare common behavior with the software SkiaSharp 4.x path, including identical partial/full paint conditions and controlled DPI, text, and resources. S02-c includes a separate text corpus #337, comparison #419, packages, and runtime. Native presentation, timing, GPU, and Android on devices require proper evidence outside of TestHostem.
 
 #64 remains open. Extended gestures inherit the production contract
-[#181](ISSUES-AUDIT.md#issue-181), and transfer and native drag-and-drop [#57](ISSUES-AUDIT.md#issue-57) oraz [#308](ISSUES-AUDIT.md#issue-308). Platform-specific criteria also apply. Milestones and delivery scope are preserved.
+[#181](ISSUES-AUDIT.md#issue-181), and transfer and native drag-and-drop [#57](ISSUES-AUDIT.md#issue-57) and [#308](ISSUES-AUDIT.md#issue-308). Platform-specific criteria also apply. Milestones and delivery scope are preserved.
 
 Master Plan designates S02-a and S02-b as integrated. The owner approved S02-c. [Master Plan](MASTER-PLAN.md) · [Canonical data](implementation-plan.json) · [Tracker](STAGE-TRACKER.md)

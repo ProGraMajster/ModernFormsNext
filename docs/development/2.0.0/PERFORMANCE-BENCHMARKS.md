@@ -19,7 +19,7 @@ A clean swap compared two dependency stacks in the same workload and runtime. It
 
 ### Windows diagnostics after S02-c qualification
 
-Repeated measurements indicated a higher cost for the first use of glyphs in the title path on Windows. An empty title equalized the first paint time without changing decorations. ETW identified UI and tiered JIT thread as two main CPU sources during scrolling. The CPU increase was smaller and variable in new pairs, and the previous measurement was preserved. Isolating scenarios and traces have a separate position `targetedSoftware4xInvestigation` in the registry. We preserve raw trials, their sums, and ETW excerpts covering only the application. Raw ETL files remain in local artifacts because they include system-wide data. [Report S02-c](MODERNFORMSNEXT-2.0.0-S02-C-REPORT.md#ukierunkowana-diagnostyka-windows) · [Diagnostic archive](https://github.com/ProGraMajster/ModernFormsNext/blob/e2f3040d7c626e6afb6988624fd255c6a80b467e/docs/development/2.0.0/evidence/performance-s02-c-targeted.zip).
+Repeated measurements indicated a higher cost for the first use of glyphs in the title path on Windows. An empty title equalized the first paint time without changing decorations. ETW identified UI and tiered JIT thread as two main CPU sources during scrolling. The CPU increase was smaller and variable in new pairs, and the previous measurement was preserved. Isolating scenarios and traces have a separate position `targetedSoftware4xInvestigation` in the registry. We preserve raw trials, their sums, and ETW excerpts covering only the application. Raw ETL files remain in local artifacts because they include system-wide data. [Report S02-c](MODERNFORMSNEXT-2.0.0-S02-C-REPORT.md#targeted-windows-diagnostics) · [Diagnostic archive](https://github.com/ProGraMajster/ModernFormsNext/blob/e2f3040d7c626e6afb6988624fd255c6a80b467e/docs/development/2.0.0/evidence/performance-s02-c-targeted.zip).
 
 ## S02-d — UI scheduling and presentation
 
@@ -249,4 +249,133 @@ Four native lifecycle cases passed before the slot comparison on the same RTX 50
 
 The two-window diagnostic records separate native paint sources and open and close process samples for #566 on Software, WGL and ANGLE. Three runs verified the instrumentation. Controlled paired comparisons, GPU residency and attribution remain open. Separately, the multiwindow timeout cases verified bounded ownership. [Two-window diagnostic](https://github.com/ProGraMajster/ModernFormsNext/pull/634) · [Multiwindow timeout results](https://github.com/ProGraMajster/ModernFormsNext/pull/633)
 
-The first same-build Form snapshot diagnostic is in [#656](https://github.com/ProGraMajster/ModernFormsNext/pull/656). [#657](https://github.com/ProGraMajster/ModernFormsNext/pull/657) records functional partial paint on WGL and the ANGLE resize gap. [#655](https://github.com/ProGraMajster/ModernFormsNext/pull/655) records failed native glyph parity in the direct Label candidate. Compare published v1.12.1 separately for release claims.
+The first same-build Form snapshot diagnostic is in [#656](https://github.com/ProGraMajster/ModernFormsNext/pull/656). [#657](https://github.com/ProGraMajster/ModernFormsNext/pull/657) includes the original ANGLE resize failure and the successful retained and direct follow-up. [#662](https://github.com/ProGraMajster/ModernFormsNext/pull/662) isolates the production correction. [#655](https://github.com/ProGraMajster/ModernFormsNext/pull/655) preserves the historical native glyph discrepancy and the exact native mixed-form result with raster text. Compare published v1.12.1 separately for release claims.
+
+### Adaptive, retained, and mixed composition qualification
+
+The [adaptive CPU image policy](https://github.com/ProGraMajster/ModernFormsNext/blob/2f1f54558a13f228f0d0a59cacefa87a30799df1/docs/development/2.0.0/MODERNFORMSNEXT-2.0.0-S02-G1-ADAPTIVE-SNAPSHOTS.md) repeated the changing CollectionView form without admitting its frequently revised client layer. The ten real-window runs are functional counters captured under competing load. Actual texture transfers and controlled CPU intervals require a separate acquisition. [#657](https://github.com/ProGraMajster/ModernFormsNext/pull/657) adds actual Windows retained paint and resize correctness, and [#655](https://github.com/ProGraMajster/ModernFormsNext/pull/655) adds a mixed native pixel parity result while preserving the original glyph discrepancy. The [resource proof](https://github.com/ProGraMajster/ModernFormsNext/blob/17147dc6b972123a64118f7cd48cb443b85b029b/docs/development/2.0.0/MODERNFORMSNEXT-2.0.0-S02-G1-GL-RESOURCE-RETIREMENT.md) measures the completion witness for allocated textures and the logical budget. It provides no physical VRAM measurement. Published v1.12.1 remains the official comparison source.
+
+The local combined proof passed 105 focused tests and built PerformanceLab with all three probe families. Owner receipt 2.0.0/S02-g1-combined-proof/e3ecc36668fb3164980d80ee71c893779622fbf8, six verified files, SHA256SUMS digest 744b5728e71f3bc4b0ae4fc446379436ce046ce0424fa83a9c588a787b776aa1. This is integration correctness evidence.
+
+On December 11, [#663](https://github.com/ProGraMajster/ModernFormsNext/pull/663) validated two real 100,000-item CollectionView workloads headlessly. Each comparison kept exact pixels across six pairs and reduced bitmap repaints from 42 to 30 and compositions from 78 to 72. [#664](https://github.com/ProGraMajster/ModernFormsNext/pull/664) separately reported 131,072 pending estimated GPU bytes for two explicit textures on WGL and ANGLE, with full credit returning after observation. These are correctness and ownership diagnostics. They do not measure upload totals or memory residency.
+
+The independent [binding baseline](https://github.com/ProGraMajster/ModernFormsNext/pull/648) completed four eligible isolated .NET 10.0.15 processes and 28 workload checks. One additional process was declined by the CPU gate. Keep the unbound comparison open before attributing activation costs to DataBinding.
+
+The standalone ANGLE [hidden-window qualification](https://github.com/ProGraMajster/ModernFormsNext/pull/662#issuecomment-7629272113) passed 16 valid recreations with a median native method duration of 0.802 ms, preserved the EGL context, recovered from an extent mismatch, and rejected a missing HWND before EGL. Treat the values as method diagnostics. Visible resize cost, frame intervals and presentation remain separate acquisition gates.
+
+The refreshed GL [ownership candidate](https://github.com/ProGraMajster/ModernFormsNext/pull/664) also matched every pixel in a 128 × 128 benchmark image with translucent overlap and antialiased clipping on WGL and ANGLE. Real GPU residency and end-to-end transfer totals remain unavailable for this comparison.
+
+The [separate two-window ANGLE proof](https://github.com/ProGraMajster/ModernFormsNext/pull/662#issuecomment-7630050278) exercised 64 alternating native recreations. Each hidden HWND kept its EGL context, and nested use restored the first context and draw surface. This receipt is functional evidence without a visible or timed comparison.
+
+## December 15 composition qualification
+
+| Candidate | Exact source | Offscreen evidence | Visible gates at the checkpoint |
+| --- | --- | --- | --- |
+| [#656](https://github.com/ProGraMajster/ModernFormsNext/pull/656) | `47ed1a8` | 11 focused tests passed. Earlier loaded-host logical snapshot-copy counters stay diagnostic. | Interleaved static and changing-collection timing and separate GL transfer diagnostics. |
+| [#662](https://github.com/ProGraMajster/ModernFormsNext/pull/662) | `154d283` | Three fresh hidden processes each completed 64 alternating EGL recreations. Both context identities survived and the outer context and draw surface were restored. | Visible rapid resize and multiwindow lifecycle, minimize and restore, DPI, and controlled resize cost. |
+| [#663](https://github.com/ProGraMajster/ModernFormsNext/pull/663) | `722f215` | 12 headless checks passed. Both 100,000-item workloads retained exact images for six paired frames. Each reduced bitmap repaint counts from 42 to 30 and compositions from 78 to 72. | Visible lifetime and rendering comparison with the eligible backend and DPI matrix. |
+| [#664](https://github.com/ProGraMajster/ModernFormsNext/pull/664) | `6742d39` | 72 focused and 13 headless checks passed. On WGL and ANGLE, each native offscreen probe matched 16,384 pixels and held 131,072 owned GPU bytes until the completion witness and deletion. | Visible A–D comparison, device and context loss, idle retirement across windows, native transfers, and measured residency. |
+
+The focused and offscreen results are in owner archive `S02-g1-composition-qualification/20261215-offscreen`. Its manifest SHA-256 is `ccf239811dfa7066cb6cc2f782d75b099134ea3b49149524a74a207618c40ef1`. The offscreen receipts cover focused correctness and resource ownership. The focused tests and hidden resize replays ran outside the timed harness. Published v1.12.1 remains the official comparison source.
+
+The standalone ANGLE correction [#662](https://github.com/ProGraMajster/ModernFormsNext/pull/662) is integrated. Compare the #656 and #663 opt-in paths independently on their refreshed development bases. The combined #664 candidate needs both scoped correctness and its own visible lifetime and timing evidence. Keep the existing renderer and fallback policies in effect through qualification.
+
+### Follow-up on the available Windows station
+
+| Workload and renderer | Legacy CPU (ms) | Eager CPU (ms) | Adaptive CPU (ms) |
+| --- | ---: | ---: | ---: |
+| Static Form, WGL | 812.50 | 312.50 | 218.75 |
+| Static Form, ANGLE | 343.75 | 218.75 | 203.13 |
+| Changing CollectionView, WGL | 1,265.63 | 1,343.75 | 1,140.63 |
+| Changing CollectionView, ANGLE | 1,875.00 | 1,312.50 | 1,156.25 |
+
+[#656](https://github.com/ProGraMajster/ModernFormsNext/pull/656) ran 36 fresh visible processes on RTX 5090, each with its existing workload and pretrial CPU gate. The table shows median total process CPU from three runs per cell. The largest accepted pretrial sample was 16.9%. Changing rows on both backends recorded 326,991,360 B of eager logical snapshot copies versus 130,560 B with adaptive admission. Those bytes describe the snapshot counter. Native transfer and VRAM need separate measurements. The exact measured binary came from `2f1f545`. Manifest SHA-256 `42bda984f661314933f98d4c233b3cb9349f1f0bbe51041c7acb4507b9949fcc`.
+
+[#662](https://github.com/ProGraMajster/ModernFormsNext/pull/662) passed the standalone visible resize, two-window, hide/show, minimize/restore, synthetic DPI and recovery checks in three processes per renderer. The ANGLE EGL interval covered 48 samples at a median of 0.4088 ms. Full resize and paint medians across 96 samples per renderer were 4.4001 ms on ANGLE and 4.1528 ms on WGL. [Standalone qualification](https://github.com/ProGraMajster/ModernFormsNext/blob/658e1435bb8ddb9dde6de8121b3db5653f1dba1e/docs/development/2.0.0/MODERNFORMSNEXT-2.0.0-S02-G1-ANGLE-RESIZE-QUALIFICATION.md)
+
+[#664](https://github.com/ProGraMajster/ModernFormsNext/pull/664) also passed eleven pixel checks per backend in the visible retained Form. The 100,000-item changing CollectionView ran 18 fresh processes, with 120 completed frames in each and three runs per backend and mode. On WGL, the medians for legacy, mixed and combined process CPU were 1,359.38, 1,109.38 and 1,265.63 ms. On ANGLE they were 812.50, 1,140.63 and 1,078.13 ms. The combined route lowered the median per-run framework render P95 from 3.1561 to 1.8960 ms on WGL and from 2.9041 to 1.5833 ms on ANGLE. Its higher process CPU on ANGLE remains a follow-up. Presentation timestamps and measured VRAM were unavailable. Manifest SHA-256 `066da62c43027dfecad7f6d9080b936b0e6dd9ea7d037c6af20c471d07d079b5`.
+
+The matched DataBinding fixture from [#668](https://github.com/ProGraMajster/ModernFormsNext/pull/668) ran six interleaved pairs with 10,000 Labels per arm. The median paired incremental activation cost was 479.47 ms and 33,565,356 managed bytes for this workload. The time deltas ranged from 350.88 to 1,686.33 ms. The benchmark estimates binding setup over the same source and control creation workload. It does not characterize steady-state updates or a 2.0 release improvement. Manifest SHA-256 `2d16c031bce589d6d840c58f7c676acd3ec2a7e4d81a9ad4eb5952d9e0efe1e7`.
+
+### ANGLE phase attribution and offscreen transfers
+
+The archived [#664](https://github.com/ProGraMajster/ModernFormsNext/pull/664) ANGLE results use three fresh processes per arm with 120 completed frames each. Process CPU covers all threads during the measured interval after scenario setup. Paint, render, flush, submit and present call scopes measure elapsed time. The scopes can overlap. Use them to locate changes in the pipeline and keep CPU and elapsed time as separate measurements.
+
+| Median across runs, ms | Legacy | Mixed | Combined |
+| --- | ---: | ---: | ---: |
+| Measured interval process CPU | 812.50 | 1,140.63 | 1,078.13 |
+| Sum of native paint elapsed time | 294.32 | 147.29 | 167.44 |
+| Sum of framework render elapsed time | 269.23 | 117.53 | 128.28 |
+| Sum of GL flush call elapsed time | 9.34 | 13.90 | 19.59 |
+| Sum of GL submit call elapsed time | 0.225 | 0.275 | 0.183 |
+| Sum of present call elapsed time | 8.20 | 8.30 | 8.29 |
+
+Both opt-in arms reduced repaints from 598 to 358 and compositions from 3,360 to 3,240. The managed allocation medians were 5,491,384, 5,788,176 and 5,969,016 B, respectively. All three arms recorded 238 surface allocations and 2,762 cache hits. The mixed arm reproduced the CPU increase without the adaptive snapshot cache. The existing scopes do not identify which threads or native stacks account for the difference.
+
+An offscreen control on the same candidate source executed 30 fresh ANGLE and WGL processes on .NET 10.0.16, three per renderer and strategy, with 60 scrolling frames and exact final pixels in every process. On ANGLE the baseline, snapshot, reusable texture and damage strategies each recorded 120 `glTexSubImage2D` calls covering 155,750,400 B of payload. The GPU layer control recorded zero calls at the hooked entry points. Median process and UI-thread CPU moved from 125.00 and 78.125 ms with the baseline to 78.125 and 46.875 ms with the layer control. The synthetic workload measures calls through the probe resolver and synchronous submit time. The real CollectionView transfer path still needs its own capture.
+
+PerfView converted three EventPipe traces into managed stack profiles. Within the fixture markers, the ANGLE baseline recorded 60 UI-thread samples, including 21 at the managed `SKImage.FromBitmap` boundary and 14 at `gr_direct_context_submit`. The GPU layer control recorded 20 samples, including 16 at `SKCanvas.DrawImage`. These are phase-aligned samples from one profiled process per strategy, with different measured durations.
+
+A separate extended ANGLE control collected WDDM counters for the test process in two 3,600-frame runs per arm. The baseline reached 19% on the reported 3D engine in both runs. The shorter layer intervals supplied no in-phase engine samples. The maximum reported dedicated-memory usage was 23,199,744 B in both baseline runs and 20,234,240 B from one in-phase memory sample per layer run. These counters describe the hidden process. Native driver stacks, DXGI presentation timestamps, process GPU utilization and resident VRAM remain unmeasured for the real-window candidate. Windows rejected WPR and PresentMon collection with the current token. The next controlled comparison separates the mixed, retained and snapshot switches and aligns native CPU stacks with UI-thread CPU and presentation events.
+
+Owner evidence `S02-g1-composition-qualification/20261215-stage-attribution`. Manifest SHA-256 `85810caa12d469680cda82628e87642fb29e122301819113ec05f4393ae1f40a`.
+
+### ANGLE factorial on the updated development base
+
+[#664](https://github.com/ProGraMajster/ModernFormsNext/pull/664) measured all eight assignments of mixed composition, adaptive snapshots and retained damage on ANGLE. Three fresh processes per assignment ran the stock Form at 962 × 676, 100% DPI and an OS-reported 144 Hz on the RTX 5090. Each ran the same 100,000-item changing CollectionView workload with 12 warmup steps and exactly 120 completed measurement callbacks. Every arm passed the same host CPU preflight. The frozen binary source was `869bbc9`. Other-thread CPU is process CPU minus UI-thread CPU within each trial. The table shows separate medians, which can differ from sums of column medians.
+
+| Mixed / Snapshots / Retained | Process CPU ms | UI CPU ms | Other CPU ms | Render P95 ms | Redraw | Snapshots created |
+| --- | ---: | ---: | ---: | ---: | --- | ---: |
+| 000 | 1,078.13 | 421.88 | 687.50 | 3.017 | Full | — |
+| 001 | 1,046.88 | 296.88 | 703.13 | 2.493 | Partial | — |
+| 010 | 1,015.63 | 328.13 | 687.50 | 2.468 | Full | 1 |
+| 011 | 1,015.63 | 312.50 | 703.13 | 2.635 | Partial | 0 |
+| 100 | 937.50 | 187.50 | 734.38 | 1.442 | Full | — |
+| 101 | 875.00 | 171.88 | 734.38 | 1.393 | Partial | — |
+| 110 | 1,062.50 | 312.50 | 703.13 | 1.280 | Full | 242 |
+| 111 | 1,281.25 | 421.88 | 859.38 | 1.752 | Partial | 242 |
+
+The increase in process CPU reproduced in arm 111 on this base. Arm 100 had lower total CPU than 000 and higher other-thread CPU. The mixed arm from the older archive had higher total CPU, and a separate one-process #663 pair also showed that outcome on ANGLE. The time series identifies an interaction among the switches and leaves native thread attribution open.
+
+A separate instrumented series on `f871a3b` captured each arm once. The first three arms and the five resumed arms ran the same instrumented executable. Every enabled mixed arm used the direct client path on 120 frames and rejected a second adapter child once per frame at the stock client ownership check. No candidate client hit a DPI, canvas, template or layer rejection. All retained arms used their retained backing for 120 frames. Arm 100 visited 3,720 children across qualification, spent 2.81 ms in layer selection, and allocated 3,840 B for layer lists, 23,440 B for sets and 17,280 B for direct paint arguments. Raster paint arguments fell from 598 to 358 and row bitmap draws stayed at 2,880. Ganesh's hooked GL upload calls increased from 240 to 3,120 while observed payload moved from 310,579,200 to 312,393,600 B. Arm 111 made 2,876 Ganesh upload calls and 220 explicit texture uploads, with 220 timed snapshot image creations and 4.09 ms of measured retained-resource maintenance. The snapshot time includes the copy performed inside `SKImage.FromBitmap`. The WDDM process samples reported peak dedicated usage of 32,788,480 B for 000, 33,415,168 B for 100 and 37,625,856 B for 111. Presentation rows and driver CPU stacks still require the elevated trace. The #664 trace collector keeps the raw ETL and CSV and exports the PresentMon rows whose CPU start falls inside the PerformanceLab phase. Its offline selection passed a boundary fixture. The elevated capture remains pending.
+
+The snapshot receipt for 011 reports 136 stability deferrals, zero budget denials and zero new snapshots. For 111, the full-run snapshot receipt reports 534 stability deferrals and 2,278 budget denials. Within its measured interval, explicit texture lookup took 11.36 ms across 244 calls. The receipt exposes the availability decisions separately from requested configuration.
+
+Owner evidence `S02-g1-angle-factorial/20261216-controlled`, manifest `7ead8711305ef25c0c29cfc6470c65973f57a7227d8d3a166cd0fb8f78a57c39`. Instrumented evidence `S02-g1-angle-factorial/20261216-attribution`, manifest `fa47060684d52d994cebe5f6bf33b81e8cd3be9374dead61471f4d16581f1b28`. The resumed arms are in `S02-g1-angle-factorial/20261216-attribution-follow-up`, manifest `e7a759ca98453861f0026cf8a09e164910577358e4f9d362204973cce2a9f2fb`.
+
+The standalone [#656](https://github.com/ProGraMajster/ModernFormsNext/pull/656) and [#663](https://github.com/ProGraMajster/ModernFormsNext/pull/663) branches each ran a fresh baseline and opt-in process on ANGLE and WGL. Each process reported 120 callbacks. #656 created one 130,560 B snapshot on each opt-in backend. #663 lowered render P95 from 3.029 to 1.264 ms on ANGLE and from 2.696 to 2.058 ms on WGL. Its ANGLE process CPU was 1,093.75 ms baseline and 1,375.00 ms opt-in. The single pairs provide independent diagnostics. Owner evidence `S02-g1-independent/20261216`, manifest `b6c8352fcd2ee10edac6dcf2bc647f7355b24b0adf679ede506cc76b381e19c0`.
+
+### First Compiled Binding comparison
+
+[#688](https://github.com/ProGraMajster/ModernFormsNext/pull/688) extends the #668 fixture with direct assignments, classic Binding and a reusable typed source getter through the existing Binding lifecycle. Three fresh processes per arm measured 10,000 controls for activation, source notifications and replacement, and 1,024 recycling operations. The fixture checks the resulting values and verifies that the retired source can no longer update its old targets.
+
+| Median, ms | Direct | Classic | Compiled source getter |
+| --- | ---: | ---: | ---: |
+| Activation | 1,799.31 | 2,338.50 | 2,344.62 |
+| Notifications | 19.47 | 36.23 | 36.78 |
+| Source replacement | 19.57 | 650.23 | 645.58 |
+| Recycling | 3.30 | 88.42 | 81.24 |
+
+The classic and compiled recycling ranges overlap. Both measured 6,560,272 managed bytes for notifications and 3,932,160 bytes for recycling. This experiment provides an estimate for the typed getter alone. The fixture can now isolate descriptor discovery, subscriptions and retirement without changing source ownership or notification semantics. Owner evidence `S03-compiled-binding/20261215-first-comparison`. Manifest SHA-256 `73baba7ecfb8f764f83e2663ef0199333a6d17c6140037f468df715b405d69d2`.
+
+### Binding lifecycle attribution
+
+The [#688](https://github.com/ProGraMajster/ModernFormsNext/pull/688) phase run sampled direct, classic and typed getter paths in three fresh processes per arm. The instrumented classic source replacement median was 1,317.39 ms, including 1,094.89 ms in context lookup and 1,083.90 ms in its weak manager sweep. Recycling spent 130.46 ms in the sweep within a 154.33 ms workload median. In the typed getter arm those medians were 1,018.23 ms of sweep within 1,256.28 ms of replacement and 123.29 ms within 145.18 ms of recycling. The getter itself used 0.27 ms during replacement in the typed arm. The receipt includes separate manager, descriptor, subscription, removal, conversion and destination setter scopes. These timings are inclusive and come from the instrumented build.
+
+Owner evidence `S03-compiled-binding/20261216-phase-attribution-retry`, manifest `7061e5483caf76a6c851cb2717ffe5927ed16d96aaf7238f2e431457a857a937`.
+
+The follow-up typed context prototype coalesces weak-manager sweeps on eligible direct bindings. With the detailed scopes disabled, three fresh processes per arm on source `4681809` measured replacement at **651.69 ms** for the getter arm and **125.65 ms** for the getter plus context arm. Recycling was **87.97 ms** and **8.34 ms**, respectively. Recycling allocation remained 3,932,160 B in both arms. Every run validated live and retired-source notifications. These are results for the same fixture and source. NativeAOT and trimmed consumer qualification remain separate. Owner evidence `S03-compiled-binding/20261216-context-comparison`, manifest `1a01e80f2a35234bc9605af1f9f61093b65246535e93aa8678e245094164ecb8`.
+
+A small JIT consumer exercised the typed context through notification, source replacement and detachment. Its trimmed build succeeded and failed at runtime when descriptor discovery reported the target `Text` as read-only. A hand-authored control using statically referenced getter, setter and notification endpoints passed under trimming. This control demonstrates the endpoint shape a generator can emit. The framework integration must still preserve the binding lifecycle, validation and fallback contracts. NativeAOT stopped before producing an executable because this station lacks the C++ platform linker. Owner evidence `S03-compiled-binding/20261216-trim-aot-smoke`, manifest `f127e4f378fc8e12b3fc86bf3a63eeb3ef0e496b267d1f306431eef382e7d6b4`.
+
+### CSS selector compilation probe
+
+[#689](https://github.com/ProGraMajster/ModernFormsNext/pull/689) compiled a 320-rule color stylesheet directly into the shared selector model. Five fresh processes measured a median of 0.239 ms per sheet and 128,056 managed bytes. Times ranged from 0.235 to 0.244 ms. The interval covers parsing and rule construction. Selector attachment and repaint cost remain separate measurements. Owner manifest SHA-256 `34ed13e70771869b9679aefedd0caa0e120d37eb33cddb478cfd0087876e1068`.
+
+### Direct text quality corpus
+
+On the Windows RTX 5090 station, the Software, WGL and ANGLE corpus covers 76 cases per backend in three fresh processes, with two renders per case in the same phase. Glyph, face, shaping, layout and computed caret hashes matched throughout. All cases repeated byte-identically within each path and had zero changes outside the clip. Software yielded 4 exact, 38 edge-only and 34 hard-difference cases. WGL and ANGLE each yielded 38 edge-only and 38 hard-difference cases. The report proposes channel-difference checks per font, paint and DPI profile. Fractional phase reached a difference of 70 levels in one channel. Visible text, interactive caret behavior and accessibility need independent qualification. The existing exact tests and raster path remain in use. [Corpus and thresholds](https://github.com/ProGraMajster/ModernFormsNext/blob/c1273add30db79f4aa57417379a1947929ed6c7a/docs/development/2.0.0/MODERNFORMSNEXT-2.0.0-S02-G1-TEXT-QUALITY-CORPUS.md)
+
+### Allocation counter diagnostic
+
+On the exact unchanged #661 test assemblies, four ordinary runs reported 568 B. Four interleaved runs with process-local concurrent GC disabled passed the existing 0 B assertion. A separate .NET 10.0.16 Windows x64 probe recorded 568 B and 3,688 B in measured intervals containing only the counter reads and a spin wait. Each reported value plus its preceding allocation anchor equaled the same allocation-context size. The explicit 64 B controls passed in both GC modes. These results explain a mechanism for the observed deltas. The original failing intervals still lack an independent object-level allocation record. [Framework diagnosis](https://github.com/ProGraMajster/ModernFormsNext/issues/661#issuecomment-7742841031) · [Runtime tracking](https://github.com/dotnet/runtime/issues/134724) · [Proposed accounting fix](https://github.com/dotnet/runtime/pull/134855)

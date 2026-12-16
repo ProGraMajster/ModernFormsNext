@@ -33,6 +33,13 @@ jobs:
         shell: pwsh
         run: ./scripts/Test-WorkflowSyntax.ps1
 
+      - name: Validate benchmark source commits
+        if: github.base_ref == 'develop/2.0.0'
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: ./scripts/Test-BenchmarkSourceCommits.ps1
+
       - name: Classify changes
         id: changes
         shell: pwsh
