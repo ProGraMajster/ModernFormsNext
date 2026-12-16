@@ -137,6 +137,7 @@ internal sealed class CompositionSnapshotCache : IDisposable
         long started = Stopwatch.GetTimestamp();
         SKImage? image;
         try {
+            using var sample = CompositionQualification.Measure(CompositionQualification.Phase.SnapshotImage, allocations: true);
             image = SKImage.FromBitmap(bitmap);
         }
         catch {

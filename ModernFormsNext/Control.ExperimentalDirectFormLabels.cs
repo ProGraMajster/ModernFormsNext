@@ -1,6 +1,8 @@
 using ModernFormsNext.Diagnostics;
 using ModernFormsNext.Renderers;
+using ModernFormsNext.WindowKit.Rendering;
 using SkiaSharp;
+using Phase = ModernFormsNext.WindowKit.Rendering.CompositionQualification.Phase;
 
 namespace ModernFormsNext;
 
@@ -10,13 +12,17 @@ public partial class Control
 
     private bool TryComposeDirectFormClient(Control client, PaintEventArgs frame, float offsetX, float offsetY)
     {
-        if (this is not ControlAdapter { ParentForm: Form form } ||
-            !form.OwnsCompositionClient(client) || frame.Scaling != 1d ||
-            frame.Canvas.TotalMatrix != SKMatrix.Identity || !frame.Canvas.IsClipRect ||
+        if (this is not ControlAdapter { ParentForm: Form form } || !form.OwnsCompositionClient(client))
+            return RejectComposition(Phase.UnsupportedForm);
+        if (frame.Scaling != 1d)
+            return RejectComposition(Phase.UnsupportedDpi);
+        if (frame.Canvas.TotalMatrix != SKMatrix.Identity || !frame.Canvas.IsClipRect ||
             frame.Info.ColorType is not (SKColorType.Bgra8888 or SKColorType.Rgba8888) ||
             frame.Info.AlphaType is not (SKAlphaType.Opaque or SKAlphaType.Premul) ||
-            frame.Info.ColorSpace is not null || !client.CanComposeWithoutIsolation())
-            return false;
+            frame.Info.ColorSpace is not null)
+            return RejectComposition(Phase.UnsupportedCanvas);
+        if (!client.CanComposeWithoutIsolation())
+            return RejectComposition(Phase.UnsupportedClient);
 
         // The native probe found small byte differences when Ganesh blends glyph edges
         // directly. Keep that content on the raster path while allowing adjacent
@@ -25,10 +31,15 @@ public partial class Control
         bool software = diagnostics.ActiveMode == RenderingMode.Software ||
             diagnostics.RequestedMode == RenderingMode.Software;
         bool directText = software && frame.Info.ColorType == SKImageInfo.PlatformColorType;
-        var directLayers = new List<Control>();
-        if (!client.TrySelectDirectLayers(directLayers, directText, out bool hasLayer) ||
-            !hasLayer || (!software && directLayers.Count == 0))
-            return false;
+        List<Control> directLayers;
+        using (CompositionQualification.Measure(Phase.LayerList, allocations: true))
+            directLayers = new List<Control>();
+        using (CompositionQualification.Measure(Phase.LayerSelection)) {
+            if (!client.TrySelectDirectLayers(directLayers, directText, out bool hasLayer))
+                return false;
+            if (!hasLayer || (!software && directLayers.Count == 0))
+                return RejectComposition(Phase.NoDirectLayer);
+        }
 
         // The Form has already run its own paint hooks. Each projected layer completely
         // covers its local rectangle, so the transparent client group needs no backing.
@@ -37,28 +48,39 @@ public partial class Control
         canvas.Save();
         try {
             canvas.Translate(offsetX + client.ScaledLeft, offsetY + client.ScaledTop);
-            client.PaintDirectChildren(frame, new HashSet<Control>(directLayers, ReferenceEqualityComparer.Instance));
+            HashSet<Control> layers;
+            using (CompositionQualification.Measure(Phase.LayerSet, allocations: true))
+                layers = new HashSet<Control>(directLayers, ReferenceEqualityComparer.Instance);
+            client.PaintDirectChildren(frame, layers);
         } finally {
             canvas.Restore();
         }
 
         client.lastCompositedArea = client.DevicePresentationArea;
+        CompositionQualification.Count(Phase.MixedApplied);
         return true;
+    }
+
+    private static bool RejectComposition(Phase reason)
+    {
+        CompositionQualification.Count(reason);
+        return false;
     }
 
     private bool TrySelectDirectLayers(List<Control> directLayers, bool directText, out bool hasLayer)
     {
         hasLayer = false;
         foreach (var child in Controls.GetAllControls()) {
+            CompositionQualification.Count(Phase.ChildVisited);
             if (!child.Visible || child.Width <= 0 || child.Height <= 0)
                 continue;
 
             hasLayer = true;
             var type = child.GetType();
             if (!HasStockCompositionPainter(child))
-                return false;
+                return RejectComposition(Phase.UnsupportedPainter);
             if (!child.HasOpaqueRectangularBacking())
-                return false;
+                return RejectComposition(Phase.NonOpaqueLayer);
 
             if (type == typeof(Panel)) {
                 int firstChildLayer = directLayers.Count;
@@ -70,7 +92,7 @@ public partial class Control
                     // complete existing raster output when a trusted descendant needs
                     // isolation. A custom painter may reenter or mutate sibling state.
                     if (!child.CanIsolateStockSubtree())
-                        return false;
+                        return RejectComposition(Phase.UnsupportedIsolation);
                 }
                 continue;
             }
@@ -87,7 +109,7 @@ public partial class Control
             // Restrict independent raster layers to exact trusted stock leaves. A custom
             // painter could expose transparent pixels or change the composition while painting.
             if (child.Controls.GetAllControls().Any())
-                return false;
+                return RejectComposition(Phase.UnsupportedLeaf);
 
             if (type == typeof(Label)) {
                 var label = (Label)child;
@@ -130,9 +152,10 @@ public partial class Control
     private static bool CanComposeCollectionShell(CollectionView view)
     {
         if (!view.VirtualizationEnabled || !view.UsesDefaultItemTemplate)
-            return false;
+            return RejectComposition(Phase.UnqualifiedCollectionTemplate);
 
         foreach (var child in view.Controls.GetAllControls()) {
+            CompositionQualification.Count(Phase.ChildVisited);
             if (!child.Visible || child.Width <= 0 || child.Height <= 0)
                 continue;
 
@@ -143,7 +166,7 @@ public partial class Control
                 RenderManager.GetRenderer<Renderer>(child)?.GetType() == typeof(ScrollBarRenderer);
             if ((!stockRow && !stockScrollbar) || !child.HasOpaqueRectangularBacking() ||
                 child.Controls.GetAllControls().Any())
-                return false;
+                return RejectComposition(Phase.UnqualifiedCollectionChild);
         }
 
         return true;
@@ -153,7 +176,7 @@ public partial class Control
     {
         var info = new SKImageInfo(ScaledWidth, ScaledHeight, parent.Info.ColorType, parent.Info.AlphaType);
         parent.Canvas.ClipRect(new SKRect(0, 0, info.Width, info.Height));
-        PaintChildren(new DirectCompositionPaintEventArgs(info, parent, layers));
+        PaintChildren(CreateDirectPaintArguments(info, parent, layers));
     }
 
     private void DrawDirectLayer(DirectCompositionPaintEventArgs parent, float offsetX, float offsetY)
@@ -166,7 +189,7 @@ public partial class Control
         try {
             canvas.Translate(offsetX + ScaledLeft, offsetY + ScaledTop);
             canvas.ClipRect(new SKRect(0, 0, info.Width, info.Height));
-            var args = new DirectCompositionPaintEventArgs(info, parent, parent.Layers);
+            var args = CreateDirectPaintArguments(info, parent, parent.Layers);
             RaisePaintBackground(args);
             RaisePaint(args);
             lastCompositedArea = DevicePresentationArea;
@@ -175,6 +198,13 @@ public partial class Control
         } finally {
             canvas.Restore();
         }
+    }
+
+    private static DirectCompositionPaintEventArgs CreateDirectPaintArguments(SKImageInfo info,
+        PaintEventArgs parent, HashSet<Control> layers)
+    {
+        using var sample = CompositionQualification.Measure(Phase.DirectPaintArguments, allocations: true);
+        return new(info, parent, layers);
     }
 
     private bool CanComposeWithoutIsolation()

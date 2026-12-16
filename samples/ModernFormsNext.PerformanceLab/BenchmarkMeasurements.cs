@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.Text.Json.Serialization;
 using ModernFormsNext.Diagnostics;
 using ModernFormsNext.Rendering;
+using ModernFormsNext.WindowKit.Rendering;
 
 namespace ModernFormsNext.PerformanceLab;
 
@@ -24,6 +25,11 @@ internal sealed record BenchmarkResult(
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public CompositionSnapshotMetrics? CompositionSnapshots { get; init; }
     public bool? MixedCompositionRequested { get; init; }
+    public string FormType { get; init; } = string.Empty;
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public IReadOnlyDictionary<string, CompositionQualification.Observation>? CompositionDetails { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public CompositionGlUploads.Counter[]? GaneshUploadCalls { get; init; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public bool? RetainedDamageRequested { get; init; }
 

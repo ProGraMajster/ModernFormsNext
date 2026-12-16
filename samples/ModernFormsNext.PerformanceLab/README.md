@@ -293,6 +293,22 @@ separately from observed rendering, repaint and snapshot counters. Timing,
 presented pixels, native transfers and actual residency require their own
 controlled acquisition.
 
+The ANGLE factorial uses eight assignments of mixed composition, adaptive
+snapshots and retained damage on the same stock Form. Set `--mixed-composition`
+and `--retained-damage` in every arm, including `disabled`. Omit
+`--composition` when adaptive snapshots are off. Keep the 100,000-item changing
+workload, 12 warmup steps and 120 measurement steps fixed across arms.
+
+Run `scripts/Trace-AngleComposition.ps1` from an elevated PowerShell session
+for an additional native trace of individual arms. Pass the built
+PerformanceLab executable, the PresentMon console executable and a fresh
+output directory. Use `-PlanOnly` to print the commands and `-Arms` to select
+three-bit arm identifiers in mixed/snapshots/retained order. The script saves a
+WPR CPU, GPU and DesktopComposition ETL and decodes each process with
+PresentMon. The phase receipt provides the process, UI thread and QPC interval
+for filtering offline. Empty presentation output leaves the ETL available.
+Treat the traced series separately from the untraced timing series.
+
 ## Offscreen text quality corpus
 
 Run `--text-quality-corpus software|wgl|angle --output <new directory>` against a

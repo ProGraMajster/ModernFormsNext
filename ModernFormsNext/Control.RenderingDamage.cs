@@ -1,7 +1,9 @@
 using System.Drawing;
 using ModernFormsNext.Diagnostics;
 using ModernFormsNext.Rendering;
+using ModernFormsNext.WindowKit.Rendering;
 using SkiaSharp;
+using Phase = ModernFormsNext.WindowKit.Rendering.CompositionQualification.Phase;
 
 namespace ModernFormsNext;
 
@@ -76,7 +78,7 @@ public partial class Control
             if (snapshots?.GetImage(this, buffer) is { } image)
                 canvas.DrawImage(image, x, y, new SKSamplingOptions(SKFilterMode.Nearest));
             else
-                canvas.DrawBitmap(buffer, x, y, new SKSamplingOptions(SKFilterMode.Nearest));
+                DrawMeasuredBitmap(canvas, buffer, x, y);
             return;
         }
 
@@ -88,9 +90,17 @@ public partial class Control
         // pixel pointer to an SKImage whose native lifetime might outlive this synchronous call.
         using var subset = new SKBitmap();
         if (buffer.ExtractSubset(subset, new SKRectI(left, top, right, bottom)))
-            canvas.DrawBitmap(subset, x + left, y + top, new SKSamplingOptions(SKFilterMode.Nearest));
+            DrawMeasuredBitmap(canvas, subset, x + left, y + top);
         else
-            canvas.DrawBitmap(buffer, x, y, new SKSamplingOptions(SKFilterMode.Nearest));
+            DrawMeasuredBitmap(canvas, buffer, x, y);
+    }
+
+    private void DrawMeasuredBitmap(SKCanvas canvas, SKBitmap bitmap, float x, float y)
+    {
+        if (CompositionQualification.IsActive && Parent is CollectionView view && view.OwnsDefaultCompositionRow(this))
+            CompositionQualification.Count(Phase.RowBitmapDraw);
+        using var sample = CompositionQualification.Measure(Phase.BitmapDraw, allocations: true);
+        canvas.DrawBitmap(bitmap, x, y, new SKSamplingOptions(SKFilterMode.Nearest));
     }
 
     private bool HasPaintableDirtyChild()
@@ -178,7 +188,9 @@ public partial class Control
                     canvas.ClipRect(new SKRect(clip.Left - offsetX - child.ScaledLeft,
                         clip.Top - offsetY - child.ScaledTop, clip.Right - offsetX - child.ScaledLeft,
                         clip.Bottom - offsetY - child.ScaledTop));
-                var args = new PaintEventArgs(buffer.Info, canvas, Scaling);
+                PaintEventArgs args;
+                using (CompositionQualification.Measure(Phase.RasterPaintArguments, allocations: true))
+                    args = new PaintEventArgs(buffer.Info, canvas, Scaling);
                 // Even a clipped descendant repaint changes the ancestor's pixel identity.
                 // Advance before invoking callbacks because a failed paint can still write pixels.
                 child.CachedPixelRevision++;

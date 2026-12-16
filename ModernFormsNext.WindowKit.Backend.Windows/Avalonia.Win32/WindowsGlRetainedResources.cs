@@ -83,6 +83,7 @@ internal sealed class WindowsGlRetainedResources : IGpuCompositionTextures
 
     public SKImage? GetTexture(SKImage image)
     {
+        using var sample = CompositionQualification.Measure(CompositionQualification.Phase.ExplicitTextureLookup);
         if (quarantined)
             return null;
 
@@ -137,6 +138,8 @@ internal sealed class WindowsGlRetainedResources : IGpuCompositionTextures
             setPixelStore(0x0CF3, 0); // GL_UNPACK_SKIP_ROWS
             setPixelStore(0x0CF4, 0); // GL_UNPACK_SKIP_PIXELS
             uploadTexture(Texture2D, 0, 0, 0, info.Width, info.Height, Rgba, UnsignedByte, pixels);
+            CompositionQualification.Count(CompositionQualification.Phase.ExplicitTextureUpload,
+                (long)info.Width * info.Height * 4);
             uint error = getError();
             context.ResetContext(GRBackendState.All);
             if (error != 0)

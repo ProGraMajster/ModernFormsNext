@@ -89,7 +89,10 @@ internal sealed class WindowsGlRenderTarget(nint parent, GpuTechnology technolog
                         getResourceOwner(), native.BudgetDeviceId);
                     probedRetainedResources = true;
                 }
-                retainedResources?.BeginFrame(retainComposition);
+                if (retainedResources is { } resources) {
+                    using var sample = CompositionQualification.Measure(CompositionQualification.Phase.RetentionMaintenance);
+                    resources.BeginFrame(retainComposition);
+                }
                 if (retainedResources?.IsQuarantined == true)
                     ReleaseRetainedBacking(canSubmit: false);
                 else if (retainedResources?.IsUnderPressure == true)
@@ -108,6 +111,9 @@ internal sealed class WindowsGlRenderTarget(nint parent, GpuTechnology technolog
                 if (!retainComposition) ReleaseRetainedBacking();
                 drawingSurface = retainComposition ? GetRetainedBacking(info) ?? surface! : surface!;
                 bool usesRetainedColor = drawingSurface == RetainedSurface;
+                if (retainComposition)
+                    CompositionQualification.Count(usesRetainedColor ? CompositionQualification.Phase.RetainedBackingUsed :
+                        CompositionQualification.Phase.RetainedBackingUnavailable);
                 bool preservesPrevious = usesRetainedColor && retainedContentValid;
                 // Ganesh wraps an external texture with premultiplied alpha even on
                 // an opaque HWND. Report the borrowed canvas rather than its destination.
@@ -284,6 +290,8 @@ internal sealed class WindowsGlRenderTarget(nint parent, GpuTechnology technolog
         driver = angle ? new AngleWindowContext(child) : new WglWindowContext(child);
     }
 
+    [ThreadStatic] internal static Func<Func<string, nint>, Func<string, nint>>? GaneshQualificationResolver;
+
     private void InitializeGanesh(IWindowsGlContext native)
     {
         if (context is not null) return;
@@ -291,7 +299,10 @@ internal sealed class WindowsGlRenderTarget(nint parent, GpuTechnology technolog
         var read = Marshal.GetDelegateForFunctionPointer<ReadInteger>(native.Resolve("glGetIntegerv"));
         read(0x0D57, out stencilBits); // GL_STENCIL_BITS
         read(0x80A9, out samples); // GL_SAMPLES
-        gl = native.UsesGles ? GRGlInterface.CreateGles(native.Resolve) : GRGlInterface.CreateOpenGl(native.Resolve);
+        Func<string, nint> resolve = native.Resolve;
+        if (GaneshQualificationResolver is { } observe)
+            resolve = observe(resolve);
+        gl = native.UsesGles ? GRGlInterface.CreateGles(resolve.Invoke) : GRGlInterface.CreateOpenGl(resolve.Invoke);
         context = gl is null ? null : GRContext.CreateGl(gl);
         if (context is null)
             throw new GpuTargetException(GpuTargetFailure.InitializationFailed,
@@ -321,6 +332,7 @@ internal sealed class WindowsGlRenderTarget(nint parent, GpuTechnology technolog
 
     private SKSurface? GetRetainedBacking(SKImageInfo info)
     {
+        using var sample = CompositionQualification.Measure(CompositionQualification.Phase.RetainedBackingLookup);
         if (retainedBacking is not null) return RetainedSurface;
         if (samples != 0) return null;
         retainedBacking = retainedResources?.TryCreateColorBacking(info);

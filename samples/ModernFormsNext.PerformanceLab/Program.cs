@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using ModernFormsNext.WindowKit.Backend.Windows.Win32;
 using ModernFormsNext.Diagnostics;
 using ModernFormsNext.Rendering;
 using ModernFormsNext.WindowKit.Backend;
@@ -65,12 +66,24 @@ internal static class Program
             long recorderStartLower = Stopwatch.GetTimestamp();
             using var profiler = PerformanceProfiler.Start(profilerOptions);
             long recorderStartUpper = Stopwatch.GetTimestamp();
+            List<CompositionGlUploads>? nativeUploads = Environment.GetEnvironmentVariable("MFN_LAB_COMPOSITION_DETAIL") == "1"
+                ? new() : null;
+            if (nativeUploads is not null)
+                WindowsGlRenderTarget.GaneshQualificationResolver = resolve =>
+                {
+                    var probe = new CompositionGlUploads(resolve);
+                    nativeUploads.Add(probe);
+                    return probe.Resolve;
+                };
             var run = new BenchmarkRun(options.Scenario, profiler, process, initial,
                 enteredMain, recorderStartLower, recorderStartUpper, options.Pacing, options.WarmupMs, options.CompositionSnapshots,
                 options.RetainedDamage.HasValue, options.RetainedDamage == true
                     ? new GpuRenderingBackend(options.Rendering.CopySelection(), enableRetainedComposition: true)
-                    : null);
-            var result = run.Execute() with {
+                    : null, nativeUploads);
+            BenchmarkResult result;
+            try { result = run.Execute(); }
+            finally { WindowsGlRenderTarget.GaneshQualificationResolver = null; }
+            result = result with {
                 MixedCompositionRequested = options.MixedComposition,
                 RetainedDamageRequested = options.RetainedDamage
             };
