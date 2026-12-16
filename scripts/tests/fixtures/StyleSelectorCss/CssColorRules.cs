@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text.RegularExpressions;
 using ModernFormsNext;
+using ModernFormsNext.Animations;
 using SkiaSharp;
 
 internal static partial class CssColorRules
@@ -20,6 +21,17 @@ internal static partial class CssColorRules
                 throw new FormatException("Expected a selector followed by a declaration block.");
 
             var selector = remaining[..open].Trim();
+            VisualState? state = null;
+            int pseudo = selector.IndexOf(':');
+            if (pseudo >= 0) {
+                state = selector[pseudo..] switch
+                {
+                    ":focus" => VisualState.Focused,
+                    ":disabled" => VisualState.Disabled,
+                    _ => throw new FormatException($"Unsupported state selector '{selector.ToString()}'.")
+                };
+                selector = selector[..pseudo];
+            }
             if (selector.IsEmpty || !TypeAndClassSelector().IsMatch(selector))
                 throw new FormatException($"Unsupported selector '{selector.ToString()}'.");
 
@@ -51,7 +63,7 @@ internal static partial class CssColorRules
                     throw new FormatException($"Unsupported property '{property.ToString()}'.");
             }
 
-            rules.Add(new StyleRule(controlType, parts[1..]) { BackgroundColor = background, ForegroundColor = foreground });
+            rules.Add(new StyleRule(controlType, parts[1..]) { State = state, BackgroundColor = background, ForegroundColor = foreground });
             remaining = remaining[(close + 1)..].TrimStart();
         }
 

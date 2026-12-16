@@ -1,3 +1,4 @@
+using ModernFormsNext.Animations;
 using SkiaSharp;
 
 namespace ModernFormsNext;
@@ -35,6 +36,10 @@ public sealed class StyleRule
     /// <summary>Gets the required style classes.</summary>
     public IReadOnlyList<string> Classes { get; }
 
+    /// <summary>Gets the optional resolved visual state used to match this rule.</summary>
+    /// <remarks>The initial state selectors support <see cref="VisualState.Focused"/> and <see cref="VisualState.Disabled"/>.</remarks>
+    public VisualState? State { get; init; }
+
     /// <summary>Gets an optional background color declaration.</summary>
     public SKColor? BackgroundColor { get; init; }
 
@@ -62,13 +67,15 @@ public sealed class StyleRule
 
 /// <summary>Holds shared, immutable style rules in declaration order.</summary>
 /// <remarks>
-/// Each supported value is resolved independently. Class count outranks the type constraint.
+/// Each supported value is resolved independently. A state constraint counts as one class.
+/// Class and state specificity outrank the type constraint.
 /// A later declaration wins when specificity is equal. Assign the rule set to controls
 /// through <see cref="Control.StyleRules"/>.
 /// </remarks>
 public sealed class StyleRuleSet
 {
     private readonly StyleRule[] priorityOrder;
+    internal bool HasStateRules { get; }
 
     /// <summary>Creates a rule set from the supplied declarations in source order.</summary>
     /// <param name="rules">The rules, ordered from first to last declaration.</param>
@@ -79,26 +86,40 @@ public sealed class StyleRuleSet
         ArgumentNullException.ThrowIfNull(rules);
         if (Array.Exists(rules, static rule => rule is null))
             throw new ArgumentException("Style rule declarations cannot be null.", nameof(rules));
+        if (Array.Exists(rules, static rule => rule.State is not (null or VisualState.Focused or VisualState.Disabled)))
+            throw new ArgumentException("The state selector supports Focused and Disabled.", nameof(rules));
+        HasStateRules = Array.Exists(rules, static rule => rule.State.HasValue);
 
         // Stable ordering retains the reversed declaration list on equal specificity.
         priorityOrder = rules.Reverse()
-            .OrderByDescending(static rule => rule.Classes.Count)
+            .OrderByDescending(static rule => rule.Classes.Count + (rule.State.HasValue ? 1 : 0))
             .ThenByDescending(static rule => rule.ControlType is not null)
             .ToArray();
     }
 
-    internal (SKColor? BackgroundColor, SKColor? ForegroundColor) ResolveColors(Type controlType, HashSet<string>? classes)
+    internal (SKColor? BackgroundColor, SKColor? ForegroundColor) ResolveColors(
+        Type controlType, HashSet<string>? classes, VisualState? state = null)
     {
         SKColor? background = null;
         SKColor? foreground = null;
+        bool backgroundResolved = false;
+        bool foregroundResolved = false;
         foreach (StyleRule rule in priorityOrder)
         {
-            if (!rule.Matches(controlType, classes))
+            if ((rule.State is { } constraint && constraint != state) || !rule.Matches(controlType, classes))
                 continue;
 
-            background ??= rule.BackgroundColor;
-            foreground ??= rule.ForegroundColor;
-            if (background is not null && foreground is not null)
+            // A plain winning declaration is already present in the persistent style.
+            bool setInThisNode = state is null || rule.State.HasValue;
+            if (!backgroundResolved && rule.BackgroundColor is { } backdrop) {
+                backgroundResolved = true;
+                if (setInThisNode) background = backdrop;
+            }
+            if (!foregroundResolved && rule.ForegroundColor is { } text) {
+                foregroundResolved = true;
+                if (setInThisNode) foreground = text;
+            }
+            if (backgroundResolved && foregroundResolved)
                 break;
         }
 

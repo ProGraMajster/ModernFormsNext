@@ -110,6 +110,79 @@ public sealed class StyleSelectorTests
     }
 
     [Fact]
+    public void FocusedAndDisabledSelectorsShareSpecificityAndPreserveLocalColors()
+    {
+        using var button = new Button
+        {
+            StyleRules = new StyleRuleSet(
+                new StyleRule(typeof(Button), "primary") { BackgroundColor = SKColors.Navy },
+                new StyleRule(typeof(Button), "primary") { State = VisualState.Focused, BackgroundColor = SKColors.Orange },
+                new StyleRule(typeof(Button), "primary") { State = VisualState.Focused, BackgroundColor = SKColors.Red },
+                new StyleRule(typeof(Button)) { State = VisualState.Disabled, ForegroundColor = SKColors.Gold },
+                new StyleRule(null, "primary", "compact", "emphasis") { BackgroundColor = SKColors.Purple })
+        };
+        button.SetStyleClass("primary", true);
+        button.SetVisualFocus(true);
+        Assert.Equal(SKColors.Red, button.CurrentStyle.GetBackgroundColor());
+        button.SetStyleClass("compact", true);
+        button.SetStyleClass("emphasis", true);
+        Assert.Equal(SKColors.Purple, button.CurrentStyle.GetBackgroundColor());
+
+        button.SetStyleClass("emphasis", false);
+        button.BackColor = SKColors.Black;
+        Assert.Equal(SKColors.Black, button.CurrentStyle.GetBackgroundColor());
+        button.StyleFocused.BackgroundColor = SKColors.Orange;
+        Assert.Equal(SKColors.Orange, button.CurrentStyle.GetBackgroundColor());
+        button.Enabled = false;
+        Assert.Equal(SKColors.Gold, button.CurrentStyle.GetForegroundColor());
+        button.StyleRules = null;
+        Assert.NotEqual(SKColors.Gold, button.CurrentStyle.GetForegroundColor());
+    }
+
+    [Fact]
+    public void InactiveStateRuleChangeDoesNotInvalidateTheNormalStyle()
+    {
+        using var root = new VisibleRoot { Size = new Size(80, 40) };
+        var button = root.Controls.Add(new Button
+        {
+            StyleRules = new StyleRuleSet(
+                new StyleRule(typeof(Button), "priority") { State = VisualState.Disabled, BackgroundColor = SKColors.Navy })
+        });
+        root.CreateControl();
+        uint revision = button.RenderContentRevision;
+        button.SetStyleClass("priority", true);
+        Assert.Equal(revision, button.RenderContentRevision);
+
+        button.Enabled = false;
+        Assert.Equal(SKColors.Navy, button.CurrentStyle.GetBackgroundColor());
+        Assert.NotEqual(revision, button.RenderContentRevision);
+    }
+
+    [Fact]
+    public void StateSelectorChangeRetiresAnActiveTransitionTarget()
+    {
+        using var harness = new AnimationSchedulerTestHarness();
+        using var button = new Button
+        {
+            AnimationSchedulerOverride = harness.Scheduler,
+            StyleRules = new StyleRuleSet(
+                new StyleRule(typeof(Button)) { BackgroundColor = SKColors.Red },
+                new StyleRule(typeof(Button), "primary") { State = VisualState.Focused, BackgroundColor = SKColors.Blue })
+        };
+        button.SetStyleClass("primary", true);
+        button.StyleTransitions.Add(VisualState.Normal, VisualState.Focused,
+            new VisualStateTransition { Duration = TimeSpan.FromMilliseconds(100), Easing = Easings.Linear });
+
+        button.SetVisualFocus(true);
+        harness.AdvanceAndTick(TimeSpan.FromMilliseconds(50));
+        Assert.Equal(new SKColor(128, 0, 128), button.CurrentStyle.GetBackgroundColor());
+        button.SetStyleClass("primary", false);
+        harness.AdvanceAndTick(TimeSpan.FromMilliseconds(100));
+        Assert.Same(button.StyleFocused, button.CurrentStyle);
+        Assert.Equal(SKColors.Red, button.CurrentStyle.GetBackgroundColor());
+    }
+
+    [Fact]
     public void ClassChangeRepaintsSelectedControlAndKeepsSiblingCache()
     {
         var rules = ColorRuleSet(SKColors.Navy);

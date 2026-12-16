@@ -35,9 +35,20 @@ button.Enabled = true;
 Require(button.VisualState == VisualState.Normal && button.CurrentStyle.GetBackgroundColor() == SKColors.Purple,
     "Returning to the normal state did not reveal the current selector value.");
 
+using var disabled = new Button
+{
+    StyleRules = CssColorRules.Compile(
+        "Button.primary { background-color: #000080; } Button.primary:disabled { background-color: #ff8000; }", types)
+};
+disabled.SetStyleClass("primary", true);
+disabled.Enabled = false;
+Require(disabled.CurrentStyle.GetBackgroundColor() == new SKColor(255, 128, 0), "The resolved disabled state did not match.");
+disabled.BackColor = SKColors.Black;
+Require(disabled.CurrentStyle.GetBackgroundColor() == SKColors.Black, "The state selector overtook a local color.");
+
 foreach (string unsupported in new[]
 {
-    "Button:focus { color: #102030; }",
+    "Button:hover { color: #102030; }",
     "Panel Button { color: #102030; }",
     "Unknown { color: #102030; }",
     "Button { opacity: #102030; }",

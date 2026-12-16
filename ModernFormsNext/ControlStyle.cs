@@ -15,16 +15,19 @@ namespace ModernFormsNext
         private double? letterSpacing;
         private SelectorColors? selectorColors;
 
-        private sealed record SelectorColors(SKColor? BackgroundColor, SKColor? ForegroundColor);
+        private sealed record SelectorColors(SKColor? BackgroundColor, SKColor? ForegroundColor, ControlStyle? LocalSource);
 
-        internal bool SetSelectorColors(SKColor? background, SKColor? foreground)
+        internal bool SetSelectorColors(SKColor? background, SKColor? foreground, ControlStyle? localSource = null)
         {
-            if (selectorColors?.BackgroundColor == background && selectorColors?.ForegroundColor == foreground)
+            if (background is null && foreground is null)
+                localSource = null;
+            if (selectorColors?.BackgroundColor == background && selectorColors?.ForegroundColor == foreground &&
+                ReferenceEquals(selectorColors?.LocalSource, localSource))
                 return false;
 
             // Selector values are a fallback for this style node. They never write the local
             // values used by CLR setters and by the existing resource binding pipeline.
-            selectorColors = background is null && foreground is null ? null : new(background, foreground);
+            selectorColors = background is null && foreground is null ? null : new(background, foreground, localSource);
             return true;
         }
 
@@ -413,7 +416,8 @@ namespace ModernFormsNext
 
         private static bool TryGetBackgroundColor (ControlStyle style, out SKColor value)
         {
-            if ((style.BackgroundColor ?? style.selectorColors?.BackgroundColor) is { } color)
+            var selector = style.selectorColors;
+            if ((style.BackgroundColor ?? (selector?.LocalSource?.BackgroundColor is null ? selector?.BackgroundColor : null)) is { } color)
             {
                 value = color;
                 return true;
@@ -479,7 +483,8 @@ namespace ModernFormsNext
 
         private static bool TryGetForegroundColor (ControlStyle style, out SKColor value)
         {
-            if ((style.ForegroundColor ?? style.selectorColors?.ForegroundColor) is { } color)
+            var selector = style.selectorColors;
+            if ((style.ForegroundColor ?? (selector?.LocalSource?.ForegroundColor is null ? selector?.ForegroundColor : null)) is { } color)
             {
                 value = color;
                 return true;

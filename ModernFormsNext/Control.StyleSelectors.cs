@@ -1,4 +1,5 @@
 using System.ComponentModel;
+using ModernFormsNext.Animations;
 using ModernFormsNext.Layout;
 
 namespace ModernFormsNext;
@@ -7,12 +8,13 @@ public partial class Control
 {
     private static readonly int s_styleRulesProperty = PropertyStore.CreateKey();
     private static readonly int s_styleClassesProperty = PropertyStore.CreateKey();
+    private bool hasStateSelectorValues;
 
     /// <summary>Gets or sets the code-first selector rules applied to this control.</summary>
     /// <remarks>
     /// Assign a shared rule set to each participating control on the UI thread. Matching declarations
-    /// fill unset persistent color values on the instance <see cref="Style"/> before style inheritance.
-    /// The control's theme defaults, resources and visual-state styles use their existing paths.
+    /// fill unset colors before style inheritance. Optional state rules fill the matching visual-state style.
+    /// Explicit color values and the existing dynamic resource writes take priority over selectors.
     /// Use a per-instance style when overriding <see cref="Style"/> on a custom control.
     /// </remarks>
     /// <example>
@@ -86,30 +88,58 @@ public partial class Control
 
     private void RefreshSelectorColors()
     {
-        var colors = StyleRules?.ResolveColors(GetType(), StyleClasses) ?? default;
+        var rules = StyleRules;
+        var colors = rules?.ResolveColors(GetType(), StyleClasses) ?? default;
         ControlStyle style = Style;
-        if (!style.SetSelectorColors(colors.BackgroundColor, colors.ForegroundColor))
-            return;
+        bool invalidate = style.SetSelectorColors(colors.BackgroundColor, colors.ForegroundColor);
+        if (invalidate)
+            MarkSelectorStyleDependentsDirty(style);
 
-        // A child can borrow this style through its existing style-parent chain. Keep its
-        // cached pixels in sync without rematching it or invalidating unrelated siblings.
-        MarkSelectorStyleDependentsDirty(style);
-        Invalidate();
+        if (rules?.HasStateRules == true || hasStateSelectorValues) {
+            var focused = RefreshStateSelector(StyleFocused, VisualState.Focused, rules, style);
+            var disabled = RefreshStateSelector(StyleDisabled, VisualState.Disabled, rules, style);
+            hasStateSelectorValues = rules?.HasStateRules == true;
+            invalidate |= focused.Descendants || disabled.Descendants;
+            if ((currentVisualState == VisualState.Focused && focused.Style) ||
+                (currentVisualState == VisualState.Disabled && disabled.Style)) {
+                if (transitionStyle is not null)
+                    RefreshVisualStateAfterThemeChange();
+                invalidate = true;
+            }
+        }
+
+        if (invalidate)
+            Invalidate();
     }
 
-    private void MarkSelectorStyleDependentsDirty(ControlStyle style)
+    private (bool Style, bool Descendants) RefreshStateSelector(
+        ControlStyle stateStyle, VisualState state, StyleRuleSet? rules, ControlStyle local)
+    {
+        var colors = rules?.ResolveColors(GetType(), StyleClasses, state) ?? default;
+        if (!stateStyle.SetSelectorColors(colors.BackgroundColor, colors.ForegroundColor, local))
+            return default;
+
+        return (true, MarkSelectorStyleDependentsDirty(stateStyle));
+    }
+
+    // A descendant can borrow a style through its existing style-parent chain.
+    private bool MarkSelectorStyleDependentsDirty(ControlStyle style)
     {
         if (Properties.GetObject(s_controlsCollectionProperty) is not ControlCollection children)
-            return;
+            return false;
 
+        bool changed = false;
         foreach (Control child in children.GetAllControls().ToArray())
         {
             if (!ReferenceEquals(child.Parent, this) || child.IsDisposed || child.Disposing)
                 continue;
 
-            if (child.Style.IncludesStyleNode(style) || child.CurrentStyle.IncludesStyleNode(style))
+            if (child.Style.IncludesStyleNode(style) || child.CurrentStyle.IncludesStyleNode(style)) {
                 child.MarkRenderContentDirty();
-            child.MarkSelectorStyleDependentsDirty(style);
+                changed = true;
+            }
+            changed |= child.MarkSelectorStyleDependentsDirty(style);
         }
+        return changed;
     }
 }
