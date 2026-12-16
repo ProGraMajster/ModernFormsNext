@@ -11,7 +11,10 @@ $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
 $root = Split-Path -Parent $PSScriptRoot
 $registry = Get-Content -LiteralPath (Join-Path $root $RegistryPath) -Raw | ConvertFrom-Json -AsHashtable
-$sourceKeys = @('sourceCommit', 'binarySource', 'evidenceCommit', 'benchmarkImplementationCommit', 'fixtureCommit')
+$sourceKeys = @(
+    'sourceCommit', 'binarySource', 'evidenceCommit', 'benchmarkImplementationCommit', 'fixtureCommit',
+    'commit', 'baselineCommit', 'candidateCommit', 'developmentCommit', 'implementationCommit', 'mergeCommit', 'prototypeCommit'
+)
 $issues = [Collections.Generic.List[string]]::new()
 $verified = [Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal)
 
