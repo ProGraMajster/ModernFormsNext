@@ -6687,7 +6687,7 @@
         "december15CompiledBindingPrototype": {
           "pullRequest": 688,
           "baselinePullRequest": 668,
-          "sourceCommit": "08e74e4cd3d7dd3476a46a375b21a08fda020722",
+          "sourceCommit": "08e74e4cd3d7dd3476a41ec4672550e9ceec655a",
           "evidenceClass": "managed-headless-prototype",
           "arms": ["direct", "classic", "compiled-getter"],
           "processesPerArm": 3,
@@ -6800,6 +6800,7 @@
           "direct-composition"
         ],
         "sourceCommit": "e3ecc36668fb3164980d80ee71c893779622fbf8",
+        "sourceCommitVisibility": "owner-archive",
         "focusedTests": {
           "headless": 79,
           "core": 26
