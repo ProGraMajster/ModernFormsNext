@@ -456,35 +456,36 @@ public sealed class DesignerPersistenceCoordinatorTests
     }
 
     [Fact]
-    public async Task CleanShutdownAndRestartDoesNotPromptForDeletedRecoveryArtifact()
-    {
-        using var test = CoordinatorTestContext.CreateSaved();
-        test.Edit("saved before clean shutdown");
-        await test.FireDebounceAsync();
-        var snapshot = Assert.Single(test.Store.Writes);
-        var artifactPath = Assert.Single(test.Store.SuccessfulArtifactPaths);
-        test.Store.DiscoveryCandidates.Add(CreateCandidate(test.Store, snapshot, artifactPath));
-        var save = test.Coordinator.SaveActiveDocument(test.DocumentPath!);
-        Assert.True(save.Succeeded, save.Error);
-        Assert.Contains(artifactPath, test.Store.DeletedPaths);
-        test.Coordinator.Dispose();
-        test.Session.Dispose();
+    public Task CleanShutdownAndRestartDoesNotPromptForDeletedRecoveryArtifact()
+        => RunWithDedicatedDispatcherOwnerAsync(async () =>
+        {
+            using var test = CoordinatorTestContext.CreateSaved();
+            test.Edit("saved before clean shutdown");
+            await test.FireDebounceAsync();
+            var snapshot = Assert.Single(test.Store.Writes);
+            var artifactPath = Assert.Single(test.Store.SuccessfulArtifactPaths);
+            test.Store.DiscoveryCandidates.Add(CreateCandidate(test.Store, snapshot, artifactPath));
+            var save = test.Coordinator.SaveActiveDocument(test.DocumentPath!);
+            Assert.True(save.Succeeded, save.Error);
+            Assert.Contains(artifactPath, test.Store.DeletedPaths);
+            test.Coordinator.Dispose();
+            test.Session.Dispose();
 
-        using var restartedSession = new DesignerSession(null, DesignerControlRenderMode.Runtime, 100);
-        restartedSession.OpenDocument(DesignDocumentSerializer.Default.Load(test.DocumentPath!), test.DocumentPath!, markDirty: false);
-        using var restartedCoordinator = new DesignerPersistenceCoordinator(
-            restartedSession,
-            new DesignerFileService(currentDocumentPathProvider: () => restartedSession.CurrentDocumentPath),
-            CreateOptions(),
-            test.Store,
-            new ManualDesignerOneShotScheduler(TestStartUtc.AddMinutes(1)),
-            new TestUiDispatcher(),
-            new FakeFileChangeSourceFactory(),
-            TestRecoverySession);
+            using var restartedSession = new DesignerSession(null, DesignerControlRenderMode.Runtime, 100);
+            restartedSession.OpenDocument(DesignDocumentSerializer.Default.Load(test.DocumentPath!), test.DocumentPath!, markDirty: false);
+            using var restartedCoordinator = new DesignerPersistenceCoordinator(
+                restartedSession,
+                new DesignerFileService(currentDocumentPathProvider: () => restartedSession.CurrentDocumentPath),
+                CreateOptions(),
+                test.Store,
+                new ManualDesignerOneShotScheduler(TestStartUtc.AddMinutes(1)),
+                new TestUiDispatcher(),
+                new FakeFileChangeSourceFactory(),
+                TestRecoverySession);
 
-        Assert.Null(restartedCoordinator.CurrentNotification);
-        Assert.False(restartedSession.IsDirty);
-    }
+            Assert.Null(restartedCoordinator.CurrentNotification);
+            Assert.False(restartedSession.IsDirty);
+        });
 
     [Fact]
     public async Task FailedNormalSaveLeavesDocumentDirtyAndRecoveryArtifactAvailable()
@@ -1524,18 +1525,19 @@ public sealed class DesignerPersistenceCoordinatorTests
     }
 
     [Fact]
-    public async Task ExplicitExternalCheckDetectsChangeWithoutWatcherEvent()
-    {
-        using var test = CoordinatorTestContext.CreateSaved();
-        test.WriteExternalDesign("found by explicit check");
+    public Task ExplicitExternalCheckDetectsChangeWithoutWatcherEvent()
+        => RunWithDedicatedDispatcherOwnerAsync(async () =>
+        {
+            using var test = CoordinatorTestContext.CreateSaved();
+            test.WriteExternalDesign("found by explicit check");
 
-        test.Coordinator.CheckForExternalChanges();
-        test.Scheduler.AdvanceBy(TimeSpan.Zero);
-        await test.DrainAsync();
+            test.Coordinator.CheckForExternalChanges();
+            test.Scheduler.AdvanceBy(TimeSpan.Zero);
+            await test.DrainAsync();
 
-        Assert.Equal("found by explicit check", test.Session.Document.Controls[0].Properties["Text"].GetString());
-        Assert.False(test.Session.IsDirty);
-    }
+            Assert.Equal("found by explicit check", test.Session.Document.Controls[0].Properties["Text"].GetString());
+            Assert.False(test.Session.IsDirty);
+        });
 
     [Fact]
     public async Task DirtyGeneratedCodeConflictRequiresExplicitApplyAndPreservesRecoveryFirst()
@@ -2881,6 +2883,11 @@ public sealed class DesignerPersistenceCoordinatorTests
             Directory.Dispose();
         }
     }
+
+    // Keep the fake dispatcher on one thread while the production queue and idle
+    // continuations make progress on the runner's available thread-pool workers.
+    private static Task RunWithDedicatedDispatcherOwnerAsync(Func<Task> action)
+        => Task.Factory.StartNew(action, CancellationToken.None, TaskCreationOptions.LongRunning, TaskScheduler.Default).Unwrap();
 
     // This one regression deliberately blocks inside Write while the test waits for entry.
     // Isolate that synthetic blocker from the runner's pool capacity through the existing
