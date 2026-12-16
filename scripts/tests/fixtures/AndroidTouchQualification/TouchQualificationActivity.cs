@@ -80,10 +80,12 @@ public sealed class TouchQualificationActivity : AndroidWindowActivity
                 < -1 => before > scroll.Minimum,
                 _ => false
             });
-            bool passed = action == MotionEventActions.Cancel ? before == scroll.Value :
-                exercised && Math.Sign(terminalPixels!.Value) == Math.Sign(scroll.Value - before);
+            string outcome = action == MotionEventActions.Cancel
+                ? (before == scroll.Value ? "passed" : "failed")
+                : !exercised ? "not-exercised"
+                : Math.Sign(terminalPixels!.Value) == Math.Sign(scroll.Value - before) ? "passed" : "failed";
             Android.Util.Log.Info(LogTag, FormattableString.Invariant(
-                $"action={action} device={fingerDevice} terminalPixels={terminalPixels} initial={initialOffset} before={before} after={scroll.Value} exercised={exercised} passed={passed}"));
+                $"action={action} device={fingerDevice} terminalPixels={terminalPixels} initial={initialOffset} before={before} after={scroll.Value} exercised={exercised} outcome={outcome}"));
             fingerDevice = null;
             lastMoveY = null;
         }
