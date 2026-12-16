@@ -1,3 +1,4 @@
+#requires -Version 7.0
 <# .SYNOPSIS
 Captures native CPU, GPU and presentation evidence for the ANGLE composition comparison.
 .DESCRIPTION
@@ -10,7 +11,7 @@ param(
     [Parameter(Mandatory)][string]$LabExecutable,
     [Parameter(Mandatory)][string]$PresentMonExecutable,
     [Parameter(Mandatory)][string]$OutputDirectory,
-    [ValidatePattern('^[01]{3}$')][string[]]$Arms = @('000', '100'),
+    [ValidatePattern('^[01]{3}$')][string[]]$Arms = @('000', '100', '111'),
     [switch]$PlanOnly
 )
 
