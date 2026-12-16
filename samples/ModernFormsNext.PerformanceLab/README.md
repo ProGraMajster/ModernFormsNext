@@ -305,9 +305,11 @@ PerformanceLab executable, the PresentMon console executable and a fresh
 output directory. Use `-PlanOnly` to print the commands and `-Arms` to select
 three-bit arm identifiers in mixed/snapshots/retained order. The script saves a
 WPR CPU, GPU and DesktopComposition ETL and decodes each process with
-PresentMon. The phase receipt provides the process, UI thread and QPC interval
-for filtering offline. Empty presentation output leaves the ETL available.
-Treat the traced series separately from the untraced timing series.
+PresentMon. The phase receipt provides the process, UI thread and QPC interval.
+The script keeps the raw CSV and writes `presentmon-measurement.csv` for frames
+whose CPU start falls inside the measured interval. Empty in-phase output leaves
+the ETL and any raw CSV available. Treat the traced series separately from the
+untraced timing series.
 
 ## Offscreen text quality corpus
 
