@@ -15653,7 +15653,15 @@
       "pullRequest": 684,
       "coreFocusedTests": 116,
       "headlessTouchTests": 18,
-      "physicalReleaseDelta": "pending"
+      "physicalAndroid": {
+        "fixtureSource": "3dd68ec8fde618b753e869d31d06d43d016a3ec6",
+        "releases": 63,
+        "movingGestures": 62,
+        "changedTerminalCoordinate": 0,
+        "physicalReleaseDelta": "not-exercised",
+        "manifestSha256": "a60a2df6ad258097ffdc74241d94d619b4654bda4f02a790279cc3f1b0806405"
+      },
+      "physicalWindows": "no-digitizer-on-qualification-station"
     }
   },
   "performanceBenchmarkProgram": {

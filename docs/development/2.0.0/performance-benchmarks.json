@@ -6770,6 +6770,15 @@
             "medianRecyclingAllocatedBytes": [3932160, 3932160],
             "ownerReceipt": "S03-compiled-binding/20261216-context-comparison",
             "manifestSha256": "1a01e80f2a35234bc9605af1f9f61093b65246535e93aa8678e245094164ecb8"
+          },
+          "runtimeConsumer": {
+            "sourceCommit": "46818098194730be6b7873bd7bd53b6cf68f254e",
+            "typedContextJit": "passed",
+            "typedContextTrimmed": "target-descriptor-read-only",
+            "staticEndpointsTrimmed": "passed",
+            "nativeAot": "platform-linker-unavailable",
+            "ownerReceipt": "S03-compiled-binding/20261216-trim-aot-smoke",
+            "manifestSha256": "f127e4f378fc8e12b3fc86bf3a63eeb3ef0e496b267d1f306431eef382e7d6b4"
           }
         },
         "december15CssSelectorCompilation": {

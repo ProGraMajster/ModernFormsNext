@@ -258,17 +258,19 @@ Aggregate Android qualification and release decision.
 | S09-a | [#537](ISSUES-AUDIT.md#issue-537) | P1 | plan · partial | Backlog | — |
 | S09-a | [#538](ISSUES-AUDIT.md#issue-538) | P1 | plan · partial | Backlog | — |
 
-### December 15 composition qualification
-
-The benchmark registry preserves the first exact-head checks for #656, #662, #663 and #664. The later standalone ANGLE resize qualification and merge are recorded below. [Benchmark receipt](PERFORMANCE-BENCHMARKS.md#december-15-composition-qualification)
-
 ### December 16 independent qualification
 
-[#681](https://github.com/ProGraMajster/ModernFormsNext/pull/681) and [#665](https://github.com/ProGraMajster/ModernFormsNext/pull/665) integrated after the required builds on their reviewed heads. [#684](https://github.com/ProGraMajster/ModernFormsNext/pull/684) passed the refreshed touch suites and has a separate manual Android fixture for an actual terminal delta.
+[#681](https://github.com/ProGraMajster/ModernFormsNext/pull/681) and [#665](https://github.com/ProGraMajster/ModernFormsNext/pull/665) integrated after the required builds on their reviewed heads. [#684](https://github.com/ProGraMajster/ModernFormsNext/pull/684) passed the refreshed touch suites. The manual Android fixture recorded 63 physical releases on the NX769J, including 62 with viewport movement. The last Move and Up coordinates matched in every physical trial. The terminal-position difference retains the independent synthetic witness.
 
 [#664](https://github.com/ProGraMajster/ModernFormsNext/pull/664) remains Draft and has timing and activity evidence for every factorial arm. [#656](https://github.com/ProGraMajster/ModernFormsNext/pull/656) and [#663](https://github.com/ProGraMajster/ModernFormsNext/pull/663) retain independent results. [ANGLE factorial](PERFORMANCE-BENCHMARKS.md#angle-factorial-on-the-updated-development-base)
 
 [#688](https://github.com/ProGraMajster/ModernFormsNext/pull/688) measures context sweeps separately and prototypes coalescing for typed bindings. [#689](https://github.com/ProGraMajster/ModernFormsNext/pull/689) qualifies Focused and Disabled through shared selector ordering and the visual-state scheduler. [Binding lifecycle](PERFORMANCE-BENCHMARKS.md#binding-lifecycle-attribution)
+
+The [first #687 run on `e57982f`](https://github.com/ProGraMajster/ModernFormsNext/actions/runs/49852296515/attempts/1) timed out in Designer recovery persistence. The scheduler changes affect only scheduler test code. The exact case passed five fresh runs on both the candidate and the unchanged production base. The 98-case coordinator cohort also passed on the candidate. Keep the first failure alongside the same-commit rerun.
+
+### December 15 composition qualification
+
+The benchmark registry preserves the first exact-head checks for #656, #662, #663 and #664. The later standalone ANGLE resize qualification and merge are recorded below. [Benchmark receipt](PERFORMANCE-BENCHMARKS.md#december-15-composition-qualification)
 
 The [text quality corpus](https://github.com/ProGraMajster/ModernFormsNext/blob/c1273add30db79f4aa57417379a1947929ed6c7a/docs/development/2.0.0/MODERNFORMSNEXT-2.0.0-S02-G1-TEXT-QUALITY-CORPUS.md) is a Draft offscreen qualification fixture. The [animation test change](https://github.com/ProGraMajster/ModernFormsNext/pull/683) removes the scheduling dependency from the #664 failing test with its same time limits. [Touch release #684](https://github.com/ProGraMajster/ModernFormsNext/pull/684) applies the final position of an already-owned drag and needs independent physical qualification.
 
@@ -286,7 +288,7 @@ The standalone ANGLE fix [#662](https://github.com/ProGraMajster/ModernFormsNext
 
 The [#688](https://github.com/ProGraMajster/ModernFormsNext/pull/688) getter experiment adds an update and recycling comparison to the binding baseline. [#665](https://github.com/ProGraMajster/ModernFormsNext/pull/665) qualifies attached metadata when equality executes application callbacks. [#689](https://github.com/ProGraMajster/ModernFormsNext/pull/689) compiles a bounded CSS color subset through the shared selector model. State selectors still need their own interruption and precedence qualification.
 
-The exact [#681](https://github.com/ProGraMajster/ModernFormsNext/pull/681) build matched Windows native monitor resolution and scale from a hidden HWND. On NX769J, it matched Android display metrics in portrait and landscape, and after returning from the launcher. The exact [#684](https://github.com/ProGraMajster/ModernFormsNext/pull/684) build accepted the last sample of an owned drag on NX769J through native Activity event dispatch. Scroll position moved from 33 after Move to 60 after Up, stayed 33 on Cancel, and stayed zero on an unowned release. Windows physical touch remains open.
+The exact [#681](https://github.com/ProGraMajster/ModernFormsNext/pull/681) build matched Windows native monitor resolution and scale from a hidden HWND. On NX769J, it matched Android display metrics in portrait and landscape, and after returning from the launcher. The exact [#684](https://github.com/ProGraMajster/ModernFormsNext/pull/684) build accepted the last sample of an owned drag on NX769J through Activity dispatch of synthetic MotionEvents. Scroll position moved from 33 after Move to 60 after Up, stayed 33 on Cancel, and stayed zero on an unowned release. Physical touch remains open.
 
 ### December 11 composition follow-up
 
