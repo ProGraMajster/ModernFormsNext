@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0-android</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <ApplicationId>com.modernformsnext.touchqualification</ApplicationId>
+    <ApplicationTitle>ModernFormsNext Touch Qualification</ApplicationTitle>
+    <SupportedOSPlatformVersion>30.0</SupportedOSPlatformVersion>
+    <AndroidPackageFormats>apk</AndroidPackageFormats>
+    <RuntimeIdentifier>android-arm64</RuntimeIdentifier>
+    <RunAOTCompilation>false</RunAOTCompilation>
+    <EmbedAssembliesIntoApk>true</EmbedAssembliesIntoApk>
+    <AndroidStoreUncompressedFileExtensions>.so;$(AndroidStoreUncompressedFileExtensions)</AndroidStoreUncompressedFileExtensions>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../../../ModernFormsNext/ModernFormsNext.csproj" />
+    <ProjectReference Include="../../../../ModernFormsNext.WindowKit.Backend.Android/ModernFormsNext.WindowKit.Backend.Android.csproj" />
+    <PackageReference Include="HarfBuzzSharp" Version="$(HarfBuzzSharpPackageVersion)" />
+  </ItemGroup>
+</Project>
