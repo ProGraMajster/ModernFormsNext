@@ -7241,6 +7241,19 @@
           "source": "https://github.com/ProGraMajster/ModernFormsNext/issues/661#issuecomment-7742841031",
           "manifestSha256": "c5afd271dbf154037c3eec07394d9addc9584c4a063c49c71c3b92c609b0b512"
         },
+        "december16AllocationCounterRuntimeMatrix": {
+          "issue": 661,
+          "runtimes": ["10.0.15", "10.0.16", "11.0.1"],
+          "freshProcessesPerRuntimeAndMode": 2,
+          "emptyIntervalsPerProcess": 256,
+          "defaultGcPositiveIntervals": [17, 18, 23],
+          "nonConcurrentGcPositiveIntervals": [0, 0, 0],
+          "observedDefaultCounterDeltasBytes": [480, 568, 3688],
+          "positiveAllocationControlBytes": 64,
+          "productionThresholdBytes": 0,
+          "ownerReceipt": "S02-g1-allocation-ci-655/20261216-runtime-matrix",
+          "manifestSha256": "b9bb563a6618818759cac47d29629eaa79e38fe2df1e1ce850e68ccae630dc40"
+        },
         "virtualizationAllocationDiagnostic": {
           "issue": 661,
           "thresholdBytes": 0,
