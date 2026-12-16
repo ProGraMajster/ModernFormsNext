@@ -140,6 +140,61 @@ public sealed class StyleSelectorTests
     }
 
     [Fact]
+    public void HoverAndPressedSelectorsUseExistingInheritanceAndCompoundSpecificity()
+    {
+        using var button = new PointerButton {
+            StyleRules = new StyleRuleSet(
+                new StyleRule(typeof(Button)) { State = VisualState.Hover, ForegroundColor = SKColors.Gold },
+                new StyleRule(typeof(Button)) { State = VisualState.Pressed, BackgroundColor = SKColors.Navy },
+                new StyleRule(typeof(Button)) { State = VisualState.Pressed, AdditionalConditions = SelectorConditions.Focused, BackgroundColor = SKColors.Orange },
+                new StyleRule(typeof(Button)) { State = VisualState.Pressed, AdditionalConditions = SelectorConditions.Focused | SelectorConditions.Hover, BackgroundColor = SKColors.Purple })
+        };
+
+        button.SimulatePointerEnter();
+        Assert.Equal(VisualState.Hover, button.VisualState);
+        Assert.Equal(SKColors.Gold, button.CurrentStyle.GetForegroundColor());
+        button.SetKeyboardVisualPressed(true);
+        Assert.Equal(SKColors.Navy, button.CurrentStyle.GetBackgroundColor());
+        Assert.Equal(SKColors.Gold, button.CurrentStyle.GetForegroundColor());
+
+        button.SetVisualFocus(true);
+        Assert.Equal(VisualState.Pressed, button.VisualState);
+        Assert.Equal(SKColors.Purple, button.CurrentStyle.GetBackgroundColor());
+        button.SimulatePointerLeave();
+        Assert.Equal(SKColors.Orange, button.CurrentStyle.GetBackgroundColor());
+        button.SetVisualFocus(false);
+        Assert.Equal(SKColors.Navy, button.CurrentStyle.GetBackgroundColor());
+    }
+
+    [Fact]
+    public void CompoundRematchSettlesAnExistingPressedTransition()
+    {
+        using var harness = new AnimationSchedulerTestHarness();
+        using var button = new Button {
+            AnimationSchedulerOverride = harness.Scheduler,
+            StyleRules = new StyleRuleSet(
+                new StyleRule(typeof(Button)) { BackgroundColor = SKColors.Red },
+                new StyleRule(typeof(Button)) { State = VisualState.Pressed, BackgroundColor = SKColors.Blue },
+                new StyleRule(typeof(Button)) { State = VisualState.Pressed, AdditionalConditions = SelectorConditions.Focused, BackgroundColor = SKColors.Navy })
+        };
+        button.StyleTransitions.Add(VisualState.Normal, VisualState.Pressed,
+            new VisualStateTransition { Duration = TimeSpan.FromMilliseconds(100), Easing = Easings.Linear });
+
+        button.SetKeyboardVisualPressed(true);
+        harness.AdvanceAndTick(TimeSpan.FromMilliseconds(50));
+        Assert.Equal(new SKColor(128, 0, 128), button.CurrentStyle.GetBackgroundColor());
+        button.SetVisualFocus(true);
+        Assert.Equal(SKColors.Navy, button.CurrentStyle.GetBackgroundColor());
+        harness.AdvanceAndTick(TimeSpan.FromMilliseconds(100));
+        Assert.Same(button.StylePressed, button.CurrentStyle);
+        Assert.Equal(SKColors.Navy, button.CurrentStyle.GetBackgroundColor());
+
+        using var panel = new Panel { StyleRules = button.StyleRules };
+        panel.SetKeyboardVisualPressed(true);
+        Assert.Equal(VisualState.Normal, panel.VisualState);
+    }
+
+    [Fact]
     public void InactiveStateRuleChangeDoesNotInvalidateTheNormalStyle()
     {
         using var root = new VisibleRoot { Size = new Size(80, 40) };
@@ -230,6 +285,12 @@ public sealed class StyleSelectorTests
 
     private static StyleRuleSet ColorRuleSet(SKColor background) =>
         new(new StyleRule(typeof(Control), "primary") { BackgroundColor = background });
+
+    private sealed class PointerButton : Button
+    {
+        internal void SimulatePointerEnter() => OnMouseEnter(new MouseEventArgs(MouseButtons.None, 0, 0, 0, Point.Empty));
+        internal void SimulatePointerLeave() => OnMouseLeave(EventArgs.Empty);
+    }
 
     private sealed class VisibleRoot : Control
     {

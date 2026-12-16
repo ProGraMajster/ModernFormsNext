@@ -46,9 +46,19 @@ Require(disabled.CurrentStyle.GetBackgroundColor() == new SKColor(255, 128, 0), 
 disabled.BackColor = SKColors.Black;
 Require(disabled.CurrentStyle.GetBackgroundColor() == SKColors.Black, "The state selector overtook a local color.");
 
+var compound = CssColorRules.Compile(
+    "Button:pressed { color: #000080; } Button:focus:pressed { color: #800080; }", types);
+using var matched = new Button { StyleRules = compound };
+matched.SetKeyboardVisualPressed(true);
+Require(matched.CurrentStyle.GetForegroundColor() == SKColors.Navy, "Pressed selector did not match.");
+matched.SetVisualFocus(true);
+Require(matched.CurrentStyle.GetForegroundColor() == SKColors.Purple, "Compound declaration did not rematch the active state.");
+
 foreach (string unsupported in new[]
 {
-    "Button:hover { color: #102030; }",
+    "Button:hover:hover { color: #102030; }",
+    "Button:disabled:pressed { color: #102030; }",
+    "Button:unknown { color: #102030; }",
     "Panel Button { color: #102030; }",
     "Unknown { color: #102030; }",
     "Button { opacity: #102030; }",

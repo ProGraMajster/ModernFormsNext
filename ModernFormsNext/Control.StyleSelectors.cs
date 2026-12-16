@@ -96,11 +96,18 @@ public partial class Control
             MarkSelectorStyleDependentsDirty(style);
 
         if (rules?.HasStateRules == true || hasStateSelectorValues) {
+            var hover = RefreshStateSelector(StyleHover, VisualState.Hover, rules, style, GetSelectorConditions(VisualState.Hover));
             var focused = RefreshStateSelector(StyleFocused, VisualState.Focused, rules, style);
             var disabled = RefreshStateSelector(StyleDisabled, VisualState.Disabled, rules, style);
+            // Creating the pressed style would opt an ordinary input surface into
+            // activation visuals. Apply selectors to controls that already track press.
+            var pressed = ShouldTrackActivationVisualState()
+                ? RefreshStateSelector(StylePressed, VisualState.Pressed, rules, style, GetSelectorConditions(VisualState.Pressed)) : default;
             hasStateSelectorValues = rules?.HasStateRules == true;
-            invalidate |= focused.Descendants || disabled.Descendants;
-            if ((currentVisualState == VisualState.Focused && focused.Style) ||
+            invalidate |= hover.Descendants || pressed.Descendants || focused.Descendants || disabled.Descendants;
+            if ((currentVisualState == VisualState.Hover && hover.Style) ||
+                (currentVisualState == VisualState.Pressed && (pressed.Style || hover.Style)) ||
+                (currentVisualState == VisualState.Focused && focused.Style) ||
                 (currentVisualState == VisualState.Disabled && disabled.Style)) {
                 if (transitionStyle is not null)
                     RefreshVisualStateAfterThemeChange();
@@ -113,13 +120,48 @@ public partial class Control
     }
 
     private (bool Style, bool Descendants) RefreshStateSelector(
-        ControlStyle stateStyle, VisualState state, StyleRuleSet? rules, ControlStyle local)
+        ControlStyle stateStyle, VisualState state, StyleRuleSet? rules, ControlStyle local,
+        SelectorConditions conditions = SelectorConditions.None)
     {
-        var colors = rules?.ResolveColors(GetType(), StyleClasses, state) ?? default;
+        var colors = rules?.ResolveColors(GetType(), StyleClasses, state, conditions) ?? default;
         if (!stateStyle.SetSelectorColors(colors.BackgroundColor, colors.ForegroundColor, local))
             return default;
 
         return (true, MarkSelectorStyleDependentsDirty(stateStyle));
+    }
+
+    private SelectorConditions GetSelectorConditions(VisualState state)
+    {
+        if (!Enabled || (state == VisualState.Hover && !IsHovering) ||
+            (state == VisualState.Pressed && !pointerPressed && !keyboardPressed))
+            return SelectorConditions.None;
+
+        var conditions = SelectorConditions.None;
+        if (hasVisualFocus || Focused)
+            conditions |= SelectorConditions.Focused;
+        if (IsHovering)
+            conditions |= SelectorConditions.Hover;
+        if (pointerPressed || keyboardPressed)
+            conditions |= SelectorConditions.Pressed;
+        return conditions;
+    }
+
+    private bool RefreshCombinedStateSelector(VisualState state)
+    {
+        if (StyleRules is not { HasCombinedStateRules: true } rules)
+            return false;
+
+        // Pressed can borrow colors from the hover style. Refresh that node first
+        // using the live hover/focus state rather than a previously matched compound.
+        if (state is not (VisualState.Hover or VisualState.Pressed))
+            return false;
+
+        ControlStyle style = Style;
+        var hover = RefreshStateSelector(StyleHover, VisualState.Hover, rules, style, GetSelectorConditions(VisualState.Hover));
+        if (state == VisualState.Hover)
+            return hover.Style;
+        var pressed = RefreshStateSelector(StylePressed, VisualState.Pressed, rules, style, GetSelectorConditions(state));
+        return hover.Style || pressed.Style;
     }
 
     // A descendant can borrow a style through its existing style-parent chain.

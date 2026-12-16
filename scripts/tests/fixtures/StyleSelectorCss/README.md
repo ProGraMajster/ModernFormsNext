@@ -6,14 +6,15 @@ selectors, `*`, class conjunctions, `color` and `background-color` with six-digi
 The framework's property precedence, rule ordering and class invalidation are exercised through
 ordinary controls. The probe also verifies that a class change preserves a disabled button's
 active style and that returning to normal uses the latest selector value. The supported
-`:focus` and `:disabled` selectors map to the resolved framework states. They add one
-class to specificity. A matching state declaration fills an unset state color while the
-existing explicit state, local value and DynamicResource paths retain their priority.
+`:focus`, `:disabled`, `:hover` and `:pressed` selectors use resolved framework states.
+A conjunction of enabled states uses the highest-priority state and checks the other
+conditions against live interaction state. Each pseudostate adds one class to specificity.
+Explicit state and local values and the DynamicResource contract retain their priority.
 
 An active state selector rematch settles an interrupted animation through the existing
-visual-state cancellation path. An inactive state rematch updates the state without
-invalidating the normal style. Hover, press and combined state selectors need separate
-qualification of the existing state inheritance model.
+visual-state cancellation path. Inactive rematches preserve the normal style. Pressed
+rules apply to controls that already participate in activation visuals. Pressed styles
+continue to inherit the hover style through the existing style chain.
 
 ```powershell
 dotnet run -c Release --project scripts/tests/fixtures/StyleSelectorCss

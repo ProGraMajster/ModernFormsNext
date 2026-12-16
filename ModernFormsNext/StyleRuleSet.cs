@@ -3,6 +3,15 @@ using SkiaSharp;
 
 namespace ModernFormsNext;
 
+[Flags]
+internal enum SelectorConditions
+{
+    None = 0,
+    Focused = 1,
+    Hover = 2,
+    Pressed = 4
+}
+
 /// <summary>Declares persistent color values for a control type and a set of style classes.</summary>
 /// <remarks>
 /// A type matches assignable control types. Class names match ordinally and all required classes
@@ -37,8 +46,10 @@ public sealed class StyleRule
     public IReadOnlyList<string> Classes { get; }
 
     /// <summary>Gets the optional resolved visual state used to match this rule.</summary>
-    /// <remarks>The initial state selectors support <see cref="VisualState.Focused"/> and <see cref="VisualState.Disabled"/>.</remarks>
+    /// <remarks>Matches the resolved Hover, Pressed, Focused, or Disabled state.</remarks>
     public VisualState? State { get; init; }
+    internal SelectorConditions AdditionalConditions { get; init; }
+    internal int ConditionCount => (State.HasValue ? 1 : 0) + System.Numerics.BitOperations.PopCount((uint)AdditionalConditions);
 
     /// <summary>Gets an optional background color declaration.</summary>
     public SKColor? BackgroundColor { get; init; }
@@ -76,6 +87,7 @@ public sealed class StyleRuleSet
 {
     private readonly StyleRule[] priorityOrder;
     internal bool HasStateRules { get; }
+    internal bool HasCombinedStateRules { get; }
 
     /// <summary>Creates a rule set from the supplied declarations in source order.</summary>
     /// <param name="rules">The rules, ordered from first to last declaration.</param>
@@ -86,19 +98,21 @@ public sealed class StyleRuleSet
         ArgumentNullException.ThrowIfNull(rules);
         if (Array.Exists(rules, static rule => rule is null))
             throw new ArgumentException("Style rule declarations cannot be null.", nameof(rules));
-        if (Array.Exists(rules, static rule => rule.State is not (null or VisualState.Focused or VisualState.Disabled)))
-            throw new ArgumentException("The state selector supports Focused and Disabled.", nameof(rules));
+        if (Array.Exists(rules, static rule => rule.State is not (null or VisualState.Hover or VisualState.Pressed or VisualState.Focused or VisualState.Disabled)))
+            throw new ArgumentException("The state selector supports Hover, Pressed, Focused and Disabled.", nameof(rules));
         HasStateRules = Array.Exists(rules, static rule => rule.State.HasValue);
+        HasCombinedStateRules = Array.Exists(rules, static rule => rule.AdditionalConditions != SelectorConditions.None);
 
         // Stable ordering retains the reversed declaration list on equal specificity.
         priorityOrder = rules.Reverse()
-            .OrderByDescending(static rule => rule.Classes.Count + (rule.State.HasValue ? 1 : 0))
+            .OrderByDescending(static rule => rule.Classes.Count + rule.ConditionCount)
             .ThenByDescending(static rule => rule.ControlType is not null)
             .ToArray();
     }
 
     internal (SKColor? BackgroundColor, SKColor? ForegroundColor) ResolveColors(
-        Type controlType, HashSet<string>? classes, VisualState? state = null)
+        Type controlType, HashSet<string>? classes, VisualState? state = null,
+        SelectorConditions conditions = SelectorConditions.None)
     {
         SKColor? background = null;
         SKColor? foreground = null;
@@ -106,7 +120,8 @@ public sealed class StyleRuleSet
         bool foregroundResolved = false;
         foreach (StyleRule rule in priorityOrder)
         {
-            if ((rule.State is { } constraint && constraint != state) || !rule.Matches(controlType, classes))
+            if ((rule.State is { } constraint && constraint != state) ||
+                (conditions & rule.AdditionalConditions) != rule.AdditionalConditions || !rule.Matches(controlType, classes))
                 continue;
 
             // A plain winning declaration is already present in the persistent style.

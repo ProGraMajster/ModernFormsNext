@@ -22,14 +22,10 @@ internal static partial class CssColorRules
 
             var selector = remaining[..open].Trim();
             VisualState? state = null;
+            var additional = SelectorConditions.None;
             int pseudo = selector.IndexOf(':');
             if (pseudo >= 0) {
-                state = selector[pseudo..] switch
-                {
-                    ":focus" => VisualState.Focused,
-                    ":disabled" => VisualState.Disabled,
-                    _ => throw new FormatException($"Unsupported state selector '{selector.ToString()}'.")
-                };
+                (state, additional) = ParseStates(selector[(pseudo + 1)..]);
                 selector = selector[..pseudo];
             }
             if (selector.IsEmpty || !TypeAndClassSelector().IsMatch(selector))
@@ -63,11 +59,35 @@ internal static partial class CssColorRules
                     throw new FormatException($"Unsupported property '{property.ToString()}'.");
             }
 
-            rules.Add(new StyleRule(controlType, parts[1..]) { State = state, BackgroundColor = background, ForegroundColor = foreground });
+            rules.Add(new StyleRule(controlType, parts[1..]) { State = state, AdditionalConditions = additional, BackgroundColor = background, ForegroundColor = foreground });
             remaining = remaining[(close + 1)..].TrimStart();
         }
 
         return new StyleRuleSet(rules.ToArray());
+    }
+
+    private static (VisualState State, SelectorConditions Additional) ParseStates(ReadOnlySpan<char> value)
+    {
+        if (value.SequenceEqual("disabled"))
+            return (VisualState.Disabled, SelectorConditions.None);
+
+        var states = SelectorConditions.None;
+        foreach (Range range in value.Split(':')) {
+            var next = value[range] switch {
+                "focus" => SelectorConditions.Focused,
+                "hover" => SelectorConditions.Hover,
+                "pressed" => SelectorConditions.Pressed,
+                _ => throw new FormatException($"Unsupported state selector '{value.ToString()}'.")
+            };
+            if ((states & next) != 0)
+                throw new FormatException($"Repeated state selector '{value.ToString()}'.");
+            states |= next;
+        }
+        if ((states & SelectorConditions.Pressed) != 0)
+            return (VisualState.Pressed, states & ~SelectorConditions.Pressed);
+        if ((states & SelectorConditions.Hover) != 0)
+            return (VisualState.Hover, states & ~SelectorConditions.Hover);
+        return (VisualState.Focused, SelectorConditions.None);
     }
 
     private static SKColor ParseColor(ReadOnlySpan<char> value)
