@@ -1,6 +1,6 @@
 # ModernFormsNext PerformanceLab
 
-This Windows-first benchmark application runs two versioned workloads through
+This Windows-first benchmark application runs versioned workloads through
 the real window, layout and rendering pipeline. The existing
 [PerformanceProfiler](../../docs/performance-diagnostics.md) records framework
 work with the overlay disabled. Extra observations are limited to the process,
@@ -21,7 +21,7 @@ dotnet run --project $project -c Release --no-build -- --scenario startup --back
 dotnet run --project $project -c Release --no-build -- --scenario virtualized-scroll --backend software --output artifacts/performancelab/scroll-01
 ```
 
-The app accepts `software` and `auto`. Pin `software` when comparing CPU
+The app accepts `software`, `auto`, `opengl` and `angle`. Pin `software` when comparing CPU
 baselines. `results.json` contains the versioned scenario, environment, raw
 profiler capture, retained frame sequences and process counters. `report.md`
 summarizes the same samples. Runtime and actual renderer come from the running
@@ -103,6 +103,30 @@ The owner store contains 86 verified files in
 `2.0.0/S02-g1-collection-cache-570/ffb0267f7dcaeb4532d7759e45de877aa090040f/20261209`.
 Its manifest SHA-256 is `e44d31a67cd43c62c1d7b6585b9ea17947493a3c23297e3961b3742def2001bd`.
 
+## CollectionView frame-clock controls
+
+Keep `virtualized-cache-changing` as the 16 ms scheduled reference. The two
+clock controls below use its stock Form, changing content, 56-pixel offset
+updates and completed native paint boundaries. Use a Release build with
+`/p:EnableAngleQualification=true` when selecting ANGLE.
+
+- `virtualized-cache-throughput` requests each successive update through a
+  synchronous Win32 paint. The backend still presents normally and can block
+  on display synchronization. The result measures end-to-end paint throughput
+  through the active renderer.
+- `virtualized-cache-vblank` waits on the DXGI output that owns the window,
+  then dispatches one update. The report records intervals between vblank wait
+  completions and the elapsed time to start each UI update. These timestamps
+  identify the scheduling boundary. Use separate PresentMon evidence for
+  compositor display timing.
+
+Use separate output directories and fresh processes in a balanced arm order.
+Record the first complete paint as a fresh-process startup observation and keep
+its cache conditions with the receipt. For the steady-state series, pass
+`--warmup-ms 5000` and retain the JIT window in the result. A separate
+same-process warm startup needs its own window creation and first-paint
+observations.
+
 ## S02-d experiments
 
 The same executable can run the existing immediate scheduling path and an
@@ -122,9 +146,10 @@ the experiment forwards immediately. The native paint callback remains the
 renderer entry point.
 
 `--warmup-ms` adds lower-bound warmup time with the workload running. The
-runner records whether a window of at least 500 ms had at most 5 ms of added
-compilation time before measurement. It stops extending warmup after another
-6 seconds and includes observed JIT time during the measured window.
+runner looks for two consecutive windows of at least 500 ms with at most 5 ms
+of added compilation time in each. It stops extending warmup after another
+6 seconds and includes observed JIT time during the measured window when
+warmup is requested or the pacing experiment is active.
 
 Synthetic input uses a posted pointer message to the owned lab HWND and
 correlates it with the application handler and completed native paint.
