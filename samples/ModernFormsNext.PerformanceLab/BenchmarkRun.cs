@@ -20,6 +20,8 @@ internal sealed class BenchmarkRun(
     string? pacingMode,
     int warmupMs,
     CompositionSnapshotAdmission? compositionSnapshots,
+    bool textureCacheEnabled,
+    int snapshotEntryLimit,
     bool useStockForm,
     IRenderingBackend? renderBackend,
     IReadOnlyList<CompositionGlUploads>? nativeUploads)
@@ -81,6 +83,8 @@ internal sealed class BenchmarkRun(
             window.Text = $"ModernFormsNext PerformanceLab — {scenario.Id}";
             window.ClientSize = new Size(960, 640);
             window.CompositionSnapshotExperiment = compositionSnapshots;
+            window.CompositionTextureCacheExperiment = textureCacheEnabled;
+            window.CompositionSnapshotEntryLimit = snapshotEntryLimit;
             window.Controls.Add(scenario.CreateContent());
             using var experiment = pacingMode is null ? null : new LabFramePacing(window, pacingMode == "refresh");
             pacing = experiment;
@@ -180,6 +184,7 @@ internal sealed class BenchmarkRun(
                 Pacing = pacingObservation,
                 Rendering = window.RenderingDiagnostics,
                 CompositionSnapshots = window.CompositionSnapshotsForDiagnostics,
+                SnapshotActivity = window.CompositionSnapshotActivityForDiagnostics,
                 FormType = window.GetType().FullName!,
                 CompositionDetails = compositionDetails,
                 GaneshUploadCalls = uploads

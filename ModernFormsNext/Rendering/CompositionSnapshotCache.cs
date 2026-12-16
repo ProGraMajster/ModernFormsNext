@@ -33,6 +33,9 @@ internal sealed class CompositionSnapshotCache : IDisposable
     private uint frame;
     private int paintDepth;
     private int created, reused, released, retainedImages, deferredForStability, deniedByBudget;
+    private long requests, deniedEntryLimit, observationsAtDenial, deniedImageSize, deniedReservation;
+    private long pressureFrames, revisionChanges, deferredAfterRevision, unavailable, lifetimeFrames;
+    private long textureSourceFrames, textureRequests, textureResults;
     private bool disposed;
 
     internal CompositionSnapshotCache(int maxEntries, long byteBudget,
@@ -53,6 +56,10 @@ internal sealed class CompositionSnapshotCache : IDisposable
         DeniedByBudget = deniedByBudget
     };
 
+    internal CompositionSnapshotActivity Activity => new(requests, maxEntries, entries.Count - retainedImages,
+        deniedEntryLimit, observationsAtDenial, deniedImageSize, deniedReservation, pressureFrames,
+        revisionChanges, deferredAfterRevision, unavailable, lifetimeFrames, textureSourceFrames, textureRequests, textureResults);
+
     internal void BeginFrame(IGpuCompositionTextures? textures = null)
     {
         if (paintDepth++ != 0)
@@ -60,9 +67,12 @@ internal sealed class CompositionSnapshotCache : IDisposable
 
         frame++;
         compositionTextures = textures;
+        if (textures is not null)
+            textureSourceFrames++;
         resources.RefreshCpuPressure();
         frameOwnerLimit = resources.CpuOwnerLimit;
         if (resources.IsCpuUnderPressure) {
+            pressureFrames++;
             // Eviction happens on the dispatcher before a frame can borrow images.
             foreach (var entry in entries.Values) {
                 ReleaseImage(entry);
@@ -75,15 +85,29 @@ internal sealed class CompositionSnapshotCache : IDisposable
     /// <summary>Gets a synchronously borrowed image for a draw within the current frame.</summary>
     internal SKImage? GetImage(Control control, SKBitmap bitmap)
     {
-        if (disposed || !control.CanCaptureBackBuffer(bitmap))
+        requests++;
+        if (disposed || !control.CanCaptureBackBuffer(bitmap)) {
+            unavailable++;
             return null;
+        }
 
+        bool revisionChanged = false;
         uint revision = control.CachedPixelRevision;
         long bytes = (long)bitmap.RowBytes * bitmap.Height;
-        if (bytes == 0) return null;
+        if (bytes == 0) {
+            unavailable++;
+            return null;
+        }
         if (!entries.TryGetValue(control, out var entry)) {
-            if (entries.Count >= maxEntries || bytes > frameOwnerLimit) {
+            if (bytes > frameOwnerLimit) {
                 deniedByBudget++;
+                deniedImageSize++;
+                return null;
+            }
+            if (entries.Count >= maxEntries) {
+                deniedByBudget++;
+                deniedEntryLimit++;
+                observationsAtDenial += entries.Count - retainedImages;
                 return null;
             }
 
@@ -91,6 +115,8 @@ internal sealed class CompositionSnapshotCache : IDisposable
             entries.Add(control, entry);
         }
         else if (entry.Revision != revision) {
+            revisionChanges++;
+            revisionChanged = true;
             // A copy that saw little reuse before the next write must prove a longer
             // stable interval before consuming budget again.
             if (entry.Image is not null)
@@ -111,7 +137,7 @@ internal sealed class CompositionSnapshotCache : IDisposable
             if (entry.Reuses < MinimumReusesToKeepAdmission)
                 entry.Reuses++;
             reused++;
-            return compositionTextures?.GetTexture(cached) ?? cached;
+            return SelectImage(cached);
         }
 
         if (admission == CompositionSnapshotAdmission.Adaptive) {
@@ -121,6 +147,8 @@ internal sealed class CompositionSnapshotCache : IDisposable
                 MinimumStableFrames + (bytes > frameOwnerLimit / 2 ? 1 : 0);
             if (entry.StableFrames < required) {
                 deferredForStability++;
+                if (revisionChanged)
+                    deferredAfterRevision++;
                 return null;
             }
         }
@@ -129,6 +157,7 @@ internal sealed class CompositionSnapshotCache : IDisposable
         if (charge is null || !charge.TryBeginAllocation()) {
             charge?.CancelAllocation();
             deniedByBudget++;
+            deniedReservation++;
             return null;
         }
 
@@ -148,6 +177,7 @@ internal sealed class CompositionSnapshotCache : IDisposable
             creationTicks += Stopwatch.GetTimestamp() - started;
         }
         if (image is null) {
+            unavailable++;
             charge.CancelAllocation();
             return null;
         }
@@ -155,11 +185,24 @@ internal sealed class CompositionSnapshotCache : IDisposable
         charge.MarkAllocated();
         entry.Charge = charge;
         entry.Image = image;
+        entry.CreatedInFrame = frame;
         ownedBytes += bytes;
         copiedBytes += bytes;
         retainedImages++;
         created++;
-        return compositionTextures?.GetTexture(image) ?? image;
+        return SelectImage(image);
+    }
+
+    private SKImage SelectImage(SKImage image)
+    {
+        if (compositionTextures is null)
+            return image;
+
+        textureRequests++;
+        if (compositionTextures.GetTexture(image) is not { } texture)
+            return image;
+        textureResults++;
+        return texture;
     }
 
     internal void EndFrame()
@@ -187,6 +230,7 @@ internal sealed class CompositionSnapshotCache : IDisposable
         if (entry.Image is not { } image || entry.Charge is not { } charge)
             return;
 
+        lifetimeFrames += frame - entry.CreatedInFrame;
         image.Dispose();
         charge.ReleaseCpuOwnership();
         entry.Image = null;
@@ -210,6 +254,7 @@ internal sealed class CompositionSnapshotCache : IDisposable
     {
         internal uint Revision = revision;
         internal uint LastUsed = lastUsed;
+        internal uint CreatedInFrame;
         internal int StableFrames = 1;
         internal int Reuses;
         internal bool RecentlyRetired;
@@ -226,3 +271,8 @@ internal readonly record struct CompositionSnapshotMetrics(
     public int DeferredForStability { get; init; }
     public int DeniedByBudget { get; init; }
 }
+
+internal readonly record struct CompositionSnapshotActivity(long Requests, int EntryLimit, int CurrentObservationEntries,
+    long DeniedEntryLimit, long ObservationEntriesAtDenialTotal, long DeniedImageSize, long DeniedReservation,
+    long FramesUnderCpuPressure, long RevisionChanges, long DeferredAfterRevision, long Unavailable,
+    long ReleasedImageLifetimeFrames, long TextureSourceFrames, long TextureRequests, long TextureResults);

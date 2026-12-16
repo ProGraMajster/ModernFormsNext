@@ -8,10 +8,13 @@ public abstract partial class WindowBase
 {
     private CompositionSnapshotCache? compositionSnapshots;
     private RenderResourceBudget.Owner? compositionResourceOwner;
-    private (HardwareRenderingBackend? Backend, long? Generation, double Scale, CompositionSnapshotAdmission Admission) compositionTarget;
+    private (HardwareRenderingBackend? Backend, long? Generation, double Scale, CompositionSnapshotAdmission Admission, int EntryLimit) compositionTarget;
 
     internal CompositionSnapshotAdmission? CompositionSnapshotExperiment { get; set; }
+    internal bool CompositionTextureCacheExperiment { get; set; } = true;
+    internal int CompositionSnapshotEntryLimit { get; set; } = 8;
     internal CompositionSnapshotMetrics? CompositionSnapshotsForDiagnostics => compositionSnapshots?.Metrics;
+    internal CompositionSnapshotActivity? CompositionSnapshotActivityForDiagnostics => compositionSnapshots?.Activity;
 
     private CompositionSnapshotCache? PrepareCompositionSnapshots(IRenderFrame frame)
     {
@@ -26,7 +29,7 @@ public abstract partial class WindowBase
             return null;
         }
 
-        var target = (rendering.ActiveHardwareBackend, rendering.BackingGeneration, frame.Scale, admission);
+        var target = (rendering.ActiveHardwareBackend, rendering.BackingGeneration, frame.Scale, admission, CompositionSnapshotEntryLimit);
         if (compositionTarget != target) {
             ReleaseCompositionSnapshots();
             compositionTarget = target;
@@ -35,7 +38,7 @@ public abstract partial class WindowBase
         if (compositionSnapshots is null) {
             compositionResourceOwner ??= window.TryGetFeature(typeof(RenderResourceBudget.Owner)) as RenderResourceBudget.Owner
                 ?? RenderResourceBudget.Shared.CreateOwner();
-            compositionSnapshots = new CompositionSnapshotCache(maxEntries: 8,
+            compositionSnapshots = new CompositionSnapshotCache(CompositionSnapshotEntryLimit,
                 compositionResourceOwner.OpenGeneration(), admission);
         }
         return compositionSnapshots;

@@ -27,6 +27,7 @@ internal static class Program
             Console.WriteLine("       ModernFormsNext.PerformanceLab --glyph-composition-probe software|wgl|angle --output <new file>");
             Console.WriteLine("       Collection composition: --mixed-composition enabled|disabled");
             Console.WriteLine("       WGL and ANGLE opt-in: --retained-damage enabled|disabled");
+            Console.WriteLine("       Snapshot experiment: --gpu-texture-cache enabled|disabled --snapshot-entry-limit 1..64");
             Console.WriteLine("       ModernFormsNext.PerformanceLab --text-quality-corpus software|wgl|angle --output <new directory>");
             return 0;
         }
@@ -77,6 +78,7 @@ internal static class Program
                 };
             var run = new BenchmarkRun(options.Scenario, profiler, process, initial,
                 enteredMain, recorderStartLower, recorderStartUpper, options.Pacing, options.WarmupMs, options.CompositionSnapshots,
+                options.TextureCacheEnabled, options.SnapshotEntryLimit,
                 options.RetainedDamage.HasValue, options.RetainedDamage == true
                     ? new GpuRenderingBackend(options.Rendering.CopySelection(), enableRetainedComposition: true)
                     : null, nativeUploads);
@@ -85,7 +87,9 @@ internal static class Program
             finally { WindowsGlRenderTarget.GaneshQualificationResolver = null; }
             result = result with {
                 MixedCompositionRequested = options.MixedComposition,
-                RetainedDamageRequested = options.RetainedDamage
+                RetainedDamageRequested = options.RetainedDamage,
+                TextureCacheRequested = options.TextureCacheEnabled,
+                SnapshotEntryLimit = options.SnapshotEntryLimit
             };
             BenchmarkReport.Save(options.Output, result);
             Console.WriteLine($"Recorded {result.Scenario} in {options.Output}");
@@ -110,7 +114,7 @@ internal static class Program
         for (int index = 0; index < args.Length; index += 2)
         {
             string key = args[index];
-            if (key is not ("--scenario" or "--output" or "--backend" or "--pacing" or "--warmup-ms" or "--composition" or "--mixed-composition" or "--retained-damage") || index + 1 >= args.Length ||
+            if (key is not ("--scenario" or "--output" or "--backend" or "--pacing" or "--warmup-ms" or "--composition" or "--mixed-composition" or "--retained-damage" or "--gpu-texture-cache" or "--snapshot-entry-limit") || index + 1 >= args.Length ||
                 string.IsNullOrWhiteSpace(args[index + 1]) || !arguments.TryAdd(key, args[index + 1]))
                 throw new ArgumentException($"Invalid or repeated option: {key}");
         }
@@ -175,9 +179,22 @@ internal static class Program
             "disabled" => false,
             _ => throw new ArgumentException("Choose enabled or disabled retained damage.")
         };
-        return new(scenario, backend, output, pacing, warmupMs, compositionSnapshots, mixedComposition, retainedDamage);
+        bool textureCacheEnabled = arguments.GetValueOrDefault("--gpu-texture-cache") switch {
+            null or "enabled" => true,
+            "disabled" => false,
+            _ => throw new ArgumentException("Choose enabled or disabled texture cache.")
+        };
+        int entryLimit = 8;
+        if (arguments.TryGetValue("--snapshot-entry-limit", out var limit) &&
+            (!int.TryParse(limit, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out entryLimit) ||
+                entryLimit is < 1 or > 64))
+            throw new ArgumentException("Choose a snapshot entry limit from 1 through 64.");
+
+        return new(scenario, backend, output, pacing, warmupMs, compositionSnapshots, mixedComposition, retainedDamage,
+            textureCacheEnabled, entryLimit);
     }
 
     private sealed record LabOptions(BenchmarkScenario Scenario, RenderingOptions Rendering, string Output, string? Pacing, int WarmupMs,
-        CompositionSnapshotAdmission? CompositionSnapshots, bool? MixedComposition, bool? RetainedDamage);
+        CompositionSnapshotAdmission? CompositionSnapshots, bool? MixedComposition, bool? RetainedDamage,
+        bool TextureCacheEnabled, int SnapshotEntryLimit);
 }

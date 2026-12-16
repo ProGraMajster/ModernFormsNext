@@ -16,7 +16,10 @@ internal sealed class CompositionQualification
         ChildVisited, LayerSelection, LayerList, LayerSet, DirectPaintArguments,
         RasterPaintArguments, SnapshotImage, BitmapDraw, RowBitmapDraw,
         RetentionMaintenance, RetainedBackingLookup, RetainedBackingUnavailable,
-        RetainedBackingUsed, ExplicitTextureLookup, ExplicitTextureUpload
+        RetainedBackingUsed, ExplicitTextureLookup, ExplicitTextureUpload,
+        TextureCacheHit, TextureCacheCreated, TextureCacheUnavailable, TextureStagingDenied,
+        TextureConversion, TextureUploadWall, TextureGpuReservationDenied, TextureGpuPressure,
+        TextureCacheRetired, TextureRetirementPoll, TextureRetirementCompleted
     }
 
     internal static bool IsActive => active is not null;
@@ -34,28 +37,29 @@ internal sealed class CompositionQualification
         var result = new Dictionary<string, Observation>();
         foreach (var phase in Enum.GetValues<Phase>()) {
             var value = observations[(int)phase];
-            result.Add(phase.ToString(), new(value.Calls, value.Ticks * 1000d / Stopwatch.Frequency, value.Bytes));
+            result.Add(phase.ToString(), new(value.Calls, value.Ticks * 1000d / Stopwatch.Frequency, value.Bytes, value.Frames));
         }
         return result;
     }
 
-    internal static void Count(Phase phase, long bytes = 0)
+    internal static void Count(Phase phase, long bytes = 0, uint frames = 0)
     {
         if (active is { } capture) {
             ref var value = ref capture.observations[(int)phase];
             value.Calls++;
             value.Bytes += bytes;
+            value.Frames += frames;
         }
     }
 
     internal static Scope Measure(Phase phase, bool allocations = false)
         => active is { } capture ? new(capture, phase, allocations) : default;
 
-    internal readonly record struct Observation(long Calls, double InclusiveWallMs, long Bytes);
+    internal readonly record struct Observation(long Calls, double InclusiveWallMs, long Bytes, long Frames);
 
     private struct Measurement
     {
-        internal long Calls, Ticks, Bytes;
+        internal long Calls, Ticks, Bytes, Frames;
     }
 
     internal readonly struct Scope : IDisposable

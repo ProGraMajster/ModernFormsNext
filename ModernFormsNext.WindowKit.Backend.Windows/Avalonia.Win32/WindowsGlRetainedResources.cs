@@ -84,11 +84,14 @@ internal sealed class WindowsGlRetainedResources : IGpuCompositionTextures
     public SKImage? GetTexture(SKImage image)
     {
         using var sample = CompositionQualification.Measure(CompositionQualification.Phase.ExplicitTextureLookup);
-        if (quarantined)
+        if (quarantined) {
+            CompositionQualification.Count(CompositionQualification.Phase.TextureCacheUnavailable);
             return null;
+        }
 
         if (images.TryGetValue(image, out var cached)) {
             cached.Frame = frame;
+            CompositionQualification.Count(CompositionQualification.Phase.TextureCacheHit);
             return cached.Image;
         }
 
@@ -102,19 +105,27 @@ internal sealed class WindowsGlRetainedResources : IGpuCompositionTextures
         var cpu = generation.TryReserve(RenderResourceDomain.Cpu, info.BytesSize64);
         if (cpu is null || !cpu.TryBeginAllocation()) {
             cpu?.CancelAllocation();
+            CompositionQualification.Count(CompositionQualification.Phase.TextureStagingDenied);
             return null;
         }
 
         bool allocated = false;
         try {
             using var staging = new SKBitmap(info);
-            if (staging.GetPixels() == 0)
+            if (staging.GetPixels() == 0) {
+                CompositionQualification.Count(CompositionQualification.Phase.TextureCacheUnavailable);
                 return null;
+            }
 
             cpu.MarkAllocated();
             allocated = true;
-            return image.ReadPixels(info, staging.GetPixels(), staging.RowBytes)
-                ? Upload(image, info, staging.GetPixels()) : null;
+            bool converted;
+            using (CompositionQualification.Measure(CompositionQualification.Phase.TextureConversion))
+                converted = image.ReadPixels(info, staging.GetPixels(), staging.RowBytes);
+            if (converted)
+                return Upload(image, info, staging.GetPixels());
+            CompositionQualification.Count(CompositionQualification.Phase.TextureCacheUnavailable);
+            return null;
         }
         finally {
             if (allocated)
@@ -126,7 +137,7 @@ internal sealed class WindowsGlRetainedResources : IGpuCompositionTextures
 
     private SKImage? Upload(SKImage source, SKImageInfo info, nint pixels)
     {
-        if (TryAllocateTexture(info) is not { } texture)
+        if (TryAllocateTexture(info, snapshotTexture: true) is not { } texture)
             return null;
 
         bool adopted = false;
@@ -137,20 +148,26 @@ internal sealed class WindowsGlRetainedResources : IGpuCompositionTextures
             setPixelStore(0x0CF2, 0); // GL_UNPACK_ROW_LENGTH
             setPixelStore(0x0CF3, 0); // GL_UNPACK_SKIP_ROWS
             setPixelStore(0x0CF4, 0); // GL_UNPACK_SKIP_PIXELS
-            uploadTexture(Texture2D, 0, 0, 0, info.Width, info.Height, Rgba, UnsignedByte, pixels);
+            using (CompositionQualification.Measure(CompositionQualification.Phase.TextureUploadWall))
+                uploadTexture(Texture2D, 0, 0, 0, info.Width, info.Height, Rgba, UnsignedByte, pixels);
             CompositionQualification.Count(CompositionQualification.Phase.ExplicitTextureUpload,
                 (long)info.Width * info.Height * 4);
             uint error = getError();
             context.ResetContext(GRBackendState.All);
-            if (error != 0)
+            if (error != 0) {
+                CompositionQualification.Count(CompositionQualification.Phase.TextureCacheUnavailable);
                 return null;
+            }
 
             using var descriptor = Describe(texture, info);
             var image = SKImage.FromTexture(context, descriptor, GRSurfaceOrigin.TopLeft, info.ColorType, info.AlphaType, info.ColorSpace);
-            if (image is null)
+            if (image is null) {
+                CompositionQualification.Count(CompositionQualification.Phase.TextureCacheUnavailable);
                 return null;
+            }
 
             images.Add(source, new CachedTexture(image, texture, frame));
+            CompositionQualification.Count(CompositionQualification.Phase.TextureCacheCreated);
             adopted = true;
             return image;
         }
@@ -160,14 +177,22 @@ internal sealed class WindowsGlRetainedResources : IGpuCompositionTextures
         }
     }
 
-    private OwnedTexture? TryAllocateTexture(SKImageInfo info)
+    private OwnedTexture? TryAllocateTexture(SKImageInfo info, bool snapshotTexture = false)
     {
-        if (quarantined || info.Width <= 0 || info.Height <= 0 || getError() != 0)
+        if (quarantined || info.Width <= 0 || info.Height <= 0 || getError() != 0) {
+            if (snapshotTexture)
+                CompositionQualification.Count(CompositionQualification.Phase.TextureCacheUnavailable);
             return null;
+        }
 
         var charge = generation.TryReserve(RenderResourceDomain.Gpu, checked((long)info.Width * info.Height * 4));
         if (charge is null || !charge.TryBeginAllocation()) {
             charge?.CancelAllocation();
+            if (snapshotTexture) {
+                CompositionQualification.Count(CompositionQualification.Phase.TextureGpuReservationDenied);
+                if (CompositionQualification.IsActive && generation.IsGpuUnderPressure)
+                    CompositionQualification.Count(CompositionQualification.Phase.TextureGpuPressure);
+            }
             return null;
         }
 
@@ -216,6 +241,8 @@ internal sealed class WindowsGlRetainedResources : IGpuCompositionTextures
                 var cached = images[source];
                 cached.Image.Dispose();
                 QueueRetirement(cached.Texture.Id, cached.Texture.Charge);
+                CompositionQualification.Count(CompositionQualification.Phase.TextureCacheRetired,
+                    frames: frame - cached.CreatedFrame);
                 images.Remove(source);
             }
             unused.Clear();
@@ -244,7 +271,9 @@ internal sealed class WindowsGlRetainedResources : IGpuCompositionTextures
 
         for (int i = pending.Count - 1; i >= 0; i--) {
             var item = pending[i];
-            uint status = clientWait(item.Fence, item.Polled ? 0u : 1u, 0);
+            uint status;
+            using (CompositionQualification.Measure(CompositionQualification.Phase.TextureRetirementPoll))
+                status = clientWait(item.Fence, item.Polled ? 0u : 1u, 0);
             if (status == 0x911B) { // GL_TIMEOUT_EXPIRED
                 pending[i] = item with { Polled = true };
                 continue;
@@ -266,6 +295,8 @@ internal sealed class WindowsGlRetainedResources : IGpuCompositionTextures
 
             pending.RemoveAt(i);
             item.Charge.ConfirmGpuRetirement();
+            CompositionQualification.Count(CompositionQualification.Phase.TextureRetirementCompleted,
+                frames: frame - item.QueuedFrame);
         }
     }
 
@@ -296,7 +327,7 @@ internal sealed class WindowsGlRetainedResources : IGpuCompositionTextures
             return;
         }
 
-        pending.Add(new RetiredTexture(id, fence, charge, Polled: false));
+        pending.Add(new RetiredTexture(id, fence, charge, frame, Polled: false));
     }
 
     internal void Quarantine()
@@ -316,11 +347,12 @@ internal sealed class WindowsGlRetainedResources : IGpuCompositionTextures
     {
         internal SKImage Image { get; } = image;
         internal OwnedTexture Texture { get; } = texture;
+        internal uint CreatedFrame { get; } = frame;
         internal uint Frame { get; set; } = frame;
     }
 
     internal sealed record ColorBacking(uint Id, SKSurface Surface, ResourceGeneration.Reservation Charge);
-    private readonly record struct RetiredTexture(uint Id, nint Fence, ResourceGeneration.Reservation Charge, bool Polled);
+    private readonly record struct RetiredTexture(uint Id, nint Fence, ResourceGeneration.Reservation Charge, uint QueuedFrame, bool Polled);
 
     [UnmanagedFunctionPointer(CallingConvention.Winapi)]
     private delegate void GenTextures(int count, out uint id);

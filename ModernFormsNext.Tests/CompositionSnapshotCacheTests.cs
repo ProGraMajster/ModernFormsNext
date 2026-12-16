@@ -109,6 +109,36 @@ public sealed class CompositionSnapshotCacheTests
     }
 
     [Fact]
+    public void TrackingAnUnstableLayerCanConsumeTheLastEntryWithoutOwningAnImage()
+    {
+        using var root = new VisibleRoot { Size = new Size(48, 24) };
+        var unstable = AddChild(root, 4, SKColors.Crimson);
+        AddChild(root, 24, SKColors.Blue);
+        root.CreateControl();
+        using var oneEntry = new CompositionSnapshotCache(1, 4096, CompositionSnapshotAdmission.Adaptive);
+        using var twoEntries = new CompositionSnapshotCache(2, 4096, CompositionSnapshotAdmission.Adaptive);
+        using var bitmap = new SKBitmap(48, 24);
+        using var canvas = new SKCanvas(bitmap);
+
+        for (int frame = 0; frame < 5; frame++) {
+            unstable.Style.BackgroundColor = frame % 2 == 0 ? SKColors.Lime : SKColors.Crimson;
+            unstable.Invalidate();
+            PaintFrame(root, oneEntry, canvas);
+            PaintFrame(root, twoEntries, canvas);
+            Assert.Equal(SKColors.Blue, bitmap.GetPixel(28, 8));
+        }
+
+        Assert.Equal(0, oneEntry.Metrics.Created);
+        Assert.Equal(5, oneEntry.Activity.DeniedEntryLimit);
+        Assert.Equal(5, oneEntry.Activity.ObservationEntriesAtDenialTotal);
+        Assert.Equal(0, oneEntry.Activity.DeniedReservation);
+        Assert.Equal(4, oneEntry.Activity.DeferredAfterRevision);
+        Assert.Equal(1, twoEntries.Metrics.Created);
+        Assert.Equal(2, twoEntries.Metrics.Reused);
+        Assert.Equal(576, twoEntries.Metrics.OwnedBytes);
+    }
+
+    [Fact]
     public void EarlyRetirementRequiresSixStableFramesBeforeReentry()
     {
         using var root = new VisibleRoot { Size = new Size(48, 24) };

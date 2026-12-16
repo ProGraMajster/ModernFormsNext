@@ -24,6 +24,10 @@ internal sealed record BenchmarkResult(
     public RenderingDiagnostics Rendering { get; init; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public CompositionSnapshotMetrics? CompositionSnapshots { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public CompositionSnapshotActivity? SnapshotActivity { get; init; }
+    public bool TextureCacheRequested { get; init; }
+    public int SnapshotEntryLimit { get; init; }
     public bool? MixedCompositionRequested { get; init; }
     public string FormType { get; init; } = string.Empty;
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
