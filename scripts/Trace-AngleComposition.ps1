@@ -71,10 +71,23 @@ try {
         $phase = Get-Content -LiteralPath $phasePath -Raw | ConvertFrom-Json
         $csv = Join-Path $item.Path 'presentmon.csv'
         & $presentMon --etl_file $etl --process_id $phase.ProcessId --output_file $csv --qpc_time --v2_metrics --no_track_input *> (Join-Path $item.Path 'presentmon.log')
-        $hasRows = (Test-Path -LiteralPath $csv) -and @(Get-Content -LiteralPath $csv -TotalCount 2).Count -eq 2
-        if ($LASTEXITCODE -ne 0 -or !$hasRows) {
-            Write-Warning "PresentMon did not report presentation rows for arm $($item.Arm). The native ETL remains available."
+        if ($LASTEXITCODE -ne 0 -or !(Test-Path -LiteralPath $csv)) {
+            Write-Warning "PresentMon did not produce a CSV for arm $($item.Arm). The native ETL remains available."
+            continue
         }
+
+        # Preserve the raw CSV and select frames whose CPU start was inside the measured workload.
+        $measuredRows = @(Import-Csv -LiteralPath $csv | Where-Object {
+            $frameStart = 0L
+            [long]::TryParse($_.PSObject.Properties['CPUStartQPC']?.Value, [ref]$frameStart) -and
+                $_.PSObject.Properties['ProcessID']?.Value -eq [string]$phase.ProcessId -and
+                $frameStart -ge $phase.StartQpc -and $frameStart -lt $phase.EndQpc
+        })
+        if ($measuredRows.Count -eq 0) {
+            Write-Warning "PresentMon reported no matching in-phase frames for arm $($item.Arm). The raw CSV and native ETL remain available."
+            continue
+        }
+        $measuredRows | Export-Csv -LiteralPath (Join-Path $item.Path 'presentmon-measurement.csv') -NoTypeInformation
     }
 }
 finally {
