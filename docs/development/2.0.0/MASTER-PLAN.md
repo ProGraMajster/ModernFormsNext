@@ -415,6 +415,12 @@ Use the stock Form and the same completed paint counter for D+C, A+D, A+C+D with
 
 Trial the least disruptive upload changes first. Test compatible row textures for in-place reuse before measuring region-limited updates. Compare atlas batching and direct row-content rendering after validating exact clipping, DPI, text, animation and native child behavior. An atlas requires bounded pages, gutters, eviction, and retirement on the existing resource ledger. Direct rows retain the established raster text path until their text quality gate passes.
 
+### Windows timer and frame-clock gates
+
+The Windows dispatcher consumes absolute deadlines on its monotonic clock. Qualify changes to its Win32 relative wait independently from compositor experiments. Compare timer expiry, early native wakeups, message-queue overhead, and app ticks before and after the correction. Keep the existing 16 ms workload as a historical comparator.
+
+Qualify maximum native paint throughput and DXGI vblank-driven submission as separate controls. For steady-state results, record a measured JIT-quiet warmup and keep early first-window startup, warm window startup, and steady-state samples distinct. PresentMon display events are a separate outcome from native callbacks and render P95.
+
 ### Direct composition qualification expansion
 
 Keep the current unit-scale and stock-template admission guards while qualifying Direct Composition at 125%, 150%, 175%, 200% and 225%. At each scale compare exact stock raster and mixed pixels across clipped and partially visible rows, fractional window offsets, independent layout and device rectangles, scrolling, focus, translucent overlaps, and scale changes in both directions. Probe simulated scales first, then per-monitor Windows DPI changes on hardware. Record renderer, effective DPI and fallback reason before any change to admission.
