@@ -320,6 +320,29 @@ A separate extended ANGLE control collected WDDM counters for the test process i
 
 Owner evidence `S02-g1-composition-qualification/20261215-stage-attribution`. Manifest SHA-256 `85810caa12d469680cda82628e87642fb29e122301819113ec05f4393ae1f40a`.
 
+### ANGLE factorial on the updated development base
+
+[#664](https://github.com/ProGraMajster/ModernFormsNext/pull/664) measured all eight assignments of mixed composition, adaptive snapshots and retained damage on ANGLE. Three fresh processes per assignment ran the stock Form at 962 × 676, 100% DPI and an OS-reported 144 Hz on the RTX 5090. Each ran the same 100,000-item changing CollectionView workload with 12 warmup steps and exactly 120 completed measurement callbacks. Every arm passed the same host CPU preflight. The frozen binary source was `869bbc9`. Other-thread CPU is process CPU minus UI-thread CPU within each trial. The table shows separate medians, which can differ from sums of column medians.
+
+| Mixed / Snapshots / Retained | Process CPU ms | UI CPU ms | Other CPU ms | Render P95 ms | Redraw | Snapshots created |
+| --- | ---: | ---: | ---: | ---: | --- | ---: |
+| 000 | 1,078.13 | 421.88 | 687.50 | 3.017 | Full | — |
+| 001 | 1,046.88 | 296.88 | 703.13 | 2.493 | Partial | — |
+| 010 | 1,015.63 | 328.13 | 687.50 | 2.468 | Full | 1 |
+| 011 | 1,015.63 | 312.50 | 703.13 | 2.635 | Partial | 0 |
+| 100 | 937.50 | 187.50 | 734.38 | 1.442 | Full | — |
+| 101 | 875.00 | 171.88 | 734.38 | 1.393 | Partial | — |
+| 110 | 1,062.50 | 312.50 | 703.13 | 1.280 | Full | 242 |
+| 111 | 1,281.25 | 421.88 | 859.38 | 1.752 | Partial | 242 |
+
+The increase in process CPU reproduced in arm 111 on this base. Arm 100 had lower total CPU than 000 and higher other-thread CPU. The mixed arm from the older archive had higher total CPU, and a separate one-process #663 pair also showed that outcome on ANGLE. The time series identifies an interaction among the switches and leaves native thread attribution open.
+
+A separate instrumented series on `f871a3b` captured each arm once. The first three arms and the five resumed arms ran the same instrumented executable. Every enabled mixed arm used the direct client path on 120 frames and rejected a second adapter child once per frame at the stock client ownership check. No candidate client hit a DPI, canvas, template or layer rejection. All retained arms used their retained backing for 120 frames. Arm 100 visited 3,720 children across qualification, spent 2.81 ms in layer selection, and allocated 3,840 B for layer lists, 23,440 B for sets and 17,280 B for direct paint arguments. Raster paint arguments fell from 598 to 358 and row bitmap draws stayed at 2,880. Ganesh's hooked GL upload calls increased from 240 to 3,120 while observed payload moved from 310,579,200 to 312,393,600 B. Arm 111 made 2,876 Ganesh upload calls and 220 explicit texture uploads, with 220 timed snapshot image creations and 4.09 ms of measured retained-resource maintenance. The snapshot time includes the copy performed inside `SKImage.FromBitmap`. The WDDM process samples reported peak dedicated usage of 32,788,480 B for 000, 33,415,168 B for 100 and 37,625,856 B for 111. Presentation rows and driver CPU stacks still require the elevated trace.
+
+Owner evidence `S02-g1-angle-factorial/20261216-controlled`, manifest `7ead8711305ef25c0c29cfc6470c65973f57a7227d8d3a166cd0fb8f78a57c39`. Instrumented evidence `S02-g1-angle-factorial/20261216-attribution`, manifest `fa47060684d52d994cebe5f6bf33b81e8cd3be9374dead61471f4d16581f1b28`. The resumed arms are in `S02-g1-angle-factorial/20261216-attribution-follow-up`, manifest `e7a759ca98453861f0026cf8a09e164910577358e4f9d362204973cce2a9f2fb`.
+
+The standalone [#656](https://github.com/ProGraMajster/ModernFormsNext/pull/656) and [#663](https://github.com/ProGraMajster/ModernFormsNext/pull/663) branches each ran a fresh baseline and opt-in process on ANGLE and WGL. Each process reported 120 callbacks. #656 created one 130,560 B snapshot on each opt-in backend. #663 lowered render P95 from 3.029 to 1.264 ms on ANGLE and from 2.696 to 2.058 ms on WGL. Its ANGLE process CPU was 1,093.75 ms baseline and 1,375.00 ms opt-in. The single pairs provide independent diagnostics. Owner evidence `S02-g1-independent/20261216`, manifest `b6c8352fcd2ee10edac6dcf2bc647f7355b24b0adf679ede506cc76b381e19c0`.
+
 ### First Compiled Binding comparison
 
 [#688](https://github.com/ProGraMajster/ModernFormsNext/pull/688) extends the #668 fixture with direct assignments, classic Binding and a reusable typed source getter through the existing Binding lifecycle. Three fresh processes per arm measured 10,000 controls for activation, source notifications and replacement, and 1,024 recycling operations. The fixture checks the resulting values and verifies that the retired source can no longer update its old targets.
@@ -332,6 +355,14 @@ Owner evidence `S02-g1-composition-qualification/20261215-stage-attribution`. Ma
 | Recycling | 3.30 | 88.42 | 81.24 |
 
 The classic and compiled recycling ranges overlap. Both measured 6,560,272 managed bytes for notifications and 3,932,160 bytes for recycling. This experiment provides an estimate for the typed getter alone. The fixture can now isolate descriptor discovery, subscriptions and retirement without changing source ownership or notification semantics. Owner evidence `S03-compiled-binding/20261215-first-comparison`. Manifest SHA-256 `73baba7ecfb8f764f83e2663ef0199333a6d17c6140037f468df715b405d69d2`.
+
+### Binding lifecycle attribution
+
+The [#688](https://github.com/ProGraMajster/ModernFormsNext/pull/688) phase run sampled direct, classic and typed getter paths in three fresh processes per arm. The instrumented classic source replacement median was 1,317.39 ms, including 1,094.89 ms in context lookup and 1,083.90 ms in its weak manager sweep. Recycling spent 130.46 ms in the sweep within a 154.33 ms workload median. In the typed getter arm those medians were 1,018.23 ms of sweep within 1,256.28 ms of replacement and 123.29 ms within 145.18 ms of recycling. The getter itself used 0.27 ms during replacement in the typed arm. The receipt includes separate manager, descriptor, subscription, removal, conversion and destination setter scopes. These timings are inclusive and come from the instrumented build.
+
+Owner evidence `S03-compiled-binding/20261216-phase-attribution-retry`, manifest `7061e5483caf76a6c851cb2717ffe5927ed16d96aaf7238f2e431457a857a937`.
+
+The follow-up typed context prototype coalesces weak-manager sweeps on eligible direct bindings. With the detailed scopes disabled, three fresh processes per arm on source `4681809` measured replacement at **651.69 ms** for the getter arm and **125.65 ms** for the getter plus context arm. Recycling was **87.97 ms** and **8.34 ms**, respectively. Recycling allocation remained 3,932,160 B in both arms. Every run validated live and retired-source notifications. These are results for the same fixture and source. NativeAOT and trimmed consumer qualification remain separate. Owner evidence `S03-compiled-binding/20261216-context-comparison`, manifest `1a01e80f2a35234bc9605af1f9f61093b65246535e93aa8678e245094164ecb8`.
 
 ### CSS selector compilation probe
 

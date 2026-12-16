@@ -15618,6 +15618,44 @@
       "focusedTestsOnRefreshedBase": 116
     }
   },
+  "december16IndependentQualification": {
+    "attachedProperties": {
+      "pullRequest": 665,
+      "mergeCommit": "c5284a73b74b2d241439c72b74b3c0aec8559b4d"
+    },
+    "deviceCapabilities": {
+      "pullRequest": 681,
+      "mergeCommit": "4109f0072d5e13d2cc8e14c6f91b8c754efb1f0f"
+    },
+    "composition": {
+      "independentPullRequests": [656, 663],
+      "combinedPullRequest": 664,
+      "combinedState": "draft",
+      "angleTimingCells": 8,
+      "processesPerTimingCell": 3,
+      "angleInstrumentedCells": 8,
+      "proposedDirectScalePercent": [125, 150, 175, 200, 225],
+      "customCollectionTemplateGate": "typed-template-pixel-behavior-and-lifetime-parity",
+      "nativeTrace": "pending-elevated-wpr-and-presentmon"
+    },
+    "compiledBinding": {
+      "pullRequest": 688,
+      "dominantMeasuredReplacementScope": "binding-context-weak-manager-sweep",
+      "typedContextCandidate": "coalesced-weak-manager-sweep",
+      "generatorGate": "generated-endpoint-contract-with-trimmed-and-native-aot-consumers"
+    },
+    "styles": {
+      "pullRequest": 689,
+      "statesThroughSharedResolver": ["focused", "disabled"],
+      "remaining": ["hover-and-pressed-inheritance", "combined-state-selectors"]
+    },
+    "smoothScrolling": {
+      "pullRequest": 684,
+      "coreFocusedTests": 116,
+      "headlessTouchTests": 18,
+      "physicalReleaseDelta": "pending"
+    }
+  },
   "performanceBenchmarkProgram": {
     "policy": "PERFORMANCE-BENCHMARKS.md",
     "registry": "performance-benchmarks.json",

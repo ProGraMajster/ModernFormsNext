@@ -796,6 +796,8 @@ Hardware stations can work in parallel on a single candidate identifier.
 
 ### Independent binding, styling and input dependencies
 
+- The [ANGLE factorial](PERFORMANCE-BENCHMARKS.md#angle-factorial-on-the-updated-development-base) separates mixed clients, snapshot admission and backing retention. Qualify visible CPU and presentation with native traces before combined rollout. Direct Composition at fractional DPI and typed CollectionView template admission have separate pixel, behavior and lifetime gates.
+
 - [#668](https://github.com/ProGraMajster/ModernFormsNext/pull/668) → [#688](https://github.com/ProGraMajster/ModernFormsNext/pull/688) → [#175](ISSUES-AUDIT.md#issue-175). The typed getter prototype uses the existing Binding lifecycle. Descriptor and subscription attribution precedes API expansion.
 - [#194](ISSUES-AUDIT.md#issue-194) → [#665](https://github.com/ProGraMajster/ModernFormsNext/pull/665) for attached metadata. The shared value precedence contract also governs [#177](ISSUES-AUDIT.md#issue-177) → [#178](ISSUES-AUDIT.md#issue-178) → [#404](ISSUES-AUDIT.md#issue-404). The [#689](https://github.com/ProGraMajster/ModernFormsNext/pull/689) syntax probe targets the integrated color rules. CSS pseudo-states depend on qualified Visual State resolution and transition interruption.
 - The [#683](https://github.com/ProGraMajster/ModernFormsNext/pull/683) scheduler test correction is in the reviewed [#679](https://github.com/ProGraMajster/ModernFormsNext/pull/679) base. The integrated typed template slice continues through canonical item recycling and binding cleanup.

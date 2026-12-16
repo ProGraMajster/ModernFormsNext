@@ -6706,6 +6706,72 @@
           "ownerReceipt": "S03-compiled-binding/20261215-first-comparison",
           "manifestSha256": "73baba7ecfb8f764f83e2663ef0199333a6d17c6140037f468df715b405d69d2"
         },
+        "december16AngleFactorial": {
+          "pullRequest": 664,
+          "sourceCommit": "869bbc9c0b96c2736dd57c78c7c77e1c6ecd04f0",
+          "arms": ["000", "001", "010", "011", "100", "101", "110", "111"],
+          "switchOrder": ["mixed-composition", "adaptive-snapshots", "retained-damage"],
+          "backend": "AngleD3D11",
+          "stockForm": true,
+          "processesPerArm": 3,
+          "warmupSteps": 12,
+          "completedFramesPerRun": 120,
+          "medianProcessCpuMs": [1078.125, 1046.875, 1015.625, 1015.625, 937.5, 875, 1062.5, 1281.25],
+          "medianUiCpuMs": [421.875, 296.875, 328.125, 312.5, 187.5, 171.875, 312.5, 421.875],
+          "medianOtherThreadsCpuMs": [687.5, 703.125, 687.5, 703.125, 734.375, 734.375, 703.125, 859.375],
+          "medianOfRenderP95Ms": [3.017, 2.493, 2.468, 2.635, 1.442, 1.393, 1.280, 1.752],
+          "snapshotCreations": [null, null, 1, 0, null, null, 242, 242],
+          "observedPartialRedraw": [false, true, false, true, false, true, false, true],
+          "ownerReceipt": "S02-g1-angle-factorial/20261216-controlled",
+          "manifestSha256": "7ead8711305ef25c0c29cfc6470c65973f57a7227d8d3a166cd0fb8f78a57c39",
+          "instrumentedSeries": {
+            "sourceCommit": "f871a3b5decefb8e0b12a8e80c1451586e9e573b",
+            "arms": ["000", "001", "010", "011", "100", "101", "110", "111"],
+            "ganeshUploadCalls": [240, 240, 120, 240, 3120, 3120, 3096, 2876],
+            "ganeshUploadPayloadBytes": [310579200, 296294400, 294912000, 296294400, 312393600, 298108800, 309853440, 272283840],
+            "explicitTextureUploads": [0, 0, 0, 0, 0, 0, 0, 220],
+            "observedMixedFrames": [0, 0, 0, 0, 120, 120, 120, 120],
+            "observedRetainedFrames": [0, 120, 0, 120, 0, 120, 0, 120],
+            "nonClientOwnershipRejections": [0, 0, 0, 0, 120, 120, 120, 120],
+            "rowBitmapDraws": [2880, 2880, 2880, 2880, 2880, 2880, 2636, 2636],
+            "peakSampledWddmDedicatedBytes": [32788480, 35840000, 32788480, 35840000, 33415168, 36564992, 33681408, 37625856],
+            "nativePresentationTimestamps": null,
+            "nativeCpuStacks": null,
+            "ownerReceipt": "S02-g1-angle-factorial/20261216-attribution",
+            "manifestSha256": "fa47060684d52d994cebe5f6bf33b81e8cd3be9374dead61471f4d16581f1b28",
+            "resumedReceipt": "S02-g1-angle-factorial/20261216-attribution-follow-up",
+            "resumedManifestSha256": "e7a759ca98453861f0026cf8a09e164910577358e4f9d362204973cce2a9f2fb"
+          }
+        },
+        "december16IndependentComposition": {
+          "adaptiveSnapshots": {"pullRequest": 656, "sourceCommit": "25f3c385881834d1b845725ddff80ff8d0a12c14"},
+          "mixedComposition": {"pullRequest": 663, "sourceCommit": "dcfb4b7fc53232f0cc3ecee2f2746c7bb0852ec7"},
+          "processesPerBackendAndArm": 1,
+          "completedFramesPerProcess": 120,
+          "ownerReceipt": "S02-g1-independent/20261216",
+          "manifestSha256": "b6c8352fcd2ee10edac6dcf2bc647f7355b24b0adf679ede506cc76b381e19c0"
+        },
+        "december16BindingLifecycle": {
+          "pullRequest": 688,
+          "phaseAttribution": {
+            "sourceCommit": "c5d8021ef702d62dd3c0a339ceee8aec373ba1c9",
+            "processesPerArm": 3,
+            "classicReplacementWeakManagerSweepMedianMs": 1083.9,
+            "classicRecyclingWeakManagerSweepMedianMs": 130.46,
+            "ownerReceipt": "S03-compiled-binding/20261216-phase-attribution-retry",
+            "manifestSha256": "7061e5483caf76a6c851cb2717ffe5927ed16d96aaf7238f2e431457a857a937"
+          },
+          "contextComparison": {
+            "sourceCommit": "46818098194730be6b7873bd7bd53b6cf68f254e",
+            "arms": ["compiled", "compiled-context"],
+            "processesPerArm": 3,
+            "medianReplacementMs": [651.6888, 125.6521],
+            "medianRecyclingMs": [87.9733, 8.3447],
+            "medianRecyclingAllocatedBytes": [3932160, 3932160],
+            "ownerReceipt": "S03-compiled-binding/20261216-context-comparison",
+            "manifestSha256": "1a01e80f2a35234bc9605af1f9f61093b65246535e93aa8678e245094164ecb8"
+          }
+        },
         "december15CssSelectorCompilation": {
           "pullRequest": 689,
           "sourceCommit": "94cdb572d5353cd5bced86a9fa3a0a6d7cb5e3b5",
