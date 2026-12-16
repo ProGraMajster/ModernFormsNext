@@ -128,6 +128,14 @@ shared context into coalescing. Custom type descriptors and exposed weak handles
 eager sweeping. Weak-entry cleanup uses in-place removal on .NET's dictionary
 enumerator and allocates no scratch list for expired keys.
 
+The December 16 classic-context comparison used three fresh Release processes per arm on
+`ab9341916ccbf87d70ff8ae6d9f9825ed9a5fd49`. Replacement medians were 1394.15 ms for classic
+and 244.31 ms for classic-context. Recycling medians were 165.29 ms and 18.76 ms,
+with 3,932,160 B in both arms. Activation medians were 3110.52 ms and 3448.77 ms.
+Host CPU samples before runs ranged from 0% to 16%. Keep these results scoped to
+the matched case. Owner archive `S03-compiled-binding/20261216-classic-context`,
+manifest SHA-256 `d9c82c0392cfb0cc4468d8627dc740fe80827872a79ec390d1e6d761944c8608`.
+
 ### Source generation qualification
 
 A source generator can emit direct getter, setter and typed subscription
@@ -138,4 +146,10 @@ need explicit contracts for two-way writes and validation, old-source cleanup,
 custom descriptors and converters. Keep these paths under the existing
 manager lifecycle and require paired JIT, trimmed and NativeAOT consumer
 qualification before claiming compatibility.
+The Windows follow-up again built the trimmed binding consumer, whose target
+`Text` descriptor appeared read-only at runtime. The statically referenced
+endpoint control passed. NativeAOT stopped before linking. The installed MSVC
+tool binaries lacked the standard Desktop C++ x64 libraries and Windows SDK
+libraries. The owner receipt is `S03-compiled-binding/20261216-trim-aot-followup`.
+
 [TypeDescriptor trimming annotations](https://learn.microsoft.com/en-us/dotnet/api/system.componentmodel.typedescriptor.getproperties)
