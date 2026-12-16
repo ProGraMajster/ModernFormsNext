@@ -87,6 +87,41 @@ The same pipeline serves `Control.Validate()` and `ValidateChildren()`. Use
 `DataSourceUpdateMode.Never` for read-only bindings and call `Binding.WriteValue`
 explicitly when an update is needed.
 
+## Asynchronous source values
+
+Use `AsyncBindingSource<T>` to present an explicitly requested asynchronous value through
+the ordinary `Binding` API. Keep the adapter for as long as its controls are bound and
+dispose it on the UI dispatcher as part of the owning form or view's cleanup.
+
+```csharp
+using ModernFormsNext;
+using ModernFormsNext.DataBinding;
+
+// status is a Label owned by this form. Keep this source as a field in a real view.
+var source = new AsyncBindingSource<string>();
+status.BindingContext ??= new BindingContext();
+status.DataBindings.Add(nameof(Label.Text), source, nameof(source.Value),
+    true, DataSourceUpdateMode.Never, string.Empty);
+
+// Call from a UI event handler. A shared HttpClient is supplied by the application.
+await source.LoadAsync(token => new ValueTask<string>(client.GetStringAsync(statusUri, token)));
+```
+
+`State` can be `Empty`, `Loading`, `Loaded` or `Error`. Bind it through a
+`Binding.Format` handler to display progress, or observe `PropertyChanged` and
+read `State`, `Value` and `Error` together. Starting a request clears the old
+value and error. Returning null clears the value and publishes `Empty`. For a
+non-nullable value type, use `State` to distinguish an empty source from a loaded
+default value.
+
+A new request supersedes the active one, and `Cancel()` immediately returns an
+active source to `Empty`. The provider receives a cancellation token and should
+finish cooperatively. A provider that finishes after cancellation cannot publish
+its earlier value or error. Publication uses the owning UI dispatcher.
+Provide a callback that starts on the UI thread and returns promptly. Wrap an
+existing `Task<T>` in `ValueTask<T>` as shown above. Applications control request
+throttling, and virtualized views cancel requests when recycling their source owners.
+
 ## Formatting and Conversion
 
 Binding conversion is handled by ModernFormsNext, not by the obsolete binary formatter
