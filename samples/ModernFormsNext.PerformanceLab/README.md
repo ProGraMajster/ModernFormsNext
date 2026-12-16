@@ -292,3 +292,17 @@ Repeat on ANGLE and with changing content. The requested options are recorded
 separately from observed rendering, repaint and snapshot counters. Timing,
 presented pixels, native transfers and actual residency require their own
 controlled acquisition.
+
+## Offscreen text quality corpus
+
+Run `--text-quality-corpus software|wgl|angle --output <new directory>` against a
+Release build. Use a fresh process for each backend. WGL and ANGLE use a hidden
+qualification window and an offscreen Ganesh target. ANGLE uses the same
+approved asset directory as the GPU retirement probe. The Software run needs no
+native window. The receipt records the backend, resolved fonts, shaping and caret
+fingerprints, per-pixel comparisons, repeated output stability, and raw examples.
+The fractional controls also record the original nearest-sampled snapshot and a
+snapshot whose text was rasterized at the same device-pixel phase as direct text.
+The DPI levels set the framework's logical-to-device conversion. This probe does
+not move a Form between monitors or measure scanout. It does not change the
+existing exact-image gates or raster text fallback.

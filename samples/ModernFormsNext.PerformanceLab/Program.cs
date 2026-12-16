@@ -26,11 +26,14 @@ internal static class Program
             Console.WriteLine("       ModernFormsNext.PerformanceLab --glyph-composition-probe software|wgl|angle --output <new file>");
             Console.WriteLine("       Collection composition: --mixed-composition enabled|disabled");
             Console.WriteLine("       WGL and ANGLE opt-in: --retained-damage enabled|disabled");
+            Console.WriteLine("       ModernFormsNext.PerformanceLab --text-quality-corpus software|wgl|angle --output <new directory>");
             return 0;
         }
 
         try
         {
+            if (args is ["--text-quality-corpus", var textBackend, "--output", var textOutput])
+                return TextQualityCorpus.Run(textBackend, IOPath.GetFullPath(textOutput));
             if (args is ["--gpu-retirement-probe", var fenceBackend, "--output", var fenceOutput])
                 return GpuResourceRetirementProbe.Run(fenceBackend, IOPath.GetFullPath(fenceOutput));
             if (args is ["--glyph-composition-probe", var glyphBackend, "--output", var glyphOutput])
