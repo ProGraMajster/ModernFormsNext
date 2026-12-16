@@ -115,12 +115,14 @@ internal sealed class BenchmarkRun(
             measuredJit = JitInfo.GetCompilationTime();
         }
         measuredStart = ProcessSample.Capture(process);
+        PhaseCpuProbe.Start();
     }
 
     internal void Complete(ScrollObservation? scroll = null)
     {
         timer.Stop();
         var measuredEnd = ProcessSample.Capture(process);
+        PhaseCpuProbe.Stop();
         var endingJit = pacing is null ? TimeSpan.Zero : JitInfo.GetCompilationTime();
         var snapshot = profiler.Capture();
         if (snapshot.DroppedFrames != 0 || snapshot.DroppedScopes != 0 ||
