@@ -15627,6 +15627,18 @@
       "pullRequest": 681,
       "mergeCommit": "4109f0072d5e13d2cc8e14c6f91b8c754efb1f0f"
     },
+    "schedulerHandshake": {
+      "pullRequest": 687,
+      "reviewedHead": "e57982fef835cbae885254343c10f1285d3a385c",
+      "requiredRun": 49852296515,
+      "failedAttempts": [
+        {"attempt": 1, "test": "CleanShutdownAndRestartDoesNotPromptForDeletedRecoveryArtifact"},
+        {"attempt": 2, "test": "WarmedNormalScrollingAndStableRequestsAllocateNothing", "allocatedBytes": 4760}
+      ],
+      "focusedSchedulerAndVirtualizationTrials": 8,
+      "focusedTestsPerTrial": 53,
+      "designerTestFollowUp": 690
+    },
     "composition": {
       "independentPullRequests": [656, 663],
       "combinedPullRequest": 664,
