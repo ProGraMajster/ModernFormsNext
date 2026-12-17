@@ -2,6 +2,7 @@ using System.Runtime.InteropServices;
 using ModernFormsNext.WindowKit;
 using ModernFormsNext.WindowKit.Backend.Windows.Win32;
 using ModernFormsNext.WindowKit.Controls;
+using ModernFormsNext.WindowKit.Platform;
 using Xunit;
 using static ModernFormsNext.WindowKit.Backend.Windows.Win32.Interop.UnmanagedMethods;
 
@@ -212,6 +213,35 @@ public sealed class WindowMaximizeGeometryTests
             AssertCustomMaximized(hwnd, normal);
         }
     }
+
+    /// <summary>Display queries in a DPI callback must use fresh monitor data.</summary>
+    [Fact]
+    public void DpiChangeInvalidatesTheScreenCacheBeforeScalingNotification()
+    {
+        using var window = new WindowImpl();
+        nint hwnd = window.Handle.Handle;
+        Assert.False(IsWindowVisible(hwnd));
+        Assert.True(GetWindowRect(hwnd, out var bounds));
+        var previousScreens = window.Screen.AllScreens;
+        Assert.NotEmpty(previousScreens);
+
+        IReadOnlyList<Screen>? observed = null;
+        window.ScalingChanged = _ => observed = window.Screen.AllScreens;
+        nint payload = Marshal.AllocHGlobal(Marshal.SizeOf<RECT>());
+        try
+        {
+            Marshal.StructureToPtr(bounds, payload, false);
+            const int dpi = 144;
+            NativeSendMessage(hwnd, (uint)WindowsMessage.WM_DPICHANGED, (dpi << 16) | dpi, payload);
+        }
+        finally { Marshal.FreeHGlobal(payload); }
+
+        Assert.False(IsWindowVisible(hwnd));
+        Assert.NotNull(observed);
+        Assert.NotSame(previousScreens, observed);
+        Assert.Same(observed, window.Screen.AllScreens);
+    }
+
 
     /// <summary>Injected DPI messages must not scale physical maximized work-area coordinates again.</summary>
     [Theory]

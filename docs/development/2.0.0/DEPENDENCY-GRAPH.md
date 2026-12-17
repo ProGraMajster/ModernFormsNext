@@ -152,6 +152,23 @@ The graph orders the production contract tests and the dependent recording decis
 
 [Architecture and migration plan](MODERNFORMSNEXT-2.0.0-RENDERING-ENGINE-2.md) · [S02-g1 direction](MASTER-PLAN.md#rendering--composition-engine-20)
 
+### Shared composition implementation dependencies
+
+| Surface | Dependency and integration boundary |
+| --- | --- |
+| Control content and backing revisions | The shared revision foundation landed in [#658](https://github.com/ProGraMajster/ModernFormsNext/pull/658). [#656](https://github.com/ProGraMajster/ModernFormsNext/pull/656) consumes the completed bitmap revision. Preserve remaining paint work from reentrant invalidation. |
+| WindowBase and PaintEventArgs | Combine damage selection from [#657](https://github.com/ProGraMajster/ModernFormsNext/pull/657) with the final-canvas snapshot scope from [#656](https://github.com/ProGraMajster/ModernFormsNext/pull/656). Pass a frame snapshot capability only to drawing on that same final canvas. Isolated raster children own their own pixel lifetime. |
+| Mixed composition | [#655](https://github.com/ProGraMajster/ModernFormsNext/pull/655) shares child order and painters. A directly drawn opaque panel can coexist with isolated raster leaves. Groups requiring isolation keep the flattened fallback until equivalent behavior is qualified. |
+| Resource ownership | The WindowKit ledger can supply independent caps to snapshots, retained backings and promoted textures. Connect it to backend-specific context ownership and completion before returning GPU credits. [Native GL evidence](https://github.com/ProGraMajster/ModernFormsNext/blob/17147dc6b972123a64118f7cd48cb443b85b029b/docs/development/2.0.0/MODERNFORMSNEXT-2.0.0-S02-G1-GL-RESOURCE-RETIREMENT.md) |
+| Rendering and presentation | Android needs canonical damage ingress scoped to a native host epoch. DXGI flip-discard and Vulkan image reacquisition continue to require a complete image or independently proven repair. |
+| Large controls and recording | Gate collection promotion on stable retained layers and ownership. Measure #338 on immutable inputs and real completion once those contracts can supply them. |
+
+The pairwise merge previews for #655, #656, and #657 find overlapping lab CLI entries, lab documentation and benchmark registry additions. Preserve both metrics branches and all probe entry points when composing them. The preview combines the shared production source paths without a textual conflict.
+
+Experimental prototypes can proceed in parallel under their gates. Production candidates still need a merged-base test of shared Control, WindowBase, damage, and PaintEventArgs paths.
+
+The local A, C and D integration proof passed 79 Headless and 26 core tests. A raster Button below a directly drawn Panel created and reused a snapshot on the final canvas. A separate child bitmap pass did not receive that cache. The verified proof combines the lab CLI and preserves all benchmark records. GPU budget integration remains a separate consumer change.
+
 ## Technical critical paths
 
 Software and scroll paths converge in #454. GPU and Android are separate release conditions. The Experimental status changes after the full matrix and owner acceptance.
@@ -768,3 +785,24 @@ flowchart TB
 ```
 
 Hardware stations can work in parallel on a single candidate identifier.
+
+### Composition qualification dependencies
+
+- Integrated [#662](https://github.com/ProGraMajster/ModernFormsNext/pull/662) supplies the Windows ANGLE resize baseline for independent [#656](https://github.com/ProGraMajster/ModernFormsNext/pull/656) and [#663](https://github.com/ProGraMajster/ModernFormsNext/pull/663) qualification and retained paint in [#657](https://github.com/ProGraMajster/ModernFormsNext/pull/657).
+- [#664](https://github.com/ProGraMajster/ModernFormsNext/pull/664) uses [#659](https://github.com/ProGraMajster/ModernFormsNext/pull/659) ownership and the [#656](https://github.com/ProGraMajster/ModernFormsNext/pull/656) and #657 opt-in paths. Retained visual recording in #338 needs completed per-backend lifetime and retirement contracts.
+- [#663](https://github.com/ProGraMajster/ModernFormsNext/pull/663) extends [#655](https://github.com/ProGraMajster/ModernFormsNext/pull/655) to the stock CollectionView viewport. Real-window qualification precedes rollout to DataGridView and TreeView.
+- The [text quality corpus](https://github.com/ProGraMajster/ModernFormsNext/blob/c1273add30db79f4aa57417379a1947929ed6c7a/docs/development/2.0.0/MODERNFORMSNEXT-2.0.0-S02-G1-TEXT-QUALITY-CORPUS.md) precedes visible native text, interactive caret, accessibility and target-backend qualification. The raster leaf stays active until those gates pass.
+- Android retained paint needs epoch-scoped damage transport and a backend preservation lease before partial damage controls the render extent.
+
+The ANGLE changing-collection comparison depends on #664's explicit realization switch and an unchanged stock Form workload. A supplies immutable images to B. C preserves the backing independently of B, and D can render with or without A and C. Texture atlas and partial texture updates depend on consistent occurrence identity, byte-budget accounting, and confirmed retirement. Higher-DPI and custom-template composition retain their own pixel and behavior gates.
+
+The Windows frame-clock decision uses the [clock and paint matrix](PERFORMANCE-BENCHMARKS.md#december-17-angle-frame-clock-and-paint-matrix) before choosing a compositor pacing policy. The opt-in animation frame source uses the shared scheduler. A per-window render-thread decision remains downstream of lifetime-safe command and presentation evidence.
+
+### Independent binding, styling and input dependencies
+
+- The [ANGLE factorial](PERFORMANCE-BENCHMARKS.md#angle-factorial-on-the-updated-development-base) separates mixed clients, snapshot admission and backing retention. Qualify visible CPU and presentation with native traces before combined rollout. Direct Composition at fractional DPI and typed CollectionView template admission have separate pixel, behavior and lifetime gates.
+
+- [#668](https://github.com/ProGraMajster/ModernFormsNext/pull/668) → [#688](https://github.com/ProGraMajster/ModernFormsNext/pull/688) → [#175](ISSUES-AUDIT.md#issue-175). The typed getter prototype uses the existing Binding lifecycle. Descriptor and subscription attribution precedes API expansion.
+- [#194](ISSUES-AUDIT.md#issue-194) → [#665](https://github.com/ProGraMajster/ModernFormsNext/pull/665) for attached metadata. The shared value precedence contract also governs [#177](ISSUES-AUDIT.md#issue-177) → [#178](ISSUES-AUDIT.md#issue-178) → [#404](ISSUES-AUDIT.md#issue-404). The [#689](https://github.com/ProGraMajster/ModernFormsNext/pull/689) syntax probe targets the integrated color rules. CSS pseudo-states depend on qualified Visual State resolution and transition interruption.
+- The [#683](https://github.com/ProGraMajster/ModernFormsNext/pull/683) scheduler test correction is in the reviewed [#679](https://github.com/ProGraMajster/ModernFormsNext/pull/679) base. The integrated typed template slice continues through canonical item recycling and binding cleanup.
+- [#681](https://github.com/ProGraMajster/ModernFormsNext/pull/681) and [#684](https://github.com/ProGraMajster/ModernFormsNext/pull/684) have independent device evidence. Physical Windows touch still qualifies gesture ownership for #684.
