@@ -177,14 +177,15 @@ Owner receipt `S02-frame-pacing/20261217-follow-up/binding-delegates`, manifest 
 
 ### Source generation qualification
 
-A source generator can emit direct getter, setter and typed subscription
-delegates for statically known endpoint pairs. The current getter and context
-probes still use descriptor discovery for the binding contract, notification
-attachment, conversion and the destination. The generated endpoint seam would
-need explicit contracts for two-way writes and validation, old-source cleanup,
-custom descriptors and converters. Keep these paths under the existing
-manager lifecycle and require paired JIT, trimmed and NativeAOT consumer
-qualification before claiming compatibility.
+The current getter and context probes still use descriptor discovery for notification, conversion and destination writes. A Roslyn incremental generator could emit typed endpoints for explicit code-first declarations. Require compile-time symbols for both direct members, accessible accessors and a supported notification contract. Diagnose unsupported, ambiguous and incompatible declarations at the declaration site. Leave the existing string-path API available for runtime-defined bindings.
+
+1. Emit stateless source and destination delegates cached per member pair. Start with a direct source read, a typed destination assignment, and an `INotifyPropertyChanged` subscription for a supported source. Prefer generated direct member access over reflective discovery of the same accessors so the compiler and linker can see the dependencies. Static delegates must never capture a source instance, control or binding manager.
+2. Apply the delegates inside the existing `Binding` and manager lifecycle. `PushData` retains update order, conversion, formatting and BindingComplete behavior. Any future reverse path uses `PullData` and the existing validation flow. Each activation owns its exact notification attachment. Source replacement and recycling remove that attachment before accepting the next source. The generated path uses the existing BindingContext and weak-manager rules.
+3. Select the fast path only for the endpoint and runtime types it was generated for. Fall back through the ordinary descriptor path for custom descriptors, unsupported paths or notification contracts, and ambiguous runtime substitutions. Preserve the existing conversion and validation hooks. Qualify runtime-supplied converters and reverse writes separately before expanding the fast path.
+4. Qualify the same consumer source under JIT, `PublishTrimmed` and `PublishAot`. Each execution must activate the published app, change the live source, replace it, reject retired-source notifications and complete recycling and validation with the same results. Track linker and AOT warnings attributable to the typed path and its compatibility fallback. Compare direct assignment, classic binding and generated binding on the existing activation, notification, replacement and recycling workloads.
+
+This proposal leaves declaration syntax and public API for a separate design review.
+
 The Windows follow-up again built the trimmed binding consumer, whose target
 `Text` descriptor appeared read-only at runtime. The statically referenced
 endpoint control passed. NativeAOT stopped before linking. The installed MSVC
