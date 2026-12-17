@@ -31,6 +31,32 @@ public sealed class TouchScrollGestureTests
         Assert.False(scroll.Capture);
     }
 
+    [Theory]
+    [InlineData(4, 6, true)]
+    [InlineData(8, 0, true)]
+    [InlineData(6, 6, false)]
+    [InlineData(0, 35, false)]
+    public void ReleaseWithoutMoveUsesTapThresholdAndPreservesMouseUp(int dx, int dy, bool clicks)
+    {
+        using var root = new EdgeProbe();
+        var button = root.Controls.Add(new Button { Width = 120, Height = 100 });
+        using var surface = new SkiaControlSurface(root) { PointerDragThreshold = 8 };
+        surface.Resize(200, 140);
+        var events = new List<string>();
+        button.MouseDown += (_, _) => events.Add("down");
+        button.Click += (_, _) => events.Add("click");
+        button.MouseUp += (_, _) => events.Add("up");
+
+        surface.ProcessPointer(7, ControlSurfacePointerAction.Down, 20, 20);
+        Assert.True(button.Capture);
+        surface.ProcessPointer(7, ControlSurfacePointerAction.Up, 20 + dx, 20 + dy);
+
+        Assert.Equal(clicks ? ["down", "click", "up"] : ["down", "up"], events);
+        Assert.Equal(0, root.Starts);
+        Assert.Equal(0, surface.ActivePointerCount);
+        Assert.False(button.Capture);
+    }
+
     [Fact]
     public void ReplacementDownPreservesNewerPointerStartedByCancellation()
     {
