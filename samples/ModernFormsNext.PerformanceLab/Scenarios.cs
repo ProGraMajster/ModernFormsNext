@@ -49,7 +49,7 @@ internal enum CollectionCacheWorkload { Original, Changing, Constant, Retained }
 internal enum CollectionClockMode { DispatcherTimer, Throughput, DisplayVBlank }
 
 internal sealed class VirtualizedScrollScenario(CollectionCacheWorkload cache = CollectionCacheWorkload.Original,
-    CollectionClockMode clock = CollectionClockMode.DispatcherTimer) : BenchmarkScenario
+    CollectionClockMode clock = CollectionClockMode.DispatcherTimer, CollectionFrameOptions? matrix = null) : BenchmarkScenario
 {
     private const int ItemCount = 100_000;
     private const int ItemHeight = 28;
@@ -62,8 +62,8 @@ internal sealed class VirtualizedScrollScenario(CollectionCacheWorkload cache = 
 
     private const string ConstantText = "Entry 000000";
     private bool Constant => cache is CollectionCacheWorkload.Constant or CollectionCacheWorkload.Retained;
-    internal bool UsesNativeClock => clock != CollectionClockMode.DispatcherTimer;
-    internal override string Id => clock switch {
+    internal bool UsesNativeClock => matrix is not null || clock != CollectionClockMode.DispatcherTimer;
+    internal override string Id => matrix is not null ? "virtualized-cache-frame-matrix" : clock switch {
         CollectionClockMode.Throughput => "virtualized-cache-throughput",
         CollectionClockMode.DisplayVBlank => "virtualized-cache-vblank",
         _ => TimerScenarioId
@@ -75,7 +75,9 @@ internal sealed class VirtualizedScrollScenario(CollectionCacheWorkload cache = 
         _ => "virtualized-scroll"
     };
     internal override string WorkloadVersion => cache == CollectionCacheWorkload.Original
-        ? "collection-100k-fixed-56px-v1" : Id + "-100k-fixed-56px-v1";
+        ? "collection-100k-fixed-56px-v1"
+        : matrix is null ? Id + "-100k-fixed-56px-v1"
+        : matrix.FixedSpeed ? "frame-matrix-100k-1120-logicalpx-per-second-v1" : "frame-matrix-100k-fixed-56px-v1";
 
     internal override Control CreateContent()
     {
@@ -97,6 +99,11 @@ internal sealed class VirtualizedScrollScenario(CollectionCacheWorkload cache = 
         int startPosition = scroll.Value;
         if (scroll.Maximum - startPosition < MeasuredSteps * StepPixels)
             throw new InvalidOperationException("The viewport does not expose the required scroll range.");
+
+        if (matrix is not null) {
+            new CollectionFrameExperiment(run, view, matrix, StepPixels, MeasuredSteps, WarmupSteps).Begin();
+            return;
+        }
 
         if (UsesNativeClock) {
             BeginNativeClock(run, scroll, startPosition);

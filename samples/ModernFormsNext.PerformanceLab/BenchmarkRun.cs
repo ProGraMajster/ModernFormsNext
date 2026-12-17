@@ -54,6 +54,7 @@ internal sealed class BenchmarkRun(
 
     internal Form Window => window;
     internal PerformanceProfiler Profiler => profiler;
+    internal CollectionFrameObservation? CollectionFrames { get; set; }
     internal long PaintPasses
         => window is LabWindow lab ? lab.PaintPasses : profiler.ReadCompletedFrameCount();
 
@@ -209,6 +210,7 @@ internal sealed class BenchmarkRun(
             measuredStartOffset?.TotalMilliseconds, frames.Select(frame => frame.Sequence).ToArray(), snapshot)
             {
                 Pacing = pacingObservation,
+                CollectionFrames = CollectionFrames,
                 Rendering = window.RenderingDiagnostics,
                 CompositionSnapshots = window.CompositionSnapshotsForDiagnostics,
                 SnapshotActivity = window.CompositionSnapshotActivityForDiagnostics,
@@ -262,7 +264,7 @@ internal sealed class BenchmarkRun(
 
     private void OnTick(object? sender, EventArgs e) => ExecuteStep(tick);
 
-    private void ExecuteStep(Action action)
+    internal void ExecuteStep(Action action)
     {
         try
         {

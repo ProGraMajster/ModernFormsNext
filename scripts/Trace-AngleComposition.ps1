@@ -6,53 +6,97 @@ Run from an elevated PowerShell session with an idle desktop. Supply an existing
 PerformanceLab Release executable and the PresentMon console application.
 Arm bits are mixed composition, adaptive snapshots and retained damage, in order.
 IncludeTextureCacheControl repeats 111 with explicit GPU image realization disabled.
+FrameMatrix crosses three request clocks with two Win32 paint routes. Untraced
+runs use the same plan and record phase counters without starting ETW.
 #>
 [CmdletBinding()]
 param(
     [Parameter(Mandatory)][string]$LabExecutable,
-    [Parameter(Mandatory)][string]$PresentMonExecutable,
+    [string]$PresentMonExecutable,
     [Parameter(Mandatory)][string]$OutputDirectory,
     [ValidatePattern('^[01]{3}$')][string[]]$Arms = @('000', '100', '111'),
     [ValidateRange(1,64)][int]$SnapshotEntryLimit = 8,
     [switch]$IncludeTextureCacheControl,
     [switch]$CollectCompositionDetail,
+    [ValidateRange(0,8000)][int]$WarmupMs = 0,
+    [switch]$FrameMatrix,
+    [ValidateSet('fixed-speed','fixed-step')][string[]]$ScrollWorkloads = @('fixed-speed', 'fixed-step'),
+    [ValidateRange(1,12)][int]$Repetitions = 1,
+    [switch]$Untraced,
     [switch]$PlanOnly
 )
 
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
 $lab = (Resolve-Path -LiteralPath $LabExecutable).Path
-$presentMon = (Resolve-Path -LiteralPath $PresentMonExecutable).Path
 $output = [IO.Path]::GetFullPath($OutputDirectory)
-$wpr = (Get-Command wpr.exe -CommandType Application).Source
+$presentMon = $null
+$wpr = $null
+if (!$Untraced) {
+    if (!$PresentMonExecutable) { throw 'Supply the PresentMon console executable for native tracing.' }
+    $presentMon = (Resolve-Path -LiteralPath $PresentMonExecutable).Path
+    $wpr = (Get-Command wpr.exe -CommandType Application).Source
+}
+if ($FrameMatrix -and !$PSBoundParameters.ContainsKey('Arms')) { $Arms = @('101') }
+if (!$FrameMatrix -and ($PSBoundParameters.ContainsKey('Repetitions') -or $PSBoundParameters.ContainsKey('ScrollWorkloads'))) {
+    throw 'Repetitions and scroll workloads require FrameMatrix.'
+}
+if (@($ScrollWorkloads | Sort-Object -Unique).Count -ne $ScrollWorkloads.Count) { throw 'Specify each scroll workload once.' }
 if (Test-Path -LiteralPath $output) { throw 'Choose a new output directory.' }
 if (@($Arms | Sort-Object -Unique).Count -ne $Arms.Count) { throw 'Specify each arm once.' }
 
 if ($IncludeTextureCacheControl -and '111' -notin $Arms) { throw 'Include 111 when requesting its texture-cache control.' }
 $variants = @($Arms)
 if ($IncludeTextureCacheControl) { $variants += '111-no-b' }
-$plan = foreach ($arm in $variants) {
+$basePlan = foreach ($arm in $variants) {
     $mixed = if ($arm[0] -eq '1') { 'enabled' } else { 'disabled' }
     $retained = if ($arm[2] -eq '1') { 'enabled' } else { 'disabled' }
     $textureCache = if ($arm -eq '111-no-b') { 'disabled' } else { 'enabled' }
-    $armPath = Join-Path $output $arm
-    $arguments = @('--scenario', 'virtualized-cache-changing', '--backend', 'angle',
+    $arguments = @('--backend', 'angle',
         '--mixed-composition', $mixed, '--retained-damage', $retained,
         '--gpu-texture-cache', $textureCache, '--snapshot-entry-limit', ([string]$SnapshotEntryLimit),
-        '--output', (Join-Path $armPath 'report'))
+        '--warmup-ms', ([string]$WarmupMs))
     if ($arm[1] -eq '1') { $arguments += @('--composition', 'adaptive-snapshots') }
-    [pscustomobject]@{ Arm = $arm; Path = $armPath; Arguments = $arguments }
+    if ($FrameMatrix) {
+        foreach ($workload in $ScrollWorkloads) {
+            foreach ($clock in 'dispatcher','vblank','throughput') {
+                foreach ($paint in 'invalidate','update-window') {
+                    [pscustomobject]@{ Arm = "$arm-$workload-$clock-$paint"
+                        Arguments = $arguments + @('--scenario','virtualized-cache-frame-matrix','--frame-clock',$clock,
+                            '--paint-mode',$paint,'--scroll-workload',$workload) }
+                }
+            }
+        }
+    }
+    else {
+        [pscustomobject]@{ Arm = $arm; Arguments = $arguments + @('--scenario','virtualized-cache-changing') }
+    }
 }
-if ($PlanOnly) { $plan | ConvertTo-Json -Depth 4; return }
+$basePlan = @($basePlan)
+$plan = foreach ($repeat in 0..($Repetitions - 1)) {
+    for ($index = 0; $index -lt $basePlan.Count; $index++) {
+        $offset = $repeat -shr 1
+        $rotated = if ($repeat % 2 -eq 0) { ($index + $offset) % $basePlan.Count }
+            else { ($basePlan.Count - 1 - $index + $offset) % $basePlan.Count }
+        $item = $basePlan[$rotated]
+        $name = if ($Repetitions -eq 1) { $item.Arm } else { '{0:D2}-{1}' -f ($repeat + 1), $item.Arm }
+        $armPath = Join-Path $output $name
+        [pscustomobject]@{ Arm = $name; Path = $armPath; Arguments = $item.Arguments + @('--output', (Join-Path $armPath 'report')) }
+    }
+}
+if ($PlanOnly) { ConvertTo-Json -InputObject @($plan) -Depth 4; return }
 
 $identity = [Security.Principal.WindowsIdentity]::GetCurrent()
 $principal = [Security.Principal.WindowsPrincipal]::new($identity)
-if (!$principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) {
+if (!$Untraced -and !$principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) {
     throw 'Open PowerShell with Run as administrator to start the WPR session.'
 }
 
 New-Item -ItemType Directory -Path $output | Out-Null
-Get-FileHash -LiteralPath $lab, $presentMon | ConvertTo-Json | Set-Content -LiteralPath (Join-Path $output 'inputs.json')
+$inputPaths = @($lab)
+if ($presentMon) { $inputPaths += $presentMon }
+Get-FileHash -LiteralPath $inputPaths | ConvertTo-Json | Set-Content -LiteralPath (Join-Path $output 'inputs.json')
+ConvertTo-Json -InputObject @($plan) -Depth 4 | Set-Content -LiteralPath (Join-Path $output 'plan.json')
 $priorPhaseOutput = $env:MFN_LAB_PHASE_OUTPUT
 $priorDetail = $env:MFN_LAB_COMPOSITION_DETAIL
 if ($CollectCompositionDetail) { $env:MFN_LAB_COMPOSITION_DETAIL = '1' }
@@ -63,8 +107,10 @@ try {
         $phasePath = Join-Path $item.Path 'phase.json'
         $etl = Join-Path $item.Path 'native.etl'
         $env:MFN_LAB_PHASE_OUTPUT = $phasePath
-        & $wpr -start CPU -start GPU -start DesktopComposition -filemode
-        if ($LASTEXITCODE -ne 0) { throw 'WPR could not start the diagnostic recording.' }
+        if (!$Untraced) {
+            & $wpr -start CPU -start GPU -start DesktopComposition -filemode
+            if ($LASTEXITCODE -ne 0) { throw 'WPR could not start the diagnostic recording.' }
+        }
 
         try {
             $labArguments = $item.Arguments
@@ -72,13 +118,17 @@ try {
             $labExit = $LASTEXITCODE
         }
         finally {
-            & $wpr -stop $etl
-            if ($LASTEXITCODE -ne 0) { throw "WPR could not save the trace for $($item.Arm)." }
+            if (!$Untraced) {
+                & $wpr -stop $etl
+                if ($LASTEXITCODE -ne 0) { throw "WPR could not save the trace for $($item.Arm)." }
+            }
         }
 
         if ($labExit -ne 0 -or !(Test-Path -LiteralPath $phasePath)) {
-            throw "PerformanceLab did not complete arm $($item.Arm). See the saved ETL and lab log."
+            throw "PerformanceLab did not complete arm $($item.Arm). See the lab log and any saved ETL."
         }
+
+        if ($Untraced) { continue }
 
         $phase = Get-Content -LiteralPath $phasePath -Raw | ConvertFrom-Json
         $csv = Join-Path $item.Path 'presentmon.csv'

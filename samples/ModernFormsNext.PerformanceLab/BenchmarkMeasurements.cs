@@ -27,6 +27,8 @@ internal sealed record BenchmarkResult(
     PerformanceSnapshot Recorder)
 {
     public PacingObservation? Pacing { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public CollectionFrameObservation? CollectionFrames { get; init; }
     public RenderingDiagnostics Rendering { get; init; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public CompositionSnapshotMetrics? CompositionSnapshots { get; init; }
