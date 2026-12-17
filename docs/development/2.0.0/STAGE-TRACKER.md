@@ -258,6 +258,16 @@ Aggregate Android qualification and release decision.
 | S09-a | [#537](ISSUES-AUDIT.md#issue-537) | P1 | plan · partial | Backlog | — |
 | S09-a | [#538](ISSUES-AUDIT.md#issue-538) | P1 | plan · partial | Backlog | — |
 
+### December 16 evidence integration and ANGLE isolation
+
+The canonical plan reconciliation [#660](https://github.com/ProGraMajster/ModernFormsNext/pull/660) and the dedicated Designer test dispatcher [#690](https://github.com/ProGraMajster/ModernFormsNext/pull/690) integrated after exact-head CI. Merge commits are `9eec612986a08993ee2aaf98d0a4b034dd22fde4` and `9bca5964cfae9cdf18f3dad6060839bf78ce9226`.
+
+[#664](https://github.com/ProGraMajster/ModernFormsNext/pull/664) remains Draft while the four mechanisms are compared independently. The Desktop trace now includes both A+B+C+D and A+C+D with GPU image realization disabled. The candidate retains the existing admission policy for non-unit DPI and custom templates. The headless qualification covers raster parity at the additional scales and typed-template recycling.
+
+[#688](https://github.com/ProGraMajster/ModernFormsNext/pull/688) adds an opt-in classic context comparison and documents the generated endpoints. [#689](https://github.com/ProGraMajster/ModernFormsNext/pull/689) continues state-specific CSS through the existing visual-state mechanism. [#684](https://github.com/ProGraMajster/ModernFormsNext/pull/684) keeps the physical terminal-coordinate gate independent. The integrated window capabilities from [#681](https://github.com/ProGraMajster/ModernFormsNext/pull/681) supply actual display metrics for platform qualification.
+
+The separate Windows dispatcher deadline candidate [#691](https://github.com/ProGraMajster/ModernFormsNext/pull/691) passed 13 focused tests, including a real hidden Win32 message window. The long-timer control went from 28 early native wakes to zero in 450 ms. The matched ANGLE control still observed a median near 30 ms in the scheduled workload after the fix. Both additional frame clocks completed 120 paints. Six steady-state runs reached the JIT quiet-window gate with residual measured compilation. Keep warm-window startup and before-and-after compositor presentation as separate gates. [Frame-clock and dispatcher evidence](PERFORMANCE-BENCHMARKS.md#windows-dispatcher-and-frame-clock-controls)
+
 ### December 16 independent qualification
 
 [#681](https://github.com/ProGraMajster/ModernFormsNext/pull/681) and [#665](https://github.com/ProGraMajster/ModernFormsNext/pull/665) integrated after the required builds on their reviewed heads. [#684](https://github.com/ProGraMajster/ModernFormsNext/pull/684) passed the refreshed touch suites. The manual Android fixture recorded 63 physical releases on the NX769J, including 62 with viewport movement. The last Move and Up coordinates matched in every physical trial. The terminal-position difference retains the independent synthetic witness.
