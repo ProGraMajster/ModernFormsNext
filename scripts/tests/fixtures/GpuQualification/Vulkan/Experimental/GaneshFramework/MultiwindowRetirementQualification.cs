@@ -118,21 +118,23 @@ internal static partial class Program
         internal readonly Form Form;
         internal bool HoldProof;
         internal int Presents, ValidationErrors;
+        internal WindowsVulkanTarget.FrameObservation? LastPresent;
         internal WindowsVulkanRetirement.Observation? Queue;
         internal WindowsVulkanTarget.Retirement? Retired;
         internal bool Unresolved => Queue is { Unresolved: true };
         internal bool Software => Form.RenderingDiagnostics.ActiveMode == RenderingMode.Software;
         internal object Observation => new { Presents, ValidationErrors, Queue, Retired, Software, Form.Visible, Form.ClientSize, Render = Form.ExperimentalRenderingDiagnostics?.ToString() };
 
-        internal MultiwindowState(string title, Point position, GpuRenderingEngine engine)
+        internal MultiwindowState(string title, Point position, GpuRenderingEngine engine, Size? extent = null)
         {
-            var callbacks = new WindowsVulkanTarget.Callbacks(frame => { Presents++; ValidationErrors = frame.ValidationErrors; },
+            var callbacks = new WindowsVulkanTarget.Callbacks(frame => { Presents++; ValidationErrors = frame.ValidationErrors; LastPresent = frame; },
                 engine == GpuRenderingEngine.Ganesh ? device => VulkanProbe.CreateGaneshPresenter(device) : null, Retire: value => Retired = value,
-                FrameLimit: 2, ObserveQueue: value => Queue = value, ObserveRetirement: () => !HoldProof);
+                FrameLimit: 2, ObserveQueue: value => Queue = value, ObserveRetirement: () => !HoldProof,
+                UseCoreDriverProperties: extent.HasValue && engine == GpuRenderingEngine.Graphite);
             var selection = new ExperimentalGpuSelection(engine, GpuTechnology.Vulkan,
                 window => WindowsVulkanTarget.CreateProvider(window, callbacks));
             Form = new MultiwindowForm(new GpuRenderingBackend(new RenderingSelection(RenderingMode.Hardware, FallbackPolicy: RenderingFallbackPolicy.Software), selection)) {
-                Text = title, Location = position, ClientSize = new(300, 240),
+                Text = title, Location = position, ClientSize = extent ?? new(300, 240),
                 UseSystemDecorations = true, StartPosition = FormStartPosition.Manual,
             };
         }

@@ -94,3 +94,33 @@ The local distribution proof detected both official SkiaSharp and an experimenta
 ## Integration review
 
 The required build passed for `ef982aed0f51a2ff2490f8f67b4ff3026b1437af` and #586 merged into develop/2.0.0 as `bed1e566b044861a612eac707cb63522c6037a2d`. The final review verified the exact archive and reran the deterministic queue checks. The standalone Windows fixture owns one Canvas lease, at most two pending frames, a pool of at most two synchronization sets and one live swapchain. It drains both graphics and present proof before replacement. Normal polling makes no explicit fence waits. The terminal 250 ms budget quarantines a session with unproven ownership. The process-level quarantine applies to the single-window qualification path. Broader window concurrency and a recoverable native ownership policy require separate validation. [#586](https://github.com/ProGraMajster/ModernFormsNext/pull/586) · [Required build](https://github.com/ProGraMajster/ModernFormsNext/actions/runs/47685013783/job/146194515494) · [Isolated Android WSI probe](MODERNFORMSNEXT-2.0.0-VULKAN-CORE-WSI.md)
+
+### Prerequisites for reclaiming quarantined sessions
+
+A future reaper should retain the full owner and poll the stored engine completion, graphics, acquisition and maintenance present evidence from the original dispatcher. Each unresolved operation needs a positive terminal witness. Keep the queue bounded during the poll. A repeated timeout leaves the session quarantined. Device loss needs a separately qualified teardown policy. A later successful frame on a peer window does not prove retirement for the quarantined owner.
+
+Give the quarantined native drawable its own identity and destruction record. A numeric Win32 handle can be reused after the parent destroys a child. Check lifetime identity before any late native window operation. Order release of a proved-retired generation before releasing its retained session, surface and remaining native window ownership. A detached target must never request another frame.
+
+Keep a budget for quarantined sessions and their estimated retained resources separately from ordinary window admission. Estimate known allocations by device, generation, extent, format and image count, and report unknown driver allocations separately. The three-owner cap belongs to the experimental fixture. A later production policy needs measured device and process budgets, per-owner accounting, a bounded reaper, and the configured fallback when a new native target cannot safely be admitted. Existing healthy owners must keep progressing. First exercise late and absent proofs with a deterministic clock and a simulated native window epoch. Then run controlled larger and repeated multiwindow trials. [Maintenance1 and Graphite evidence](MODERNFORMSNEXT-2.0.0-GRAPHITE-SHARED-HOST.md#maintenance1-and-extended-android-image-churn)
+
+### Repeated larger Windows surfaces
+
+On RTX 5090, each engine at `fa1257a12b754ad73371060f8891f3b75ffba4c3` opened a persistent 1440 × 900 logical-pixel Form and four consecutive pairs of secondary Forms. Both windows in each pair presented at their initial extents and then at confirmed successor pixel extents of 1280 × 800 and 1220 × 760. The two-slot queue kept three owners concurrently, returned to one after each pair closed, and reached zero after closing the persistent peer. Both engines retired all 17 swapchains with KHR maintenance1 and zero synchronization validation errors.
+
+| Process Private Bytes, MiB rounded | Ganesh | Graphite |
+| --- | ---: | ---: |
+| Persistent peer before pairs | 373 | 397 |
+| Peak observed during pair trials | 574 | 679 |
+| After the last pair closed | 548 | 648 |
+| 25 s idle with the peer open | 431 | 529 |
+| After the peer closed | 144 | 137 |
+
+These were two serial correctness trials with synchronization validation. The samples show process memory during teardown and idle, and do not establish comparative production performance or driver-only residency. The healthy retirement path reached zero retained owners. The separate timeout scenario remains the evidence for held owners, fallback and peer progress.
+
+The first startup lacked the local validation layer path and exercised Software fallback. Both final trials set the verified layer path. The exact fixture SHA-256 is `00a5037c2f684924350be93295689982fd4bc97ba1072003b86190a1aac7e580`. The owner store contains 11 verified files in `2.0.0/S02-f9-windows-large-multiwindow/fa1257a12b754ad73371060f8891f3b75ffba4c3/20261209`. Its `SHA256SUMS` digest is `cf2e1ae9f98e353f434f613b0e256082afa2a16e281021d0329a755f999e25b7`.
+
+### Deterministic late-proof observation
+
+A simulated timeout kept an owner in the fixture budget. Later graphics completion by itself left the frame and the owner retained. Once the independent presentation proof arrived, the existing close poll retired the frame. Admission opened only after the owner released its reservation explicitly. This verifies the queue rule and owner handoff with a deterministic clock. The native Windows target still requires lifetime identity and a qualified reaper to perform that handoff outside the fixture.
+
+The source is `8587d0b762cf386debe4ea991fa73a263b464b41`. The two-file owner-store receipt is under `2.0.0/S02-f9-windows-late-proof/8587d0b762cf386debe4ea991fa73a263b464b41`. The `SHA256SUMS` digest is `c3958bcad8a4463a632d9187aec0cf82d7e9c13e79835dec5644662fcf8f6f6d`.

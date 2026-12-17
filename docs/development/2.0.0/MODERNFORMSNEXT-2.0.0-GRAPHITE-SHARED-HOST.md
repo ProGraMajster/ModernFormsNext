@@ -30,3 +30,26 @@ The follow-up build at `a458f526f668101c8ea66ffb2a4d965a2a34f5cd` used APK SHA-2
 The physical owner store contains 59 verified files in `2.0.0/S02-f9-graphite-android/a458f526f668101c8ea66ffb2a4d965a2a34f5cd/physical-20261208`. The `SHA256SUMS` digest is `20bbe6c1556ef82bfe61978f975e1251ce680c6c784e05130de263e1f7272d22`. The experimental qualification leaves the production gate closed.
 
 The archive contains 7 verified files in `2.0.0/S02-f9-graphite-shared-host/ef6e6e8f6db26c5e60bb947ff8255c17724d3481`. The manifest SHA-256 is `d1c265e814ba1c95cd3561e56db64e2aa08a5571e983e5c45e425a3c5e88ec91`. [Evidence registry](performance-benchmarks.json)
+
+## Maintenance1 and extended Android image churn
+
+The fixtures at `4a905a89ebb98f4253c8d6e432dbcb5ab8f68dfb` select a graphics and present queue on an adapter with the required Vulkan version, both extensions in a matching surface and swapchain profile, and the enabled maintenance1 feature. The selector prefers KHR when both profiles qualify. The same present-fence ownership proof applies on both profiles. The five deterministic cases cover KHR preference, an EXT-only profile, mismatched surface and device extension names, a missing feature bit, and missing surface capabilities. [KHR maintenance1](https://docs.vulkan.org/refpages/latest/refpages/source/VK_KHR_swapchain_maintenance1.html) · [EXT maintenance1](https://docs.vulkan.org/refpages/latest/refpages/source/VK_EXT_swapchain_maintenance1.html)
+
+| Adapter | Engine | Selected extension | Accepted presents | Retired swapchains | Synchronization validation errors |
+| --- | --- | --- | ---: | ---: | ---: |
+| RTX 5090, Windows x64 | Ganesh | `VK_KHR_swapchain_maintenance1` | 15 | 8/8 | 0 |
+| RTX 5090, Windows x64 | Graphite | `VK_KHR_swapchain_maintenance1` | 15 | 8/8 | 0 |
+| Adreno 750, NX769J, Android 16 | Graphite | `VK_EXT_swapchain_maintenance1` | 2,341 | 26/26 | 0 |
+
+The Android trial replaced 2,304 images in eight blocks of 288. It verified 72 updated composed pixels and eight successor generations before checking the restored picture and 30 seconds of idle. The pinned provider's actual dictionary reached 256 entries and recorded 2,342 misses and 265 evictions. This workload used new image identities and observed zero hits. The 26 provider disposal callbacks each left zero entries. The counts measure cache ownership in the fixture. They do not measure texture residency, driver releases or Vulkan allocation bytes.
+
+| Android process PSS | KiB |
+| --- | ---: |
+| Before replacements | 380,897 |
+| Lowest sample | 331,156 |
+| Highest sample | 425,172 |
+| Idle start, 10 s, 20 s and 30 s | 347,820 each |
+
+The recorded workload took 168.75 seconds including idle. The sampling supports a bounded recovery observation for this run. Longer repeats and allocator-level evidence are required to characterize steady-state GPU memory. Physical device loss, other drivers, and larger concurrent Windows surfaces require separate qualification.
+
+The installed ARM64 APK matched SHA-256 `4773f6f0b236334d5bd5ce312763b19382ed95de5071fb83b97bf75beca89873`. The two Windows runs used fixture SHA-256 `c8bff2c1f7acfdd19c5ae8266c3d304117e3333acc6df4405863cf328eee169f`. The owner store holds 14 verified files in `2.0.0/S02-f9-maintenance1-graphite-soak/4a905a89ebb98f4253c8d6e432dbcb5ab8f68dfb/20261209`. Its `SHA256SUMS` digest is `268f48a4e878581de732ec1ef6a3f01811702b54233c5f56373babd916d1d8a0`.

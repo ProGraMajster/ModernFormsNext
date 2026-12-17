@@ -163,6 +163,7 @@ internal static unsafe partial class VulkanProbe
         internal uint DriverVersion { get; private set; }
         internal uint DeviceApiVersion { get; private set; }
         internal uint ContextApiVersion => apiVersion;
+        internal string? MaintenanceExtension { get; private set; }
 
         internal int SwapchainsCreated { get; private set; }
         internal int SwapchainsDestroyed { get; private set; }
@@ -204,8 +205,14 @@ internal static unsafe partial class VulkanProbe
             if (useCoreDriverProperties && !OperatingSystem.IsAndroid() &&
                 vk.EnumerateInstanceVersion(&loaderVersion) == VkResult.Success && loaderVersion >= Vk.Version12)
                 apiVersion = Vk.Version12;
-            string[] extensions = ["VK_KHR_surface", platformExtension, "VK_KHR_get_surface_capabilities2",
-                "VK_EXT_surface_maintenance1", "VK_EXT_debug_utils", "VK_EXT_validation_features"];
+            List<string> instanceExtensions = ["VK_KHR_surface", platformExtension,
+                "VK_EXT_debug_utils", "VK_EXT_validation_features"];
+            if (vk.IsInstanceExtensionPresent("VK_KHR_get_surface_capabilities2")) {
+                instanceExtensions.Add("VK_KHR_get_surface_capabilities2");
+                foreach (string extension in new[] { "VK_KHR_surface_maintenance1", "VK_EXT_surface_maintenance1" })
+                    if (vk.IsInstanceExtensionPresent(extension)) instanceExtensions.Add(extension);
+            }
+            string[] extensions = instanceExtensions.ToArray();
             var names = SilkMarshal.StringArrayToPtr(extensions);
             var layers = SilkMarshal.StringArrayToPtr(["VK_LAYER_KHRONOS_validation"]);
             var enabled = ValidationFeatureEnableEXT.SynchronizationValidationExt;
@@ -241,26 +248,36 @@ internal static unsafe partial class VulkanProbe
             if (!vk.TryGetInstanceExtension(instance, out surfaceApi))
                 throw new InvalidOperationException("VK_KHR_surface could not be loaded.");
             surface = createSurface(vk, instance);
-            (physical, family, _) = SelectDevice(vk, instance, surfaceApi, surface);
+            var available = new Dictionary<PhysicalDevice, string>();
+            (physical, family, _) = SelectDevice(vk, instance, surfaceApi, surface, (adapter, version) =>
+            {
+                if (version < minimumVersion) return false;
+                string? extension = SelectMaintenance1(instanceExtensions, GetDeviceExtensionNames(vk, adapter), feature: true);
+                if (extension is null) return false;
+                // The promoted KHR feature structure aliases EXT and both activate the same present fence.
+                var candidate = new PhysicalDeviceSwapchainMaintenance1FeaturesEXT {
+                    SType = StructureType.PhysicalDeviceSwapchainMaintenance1FeaturesExt
+                };
+                var query = new PhysicalDeviceFeatures2 { SType = StructureType.PhysicalDeviceFeatures2, PNext = &candidate };
+                vk.GetPhysicalDeviceFeatures2(adapter, &query);
+                if (!candidate.SwapchainMaintenance1) return false;
+                available.Add(adapter, extension);
+                return true;
+            });
+            MaintenanceExtension = available[physical];
             vk.GetPhysicalDeviceProperties(physical, out var properties);
             DeviceName = Marshal.PtrToStringUTF8((nint)properties.DeviceName)!;
             DriverVersion = properties.DriverVersion;
             DeviceApiVersion = properties.ApiVersion;
-            if (properties.ApiVersion < minimumVersion)
-                throw new InvalidOperationException($"{DeviceName} does not expose the required Vulkan API version.");
             apiVersion = Math.Min(apiVersion, properties.ApiVersion);
             float priority = 1;
             var queueInfo = new DeviceQueueCreateInfo {
                 SType = StructureType.DeviceQueueCreateInfo, QueueCount = 1, QueueFamilyIndex = family, PQueuePriorities = &priority
             };
             var maintenance = new PhysicalDeviceSwapchainMaintenance1FeaturesEXT {
-                SType = StructureType.PhysicalDeviceSwapchainMaintenance1FeaturesExt
+                SType = StructureType.PhysicalDeviceSwapchainMaintenance1FeaturesExt, SwapchainMaintenance1 = true
             };
-            var deviceFeatures = new PhysicalDeviceFeatures2 { SType = StructureType.PhysicalDeviceFeatures2, PNext = &maintenance };
-            vk.GetPhysicalDeviceFeatures2(physical, &deviceFeatures);
-            if (!maintenance.SwapchainMaintenance1)
-                throw new InvalidOperationException("Physical device lacks swapchainMaintenance1 present fences.");
-            string[] deviceExtensions = ["VK_KHR_swapchain", "VK_EXT_swapchain_maintenance1"];
+            string[] deviceExtensions = ["VK_KHR_swapchain", MaintenanceExtension];
             names = SilkMarshal.StringArrayToPtr(deviceExtensions);
             try {
                 var create = new DeviceCreateInfo {
@@ -637,8 +654,40 @@ internal static unsafe partial class VulkanProbe
         }
     }
 
-    internal static IPresentationBackend CreateGraphitePresenter(PresentationDevice device, Action? beforeSubmit = null)
-        => new GraphitePresenter(device, beforeSubmit);
+    internal static string? SelectMaintenance1(IReadOnlyCollection<string> instanceExtensions,
+        IReadOnlyCollection<string> deviceExtensions, bool feature)
+    {
+        if (!feature || !instanceExtensions.Contains("VK_KHR_get_surface_capabilities2") ||
+            !deviceExtensions.Contains("VK_KHR_swapchain"))
+            return null;
+        if (instanceExtensions.Contains("VK_KHR_surface_maintenance1") &&
+            deviceExtensions.Contains("VK_KHR_swapchain_maintenance1"))
+            return "VK_KHR_swapchain_maintenance1";
+        if (instanceExtensions.Contains("VK_EXT_surface_maintenance1") &&
+            deviceExtensions.Contains("VK_EXT_swapchain_maintenance1"))
+            return "VK_EXT_swapchain_maintenance1";
+        return null;
+    }
+
+    private static HashSet<string> GetDeviceExtensionNames(Vk vk, PhysicalDevice device)
+    {
+        uint count = 0;
+        Check(vk.EnumerateDeviceExtensionProperties(device, (byte*)null, &count, null), "vkEnumerateDeviceExtensionProperties");
+        var properties = new ExtensionProperties[count];
+        var names = new HashSet<string>(StringComparer.Ordinal);
+        fixed (ExtensionProperties* values = properties) {
+            Check(vk.EnumerateDeviceExtensionProperties(device, (byte*)null, &count, values), "vkEnumerateDeviceExtensionProperties");
+            for (int i = 0; i < count; i++) names.Add(Marshal.PtrToStringUTF8((nint)values[i].ExtensionName)!);
+        }
+        return names;
+    }
+
+    internal sealed record GraphiteCacheReceipt(int Hits, int Misses, int Evictions, int PeakEntries,
+        int EntriesBeforeDispose, int EntriesAfterDispose);
+
+    internal static IPresentationBackend CreateGraphitePresenter(PresentationDevice device, Action? beforeSubmit = null,
+        Action<GraphiteCacheReceipt>? reportCache = null)
+        => new GraphitePresenter(device, beforeSubmit, reportCache);
 
     private sealed class GraphitePresenter : IPresentationBackend
     {
@@ -647,10 +696,13 @@ internal static unsafe partial class VulkanProbe
         private SKGraphiteRecorder? recorder;
 
         private readonly Action? beforeSubmit;
+        private readonly Action<GraphiteCacheReceipt>? reportCache;
 
-        internal GraphitePresenter(PresentationDevice device, Action? beforeSubmit = null)
+        internal GraphitePresenter(PresentationDevice device, Action? beforeSubmit = null,
+            Action<GraphiteCacheReceipt>? reportCache = null)
         {
             this.beforeSubmit = beforeSubmit;
+            this.reportCache = reportCache;
             backend = new SKGraphiteVkBackendContext {
                 VkInstance = device.Instance.Handle, VkPhysicalDevice = device.PhysicalDevice.Handle,
                 VkDevice = device.Device.Handle, VkQueue = device.Queue.Handle, GraphicsQueueIndex = device.QueueFamily,
@@ -672,8 +724,14 @@ internal static unsafe partial class VulkanProbe
         public void BeginGeneration()
         {
             cache = new SKGraphiteImageCache();
-            recorder = Context.CreateRecorder(32 * 1024 * 1024, cache.FindOrCreate, cache.Dispose)
-                ?? throw new InvalidOperationException("Could not create the Graphite recorder.");
+            if (reportCache is { } report) {
+                var probe = new GraphiteCacheProbe(cache, report);
+                recorder = Context.CreateRecorder(32 * 1024 * 1024, probe.FindOrCreate, probe.Dispose);
+            } else {
+                recorder = Context.CreateRecorder(32 * 1024 * 1024, cache.FindOrCreate, cache.Dispose);
+            }
+            if (recorder is null)
+                throw new InvalidOperationException("Could not create the Graphite recorder.");
         }
 
         public void EndGeneration()
@@ -691,6 +749,43 @@ internal static unsafe partial class VulkanProbe
             EndGeneration();
             Context.Dispose();
             backend.Dispose();
+        }
+
+        // The pinned experimental binding does not expose cache metrics. Read
+        // its actual entries on the owning thread in the explicit soak only.
+        // Leave the provider, eviction policy and ordinary render path alone.
+        private sealed class GraphiteCacheProbe(SKGraphiteImageCache provider, Action<GraphiteCacheReceipt> report)
+        {
+            private readonly System.Collections.IDictionary entries =
+                typeof(SKGraphiteImageCache).GetField("cache",
+                    System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)
+                    ?.GetValue(provider) as System.Collections.IDictionary
+                    ?? throw new InvalidOperationException("The pinned Graphite provider no longer exposes the expected cache storage.");
+            private int hits, misses, evictions, peakEntries;
+
+            internal SKImage FindOrCreate(SKGraphiteRecorder recorder, SKImage image, bool mipmapped)
+            {
+                var key = (image.UniqueId, mipmapped);
+                bool hit = entries.Contains(key);
+                int before = entries.Count;
+                var result = provider.FindOrCreate(recorder, image, mipmapped);
+                if (hit) hits++;
+                else {
+                    misses++;
+                    if (result is not null && entries.Contains(key))
+                        evictions += Math.Max(0, before + 1 - entries.Count);
+                }
+                peakEntries = Math.Max(peakEntries, entries.Count);
+                // The pinned delegate accepts the provider's empty image as a null native handle.
+                return result!;
+            }
+
+            internal void Dispose()
+            {
+                int before = entries.Count;
+                provider.Dispose();
+                report(new(hits, misses, evictions, peakEntries, before, entries.Count));
+            }
         }
 
         private sealed class GraphiteImage : IPresentationImage
