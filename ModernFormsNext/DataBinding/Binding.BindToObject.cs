@@ -16,6 +16,11 @@ namespace ModernFormsNext.DataBinding
             private bool _dataSourceInitialized;
             private bool _waitingOnDataSource;
             private CompiledBindingSourceAccessor? _activeCompiledRead;
+            private EventHandler? _propertyValueChanged;
+
+            // The same delegate follows this binding across descriptor attach and detach.
+            // Its target is this binding helper and does not capture the current source.
+            private EventHandler PropertyValueChanged => _propertyValueChanged ??= PropValueChanged;
 
             private void PropValueChanged(object? sender, EventArgs e)
             {
@@ -93,7 +98,7 @@ namespace ModernFormsNext.DataBinding
                     && _bindingManager is not CurrencyManager)
                 {
                     using var unsubscription = BindingCostProbe.Measure(BindingCostProbe.Phase.SourceUnsubscription);
-                    FieldInfo.RemoveValueChanged(_bindingManager.Current!, PropValueChanged);
+                    FieldInfo.RemoveValueChanged(_bindingManager.Current!, PropertyValueChanged);
                     FieldInfo = null;
                 }
 
@@ -220,7 +225,7 @@ namespace ModernFormsNext.DataBinding
                     && _bindingManager is not CurrencyManager)
                 {
                     using var unsubscription = BindingCostProbe.Measure(BindingCostProbe.Phase.SourceUnsubscription);
-                    FieldInfo.RemoveValueChanged(_bindingManager.Current!, PropValueChanged);
+                    FieldInfo.RemoveValueChanged(_bindingManager.Current!, PropertyValueChanged);
                 }
 
                 if (_bindingManager is not null
@@ -255,7 +260,7 @@ namespace ModernFormsNext.DataBinding
                         && _bindingManager is not CurrencyManager)
                     {
                         using var subscription = BindingCostProbe.Measure(BindingCostProbe.Phase.SourceSubscription);
-                        FieldInfo.AddValueChanged(_bindingManager.Current!, PropValueChanged);
+                        FieldInfo.AddValueChanged(_bindingManager.Current!, PropertyValueChanged);
                     }
                 }
                 else

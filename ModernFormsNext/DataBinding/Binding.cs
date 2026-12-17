@@ -30,6 +30,8 @@ namespace ModernFormsNext.DataBinding
         private readonly BindToObject _bindToObject;
         private CompiledBindingSourceAccessor? _compiledSourceRead;
         private bool _coalesceWeakManagerSweeps;
+        private EventHandler? _targetPropertyChangedHandler;
+        private CancelEventHandler? _targetValidateHandler;
 
         // This experiment only replaces direct one-way source reads. Source writes,
         // chaining, property-change notification and target updates use the existing binding.
@@ -596,14 +598,12 @@ namespace ModernFormsNext.DataBinding
                 {
                     if (_propInfo is not null)
                     {
-                        EventHandler handler = new(Target_PropertyChanged);
-                        _propInfo.AddValueChanged(BindableComponent, handler);
+                        _propInfo.AddValueChanged(BindableComponent, _targetPropertyChangedHandler ??= Target_PropertyChanged);
                     }
 
                     if (_validateInfo is not null)
                     {
-                        CancelEventHandler handler = new(Target_Validate);
-                        _validateInfo.AddEventHandler(BindableComponent, handler);
+                        _validateInfo.AddEventHandler(BindableComponent, _targetValidateHandler ??= Target_Validate);
                     }
                 }
             }
@@ -612,14 +612,12 @@ namespace ModernFormsNext.DataBinding
                 using var unsubscription = BindingCostProbe.Measure(BindingCostProbe.Phase.TargetUnsubscription);
                 if (_propInfo is not null)
                 {
-                    EventHandler handler = new(Target_PropertyChanged);
-                    _propInfo.RemoveValueChanged(BindableComponent, handler);
+                    _propInfo.RemoveValueChanged(BindableComponent, _targetPropertyChangedHandler ??= Target_PropertyChanged);
                 }
 
                 if (_validateInfo is not null)
                 {
-                    CancelEventHandler handler = new(Target_Validate);
-                    _validateInfo.RemoveEventHandler(BindableComponent, handler);
+                    _validateInfo.RemoveEventHandler(BindableComponent, _targetValidateHandler ??= Target_Validate);
                 }
             }
         }
