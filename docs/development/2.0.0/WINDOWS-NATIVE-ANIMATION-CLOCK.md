@@ -21,24 +21,34 @@ default continues to use the established scheduler fallback.
 
 The prototype selects the foreground window's output when that window belongs to
 the framework process. It reevaluates that selection for each request and
-releases the previous output on a worker-side handoff. A remote session, a
-minimized or external foreground window, or an output acquisition or wait
-failure uses a timed fallback while there is scheduler demand. A worker stops
-requesting frames when demand ends. One request or posted delivery owns the
-backpressure slot until the UI callback returns. A queued delivery from an old
-generation is discarded and does not keep the old delegate alive.
+releases the previous output on a worker-side handoff. A remote session, a minimized or external foreground window, or an output
+acquisition or wait failure uses a timed fallback while there is scheduler
+demand. A one-shot watchdog can deliver fallback after 125 ms without native
+progress, even while the DXGI thread is blocked. Fallback uses a 16 ms interval.
+Output failure permits a retry after 250 ms, or sooner on a monitor handoff.
+The clock rejects a burst only after three consecutive sub-millisecond returns
+with individual waits below 0.1 ms. An isolated short native wait still delivers
+its signal.
+
+A worker stops requesting frames when demand ends. One delivery owns the UI
+backpressure slot until the callback returns. An aborted or undelivered
+DispatcherOperation releases its slot and schedules a delayed retry. A queued
+delivery from an old generation is discarded. If the UI dispatcher is blocked,
+the clock does not post a second job while the first is outstanding.
 
 The clock remains process-wide. Multiple windows share the selected foreground
 output and scheduler tick. Independent pacing of moving windows on monitors
 with different refresh rates requires a separate renderer-level policy and
 measurements. The worker never waits for DXGI on the UI thread, including during
 shutdown. An outstanding native wait owns its COM reference until the call
-returns or the process exits.
+returns or the process exits. The watchdog never creates a replacement worker.
 
 ## Qualification
 
 The worker tests cover start/update, one outstanding delivery, idle, stale
-delivery, output rebinding and fallback without a display. Hardware
+delivery, output rebinding, open and wait failures, fallback during a stalled
+wait, stop/restart/dispose during that wait, canceled or lost dispatcher
+delivery, and detection of a just-in-time vblank. Hardware
 qualification remains open for refresh modes 60, 75, 120, 144, 165, 240 Hz and
 above, DPI and output changes, multiwindow and mixed-refresh monitors,
 minimize/restore, remote sessions, device removal, suspended sessions and
