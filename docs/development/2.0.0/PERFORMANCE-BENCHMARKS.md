@@ -363,6 +363,57 @@ A matched ANGLE D+C comparison compiled the same stock Form and CollectionView w
 
 The throughput and DXGI vblank controls each completed 120 ANGLE paints in about 848 ms. Their median callback intervals were 6.917 and 6.953 ms. Vblank wake intervals had a median of 6.944 ms and the median from that wake to UI update was 0.050 ms. These are window-runner observations at the native paint and scheduler boundaries. The renderer retained its normal presentation path. [#664 pacing methodology and results](https://github.com/ProGraMajster/ModernFormsNext/pull/664#matched-dispatcher-and-frame-clock-controls)
 
+### December 17 ANGLE frame-clock and paint matrix
+
+[Issue #338](https://github.com/ProGraMajster/ModernFormsNext/issues/338) compares the clock and paint route independently. The [#664](https://github.com/ProGraMajster/ModernFormsNext/pull/664) fixture runs one acknowledged update at a time through the same stock Form and D+C renderer on RTX 5090, ANGLE/D3D11, 96 DPI, 144 Hz and .NET 10.0.16. Fixed speed uses 1,120 logical pixels/s and the same 2,688-pixel path. End-to-end observed speed was 1102–1115 logical pixels/s. Fixed step uses 120 updates of 56 logical pixels as the throughput control. Both orders used fresh processes and 3 seconds of minimum warmup. All 24 processes reached the JIT quiet-window criterion. Startup values in each report describe the first complete window paint in a fresh process. Warm-window startup is a separate open measurement.
+
+| Clock | Paint | Fixed-speed paint interval P50, ms | Fixed-speed update to WM_PAINT P50, ms | Fixed-speed process CPU, ms | Fixed-step paint interval P50, ms |
+| --- | --- | ---: | ---: | ---: | ---: |
+| DispatcherTimer | Invalidation | 30.69–30.95 | 1.23–1.23 | 203.13–265.63 | 30.52–30.86 |
+| DispatcherTimer | UpdateWindow | 25.91–30.64 | 0.50–0.72 | 125.00–375.00 | 30.29–31.11 |
+| DXGI vblank | Invalidation | 6.95–6.96 | 0.95–1.01 | 484.38–562.50 | 6.93–6.94 |
+| DXGI vblank | UpdateWindow | 6.94–6.95 | 0.39–0.40 | 578.13–718.75 | 6.94–6.96 |
+| Throughput | Invalidation | 6.93–6.94 | 1.03–1.10 | 953.13–968.75 | 6.93–6.94 |
+| Throughput | UpdateWindow | 6.94–6.94 | 0.50–0.67 | 906.25–921.88 | 6.92–6.93 |
+
+Ranges contain the two per-process estimates for each arm. The update-to-paint interval starts before the scroll setter and includes its synchronous work. Frame-profiler layout, render, Flush, Submit and CPU submission are available separately. The raw per-request samples contain QPC, requested due, native wake and UI start boundaries. The DispatcherTimer fixed-speed cases saw a median from nominal due to UI of 7.05–12.15 ms and from the last observed Win32 wake to UI of 0.13–0.15 ms. The throughput fixed-speed loop attempted extra updates before the next integer offset and skipped them. Its process CPU ranged from 906.25 to 968.75 ms versus 484.38 to 718.75 ms for DXGI vblank. Application callbacks and compositor display events have separate evidence boundaries. No extra native paint messages occurred within the matched measurements.
+
+Source `2337ab8450b41bea963d3102079499da76203df6`. The branch at this source retains its original dispatcher backend. Owner receipt `S02-g1-angle-factorial/clock-matrix-20261217-timing`, manifest `ad10a0fa1eb96f8b4e8d1465cebe7bdf350eafc441dcbff5c54f4c3ca774836a`.
+
+#### Matched WPR and PresentMon captures
+
+The traced series reran each clock and paint pair once per workload with the same executable and 3-second minimum warmup. The capture kept 2,246 PresentMon rows inside the process and measured QPC intervals. All recorded arms used `Composed: Copy with GPU GDI`. PresentMon reported zero non-displayed rows. The estimated hold count uses displayed duration rounded to the nominal 144 Hz refresh period. It identifies frames held across more than one such period. The method is a compositor estimate.
+
+| Clock and paint | Display duration P50, ms | Display latency P95, ms | GPU Busy P50, ms | Held frames / in-phase rows |
+| --- | ---: | ---: | ---: | ---: |
+| DispatcherTimer, invalidation | 27.79 / 27.80 | 49.08 / 48.41 | 1.12 / 0.72 | 78/78 + 118/118 |
+| DispatcherTimer, UpdateWindow | 27.78 / 27.81 | 45.99 / 47.45 | 1.11 / 0.67 | 82/82 + 118/118 |
+| DXGI vblank, invalidation | 6.94 / 6.94 | 17.96 / 17.80 | 0.66 / 0.66 | 1/345 + 1/118 |
+| DXGI vblank, UpdateWindow | 6.95 / 6.94 | 19.40 / 19.11 | 0.63 / 0.37 | 0/345 + 0/118 |
+| Throughput, invalidation | 6.95 / 6.94 | 19.59 / 19.71 | 0.65 / 0.36 | 0/345 + 0/118 |
+| Throughput, UpdateWindow | 6.95 / 6.94 | 19.74 / 19.39 | 0.65 / 0.39 | 2/343 + 1/118 |
+
+Timing pairs are fixed speed / fixed step. All 396 DispatcherTimer rows were held over more than one nominal refresh, compared with five of 1,850 vblank and throughput rows. At fixed speed, throughput had a synchronous submission P95 of 3.83–4.04 ms, versus 0.15–0.16 ms for vblank, while the two clocks were close in display timing. Submission is a CPU-side boundary. PresentMon GPU Busy is per frame and should be interpreted alongside the number of frames. The untraced CPU runs and the traced display record remain separate comparisons. Use a matched run on the integrated dispatcher correction for any before-and-after claim.
+
+The WPR CPU stack pass recorded 8,458 in-phase samples across the twelve processes, 7,175 on their UI threads, and zero lost ETW events. Of 1,283 other-thread samples, 16 had a CLR/JIT leaf and 365 an NVIDIA user-mode leaf. The warmup, sample boundaries and trace receipt are recorded with every arm. Module membership is attribution evidence.
+
+Owner receipt `S02-g1-angle-factorial/clock-matrix-20261217-native`, manifest `0019b9493f84e4b1226089c99ec12a788aa92f5faa39b92dda483f65b9d7f70f`. [PresentMon metric definitions](https://github.com/GameTechDev/PresentMon/blob/main/README-ConsoleApplication.md)
+
+### December 17 split snapshot entry budget
+
+In [#664](https://github.com/ProGraMajster/ModernFormsNext/pull/664), eight ANGLE A+B+C+D processes compared the shared eight-entry limit with eight active images plus observation limits of 8, 16 or 32. The GPU and CPU byte caps and retirement paths were identical across arms. Each process reached 120 measured paints. Snapshot activity is cumulative across window construction, warmup and measurement. The timing window excludes preparation.
+
+| Observer limit | Observer or shared-entry refusals | Stable-image cap refusals | Snapshot reuses | Process CPU, ms |
+| --- | ---: | ---: | ---: | ---: |
+| Shared eight | 4,329–4,377 | 0 | 18–33 | 578.13–656.25 |
+| Eight separate observers | 2,310–2,407 | 984–989 | 1,002–1,024 | 218.75–687.50 |
+| Sixteen separate observers | 282–305 | 2,962–3,207 | 994–1,080 | 140.63–546.88 |
+| Thirty-two separate observers | 0 | 3,190–3,233 | 1,064–1,080 | 328.13–750.00 |
+
+The split policy increased reuse and moved refusals to the active-image limit. Every process recorded zero memory-reservation refusals. The wide CPU spread leaves the performance ranking open. End-of-window charged snapshot bytes were 211,680 for the shared cap and 635,040 for each split arm. No native transfer payload was collected in this series. The 19 targeted cache and budget tests covered pixel fallback, revision and pressure retirement. Keep the shared cap as the default. Use compatible size, format and completion checks before a separate row texture reuse trial.
+
+Source `ca65952bd80d2433ac37de38c6cd699592d2d3c8`. Owner receipt `S02-g1-angle-factorial/snapshot-budget-20261217-timing`, manifest `ae159c1cf2088af7272a53bd858765b8c2e7ef4642ee125059055d70ad271d10`.
+
 ### First Compiled Binding comparison
 
 [#688](https://github.com/ProGraMajster/ModernFormsNext/pull/688) extends the #668 fixture with direct assignments, classic Binding and a reusable typed source getter through the existing Binding lifecycle. Three fresh processes per arm measured 10,000 controls for activation, source notifications and replacement, and 1,024 recycling operations. The fixture checks the resulting values and verifies that the retired source can no longer update its old targets.
@@ -385,6 +436,8 @@ Owner evidence `S03-compiled-binding/20261216-phase-attribution-retry`, manifest
 The follow-up typed context prototype coalesces weak-manager sweeps on eligible direct bindings. With the detailed scopes disabled, three fresh processes per arm on source `4681809` measured replacement at **651.69 ms** for the getter arm and **125.65 ms** for the getter plus context arm. Recycling was **87.97 ms** and **8.34 ms**, respectively. Recycling allocation remained 3,932,160 B in both arms. Every run validated live and retired-source notifications. These are results for the same fixture and source. NativeAOT and trimmed consumer qualification remain separate. Owner evidence `S03-compiled-binding/20261216-context-comparison`, manifest `1a01e80f2a35234bc9605af1f9f61093b65246535e93aa8678e245094164ecb8`.
 
 A separate classic Binding comparison on source `ab9341916ccbf87d70ff8ae6d9f9825ed9a5fd49` used three fresh processes per arm. Eligible weak-context coalescing changed the median replacement time from 1394.15 to 244.31 ms and recycling from 165.29 to 18.76 ms. Recycling still allocated 3,932,160 B per run. Median activation increased from 3110.52 to 3448.77 ms. See [#688](https://github.com/ProGraMajster/ModernFormsNext/pull/688) for the opt-in conditions and memory-retention coverage.
+
+The December 17 lifecycle probe ran two classic and two classic-context processes on the same benchmark source. It repeated 3,932,160 B per 1,024 recycling operations in each arm. The instrumented optimized arm attributed 2,105,344 B inclusively to manager registration, 622,592 B to target writes, 475,136 B to source subscriptions and 327,680 B to source unsubscriptions. The source getter itself recorded 0 B. These scopes can nest. Classic-context activation was lower in this limited instrumented series than the earlier uninstrumented finding, so the activation regression remains unconfirmed. Keep the two series independent. Owner receipt `S03-compiled-binding/20261217-classic-attribution`, manifest `8bbfc0282282a74cadb31510a3a02a7a4e35698e2bb5af1d6293c69f7dab39fd`. [#688](https://github.com/ProGraMajster/ModernFormsNext/pull/688)
 
 A small JIT consumer exercised the typed context through notification, source replacement and detachment. Its trimmed build succeeded and failed at runtime when descriptor discovery reported the target `Text` as read-only. A hand-authored control using statically referenced getter, setter and notification endpoints passed under trimming. This control demonstrates the endpoint shape a generator can emit. The framework integration must still preserve the binding lifecycle, validation and fallback contracts. NativeAOT stopped before producing an executable because this station lacks the C++ platform linker. Owner evidence `S03-compiled-binding/20261216-trim-aot-smoke`, manifest `f127e4f378fc8e12b3fc86bf3a63eeb3ef0e496b267d1f306431eef382e7d6b4`.
 
