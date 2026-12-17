@@ -2,6 +2,7 @@ using System.ComponentModel;
 using System.Drawing;
 using ModernFormsNext.Animations;
 using ModernFormsNext.Layout;
+using ModernFormsNext.Rendering;
 using SkiaSharp;
 
 namespace ModernFormsNext;
@@ -261,12 +262,13 @@ public partial class Control
             Math.Abs(EffectiveTranslationX) > 0.0001f ||
             Math.Abs(EffectiveTranslationY) > 0.0001f;
 
-    internal void DrawBackBuffer(SKCanvas canvas, SKBitmap buffer, float parentOffsetX = 0f, float parentOffsetY = 0f)
+    internal void DrawBackBuffer(SKCanvas canvas, SKBitmap buffer, float parentOffsetX = 0f, float parentOffsetY = 0f,
+        CompositionSnapshotCache? snapshots = null)
     {
         ArgumentNullException.ThrowIfNull(canvas);
         ArgumentNullException.ThrowIfNull(buffer);
         SKPath? clip = GetGeometryClipPath();
-        if (clip is null) { DrawBackBufferCore(canvas, buffer, parentOffsetX, parentOffsetY); return; }
+        if (clip is null) { DrawBackBufferCore(canvas, buffer, parentOffsetX, parentOffsetY, snapshots); return; }
 
         canvas.Save();
         try
@@ -281,12 +283,13 @@ public partial class Control
                 x.Y - origin.Y, y.Y - origin.Y, origin.Y + parentOffsetY, 0, 0, 1));
             canvas.ClipPath(clip, SKClipOperation.Intersect, true);
             canvas.SetMatrix(original);
-            DrawBackBufferCore(canvas, buffer, parentOffsetX, parentOffsetY);
+            DrawBackBufferCore(canvas, buffer, parentOffsetX, parentOffsetY, snapshots);
         }
         finally { canvas.Restore(); }
     }
 
-    private void DrawBackBufferCore(SKCanvas canvas, SKBitmap buffer, float parentOffsetX, float parentOffsetY)
+    private void DrawBackBufferCore(SKCanvas canvas, SKBitmap buffer, float parentOffsetX, float parentOffsetY,
+        CompositionSnapshotCache? snapshots)
     {
         ArgumentNullException.ThrowIfNull(canvas);
         ArgumentNullException.ThrowIfNull(buffer);
@@ -296,7 +299,7 @@ public partial class Control
         if (!hasRenderTransform && !hasPresentationTransform)
         {
             DrawShadow(canvas, parentOffsetX + ScaledLeft, parentOffsetY + ScaledTop);
-            DrawClippedBackBuffer(canvas, buffer, parentOffsetX + ScaledLeft, parentOffsetY + ScaledTop);
+            DrawClippedBackBuffer(canvas, buffer, parentOffsetX + ScaledLeft, parentOffsetY + ScaledTop, snapshots);
             return;
         }
 

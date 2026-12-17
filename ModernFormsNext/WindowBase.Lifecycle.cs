@@ -72,6 +72,7 @@ public abstract partial class WindowBase
         }
         Cleanup(ReleaseFramePacer);
         Cleanup(DetachInsetsProvider);
+        Cleanup(ReleaseCompositionSnapshots);
         Cleanup(renderSurface.Dispose);
         Cleanup(adapter.DisposeSurfaceInput);
         Cleanup(() => adapter.GetFocusScope().SetSuspended(true));
