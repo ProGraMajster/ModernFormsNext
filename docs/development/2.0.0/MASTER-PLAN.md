@@ -421,6 +421,8 @@ The Windows dispatcher consumes absolute deadlines on its monotonic clock. Quali
 
 Qualify maximum native paint throughput and DXGI vblank-driven submission as separate controls. For steady-state results, record a measured JIT-quiet warmup and keep early first-window startup, warm window startup, and steady-state samples distinct. PresentMon display events are a separate outcome from native callbacks and render P95.
 
+Prioritize the clock-by-paint matrix in [#338](https://github.com/ProGraMajster/ModernFormsNext/issues/338). Use fixed scroll speed to compare pacing and a separate fixed-step throughput control. Compare untraced phases and PresentMon display events under the same argument plan. The opt-in Windows animation source uses the existing scheduler contract. Per-output suitability, shared scheduler behavior across windows, idle, fallback and native shutdown require independent qualification before any default change.
+
 ### Direct composition qualification expansion
 
 Keep the current unit-scale and stock-template admission guards while qualifying Direct Composition at 125%, 150%, 175%, 200% and 225%. At each scale compare exact stock raster and mixed pixels across clipped and partially visible rows, fractional window offsets, independent layout and device rectangles, scrolling, focus, translucent overlaps, and scale changes in both directions. Probe simulated scales first, then per-monitor Windows DPI changes on hardware. Record renderer, effective DPI and fallback reason before any change to admission.

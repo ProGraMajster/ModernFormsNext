@@ -796,6 +796,8 @@ Hardware stations can work in parallel on a single candidate identifier.
 
 The ANGLE changing-collection comparison depends on #664's explicit realization switch and an unchanged stock Form workload. A supplies immutable images to B. C preserves the backing independently of B, and D can render with or without A and C. Texture atlas and partial texture updates depend on consistent occurrence identity, byte-budget accounting, and confirmed retirement. Higher-DPI and custom-template composition retain their own pixel and behavior gates.
 
+The Windows frame-clock decision uses the [clock and paint matrix](PERFORMANCE-BENCHMARKS.md#december-17-angle-frame-clock-and-paint-matrix) before choosing a compositor pacing policy. The opt-in animation frame source uses the shared scheduler. A per-window render-thread decision remains downstream of lifetime-safe command and presentation evidence.
+
 ### Independent binding, styling and input dependencies
 
 - The [ANGLE factorial](PERFORMANCE-BENCHMARKS.md#angle-factorial-on-the-updated-development-base) separates mixed clients, snapshot admission and backing retention. Qualify visible CPU and presentation with native traces before combined rollout. Direct Composition at fractional DPI and typed CollectionView template admission have separate pixel, behavior and lifetime gates.

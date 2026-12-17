@@ -258,6 +258,10 @@ Aggregate Android qualification and release decision.
 | S09-a | [#537](ISSUES-AUDIT.md#issue-537) | P1 | plan · partial | Backlog | — |
 | S09-a | [#538](ISSUES-AUDIT.md#issue-538) | P1 | plan · partial | Backlog | — |
 
+### December 17 Windows frame clock qualification
+
+The [#692 evidence update](https://github.com/ProGraMajster/ModernFormsNext/pull/692) integrated as `19cb5309358afbfbe9fa317664e3e13e1cf0a44d`. The [#691 dispatcher correction](https://github.com/ProGraMajster/ModernFormsNext/pull/691) integrated as `3df6b9ec26b12d5c24bf20b79fc41f439332d94f` after exact-head CI. The new [#338 matrix](PERFORMANCE-BENCHMARKS.md#december-17-angle-frame-clock-and-paint-matrix) preserves the earlier workload and adds fixed-speed and fixed-step controls across three clocks and two paint routes. #664 remains Draft. The isolated Windows native animation source is in [#693](https://github.com/ProGraMajster/ModernFormsNext/pull/693). Cross-output animation qualification and the warm-window startup gate remain independent.
+
 ### December 16 evidence integration and ANGLE isolation
 
 The canonical plan reconciliation [#660](https://github.com/ProGraMajster/ModernFormsNext/pull/660) and the dedicated Designer test dispatcher [#690](https://github.com/ProGraMajster/ModernFormsNext/pull/690) integrated after exact-head CI. Merge commits are `9eec612986a08993ee2aaf98d0a4b034dd22fde4` and `9bca5964cfae9cdf18f3dad6060839bf78ce9226`.
