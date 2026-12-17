@@ -1262,6 +1262,7 @@ namespace ModernFormsNext.DataBinding
             try
             {
                 bool isNull = value is null || BindingValueFormatter.IsNullData(value, DataSourceNullValue);
+                using var descriptorWrite = BindingCostProbe.Measure(BindingCostProbe.Phase.TargetDescriptorWrite);
                 if (isNull)
                 {
                     if (_propIsNullInfo is not null)

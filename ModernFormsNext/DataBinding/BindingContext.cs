@@ -239,7 +239,9 @@ namespace ModernFormsNext.DataBinding
             }
 
             // Check for previously created binding manager
-            HashKey key = GetKey(dataSource, dataMember);
+            HashKey key;
+            using (BindingCostProbe.Measure(BindingCostProbe.Phase.ManagerKeyAllocation))
+                key = GetKey(dataSource, dataMember);
             if (_listManagers.TryGetValue(key, out WeakReference? wRef) && wRef is not null)
             {
                 bindingManagerBase = (BindingManagerBase?)wRef.Target;
@@ -286,7 +288,10 @@ namespace ModernFormsNext.DataBinding
             // if wRef is not null, then the bindingManagerBase was GC'd at some point: keep the old wRef and change its target
             if (wRef is null)
             {
-                _listManagers.Add(key, new WeakReference(bindingManagerBase, false));
+                WeakReference reference;
+                using (BindingCostProbe.Measure(BindingCostProbe.Phase.ManagerWeakHandle))
+                    reference = new WeakReference(bindingManagerBase, false);
+                _listManagers.Add(key, reference);
             }
             else
             {
