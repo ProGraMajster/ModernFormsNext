@@ -139,15 +139,15 @@ manifest SHA-256 `d9c82c0392cfb0cc4468d8627dc740fe80827872a79ec390d1e6d761944c86
 ### December 17 classic binding attribution
 
 The same comparison binary ran two fresh processes per arm with the lifecycle
-probe enabled. The classic activation intervals were 4191 and 2213 ms; the
-classic-context intervals were 2334 and 2111 ms. The two samples per arm and
+probe enabled. The classic activation intervals were 4191 and 2213 ms.
+The classic-context intervals were 2334 and 2111 ms. The two samples per arm and
 their spread do not establish an activation regression. Keep the prior
 uninstrumented activation observation and use a longer balanced repeat for
 the decision.
 
 Both arms again allocated exactly 3,932,160 B during 1,024 recycling operations.
-Classic recycling spent 76–230 ms in weak-manager sweeps; neither optimized run
-scheduled a sweep in the measured window. The optimized arm measured a
+Classic recycling spent 76–230 ms in weak-manager sweeps. The optimized
+runs scheduled zero sweeps in the measured window. The optimized arm measured a
 2,105,344 B inclusive manager-registration scope, 622,592 B inclusive target
 writes, 475,136 B source subscriptions and 327,680 B source unsubscriptions.
 The source read recorded 0 B. Descriptor discovery recorded 147,456 B at
