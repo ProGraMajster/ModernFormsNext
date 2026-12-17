@@ -66,6 +66,11 @@ fallback while the captured host remains active and attached. A callback that mo
 replaces the host or disposes it cannot resume work against a stale owner. Exceptions propagate;
 the adapter does not retry the command or automatically deliver it through a second route.
 
+The Android view pairs hardware presses by device and native key code before forwarding the
+shared semantic key. Main Enter and keypad Enter therefore retain separate native lifetimes
+even though both use the same WindowKit Enter gesture. An orphan release for either physical
+key is canceled without consuming the other key's press.
+
 Android offers hardware events to the IME before delivering them to the application; the IME
 can consume them or forward them. See Android's [input-method dispatch guidance](https://developer.android.com/develop/ui/views/touch-and-input/creating-input-method).
 Returning false from the shared handler therefore does not guarantee character insertion.

@@ -8,7 +8,7 @@ internal static class AndroidKeyboardEventDispatch
     internal static bool Publish(object sender, AndroidInputKeyEvent? key,
         Func<AndroidInputKeyEvent, bool>? primary, EventHandler<AndroidInputKeyEvent>? legacy,
         Func<bool> isCurrent, Action notifyTextStateChanged, bool fromInputConnection = false,
-        AndroidKeyboardPressState? pressState = null, Action? resetKeyboard = null)
+        AndroidKeyboardPressState? pressState = null, Action? resetKeyboard = null, int? nativeKeyCode = null)
     {
         if (key is not { } args) return false;
         if (!isCurrent()) return true; // A retired callback route must never resume native fallback.
@@ -16,7 +16,7 @@ internal static class AndroidKeyboardEventDispatch
         if (primary is not null)
         {
             if (!fromInputConnection && args.IsHardwareKey && pressState is not null &&
-                !pressState.TryPrepare(args, out args, out bool resetRequired))
+                !pressState.TryPrepare(args, out args, out bool resetRequired, nativeKeyCode))
             {
                 if (resetRequired) resetKeyboard?.Invoke();
                 return true;
