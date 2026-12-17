@@ -798,6 +798,8 @@ The ANGLE changing-collection comparison depends on #664's explicit realization 
 
 The Windows frame-clock decision uses the [clock and paint matrix](PERFORMANCE-BENCHMARKS.md#december-17-angle-frame-clock-and-paint-matrix) before choosing a compositor pacing policy. The opt-in animation frame source uses the shared scheduler. A per-window render-thread decision remains downstream of lifetime-safe command and presentation evidence.
 
+The [post-#691 repeat](PERFORMANCE-BENCHMARKS.md#post-dispatcher-angle-matrix) precedes a scheduling policy decision. [#693](https://github.com/ProGraMajster/ModernFormsNext/pull/693) can qualify fallback and ownership independently. Physical output changes and presentation matching follow the single-monitor animation study. For row texture reuse, completion and size/format compatibility precede native ANGLE trials, then in-place updates, dirty regions, batching, an atlas and direct row painting.
+
 ### Independent binding, styling and input dependencies
 
 - The [ANGLE factorial](PERFORMANCE-BENCHMARKS.md#angle-factorial-on-the-updated-development-base) separates mixed clients, snapshot admission and backing retention. Qualify visible CPU and presentation with native traces before combined rollout. Direct Composition at fractional DPI and typed CollectionView template admission have separate pixel, behavior and lifetime gates.

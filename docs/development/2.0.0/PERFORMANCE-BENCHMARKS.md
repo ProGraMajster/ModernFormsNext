@@ -399,6 +399,69 @@ The WPR CPU stack pass recorded 8,458 in-phase samples across the twelve process
 
 Owner receipt `S02-g1-angle-factorial/clock-matrix-20261217-native`, manifest `0019b9493f84e4b1226089c99ec12a788aa92f5faa39b92dda483f65b9d7f70f`. [PresentMon metric definitions](https://github.com/GameTechDev/PresentMon/blob/main/README-ConsoleApplication.md)
 
+### Post-dispatcher ANGLE matrix
+
+The [#691](https://github.com/ProGraMajster/ModernFormsNext/pull/691) deadline fix is present in benchmark source `1c73de6562b57d665deb455c9969928a34519eae`. The rendering and lab sources used by the prior 144 Hz clock matrix are unchanged. The only production-file difference in the measured scope is the Win32 dispatcher. The fixed-speed and fixed-step plans each ran all six clock and paint pairs in two fresh processes per pair. The planned warmup and the stock D+C ANGLE workload match the prior series.
+
+At fixed speed, DispatcherTimer callback P50 was 30.60–31.25 ms. The nominal due-to-UI medians were 12.02–12.72 ms. DXGI vblank and throughput remained between 6.92 and 6.97 ms across both paint routes. This preserves the distinction between the corrected wait conversion and the cadence of the timer-driven workload. One untraced fixed-speed DispatcherTimer process returned a zero CPU clock delta for the process and UI thread while recording 76 paints. Its timestamps remain usable and its CPU values are unavailable for comparisons.
+
+Untraced owner receipt `S02-frame-pacing/20261217-follow-up/clock-matrix-untraced`, manifest `bce92bea11be18e0dfb92f5dedeca86550b711482a8574f3ed3851fb23d1affb`.
+
+The post-correction WPR and PresentMon series completed all twelve arms in fresh processes. Timing pairs are fixed speed / fixed step. Every arm used one identified ANGLE swap chain and `Composed: Copy with GPU GDI`.
+
+| Clock | Paint | Display duration P50, ms | Display latency P95, ms | GPU Busy P95, ms | Non-displayed rows / identified |
+| --- | --- | ---: | ---: | ---: | ---: |
+| DispatcherTimer | Invalidation | 34.67 / 34.68 | 52.76 / 58.68 | 1.88 / 1.32 | 0/75 + 0/118 |
+| DispatcherTimer | UpdateWindow | 34.67 / 27.79 | 59.61 / 55.54 | 1.36 / 1.20 | 51/73 + 0/118 |
+| DXGI vblank | Invalidation | 6.94 / 6.95 | 18.13 / 19.33 | 0.76 / 0.45 | 1/344 + 0/118 |
+| DXGI vblank | UpdateWindow | 6.94 / 6.94 | 19.46 / 19.37 | 0.47 / 0.73 | 0/341 + 0/118 |
+| Throughput | Invalidation | 6.95 / 6.95 | 26.51 / 19.54 | 0.91 / 0.51 | 0/317 + 0/118 |
+| Throughput | UpdateWindow | 6.94 / 6.94 | 19.82 / 19.93 | 1.07 / 0.48 | 0/344 + 0/118 |
+
+The capture contained 2,202 in-phase PresentMon rows. All 333 displayed DispatcherTimer rows spanned multiple nominal refresh periods, compared with 12 of 920 displayed vblank rows and 22 of 897 displayed throughput rows. The fixed-speed DispatcherTimer/UpdateWindow run accounted for 51 of the 52 non-displayed rows. Treat this one traced process as an observation requiring repetition. The fixed-speed DispatcherTimer median display duration was 34.67 ms after the fix, compared with 27.78–27.79 ms in the prior traced processes. The untraced control still places most of the timer delay before the UI callback. The matching vblank and throughput medians stayed near one nominal refresh.
+
+WPR recorded 8,342 in-phase CPU samples, 6,991 on the UI thread, with zero lost ETW events. Of 1,351 other-thread samples, 347 ended in the NVIDIA user-mode module, 22 in `clrjit`, and five in `coreclr`. These are sampled leaf modules. PresentMon DisplayLatency is relative to its inferred CPU frame start. It does not establish a matched input event or physical scanout.
+
+Traced owner receipt `S02-frame-pacing/20261217-follow-up/clock-matrix-native`, manifest `1567b2469b911bcfeb3e58fe05286a561bfddd32f969e333306ec73095577faf`. [PresentMon metric definitions](https://github.com/GameTechDev/PresentMon/blob/main/README-ConsoleApplication.md)
+
+### Native animation and warm-window startup
+
+An opt-in validation build `feec3a75d7fe0cdffec5c325e3b1eae03d6359d2` combines the [#664](https://github.com/ProGraMajster/ModernFormsNext/pull/664) fixture and the [#693](https://github.com/ProGraMajster/ModernFormsNext/pull/693) source. On the RTX 5090 at 144 Hz and 96 DPI, ten untraced ANGLE processes ran the production scheduler with the default and native sources, plus laboratory vblank, DispatcherTimer, and paint-driven throughput. The matched case animates properties, opacity, transforms, visual states, layout, programmatic scroll offsets and realized collection rows. Two-window runs use the same physical output. Warmup requested at least 1,000 ms and every process reached the JIT quiet-window criterion.
+
+| Clock | Callback P50 / P95 / P99, one window, ms | Callback P50 / P95 / P99, two windows, ms |
+| --- | ---: | ---: |
+| Production ThreadPool | 15.54 / 17.02 / 31.74 | 15.60 / 17.98 / 32.17 |
+| Production scheduler with native DXGI | 6.95 / 7.41 / 7.80 | 6.95 / 7.61 / 8.60 |
+| Lab vblank | 6.94 / 7.58 / 8.20 | 6.98 / 7.82 / 13.71 |
+| DispatcherTimer | 28.19 / 32.23 / 35.91 | 26.65 / 33.91 / 41.36 |
+| Throughput | 6.92 / 7.57 / 7.91 | 6.89 / 7.53 / 8.38 |
+
+The native source delivered 290 and 297 signals without watchdog fallback. In the two-window trials the native source recorded 297 paints per window and allocated 19,164,432 managed bytes. The ThreadPool trial recorded 129 paints per window and allocated 9,235,552 bytes. Each cell has one fresh process. CPU and memory values are diagnostic. Native callbacks and paints can be counted directly. Compositor coalescing, GPU Busy, actual presentation and matching input to presented frames remain open for the animation workload.
+
+Three fresh processes opened a second stock ANGLE window after the first complete paint in the same process. Time from preparing the second window to its first complete native paint was 54.92, 56.37 and 56.70 ms. The same processes reached the first window's paint 485.73, 469.20 and 491.27 ms after `Main`. These are distinct startup boundaries. The native backend was ANGLE in both windows.
+
+Owner receipts `S02-frame-pacing/20261217-follow-up/animation-clock-untraced` and `S02-frame-pacing/20261217-follow-up/warm-window`. Manifest SHA-256 values are `3c089639629b78ef5e4f4d75c5dee4c395afc61ba1559d2a5a71de8b7c55eb26` and `1f8ecd681601d671b3e132c5c39888f2bfe32589329e8a60f568638daff58813`.
+
+### Fenced row texture storage reuse
+
+The [#664](https://github.com/ProGraMajster/ModernFormsNext/pull/664) offscreen WGL proof at `fd31bd36eaac4ba6146611bdc58dcfa08a4a9c62` compared twenty changing rows, including one width change. It checked 134,400 exact pixels per arm. Native storage allocations and deletes fell from 20 to 3, with 17 reuses after the previous GL fence had completed. Both arms issued 20 GL uploads totaling 503,552 bytes, peaked at 26,880 charged GPU bytes, and left zero charged bytes at shutdown. These byte totals describe issued uploads and the internal budget. An initial ANGLE invocation did not have its required native library path. Native ANGLE and representative visible-frame measurements precede in-place and regional update experiments.
+
+Owner receipt `S02-frame-pacing/20261217-follow-up/row-reuse-offscreen`, `SHA256SUMS-wgl` digest `458a6fd9162b26d1074ea74584c4bb232e06e990b5fa60a10d57cc492c5d980b`.
+
+### Binding notification delegate reuse
+
+In [#688](https://github.com/ProGraMajster/ModernFormsNext/pull/688), four fresh .NET 10.0.16 processes per arm compared the same classic-context case with independent own and nested phase counters. The control was `c6ad405658ca920884182521e8d7734199029a9f` and the candidate was `f4c07cfb36a3c2828349e52d28e6eec1768be3e1`. Managed recycling allocation fell from 3,840 to 3,608 B per operation in every process. Source replacement fell from about 3,286.12 to 3,054.12 B per operation. The steady notification path measured 656.027 B per operation in both arms. The measurement follows the binding's existing subscription identity and teardown. Each cached delegate targets its own binding instance, without capturing the current source.
+
+Owner receipt `S02-frame-pacing/20261217-follow-up/binding-delegates`, manifest `e943934d9c4938f4438d2c068915248d020e505c13a0bd72b1a903b65c6f7bf4`.
+
+### Follow-up on the 6,600-byte allocation result
+
+A package-free Windows x64 probe repeated the [#661](https://github.com/ProGraMajster/ModernFormsNext/issues/661) accounting control on .NET 10.0.16. An anchor was allocated before each measured spin interval. Four fresh default-GC processes recorded 47 positive values in 1,024 empty intervals. Twenty-six read 568 B with a 7,632 B anchor, and twenty-one read 6,600 B with a 1,600 B anchor. In every 6,600 B interval the collection counts were unchanged, and the sum of the aligned anchor and reported delta was 8,200 B. Four process-local nonconcurrent diagnostic controls recorded zero positive intervals out of 1,024. All eight processes passed their 24 idle 0 B and 24 explicit 64 B controls.
+
+The probe independently reproduces the numeric result seen in the earlier [#693](https://github.com/ProGraMajster/ModernFormsNext/pull/693) CI failure. The original framework interval still lacks object-level attribution. The tests retain the 0 B requirement and their runtime defaults.
+
+Owner receipt `S02-frame-pacing/20261217-follow-up/allocation-remainder-6600`, manifest `3150d459c6f2bc091b59d0f7677617e07c41caef6efdc0d3c05b53f761660cd7`.
+
 ### December 17 split snapshot entry budget
 
 In [#664](https://github.com/ProGraMajster/ModernFormsNext/pull/664), eight ANGLE A+B+C+D processes compared the shared eight-entry limit with eight active images plus observation limits of 8, 16 or 32. The GPU and CPU byte caps and retirement paths were identical across arms. Each process reached 120 measured paints. Snapshot activity is cumulative across window construction, warmup and measurement. The timing window excludes preparation.
