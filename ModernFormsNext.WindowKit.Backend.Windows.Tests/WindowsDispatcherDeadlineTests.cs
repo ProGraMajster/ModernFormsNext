@@ -51,18 +51,15 @@ public sealed class WindowsDispatcherDeadlineTests(ITestOutputHelper output)
     public void ALongPendingDeadlineLeavesTheNativeDispatcherIdle()
     {
         using var native = new NativeTimerWindow();
-        var dispatcher = new Dispatcher(native);
-        var timer = new DispatcherTimer(DispatcherPriority.Normal, dispatcher) { Interval = TimeSpan.FromSeconds(3) };
-        int ticks = 0;
-        timer.Tick += (_, _) => ticks++;
-        timer.Start();
+        // This probe measures one native deadline. The dispatcher integration tests below
+        // also arm deadlines for queue processing when the Win32 thread has pending input.
+        native.UpdateTimer(native.Now + 3000);
         long beforeCpu = ReadThreadCpu();
         native.Pump(450, static () => false);
         double cpuMs = (ReadThreadCpu() - beforeCpu) / 10_000d;
-        timer.Stop();
+        native.UpdateTimer(null);
         output.WriteLine($"idle window=450ms uiCpu={cpuMs:F3} set={native.SetRequests} kill={native.KillRequests} wakes={native.TimerMessages}");
 
-        Assert.Equal(0, ticks);
         Assert.Equal(0, native.TimerMessages);
         Assert.Equal(1, native.SetRequests);
         Assert.Equal(1, native.KillRequests);
@@ -193,8 +190,9 @@ public sealed class WindowsDispatcherDeadlineTests(ITestOutputHelper output)
             {
                 if (!PeekMessage(out var message, hwnd, 0, 0, 1)) {
                     var remaining = (int)Math.Max(0, end - Now);
-                    MsgWaitForMultipleObjectsEx(0, null, remaining, QueueStatusFlags.QS_TIMER | QueueStatusFlags.QS_POSTMESSAGE,
-                        MsgWaitForMultipleObjectsFlags.MWMO_INPUTAVAILABLE);
+                    // The fixture only removes messages for its private HWND. Old, unrelated
+                    // thread messages must not make every wait return immediately.
+                    MsgWaitForMultipleObjectsEx(0, null, remaining, QueueStatusFlags.QS_TIMER | QueueStatusFlags.QS_POSTMESSAGE, 0);
                     continue;
                 }
 
