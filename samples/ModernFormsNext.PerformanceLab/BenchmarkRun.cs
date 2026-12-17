@@ -56,6 +56,14 @@ internal sealed class BenchmarkRun(
     internal Form Window => window;
     internal PerformanceProfiler Profiler => profiler;
     internal CollectionFrameObservation? CollectionFrames { get; set; }
+    internal AnimationClockObservation? AnimationClock { get; set; }
+    internal WarmWindowStartupObservation? WarmStartup { get; set; }
+
+    internal PerformanceFrameMetrics FindWarmWindowPaint(TimeSpan openedAt) =>
+        profiler.Capture().Frames.FirstOrDefault(frame => frame.SourceId != firstFrame.SourceId &&
+            frame.Started >= openedAt && frame.Completed && IsWindowFrame(frame) &&
+            frame.RenderInfo.Redraw == PerformanceRedraw.FullSurface && frame.Work.ControlsRepainted > 0);
+    private SnapshotPhaseCheckpoint? snapshotPhaseStart;
     internal long PaintPasses
         => window is LabWindow lab ? lab.PaintPasses : profiler.ReadCompletedFrameCount();
 
@@ -147,6 +155,8 @@ internal sealed class BenchmarkRun(
     internal void BeginMeasurement()
     {
         measuredStartOffset = pacing is null ? profiler.Capture().Elapsed : profiler.ReadElapsedMark();
+        if (compositionSnapshots is not null)
+            snapshotPhaseStart = SnapshotPhaseCheckpoint.Read(window);
         if (pacing is { } probe)
             measuredRequests = probe.Counts;
         if (pacing is not null || warmupMs > 0)
@@ -213,9 +223,13 @@ internal sealed class BenchmarkRun(
             {
                 Pacing = pacingObservation,
                 CollectionFrames = CollectionFrames,
+                AnimationClock = AnimationClock,
+                WarmWindowStartup = WarmStartup,
                 Rendering = window.RenderingDiagnostics,
                 CompositionSnapshots = window.CompositionSnapshotsForDiagnostics,
                 SnapshotActivity = window.CompositionSnapshotActivityForDiagnostics,
+                MeasuredSnapshots = snapshotPhaseStart is { } startSnapshot
+                    ? new(startSnapshot, SnapshotPhaseCheckpoint.Read(window)) : null,
                 FormType = window.GetType().FullName!,
                 CompositionDetails = compositionDetails,
                 GaneshUploadCalls = uploads,

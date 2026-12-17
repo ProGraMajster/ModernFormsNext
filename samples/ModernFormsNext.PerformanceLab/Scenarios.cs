@@ -15,10 +15,10 @@ internal abstract class BenchmarkScenario
     internal virtual bool AllowsEmptyMeasurement => false;
 }
 
-internal sealed class StartupScenario : BenchmarkScenario
+internal sealed class StartupScenario(bool warmWindow = false) : BenchmarkScenario
 {
-    internal override string Id => "startup";
-    internal override string WorkloadVersion => "flow-96-controls-v1";
+    internal override string Id => warmWindow ? "startup-warm-window" : "startup";
+    internal override string WorkloadVersion => warmWindow ? "flow-96-controls-second-window-v1" : "flow-96-controls-v1";
 
     internal override Control CreateContent()
     {
@@ -41,7 +41,34 @@ internal sealed class StartupScenario : BenchmarkScenario
         return content;
     }
 
-    internal override void Begin(BenchmarkRun run) => run.Complete();
+    internal override void Begin(BenchmarkRun run)
+    {
+        if (!warmWindow)
+        {
+            run.Complete();
+            return;
+        }
+
+        // Snapshot readiness of the first window, then create the second through the same
+        // Form path in the same process, dispatcher, configuration and Skia lifetime.
+        TimeSpan openedAt = run.Profiler.ReadElapsedMark();
+        TimeSpan? shownAt = null;
+        var second = new Form { Text = "ModernFormsNext PerformanceLab warm window", ClientSize = run.Window.ClientSize };
+        run.Window.Closed += (_, _) => second.Dispose();
+        second.Controls.Add(CreateContent());
+        second.Shown += (_, _) => shownAt = run.Profiler.ReadElapsedMark();
+        second.Show();
+        run.Schedule(25, () =>
+        {
+            var painted = run.FindWarmWindowPaint(openedAt);
+            if (!shownAt.HasValue || !painted.Completed)
+                return;
+            run.WarmStartup = new((shownAt.Value - openedAt).TotalMilliseconds,
+                (painted.Started + painted.Duration - openedAt).TotalMilliseconds, painted.Sequence, painted.RenderInfo);
+            second.Close();
+            run.Complete();
+        });
+    }
 }
 
 internal enum CollectionCacheWorkload { Original, Changing, Constant, Retained }

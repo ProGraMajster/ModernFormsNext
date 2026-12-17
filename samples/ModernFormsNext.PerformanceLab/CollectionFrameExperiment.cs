@@ -1,4 +1,3 @@
-using System.ComponentModel;
 using System.Diagnostics;
 using System.Runtime.InteropServices;
 using ModernFormsNext.WindowKit.Backend.Windows.Win32;
@@ -61,7 +60,7 @@ internal sealed class CollectionFrameExperiment(BenchmarkRun run, CollectionView
     private const uint WmPaint = 0x000F, WmTimer = 0x0113;
     private readonly List<FrameRequestSample> samples = new(512);
     private readonly DispatcherTimer timer = new() { Interval = TimeSpan.FromMilliseconds(IntervalMs) };
-    private MatrixWindowProbe? paintProbe, timerProbe;
+    private NativeMessageBoundary? paintProbe, timerProbe;
     private LabVBlankClock? vblank;
     private ScrollProperties scroll = null!;
     private nint hwnd, monitor;
@@ -226,35 +225,5 @@ internal sealed class CollectionFrameExperiment(BenchmarkRun run, CollectionView
     [DllImport("user32.dll", ExactSpelling = true)]
     private static extern bool UpdateWindow(nint hwnd);
 
-    private sealed class MatrixWindowProbe : IDisposable
-    {
-        private readonly nint hwnd;
-        private readonly SubclassProc callback;
 
-        internal MatrixWindowProbe(nint hwnd, uint message, nuint parameter, Action enter, Action? exit = null)
-        {
-            this.hwnd = hwnd;
-            callback = (window, id, wp, lp, _, _) =>
-            {
-                bool observed = id == message && (parameter == 0 || wp == parameter);
-                if (observed) enter();
-                nint result = DefSubclassProc(window, id, wp, lp);
-                if (observed) exit?.Invoke();
-                return result;
-            };
-            if (!SetWindowSubclass(hwnd, callback, 1, 0))
-                throw new Win32Exception("Could not attach the lab window message probe.");
-        }
-
-        public void Dispose() => RemoveWindowSubclass(hwnd, callback, 1);
-
-        private delegate nint SubclassProc(nint window, uint message, nuint wparam, nint lparam, nuint id, nuint context);
-
-        [DllImport("comctl32.dll", ExactSpelling = true)]
-        private static extern bool SetWindowSubclass(nint window, SubclassProc callback, nuint id, nuint context);
-        [DllImport("comctl32.dll", ExactSpelling = true)]
-        private static extern bool RemoveWindowSubclass(nint window, SubclassProc callback, nuint id);
-        [DllImport("comctl32.dll", ExactSpelling = true)]
-        private static extern nint DefSubclassProc(nint window, uint message, nuint wparam, nint lparam);
-    }
 }

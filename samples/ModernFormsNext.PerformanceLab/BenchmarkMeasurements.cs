@@ -29,11 +29,17 @@ internal sealed record BenchmarkResult(
     public PacingObservation? Pacing { get; init; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public CollectionFrameObservation? CollectionFrames { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public AnimationClockObservation? AnimationClock { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public WarmWindowStartupObservation? WarmWindowStartup { get; init; }
     public RenderingDiagnostics Rendering { get; init; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public CompositionSnapshotMetrics? CompositionSnapshots { get; init; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public CompositionSnapshotActivity? SnapshotActivity { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public SnapshotPhaseObservation? MeasuredSnapshots { get; init; }
     public bool TextureCacheRequested { get; init; }
     public int SnapshotEntryLimit { get; init; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
@@ -79,6 +85,36 @@ internal sealed record PacingObservation(
     public Distribution? SyntheticQueueToHandlerMs => SyntheticInput is { } input
         ? Distribution.From(input.Samples.Select(item => (item.HandledAt - item.PostedAt).TotalMilliseconds)) : null;
 }
+
+internal sealed record SnapshotPhaseCheckpoint(long Generation, CompositionSnapshotMetrics? Metrics,
+    CompositionSnapshotActivity? Activity)
+{
+    internal static SnapshotPhaseCheckpoint Read(Form window) => new(window.CompositionSnapshotDiagnosticGeneration,
+        window.CompositionSnapshotsForDiagnostics, window.CompositionSnapshotActivityForDiagnostics);
+}
+
+internal sealed record SnapshotPhaseObservation(SnapshotPhaseCheckpoint Start, SnapshotPhaseCheckpoint End)
+{
+    // A replacement backing, explicit fallback, or cache release invalidates the interval.
+    // Keep both boundary observations while leaving its delta unavailable.
+    public SnapshotPhaseDelta? Delta => Start.Generation == End.Generation &&
+        Start.Metrics is { } before && End.Metrics is { } after &&
+        Start.Activity is { } beforeActivity && End.Activity is { } afterActivity ? new(
+            after.Created - before.Created, after.Reused - before.Reused, after.Released - before.Released,
+            after.CopiedBytes - before.CopiedBytes,
+            afterActivity.Requests - beforeActivity.Requests,
+            afterActivity.DeniedEntryLimit - beforeActivity.DeniedEntryLimit,
+            afterActivity.DeniedActiveImageLimit - beforeActivity.DeniedActiveImageLimit,
+            afterActivity.DeniedReservation - beforeActivity.DeniedReservation,
+            afterActivity.TextureRequests - beforeActivity.TextureRequests,
+            afterActivity.TextureResults - beforeActivity.TextureResults) : null;
+}
+
+internal sealed record SnapshotPhaseDelta(int Created, int Reused, int Released, long CopiedBytes, long ImageRequests,
+    long DeniedEntryLimit, long DeniedActiveImageLimit, long DeniedReservation, long TextureRequests, long TextureResults);
+
+internal sealed record WarmWindowStartupObservation(double OpenToShownMs, double OpenToFirstCompletePaintMs,
+    long NativePaintSequence, PerformanceRenderInfo RenderInfo);
 
 internal sealed record StartupObservation(
     double MainToShownMs,

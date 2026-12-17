@@ -28,6 +28,46 @@ summarizes the same samples. Runtime and actual renderer come from the running
 application. The managed Skia version and native Skia version are recorded
 separately. Export occurs after measurement.
 
+## Production animation clock qualification
+
+`animation-clock-matrix` uses `AnimationScheduler.Default` for every arm.
+Choose `scheduler-default`, `scheduler-native`, `lab-vblank`, `dispatcher` or
+`throughput` with `--animation-clock`. The native arm needs a build with
+[#693](https://github.com/ProGraMajster/ModernFormsNext/pull/693) and checks for
+real native signals inside the measured interval. The other experimental
+clocks register only in their fresh lab process. The default arm verifies
+that Windows registered no alternative source.
+
+The composite workload animates property values, transforms and opacity,
+real Visual State transitions, explicit Layout Transitions, a continuous
+CollectionView scroll offset and realized row opacity. Six additional
+properties animate concurrently through independent scheduler handles. Pass
+`--animation-windows 2` to exercise two independently painted Forms on one
+dispatcher. The lab vblank and throughput arms wait for the primary native
+paint acknowledgement. The native source waits for UI callback completion.
+The receipt counts both WM_PAINT streams and the scheduler's measured tick
+and terminal deltas. The scroll input is an animated programmatic offset.
+It does not represent a physical gesture or kinetic scrolling result.
+
+Use `Trace-AngleComposition.ps1 -AnimationMatrix` with a verified binary
+for matched ETW and untraced arms. Select window counts with
+`-AnimationWindows` or an explicit subset with `-AnimationClocks`. Preserve
+the argument plan, source commits and manifests next to the receipts.
+
+`startup-warm-window` paints the first stock Form and then opens a second
+stock Form in the same process, dispatcher and rendering configuration. The
+report keeps the first paint from Main and the second window's own monotonic
+open-to-paint boundary. The original `startup` scenario retains its version.
+
+`measuredSnapshots` captures the start and end of adaptive snapshot activity
+and publishes interval deltas when both snapshots belong to the same cache.
+Cumulative window-lifetime counters remain available for earlier comparisons.
+The offscreen `--row-texture-reuse wgl|angle fresh|reuse --output <new file>`
+test measures real GL storage allocations and upload calls. Only that test
+opts into a single compatible spare. The same charge persists through the last
+use fence and reuse. Pixel verification and native storage counts are
+separate from compositor presentation and visible-window performance.
+
 ## Workloads
 
 | Scenario | Boundary and fixed parameters |

@@ -19,7 +19,8 @@ internal sealed class CompositionQualification
         RetainedBackingUsed, ExplicitTextureLookup, ExplicitTextureUpload,
         TextureCacheHit, TextureCacheCreated, TextureCacheUnavailable, TextureStagingDenied,
         TextureConversion, TextureUploadWall, TextureGpuReservationDenied, TextureGpuPressure,
-        TextureCacheRetired, TextureRetirementPoll, TextureRetirementCompleted
+        TextureCacheRetired, TextureRetirementPoll, TextureRetirementCompleted,
+        TextureStorageAllocated, TextureCompatibleReuse, TextureNativeDelete
     }
 
     internal static bool IsActive => active is not null;

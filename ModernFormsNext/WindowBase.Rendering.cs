@@ -7,6 +7,7 @@ namespace ModernFormsNext;
 public abstract partial class WindowBase
 {
     private CompositionSnapshotCache? compositionSnapshots;
+    private long compositionSnapshotGeneration;
     private RenderResourceBudget.Owner? compositionResourceOwner;
     private (HardwareRenderingBackend? Backend, long? Generation, double Scale, CompositionSnapshotAdmission Admission, int EntryLimit, int? ObserverLimit) compositionTarget;
 
@@ -14,6 +15,7 @@ public abstract partial class WindowBase
     internal bool CompositionTextureCacheExperiment { get; set; } = true;
     internal int CompositionSnapshotEntryLimit { get; set; } = 8;
     internal int? CompositionSnapshotObserverLimit { get; set; }
+    internal long CompositionSnapshotDiagnosticGeneration => compositionSnapshotGeneration;
     internal CompositionSnapshotMetrics? CompositionSnapshotsForDiagnostics => compositionSnapshots?.Metrics;
     internal CompositionSnapshotActivity? CompositionSnapshotActivityForDiagnostics => compositionSnapshots?.Activity;
 
@@ -40,6 +42,7 @@ public abstract partial class WindowBase
         if (compositionSnapshots is null) {
             compositionResourceOwner ??= window.TryGetFeature(typeof(RenderResourceBudget.Owner)) as RenderResourceBudget.Owner
                 ?? RenderResourceBudget.Shared.CreateOwner();
+            compositionSnapshotGeneration++;
             compositionSnapshots = new CompositionSnapshotCache(CompositionSnapshotEntryLimit,
                 compositionResourceOwner.OpenGeneration(), admission, CompositionSnapshotObserverLimit);
         }

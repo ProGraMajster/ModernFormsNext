@@ -21,6 +21,10 @@ param(
     [switch]$CollectCompositionDetail,
     [ValidateRange(0,8000)][int]$WarmupMs = 0,
     [switch]$FrameMatrix,
+    [switch]$AnimationMatrix,
+    [ValidateSet('scheduler-default','scheduler-native','lab-vblank','dispatcher','throughput')]
+    [string[]]$AnimationClocks = @('scheduler-default','scheduler-native','lab-vblank','dispatcher','throughput'),
+    [ValidateSet(1,2)][int[]]$AnimationWindows = @(1,2),
     [ValidateSet('fixed-speed','fixed-step')][string[]]$ScrollWorkloads = @('fixed-speed', 'fixed-step'),
     [ValidateRange(1,12)][int]$Repetitions = 1,
     [switch]$Untraced,
@@ -38,10 +42,14 @@ if (!$Untraced) {
     $presentMon = (Resolve-Path -LiteralPath $PresentMonExecutable).Path
     $wpr = (Get-Command wpr.exe -CommandType Application).Source
 }
-if ($FrameMatrix -and !$PSBoundParameters.ContainsKey('Arms')) { $Arms = @('101') }
-if (!$FrameMatrix -and ($PSBoundParameters.ContainsKey('Repetitions') -or $PSBoundParameters.ContainsKey('ScrollWorkloads'))) {
-    throw 'Repetitions and scroll workloads require FrameMatrix.'
+if ($FrameMatrix -and $AnimationMatrix) { throw 'Choose one matrix per capture.' }
+if (($FrameMatrix -or $AnimationMatrix) -and !$PSBoundParameters.ContainsKey('Arms')) { $Arms = @('101') }
+if (!$FrameMatrix -and $PSBoundParameters.ContainsKey('ScrollWorkloads')) { throw 'Scroll workloads require FrameMatrix.' }
+if (!$AnimationMatrix -and ($PSBoundParameters.ContainsKey('AnimationClocks') -or $PSBoundParameters.ContainsKey('AnimationWindows'))) {
+    throw 'Animation clocks and window counts require AnimationMatrix.'
 }
+if (@($AnimationClocks | Sort-Object -Unique).Count -ne $AnimationClocks.Count -or
+    @($AnimationWindows | Sort-Object -Unique).Count -ne $AnimationWindows.Count) { throw 'Specify each animation arm parameter once.' }
 if (@($ScrollWorkloads | Sort-Object -Unique).Count -ne $ScrollWorkloads.Count) { throw 'Specify each scroll workload once.' }
 if (Test-Path -LiteralPath $output) { throw 'Choose a new output directory.' }
 if (@($Arms | Sort-Object -Unique).Count -ne $Arms.Count) { throw 'Specify each arm once.' }
@@ -69,6 +77,15 @@ $basePlan = foreach ($arm in $variants) {
                         Arguments = $arguments + @('--scenario','virtualized-cache-frame-matrix','--frame-clock',$clock,
                             '--paint-mode',$paint,'--scroll-workload',$workload) }
                 }
+            }
+        }
+    }
+    elseif ($AnimationMatrix) {
+        foreach ($windows in $AnimationWindows) {
+            foreach ($clock in $AnimationClocks) {
+                [pscustomobject]@{ Arm = "$arm-animation-$windows-$clock"
+                    Arguments = $arguments + @('--scenario','animation-clock-matrix','--animation-clock',$clock,
+                        '--animation-windows',([string]$windows)) }
             }
         }
     }

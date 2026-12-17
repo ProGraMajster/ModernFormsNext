@@ -29,13 +29,18 @@ internal sealed class WindowsGlRetainedResources : IGpuCompositionTextures
     private readonly List<RetiredTexture> pending = new();
     private readonly Dictionary<SKImage, CachedTexture> images = new(ReferenceEqualityComparer.Instance);
     private readonly List<SKImage> unused = new();
+    private readonly bool recycleCompatibleTextures;
+    private ReusableTexture? spare;
     private uint frame;
+    private bool keepCompatibleSpare;
     private bool quarantined;
 
-    private WindowsGlRetainedResources(Func<string, nint> resolve, GRContext context, ResourceGeneration generation)
+    private WindowsGlRetainedResources(Func<string, nint> resolve, GRContext context, ResourceGeneration generation,
+        bool recycleCompatibleTextures)
     {
         this.generation = generation;
         this.context = context;
+        this.recycleCompatibleTextures = recycleCompatibleTextures;
         genTextures = Load<GenTextures>(resolve, "glGenTextures");
         deleteTextures = Load<DeleteTextures>(resolve, "glDeleteTextures");
         bindTexture = Load<BindTexture>(resolve, "glBindTexture");
@@ -50,10 +55,10 @@ internal sealed class WindowsGlRetainedResources : IGpuCompositionTextures
     }
 
     internal static WindowsGlRetainedResources? TryCreate(Func<string, nint> resolve, GRContext context,
-        RenderResourceBudget.Owner owner, string? deviceId = null)
+        RenderResourceBudget.Owner owner, string? deviceId = null, bool recycleCompatibleTextures = false)
     {
         try {
-            return new WindowsGlRetainedResources(resolve, context, owner.OpenGeneration(deviceId));
+            return new WindowsGlRetainedResources(resolve, context, owner.OpenGeneration(deviceId), recycleCompatibleTextures);
         }
         catch (EntryPointNotFoundException) {
             return null;
@@ -137,7 +142,8 @@ internal sealed class WindowsGlRetainedResources : IGpuCompositionTextures
 
     private SKImage? Upload(SKImage source, SKImageInfo info, nint pixels)
     {
-        if (TryAllocateTexture(info, snapshotTexture: true) is not { } texture)
+        var dimensions = new TextureSize(info.Width, info.Height);
+        if ((TakeCompatibleSpare(dimensions) ?? TryAllocateTexture(info, snapshotTexture: true)) is not { } texture)
             return null;
 
         bool adopted = false;
@@ -166,7 +172,7 @@ internal sealed class WindowsGlRetainedResources : IGpuCompositionTextures
                 return null;
             }
 
-            images.Add(source, new CachedTexture(image, texture, frame));
+            images.Add(source, new CachedTexture(image, texture, frame, dimensions));
             CompositionQualification.Count(CompositionQualification.Phase.TextureCacheCreated);
             adopted = true;
             return image;
@@ -175,6 +181,48 @@ internal sealed class WindowsGlRetainedResources : IGpuCompositionTextures
             if (!adopted)
                 QueueRetirement(texture.Id, texture.Charge);
         }
+    }
+
+    private OwnedTexture? TakeCompatibleSpare(TextureSize requested)
+    {
+        if (!keepCompatibleSpare || quarantined || spare is not { } ready)
+            return null;
+
+        spare = null;
+        if (ready.Size != requested || IsUnderPressure) {
+            DeleteSpare(ready.Texture);
+            return null;
+        }
+
+        // All spares have completed their owning GL fence. The texture and its charge
+        // remain within this generation. The new image wrapper supplies its alpha and color space.
+        if (getError() != 0) {
+            Quarantine();
+            return null;
+        }
+        bindTexture(Texture2D, ready.Texture.Id);
+        if (getError() != 0) {
+            Quarantine();
+            return null;
+        }
+
+        CompositionQualification.Count(CompositionQualification.Phase.TextureCompatibleReuse);
+        return ready.Texture;
+    }
+
+    private void DeleteSpare(OwnedTexture texture)
+    {
+        texture.Charge.BeginGpuRetirement();
+        uint id = texture.Id;
+        deleteTextures(1, ref id);
+        context.ResetContext(GRBackendState.All);
+        if (getError() != 0) {
+            Quarantine();
+            return;
+        }
+
+        texture.Charge.ConfirmGpuRetirement();
+        CompositionQualification.Count(CompositionQualification.Phase.TextureNativeDelete);
     }
 
     private OwnedTexture? TryAllocateTexture(SKImageInfo info, bool snapshotTexture = false)
@@ -207,8 +255,11 @@ internal sealed class WindowsGlRetainedResources : IGpuCompositionTextures
         texStorage(Texture2D, 1, Rgba8, info.Width, info.Height);
         uint error = getError();
         context.ResetContext(GRBackendState.All);
-        if (error == 0)
+        if (error == 0) {
+            if (snapshotTexture)
+                CompositionQualification.Count(CompositionQualification.Phase.TextureStorageAllocated, charge.Bytes);
             return new OwnedTexture(id, charge);
+        }
 
         QueueRetirement(id, charge);
         return null;
@@ -225,6 +276,11 @@ internal sealed class WindowsGlRetainedResources : IGpuCompositionTextures
     {
         frame++;
         generation.RefreshCpuPressure();
+        keepCompatibleSpare = recycleCompatibleTextures && useCache && !IsUnderPressure;
+        if (!quarantined && !keepCompatibleSpare && spare is { } ready) {
+            spare = null;
+            DeleteSpare(ready.Texture);
+        }
         Collect();
         if (quarantined)
             return;
@@ -240,7 +296,8 @@ internal sealed class WindowsGlRetainedResources : IGpuCompositionTextures
             foreach (var source in unused) {
                 var cached = images[source];
                 cached.Image.Dispose();
-                QueueRetirement(cached.Texture.Id, cached.Texture.Charge);
+                QueueRetirement(cached.Texture.Id, cached.Texture.Charge,
+                    keepCompatibleSpare ? cached.Size : null);
                 CompositionQualification.Count(CompositionQualification.Phase.TextureCacheRetired,
                     frames: frame - cached.CreatedFrame);
                 images.Remove(source);
@@ -284,8 +341,13 @@ internal sealed class WindowsGlRetainedResources : IGpuCompositionTextures
                 return;
             }
 
-            uint id = item.Id;
-            deleteTextures(1, ref id);
+            bool keep = keepCompatibleSpare && !IsUnderPressure && spare is null && item.ReusableSize.HasValue;
+            if (!keep) {
+                if (item.ReusableSize.HasValue)
+                    item.Charge.BeginGpuRetirement();
+                uint id = item.Id;
+                deleteTextures(1, ref id);
+            }
             deleteSync(item.Fence);
             context.ResetContext(GRBackendState.All);
             if (getError() != 0) {
@@ -294,7 +356,12 @@ internal sealed class WindowsGlRetainedResources : IGpuCompositionTextures
             }
 
             pending.RemoveAt(i);
-            item.Charge.ConfirmGpuRetirement();
+            if (keep)
+                spare = new ReusableTexture(new OwnedTexture(item.Id, item.Charge), item.ReusableSize!.Value);
+            else {
+                item.Charge.ConfirmGpuRetirement();
+                CompositionQualification.Count(CompositionQualification.Phase.TextureNativeDelete);
+            }
             CompositionQualification.Count(CompositionQualification.Phase.TextureRetirementCompleted,
                 frames: frame - item.QueuedFrame);
         }
@@ -313,11 +380,15 @@ internal sealed class WindowsGlRetainedResources : IGpuCompositionTextures
     {
         generation.ConfirmGpuOwnerDestroyed();
         pending.Clear();
+        spare = null;
     }
 
-    private void QueueRetirement(uint id, ResourceGeneration.Reservation charge)
+    private void QueueRetirement(uint id, ResourceGeneration.Reservation charge, TextureSize? reusableSize = null)
     {
-        charge.BeginGpuRetirement();
+        if (!reusableSize.HasValue)
+            charge.BeginGpuRetirement();
+        // Reusable storage stays fully charged until its fence signals and the owner
+        // either recycles it in the same generation or deletes it as a retired allocation.
         if (quarantined)
             return;
 
@@ -327,7 +398,7 @@ internal sealed class WindowsGlRetainedResources : IGpuCompositionTextures
             return;
         }
 
-        pending.Add(new RetiredTexture(id, fence, charge, frame, Polled: false));
+        pending.Add(new RetiredTexture(id, fence, charge, frame, Polled: false, reusableSize));
     }
 
     internal void Quarantine()
@@ -343,16 +414,20 @@ internal sealed class WindowsGlRetainedResources : IGpuCompositionTextures
     }
 
     private readonly record struct OwnedTexture(uint Id, ResourceGeneration.Reservation Charge);
-    private sealed class CachedTexture(SKImage image, OwnedTexture texture, uint frame)
+    private readonly record struct TextureSize(int Width, int Height);
+    private readonly record struct ReusableTexture(OwnedTexture Texture, TextureSize Size);
+    private sealed class CachedTexture(SKImage image, OwnedTexture texture, uint frame, TextureSize size)
     {
         internal SKImage Image { get; } = image;
         internal OwnedTexture Texture { get; } = texture;
         internal uint CreatedFrame { get; } = frame;
+        internal TextureSize Size { get; } = size;
         internal uint Frame { get; set; } = frame;
     }
 
     internal sealed record ColorBacking(uint Id, SKSurface Surface, ResourceGeneration.Reservation Charge);
-    private readonly record struct RetiredTexture(uint Id, nint Fence, ResourceGeneration.Reservation Charge, uint QueuedFrame, bool Polled);
+    private readonly record struct RetiredTexture(uint Id, nint Fence, ResourceGeneration.Reservation Charge,
+        uint QueuedFrame, bool Polled, TextureSize? ReusableSize);
 
     [UnmanagedFunctionPointer(CallingConvention.Winapi)]
     private delegate void GenTextures(int count, out uint id);

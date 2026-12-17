@@ -58,6 +58,97 @@ internal static class GpuResourceRetirementProbe
         }
     }
 
+    internal static int RunRowTextureReuse(string backend, string mode, string path)
+    {
+        if (backend is not ("wgl" or "angle") || mode is not ("fresh" or "reuse"))
+            throw new ArgumentException("Choose wgl or angle and fresh or reuse.");
+
+        using var output = new FileStream(path, FileMode.CreateNew);
+        using var window = new QualificationWindow(show: false);
+        using IQualificationGlContext native = backend == "wgl"
+            ? new WglQualificationContext(window.Dc) : new AngleQualificationContext(window.Handle);
+        var fences = new GlFences(native);
+        using var api = native.UsesGles ? GRGlInterface.CreateGles(native.Resolve) : GRGlInterface.CreateOpenGl(native.Resolve);
+        using var context = GRContext.CreateGl(api)
+            ?? throw new InvalidOperationException("Ganesh context initialization failed.");
+
+        const int Height = 28, Width = 224, AlternateWidth = 240, Rows = 20;
+        var limits = new RenderResourceBytes(2L * AlternateWidth * Height * 4, AlternateWidth * Height * 4);
+        var budget = new RenderResourceBudget(new(limits, limits));
+        var owner = budget.CreateOwner();
+        bool reuse = mode == "reuse";
+        var resources = WindowsGlRetainedResources.TryCreate(native.Resolve, context, owner, recycleCompatibleTextures: reuse)
+            ?? throw new InvalidOperationException("The explicit GL texture owner is unavailable.");
+        var readbackInfo = new SKImageInfo(AlternateWidth, Height, SKColorType.Rgba8888, SKAlphaType.Premul);
+        using var target = SKSurface.Create(context, true, readbackInfo)
+            ?? throw new InvalidOperationException("Could not allocate the row verification target.");
+        using var pixels = new SKBitmap(readbackInfo);
+        using var process = Process.GetCurrentProcess();
+        long peakChargedGpuBytes = 0, expectedTransferBytes = 0;
+        var cpuStart = ProcessSample.Capture(process);
+        var qualification = CompositionQualification.Start();
+        try
+        {
+            for (int i = 0; i < Rows; i++)
+            {
+                int width = i == Rows / 2 ? AlternateWidth : Width;
+                expectedTransferBytes += width * Height * 4L;
+                var color = i % 2 == 0 ? SKColors.Crimson : SKColors.Lime;
+                using var bitmap = new SKBitmap(new SKImageInfo(width, Height, SKColorType.Bgra8888, SKAlphaType.Premul));
+                bitmap.Erase(color);
+                using var immutable = SKImage.FromBitmap(bitmap)
+                    ?? throw new InvalidOperationException("Could not create the row snapshot.");
+                resources.BeginFrame(useCache: true);
+                var texture = resources.GetTexture(immutable)
+                    ?? throw new InvalidOperationException("Could not realize the row texture under the existing budget.");
+                peakChargedGpuBytes = Math.Max(peakChargedGpuBytes, budget.Charged.Gpu);
+                target.Canvas.Clear(SKColors.Navy);
+                target.Canvas.DrawImage(texture, 0, 0, new SKSamplingOptions(SKFilterMode.Nearest));
+                context.Flush(target);
+                context.Submit(false);
+                Require(target.ReadPixels(pixels.Info, pixels.GetPixels(), pixels.RowBytes, 0, 0),
+                    "The rendered row could not be read back.");
+                for (int y = 0; y < Height; y++)
+                    for (int x = 0; x < AlternateWidth; x++)
+                        Require(pixels.GetPixel(x, y) == (x < width ? color : SKColors.Navy),
+                            "A recolored or resized row retained stale pixels.");
+
+                resources.BeginFrame(useCache: true);
+                resources.BeginFrame(useCache: true);
+                Require(budget.Charged.Gpu == width * Height * 4L,
+                    "Retired storage stopped constraining the owner's GPU allocation before the fence.");
+                using var afterRetirement = fences.Insert();
+                afterRetirement.PollUntilSignaled();
+                resources.Collect();
+                Require(budget.Charged.Gpu == (reuse ? width * Height * 4L : 0L),
+                    "The confirmed storage charge disagreed with the reuse policy.");
+            }
+
+            resources.BeginFrame(useCache: false);
+            Require(!resources.IsQuarantined && budget.Charged == default, "The idle spare did not release its GPU charge.");
+            var phases = qualification.Complete();
+            Require(phases["ExplicitTextureUpload"].Calls == Rows &&
+                    phases["ExplicitTextureUpload"].Bytes == expectedTransferBytes &&
+                    phases["TextureStorageAllocated"].Calls == (reuse ? 3 : Rows) &&
+                    phases["TextureCompatibleReuse"].Calls == (reuse ? Rows - 3 : 0),
+                    "The row experiment's GL calls or allocation count did not match its constraints.");
+            var timing = ProcessObservation.Compare(cpuStart, ProcessSample.Capture(process));
+            JsonSerializer.Serialize(output, new {
+                backend, mode, fences.Version, fences.Renderer, Rows, Height, Width, AlternateWidth,
+                exactPixels = Rows * AlternateWidth * Height,
+                peakChargedGpuBytes, remaining = budget.Charged, timing, phases,
+                Build = typeof(GpuResourceRetirementProbe).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion
+            }, new JsonSerializerOptions { WriteIndented = true });
+            return 0;
+        }
+        catch
+        {
+            resources.Quarantine();
+            if (CompositionQualification.IsActive) qualification.Complete();
+            throw;
+        }
+    }
+
     private static ProbeResult Exercise(GRContext context, GlFences fences, RenderResourceBudget budget,
         RenderResourceBudget.Owner owner, RenderResourceBudget.Owner.Generation generation)
     {
