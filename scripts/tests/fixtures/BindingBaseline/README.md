@@ -161,6 +161,20 @@ Source `ab9341916ccbf87d70ff8ae6d9f9825ed9a5fd49`.
 Owner receipt `S03-compiled-binding/20261217-classic-attribution`.
 Manifest SHA-256 `8bbfc0282282a74cadb31510a3a02a7a4e35698e2bb5af1d6293c69f7dab39fd`.
 
+### Notification delegate attribution
+
+Four fresh `classic-context` Release processes per arm used the same reversal-balanced comparison on .NET 10.0.16. Control `c6ad405658ca920884182521e8d7734199029a9f` records exclusive and nested descriptor, manager and subscription phases. Candidate `f4c07cfb36a3c2828349e52d28e6eec1768be3e1` reuses source and target notification delegates across descriptor registration and unregistration.
+
+| Workload | Control B/operation | Candidate B/operation |
+| --- | ---: | ---: |
+| Recycling | 3,840 | 3,608 |
+| Source replacement | 3,286.119–3,286.127 | 3,054.118–3,054.131 |
+| Notifications | 656.027 | 656.027 |
+
+Source subscription allocated 475,136 B in the 1,024 recycling operations on the control and 409,600 B in the candidate. Source subscription, unsubscription and total recycling are different scopes. Use own-phase charges when attributing a total. Source and target notification handlers reference the binding, and each attach or detach still uses the active descriptor and component. The fixture checks current-value propagation and retired-source notifications. These trials characterize allocations. They do not establish a timing gain or NativeAOT support.
+
+Owner receipt `S02-frame-pacing/20261217-follow-up/binding-delegates`, manifest SHA-256 `e943934d9c4938f4438d2c068915248d020e505c13a0bd72b1a903b65c6f7bf4`.
+
 ### Source generation qualification
 
 A source generator can emit direct getter, setter and typed subscription
