@@ -47,3 +47,37 @@ reported hashes against the selected APK entries. To replay rollback, use the
 same project with `-p:Profile=official`, an official-only restore source and a
 separate cache and lock. Install the resulting APK over the test app, recheck
 the digest, and collect a new runtime receipt.
+
+## Verify an unsigned private candidate
+
+Qualify the final rewritten IDs in five isolated Windows x64 directories.
+Use the same publish properties during the first and locked restores.
+
+| Receipt directory | Publish properties |
+| --- | --- |
+| `dependent` | `SelfContained=false` |
+| `self-contained` | `SelfContained=true` |
+| `trimmed` | `SelfContained=true`, `PublishTrimmed=true` |
+| `single-file` | `SelfContained=true`, `PublishSingleFile=true`, `IncludeNativeLibrariesForSelfExtract=true` |
+| `native-aot` | `SelfContained=true`, `PublishAot=true`, `RuntimeFrameworkVersion=10.0.12` |
+
+Retain each `packages.lock.json` and the executable's JSON stdout as
+`runtime.json` in the corresponding receipt directory. Verify the app-local
+or single-file extracted native payload with the existing publish gate.
+The NativeAOT reference feed and Windows compiler/sysroot need the pinned SDK
+and CRT from the approved qualification environment.
+
+Run the owner-local automation with approved input files and a new output
+directory outside Git.
+
+```powershell
+python ./build_private_candidate.py --pair $pair --reference $reference `
+    --skiasharp-license $managedLicense --skia-license $nativeLicense `
+    --qualified-windows $receipts --output $output
+```
+
+The script assembles the unsigned payloads twice, checks deterministic
+package and RID asset hashes, validates the five locked graphs and runtime
+receipts, and writes the verified feed, manifest and Windows CycloneDX
+inventory. The SBOM describes the consumer NuGet graph. Full upstream and
+native component provenance is a separate build input.
