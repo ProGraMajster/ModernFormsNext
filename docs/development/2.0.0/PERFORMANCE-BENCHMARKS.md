@@ -436,6 +436,8 @@ An opt-in validation build `feec3a75d7fe0cdffec5c325e3b1eae03d6359d2` combines t
 | DispatcherTimer | 28.19 / 32.23 / 35.91 | 26.65 / 33.91 / 41.36 |
 | Throughput | 6.92 / 7.57 / 7.91 | 6.89 / 7.53 / 8.38 |
 
+The interval table uses each primary window's consecutive native paint callbacks. Jitter is the absolute deviation from that window's median interval. In the two-window trials, native DXGI P95 jitter was 0.95 and 0.80 ms across the two windows. The stock ThreadPool figures were 4.47 and 4.43 ms. The record includes separate paint interval and jitter distributions for each observed window.
+
 The native source delivered 290 and 297 signals without watchdog fallback. In the two-window trials the native source recorded 297 paints per window and allocated 19,164,432 managed bytes. The ThreadPool trial recorded 129 paints per window and allocated 9,235,552 bytes. Each cell has one fresh process. CPU and memory values are diagnostic. Native callbacks and paints can be counted directly. Compositor coalescing, GPU Busy, actual presentation and matching input to presented frames remain open for the animation workload.
 
 Three fresh processes opened a second stock ANGLE window after the first complete paint in the same process. Time from preparing the second window to its first complete native paint was 54.92, 56.37 and 56.70 ms. The same processes reached the first window's paint 485.73, 469.20 and 491.27 ms after `Main`. These are distinct startup boundaries. The native backend was ANGLE in both windows.

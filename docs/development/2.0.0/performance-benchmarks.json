@@ -8483,6 +8483,158 @@
           "dpi": 96,
           "runtime": ".NET 10.0.16",
           "nativePresentation": null,
+          "nativePaintIntervalPerWindow": [
+            {
+              "arm": "101-animation-1-dispatcher",
+              "window": "primary",
+              "intervals": 76,
+              "intervalP50Ms": 28.1849,
+              "intervalP95Ms": 32.2256,
+              "intervalP99Ms": 35.9085,
+              "absoluteDeviationP95Ms": 11.4147,
+              "absoluteDeviationP99Ms": 11.9694
+            },
+            {
+              "arm": "101-animation-1-lab-vblank",
+              "window": "primary",
+              "intervals": 295,
+              "intervalP50Ms": 6.9433,
+              "intervalP95Ms": 7.5824,
+              "intervalP99Ms": 8.2039,
+              "absoluteDeviationP95Ms": 0.786,
+              "absoluteDeviationP99Ms": 2.0046
+            },
+            {
+              "arm": "101-animation-1-scheduler-default",
+              "window": "primary",
+              "intervals": 127,
+              "intervalP50Ms": 15.5437,
+              "intervalP95Ms": 17.0204,
+              "intervalP99Ms": 31.7423,
+              "absoluteDeviationP95Ms": 1.4767,
+              "absoluteDeviationP99Ms": 16.1986
+            },
+            {
+              "arm": "101-animation-1-scheduler-native",
+              "window": "primary",
+              "intervals": 288,
+              "intervalP50Ms": 6.95,
+              "intervalP95Ms": 7.4086,
+              "intervalP99Ms": 7.8035,
+              "absoluteDeviationP95Ms": 0.6475,
+              "absoluteDeviationP99Ms": 1.2041
+            },
+            {
+              "arm": "101-animation-1-throughput",
+              "window": "primary",
+              "intervals": 291,
+              "intervalP50Ms": 6.9195,
+              "intervalP95Ms": 7.5698,
+              "intervalP99Ms": 7.9091,
+              "absoluteDeviationP95Ms": 0.8685,
+              "absoluteDeviationP99Ms": 1.2494
+            },
+            {
+              "arm": "101-animation-2-dispatcher",
+              "window": "primary",
+              "intervals": 75,
+              "intervalP50Ms": 26.6452,
+              "intervalP95Ms": 33.9116,
+              "intervalP99Ms": 41.359,
+              "absoluteDeviationP95Ms": 8.7936,
+              "absoluteDeviationP99Ms": 14.7138
+            },
+            {
+              "arm": "101-animation-2-dispatcher",
+              "window": "secondary",
+              "intervals": 75,
+              "intervalP50Ms": 26.5769,
+              "intervalP95Ms": 33.764,
+              "intervalP99Ms": 41.1114,
+              "absoluteDeviationP95Ms": 8.6845,
+              "absoluteDeviationP99Ms": 14.5345
+            },
+            {
+              "arm": "101-animation-2-lab-vblank",
+              "window": "primary",
+              "intervals": 285,
+              "intervalP50Ms": 6.9751,
+              "intervalP95Ms": 7.8243,
+              "intervalP99Ms": 13.7106,
+              "absoluteDeviationP95Ms": 1.2705,
+              "absoluteDeviationP99Ms": 6.7355
+            },
+            {
+              "arm": "101-animation-2-lab-vblank",
+              "window": "secondary",
+              "intervals": 285,
+              "intervalP50Ms": 6.9838,
+              "intervalP95Ms": 7.7185,
+              "intervalP99Ms": 13.609,
+              "absoluteDeviationP95Ms": 1.0233,
+              "absoluteDeviationP99Ms": 6.6252
+            },
+            {
+              "arm": "101-animation-2-scheduler-default",
+              "window": "primary",
+              "intervals": 128,
+              "intervalP50Ms": 15.6003,
+              "intervalP95Ms": 17.9769,
+              "intervalP99Ms": 32.1693,
+              "absoluteDeviationP95Ms": 4.4713,
+              "absoluteDeviationP99Ms": 16.569
+            },
+            {
+              "arm": "101-animation-2-scheduler-default",
+              "window": "secondary",
+              "intervals": 128,
+              "intervalP50Ms": 15.5354,
+              "intervalP95Ms": 17.6291,
+              "intervalP99Ms": 31.5529,
+              "absoluteDeviationP95Ms": 4.4303,
+              "absoluteDeviationP99Ms": 16.0175
+            },
+            {
+              "arm": "101-animation-2-scheduler-native",
+              "window": "primary",
+              "intervals": 296,
+              "intervalP50Ms": 6.9519,
+              "intervalP95Ms": 7.6114,
+              "intervalP99Ms": 8.5988,
+              "absoluteDeviationP95Ms": 0.9522,
+              "absoluteDeviationP99Ms": 2.0801
+            },
+            {
+              "arm": "101-animation-2-scheduler-native",
+              "window": "secondary",
+              "intervals": 296,
+              "intervalP50Ms": 6.9523,
+              "intervalP95Ms": 7.5383,
+              "intervalP99Ms": 8.3714,
+              "absoluteDeviationP95Ms": 0.8019,
+              "absoluteDeviationP99Ms": 1.6307
+            },
+            {
+              "arm": "101-animation-2-throughput",
+              "window": "primary",
+              "intervals": 314,
+              "intervalP50Ms": 6.8902,
+              "intervalP95Ms": 7.5308,
+              "intervalP99Ms": 8.3783,
+              "absoluteDeviationP95Ms": 2.8453,
+              "absoluteDeviationP99Ms": 3.5551
+            },
+            {
+              "arm": "101-animation-2-throughput",
+              "window": "secondary",
+              "intervals": 314,
+              "intervalP50Ms": 6.826,
+              "intervalP95Ms": 7.9799,
+              "intervalP99Ms": 8.5657,
+              "absoluteDeviationP95Ms": 3.103,
+              "absoluteDeviationP99Ms": 3.578
+            }
+          ],
           "animation": {
             "ownerReceipt": "S02-frame-pacing/20261217-follow-up/animation-clock-untraced",
             "manifestSha256": "3c089639629b78ef5e4f4d75c5dee4c395afc61ba1559d2a5a71de8b7c55eb26",
