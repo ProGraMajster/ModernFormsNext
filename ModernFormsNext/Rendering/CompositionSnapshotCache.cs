@@ -26,6 +26,7 @@ internal sealed class CompositionSnapshotCache : IDisposable
     private readonly Dictionary<Control, Entry> entries = new();
     private readonly List<Control> unused = new();
     private readonly int maxEntries;
+    private readonly int? maxObservers;
     private readonly CompositionSnapshotAdmission admission;
     private readonly ResourceGeneration resources;
     private long frameOwnerLimit, ownedBytes, copiedBytes, creationTicks;
@@ -34,20 +35,23 @@ internal sealed class CompositionSnapshotCache : IDisposable
     private int paintDepth;
     private int created, reused, released, retainedImages, deferredForStability, deniedByBudget;
     private long requests, deniedEntryLimit, observationsAtDenial, deniedImageSize, deniedReservation;
+    private long deniedActiveImageLimit;
     private long pressureFrames, revisionChanges, deferredAfterRevision, unavailable, lifetimeFrames;
     private long textureSourceFrames, textureRequests, textureResults;
     private bool disposed;
 
     internal CompositionSnapshotCache(int maxEntries, long byteBudget,
-        CompositionSnapshotAdmission admission = CompositionSnapshotAdmission.Eager)
+        CompositionSnapshotAdmission admission = CompositionSnapshotAdmission.Eager, int? maxObservers = null)
         : this(maxEntries, new RenderResourceBudget(new(new(byteBudget, 0), new(byteBudget, 0)))
-            .CreateOwner().OpenGeneration(), admission)
+            .CreateOwner().OpenGeneration(), admission, maxObservers)
     {
     }
 
     internal CompositionSnapshotCache(int maxEntries, ResourceGeneration resources,
-        CompositionSnapshotAdmission admission = CompositionSnapshotAdmission.Eager)
-        => (this.maxEntries, this.resources, this.admission) = (maxEntries, resources, admission);
+        CompositionSnapshotAdmission admission = CompositionSnapshotAdmission.Eager, int? maxObservers = null)
+        => (this.maxEntries, this.resources, this.admission, this.maxObservers) = (maxEntries, resources, admission, maxObservers);
+
+    private int ObserverCount => entries.Count - retainedImages;
 
     internal CompositionSnapshotMetrics Metrics => new(created, reused, released, retainedImages, ownedBytes) {
         CopiedBytes = copiedBytes,
@@ -56,9 +60,12 @@ internal sealed class CompositionSnapshotCache : IDisposable
         DeniedByBudget = deniedByBudget
     };
 
-    internal CompositionSnapshotActivity Activity => new(requests, maxEntries, entries.Count - retainedImages,
+    internal CompositionSnapshotActivity Activity => new(requests, maxEntries, ObserverCount,
         deniedEntryLimit, observationsAtDenial, deniedImageSize, deniedReservation, pressureFrames,
-        revisionChanges, deferredAfterRevision, unavailable, lifetimeFrames, textureSourceFrames, textureRequests, textureResults);
+        revisionChanges, deferredAfterRevision, unavailable, lifetimeFrames, textureSourceFrames, textureRequests, textureResults) {
+        ObservationLimit = maxObservers,
+        DeniedActiveImageLimit = deniedActiveImageLimit
+    };
 
     internal void BeginFrame(IGpuCompositionTextures? textures = null)
     {
@@ -74,11 +81,18 @@ internal sealed class CompositionSnapshotCache : IDisposable
         if (resources.IsCpuUnderPressure) {
             pressureFrames++;
             // Eviction happens on the dispatcher before a frame can borrow images.
-            foreach (var entry in entries.Values) {
-                ReleaseImage(entry);
+            foreach (var (control, entry) in entries) {
+                if (entry.Image is not null) {
+                    if (maxObservers is int observerLimit && ObserverCount - unused.Count >= observerLimit)
+                        unused.Add(control);
+                    ReleaseImage(entry);
+                }
                 if (!resources.IsCpuUnderPressure)
                     break;
             }
+            foreach (var control in unused)
+                entries.Remove(control);
+            unused.Clear();
         }
     }
 
@@ -104,10 +118,10 @@ internal sealed class CompositionSnapshotCache : IDisposable
                 deniedImageSize++;
                 return null;
             }
-            if (entries.Count >= maxEntries) {
+            if (maxObservers is int observerLimit ? ObserverCount >= observerLimit : entries.Count >= maxEntries) {
                 deniedByBudget++;
                 deniedEntryLimit++;
-                observationsAtDenial += entries.Count - retainedImages;
+                observationsAtDenial += ObserverCount;
                 return null;
             }
 
@@ -119,9 +133,18 @@ internal sealed class CompositionSnapshotCache : IDisposable
             revisionChanged = true;
             // A copy that saw little reuse before the next write must prove a longer
             // stable interval before consuming budget again.
-            if (entry.Image is not null)
+            if (entry.Image is not null) {
                 entry.RecentlyRetired = entry.Reuses < MinimumReusesToKeepAdmission;
-            ReleaseImage(entry);
+                bool dropObservation = maxObservers is int observerLimit && ObserverCount >= observerLimit;
+                ReleaseImage(entry);
+                if (dropObservation) {
+                    entries.Remove(control);
+                    deniedByBudget++;
+                    deniedEntryLimit++;
+                    observationsAtDenial += ObserverCount;
+                    return null;
+                }
+            }
             entry.Revision = revision;
             entry.LastUsed = frame;
             entry.StableFrames = 1;
@@ -151,6 +174,12 @@ internal sealed class CompositionSnapshotCache : IDisposable
                     deferredAfterRevision++;
                 return null;
             }
+        }
+
+        if (maxObservers.HasValue && retainedImages >= maxEntries) {
+            deniedByBudget++;
+            deniedActiveImageLimit++;
+            return null;
         }
 
         var charge = resources.TryReserve(RenderResourceDomain.Cpu, bytes);
@@ -275,4 +304,8 @@ internal readonly record struct CompositionSnapshotMetrics(
 internal readonly record struct CompositionSnapshotActivity(long Requests, int EntryLimit, int CurrentObservationEntries,
     long DeniedEntryLimit, long ObservationEntriesAtDenialTotal, long DeniedImageSize, long DeniedReservation,
     long FramesUnderCpuPressure, long RevisionChanges, long DeferredAfterRevision, long Unavailable,
-    long ReleasedImageLifetimeFrames, long TextureSourceFrames, long TextureRequests, long TextureResults);
+    long ReleasedImageLifetimeFrames, long TextureSourceFrames, long TextureRequests, long TextureResults)
+{
+    public int? ObservationLimit { get; init; }
+    public long DeniedActiveImageLimit { get; init; }
+}

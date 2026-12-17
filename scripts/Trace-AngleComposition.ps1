@@ -16,6 +16,7 @@ param(
     [Parameter(Mandatory)][string]$OutputDirectory,
     [ValidatePattern('^[01]{3}$')][string[]]$Arms = @('000', '100', '111'),
     [ValidateRange(1,64)][int]$SnapshotEntryLimit = 8,
+    [ValidateRange(0,64)][int]$SnapshotObserverLimit = 0,
     [switch]$IncludeTextureCacheControl,
     [switch]$CollectCompositionDetail,
     [ValidateRange(0,8000)][int]$WarmupMs = 0,
@@ -56,7 +57,10 @@ $basePlan = foreach ($arm in $variants) {
         '--mixed-composition', $mixed, '--retained-damage', $retained,
         '--gpu-texture-cache', $textureCache, '--snapshot-entry-limit', ([string]$SnapshotEntryLimit),
         '--warmup-ms', ([string]$WarmupMs))
-    if ($arm[1] -eq '1') { $arguments += @('--composition', 'adaptive-snapshots') }
+    if ($arm[1] -eq '1') {
+        $arguments += @('--composition', 'adaptive-snapshots')
+        if ($SnapshotObserverLimit -gt 0) { $arguments += @('--snapshot-observer-limit', ([string]$SnapshotObserverLimit)) }
+    }
     if ($FrameMatrix) {
         foreach ($workload in $ScrollWorkloads) {
             foreach ($clock in 'dispatcher','vblank','throughput') {

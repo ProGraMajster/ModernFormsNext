@@ -29,7 +29,7 @@ internal static class Program
             Console.WriteLine("       ModernFormsNext.PerformanceLab --glyph-composition-probe software|wgl|angle --output <new file>");
             Console.WriteLine("       Collection composition: --mixed-composition enabled|disabled");
             Console.WriteLine("       WGL and ANGLE opt-in: --retained-damage enabled|disabled");
-            Console.WriteLine("       Snapshot experiment: --gpu-texture-cache enabled|disabled --snapshot-entry-limit 1..64");
+            Console.WriteLine("       Snapshot experiment: --gpu-texture-cache enabled|disabled --snapshot-entry-limit 1..64 [--snapshot-observer-limit 1..64]");
             Console.WriteLine("       ModernFormsNext.PerformanceLab --text-quality-corpus software|wgl|angle --output <new directory>");
             return 0;
         }
@@ -80,7 +80,7 @@ internal static class Program
                 };
             var run = new BenchmarkRun(options.Scenario, profiler, process, initial,
                 enteredMain, recorderStartLower, recorderStartUpper, options.Pacing, options.WarmupMs, options.CompositionSnapshots,
-                options.TextureCacheEnabled, options.SnapshotEntryLimit,
+                options.TextureCacheEnabled, options.SnapshotEntryLimit, options.SnapshotObserverLimit,
                 options.RetainedDamage.HasValue || options.Scenario is VirtualizedScrollScenario { UsesNativeClock: true },
                 options.RetainedDamage == true
                     ? new GpuRenderingBackend(options.Rendering.CopySelection(), enableRetainedComposition: true)
@@ -117,7 +117,7 @@ internal static class Program
         for (int index = 0; index < args.Length; index += 2)
         {
             string key = args[index];
-            if (key is not ("--scenario" or "--output" or "--backend" or "--pacing" or "--warmup-ms" or "--composition" or "--mixed-composition" or "--retained-damage" or "--gpu-texture-cache" or "--snapshot-entry-limit" or "--frame-clock" or "--paint-mode" or "--scroll-workload") || index + 1 >= args.Length ||
+            if (key is not ("--scenario" or "--output" or "--backend" or "--pacing" or "--warmup-ms" or "--composition" or "--mixed-composition" or "--retained-damage" or "--gpu-texture-cache" or "--snapshot-entry-limit" or "--snapshot-observer-limit" or "--frame-clock" or "--paint-mode" or "--scroll-workload") || index + 1 >= args.Length ||
                 string.IsNullOrWhiteSpace(args[index + 1]) || !arguments.TryAdd(key, args[index + 1]))
                 throw new ArgumentException($"Invalid or repeated option: {key}");
         }
@@ -205,8 +205,17 @@ internal static class Program
                 entryLimit is < 1 or > 64))
             throw new ArgumentException("Choose a snapshot entry limit from 1 through 64.");
 
+        int? observerLimit = null;
+        if (arguments.TryGetValue("--snapshot-observer-limit", out var observers)) {
+            if (compositionSnapshots != CompositionSnapshotAdmission.Adaptive ||
+                !int.TryParse(observers, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture,
+                    out int count) || count is < 1 or > 64)
+                throw new ArgumentException("Choose a snapshot observer limit from 1 through 64 with adaptive snapshots.");
+            observerLimit = count;
+        }
+
         return new(scenario, backend, output, pacing, warmupMs, compositionSnapshots, mixedComposition, retainedDamage,
-            textureCacheEnabled, entryLimit);
+            textureCacheEnabled, entryLimit, observerLimit);
     }
 
     private static CollectionFrameOptions ParseFrameMatrix(Dictionary<string, string> arguments)
@@ -230,5 +239,5 @@ internal static class Program
 
     private sealed record LabOptions(BenchmarkScenario Scenario, RenderingOptions Rendering, string Output, string? Pacing, int WarmupMs,
         CompositionSnapshotAdmission? CompositionSnapshots, bool? MixedComposition, bool? RetainedDamage,
-        bool TextureCacheEnabled, int SnapshotEntryLimit);
+        bool TextureCacheEnabled, int SnapshotEntryLimit, int? SnapshotObserverLimit);
 }

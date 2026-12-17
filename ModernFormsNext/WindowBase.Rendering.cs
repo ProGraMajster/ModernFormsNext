@@ -8,11 +8,12 @@ public abstract partial class WindowBase
 {
     private CompositionSnapshotCache? compositionSnapshots;
     private RenderResourceBudget.Owner? compositionResourceOwner;
-    private (HardwareRenderingBackend? Backend, long? Generation, double Scale, CompositionSnapshotAdmission Admission, int EntryLimit) compositionTarget;
+    private (HardwareRenderingBackend? Backend, long? Generation, double Scale, CompositionSnapshotAdmission Admission, int EntryLimit, int? ObserverLimit) compositionTarget;
 
     internal CompositionSnapshotAdmission? CompositionSnapshotExperiment { get; set; }
     internal bool CompositionTextureCacheExperiment { get; set; } = true;
     internal int CompositionSnapshotEntryLimit { get; set; } = 8;
+    internal int? CompositionSnapshotObserverLimit { get; set; }
     internal CompositionSnapshotMetrics? CompositionSnapshotsForDiagnostics => compositionSnapshots?.Metrics;
     internal CompositionSnapshotActivity? CompositionSnapshotActivityForDiagnostics => compositionSnapshots?.Activity;
 
@@ -29,7 +30,8 @@ public abstract partial class WindowBase
             return null;
         }
 
-        var target = (rendering.ActiveHardwareBackend, rendering.BackingGeneration, frame.Scale, admission, CompositionSnapshotEntryLimit);
+        var target = (rendering.ActiveHardwareBackend, rendering.BackingGeneration, frame.Scale, admission,
+            CompositionSnapshotEntryLimit, CompositionSnapshotObserverLimit);
         if (compositionTarget != target) {
             ReleaseCompositionSnapshots();
             compositionTarget = target;
@@ -39,7 +41,7 @@ public abstract partial class WindowBase
             compositionResourceOwner ??= window.TryGetFeature(typeof(RenderResourceBudget.Owner)) as RenderResourceBudget.Owner
                 ?? RenderResourceBudget.Shared.CreateOwner();
             compositionSnapshots = new CompositionSnapshotCache(CompositionSnapshotEntryLimit,
-                compositionResourceOwner.OpenGeneration(), admission);
+                compositionResourceOwner.OpenGeneration(), admission, CompositionSnapshotObserverLimit);
         }
         return compositionSnapshots;
     }

@@ -9,13 +9,18 @@ namespace ModernFormsNext.PerformanceLab;
 internal sealed record CollectionFrameOptions(CollectionClockMode Clock, bool SynchronousPaint, bool FixedSpeed);
 
 internal sealed record FrameRequestSample(long RequestedQpc, long? NominalDueQpc, long? WakeQpc,
-    long UiStartedQpc, long InvalidatedQpc, long PaintStartedQpc, long PaintCompletedQpc,
+    long UiStartedQpc, long InvalidatedQpc, long? ScrollMutationReturnedQpc, long PaintStartedQpc, long PaintCompletedQpc,
     int NativeTimerMessages, int Offset);
 
 internal sealed record CollectionFrameObservation(string Clock, string Paint, int? TargetLogicalPixelsPerSecond,
     int MaxOutstandingRequests, int Requests, int SameOffsetRequests, int ExtraPaintMessages,
     long QpcFrequency, FrameRequestSample[] Samples)
 {
+    public Distribution? RequestToUiMs => Distribution.From(Samples
+        .Select(sample => Elapsed(sample.RequestedQpc, sample.UiStartedQpc)));
+    public Distribution? AfterMutationToPaintMs => Distribution.From(Samples
+        .Where(sample => sample.ScrollMutationReturnedQpc is { } returned && returned <= sample.PaintStartedQpc)
+        .Select(sample => Elapsed(sample.ScrollMutationReturnedQpc!.Value, sample.PaintStartedQpc)));
     public Distribution? RequestedToWakeMs => Distribution.From(Samples
         .Where(sample => sample.WakeQpc.HasValue)
         .Select(sample => Elapsed(sample.RequestedQpc, sample.WakeQpc!.Value)));
@@ -61,7 +66,7 @@ internal sealed class CollectionFrameExperiment(BenchmarkRun run, CollectionView
     private ScrollProperties scroll = null!;
     private nint hwnd, monitor;
     private int startPosition, warmup, requests, sameOffset, extraPaints;
-    private long measuringFrom, requested, nominalDue, lastWake, uiStarted, invalidated, paintStarted;
+    private long measuringFrom, requested, nominalDue, lastWake, uiStarted, invalidated, scrollReturned, paintStarted;
     private int timerMessages;
     private bool awaitingPaint, awaitingClock, resetting;
     private ItemVirtualizationSnapshot initial;
@@ -141,7 +146,9 @@ internal sealed class CollectionFrameExperiment(BenchmarkRun run, CollectionView
 
         invalidated = Stopwatch.GetTimestamp();
         awaitingPaint = true;
+        scrollReturned = 0;
         scroll.Value = offset;
+        scrollReturned = Stopwatch.GetTimestamp();
         if (options.SynchronousPaint && (!UpdateWindow(hwnd) || awaitingPaint))
             throw new InvalidOperationException("The synchronous request did not complete a WM_PAINT.");
     }
@@ -162,7 +169,8 @@ internal sealed class CollectionFrameExperiment(BenchmarkRun run, CollectionView
         long paintCompleted = Stopwatch.GetTimestamp();
         if (measuringFrom != 0)
             samples.Add(new(requested, nominalDue == 0 ? null : nominalDue, lastWake == 0 ? null : lastWake,
-                uiStarted, invalidated, paintStarted, paintCompleted, timerMessages, scroll.Value));
+                uiStarted, invalidated, scrollReturned == 0 ? null : scrollReturned,
+                paintStarted, paintCompleted, timerMessages, scroll.Value));
         // A posted continuation is also used for UpdateWindow so disposal and new
         // demand happen outside the native paint callback on both routes.
         run.PostStep(AfterPaint);

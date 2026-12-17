@@ -127,6 +127,35 @@ its cache conditions with the receipt. For the steady-state series, pass
 same-process warm startup needs its own window creation and first-paint
 observations.
 
+## Frame clock and paint matrix
+
+`virtualized-cache-frame-matrix` crosses dispatcher timer, DXGI vblank and
+paint-acknowledged throughput with ordinary invalidation and `UpdateWindow`.
+All routes change the same stock CollectionView on its existing STA. An update
+owns one outstanding slot until the native `WM_PAINT` returns. No frame queue
+can build behind a slow paint. The receipt counts retries where a fixed-speed
+clock arrives before the next integer offset and counts other native paints.
+
+Use `fixed-speed` for the same 1,120 logical pixels per second and 2,688-pixel
+path. Use `fixed-step` for maximum end-to-end throughput with 120 updates of
+56 logical pixels. The old CollectionView scenarios preserve their versioned
+behavior. QPC samples expose the nominal dispatcher deadline, observed native
+wake where available, UI execution, invalidation and the native paint
+boundary. Throughput has no independent wake or due timestamp. Jitter is
+reported as absolute deviation from the median interval.
+
+`scripts/Trace-AngleComposition.ps1 -FrameMatrix` selects all six pairs and both
+workloads. Supply `-Untraced` for phase CPU and framework results without ETW.
+Set `-WarmupMs` explicitly and use a separate output directory for each series.
+PresentMon display and GPU metrics use the traced process boundary. A duration
+spanning multiple nominal refresh periods estimates a held frame independently
+from a dropped Present. These observations do not measure display scanout.
+
+The adaptive snapshot diagnostic accepts `--snapshot-observer-limit 1..64`.
+It separates observing entries from the active image cap
+(`--snapshot-entry-limit`). CPU backing and GPU texture limits and ownership
+continue to use the established byte reservations and retirement paths.
+
 ## S02-d experiments
 
 The same executable can run the existing immediate scheduling path and an

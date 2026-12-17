@@ -23,6 +23,7 @@ internal sealed class BenchmarkRun(
     CompositionSnapshotAdmission? compositionSnapshots,
     bool textureCacheEnabled,
     int snapshotEntryLimit,
+    int? snapshotObserverLimit,
     bool useStockForm,
     IRenderingBackend? renderBackend,
     IReadOnlyList<CompositionGlUploads>? nativeUploads)
@@ -92,6 +93,7 @@ internal sealed class BenchmarkRun(
             window.CompositionSnapshotExperiment = compositionSnapshots;
             window.CompositionTextureCacheExperiment = textureCacheEnabled;
             window.CompositionSnapshotEntryLimit = snapshotEntryLimit;
+            window.CompositionSnapshotObserverLimit = snapshotObserverLimit;
             window.Controls.Add(scenario.CreateContent());
             using var experiment = pacingMode is null ? null : new LabFramePacing(window, pacingMode == "refresh");
             pacing = experiment;

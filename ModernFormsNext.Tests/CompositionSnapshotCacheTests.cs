@@ -117,6 +117,7 @@ public sealed class CompositionSnapshotCacheTests
         root.CreateControl();
         using var oneEntry = new CompositionSnapshotCache(1, 4096, CompositionSnapshotAdmission.Adaptive);
         using var twoEntries = new CompositionSnapshotCache(2, 4096, CompositionSnapshotAdmission.Adaptive);
+        using var split = new CompositionSnapshotCache(1, 4096, CompositionSnapshotAdmission.Adaptive, maxObservers: 2);
         using var bitmap = new SKBitmap(48, 24);
         using var canvas = new SKCanvas(bitmap);
 
@@ -125,6 +126,7 @@ public sealed class CompositionSnapshotCacheTests
             unstable.Invalidate();
             PaintFrame(root, oneEntry, canvas);
             PaintFrame(root, twoEntries, canvas);
+            PaintFrame(root, split, canvas);
             Assert.Equal(SKColors.Blue, bitmap.GetPixel(28, 8));
         }
 
@@ -136,6 +138,39 @@ public sealed class CompositionSnapshotCacheTests
         Assert.Equal(1, twoEntries.Metrics.Created);
         Assert.Equal(2, twoEntries.Metrics.Reused);
         Assert.Equal(576, twoEntries.Metrics.OwnedBytes);
+        Assert.Equal(1, split.Metrics.Created);
+        Assert.Equal(2, split.Metrics.Reused);
+        Assert.Equal(1, split.Activity.CurrentObservationEntries);
+        Assert.Equal(576, split.Metrics.OwnedBytes);
+    }
+
+    [Fact]
+    public void SplitLimitsKeepTheActiveImageCapAndFallBackAfterRevision()
+    {
+        using var root = new VisibleRoot { Size = new Size(48, 24) };
+        var first = AddChild(root, 4, SKColors.Crimson);
+        AddChild(root, 24, SKColors.Blue);
+        root.CreateControl();
+        using var cache = new CompositionSnapshotCache(1, 4096, CompositionSnapshotAdmission.Adaptive, maxObservers: 2);
+        using var bitmap = new SKBitmap(48, 24);
+        using var canvas = new SKCanvas(bitmap);
+
+        for (int i = 0; i < 4; i++)
+            PaintFrame(root, cache, canvas);
+
+        Assert.Equal(1, cache.Metrics.RetainedImages);
+        Assert.Equal(2, cache.Activity.DeniedActiveImageLimit);
+        Assert.Equal(1, cache.Activity.CurrentObservationEntries);
+        Assert.Equal(SKColors.Blue, bitmap.GetPixel(28, 8));
+
+        first.Style.BackgroundColor = SKColors.Lime;
+        first.Invalidate();
+        PaintFrame(root, cache, canvas);
+        Assert.Equal(1, cache.Metrics.Released);
+        Assert.Equal(1, cache.Metrics.RetainedImages);
+        Assert.Equal(576, cache.Metrics.OwnedBytes);
+        Assert.Equal(SKColors.Lime, bitmap.GetPixel(8, 8));
+        Assert.Equal(SKColors.Blue, bitmap.GetPixel(28, 8));
     }
 
     [Fact]
@@ -215,6 +250,33 @@ public sealed class CompositionSnapshotCacheTests
         PaintFrame(root, second, canvas);
         Assert.Equal(1, second.Metrics.Created);
         Assert.Equal(ImageBytes, budget.Charged.Cpu);
+    }
+
+    [Fact]
+    public void SplitObserverLimitRemainsBoundedWhenPressureReleasesActiveImages()
+    {
+        const int ImageBytes = 12 * 12 * 4;
+        var budget = new RenderResourceBudget(new(new(4 * ImageBytes, 0), new(4 * ImageBytes, 0)));
+        using var root = new VisibleRoot { Size = new Size(48, 24) };
+        AddChild(root, 4, SKColors.Crimson);
+        AddChild(root, 24, SKColors.Blue);
+        root.CreateControl();
+        using var cache = new CompositionSnapshotCache(2, budget.CreateOwner().OpenGeneration(),
+            CompositionSnapshotAdmission.Adaptive, maxObservers: 1);
+        using var bitmap = new SKBitmap(48, 24);
+        using var canvas = new SKCanvas(bitmap);
+
+        for (int i = 0; i < 6; i++)
+            PaintFrame(root, cache, canvas);
+        Assert.Equal(2, cache.Metrics.RetainedImages);
+
+        budget.UpdateLimits(new(new(4 * ImageBytes, 0), new(0, 0)));
+        PaintFrame(root, cache, canvas);
+        Assert.Equal(2, cache.Metrics.Released);
+        Assert.Equal(1, cache.Activity.CurrentObservationEntries);
+        Assert.Equal(0, budget.Charged.Cpu);
+        Assert.Equal(SKColors.Crimson, bitmap.GetPixel(8, 8));
+        Assert.Equal(SKColors.Blue, bitmap.GetPixel(28, 8));
     }
 
     private static void PaintFrame(Control root, CompositionSnapshotCache cache, SKCanvas canvas)
