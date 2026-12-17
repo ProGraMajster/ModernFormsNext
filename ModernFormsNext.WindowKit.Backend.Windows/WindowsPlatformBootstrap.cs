@@ -85,6 +85,12 @@ public static class WindowsPlatformBootstrap
             var animationSettings = new WindowsPlatformAnimationSettings();
             Win32Platform.Instance.AnimationSettings = animationSettings;
             PlatformServiceRegistry.Register<IPlatformAnimationSettings>(animationSettings);
+            if (AppContext.TryGetSwitch(WindowsNativeAnimationFrameSource.EnableSwitch, out bool nativeClock) && nativeClock)
+            {
+                var frameSource = new WindowsNativeAnimationFrameSource();
+                PlatformServiceRegistry.Register<IPlatformAnimationFrameSource>(frameSource);
+                AppDomain.CurrentDomain.ProcessExit += (_, _) => frameSource.Dispose();
+            }
             PlatformServiceRegistry.Register<IPlatformThemeSettings>(new WindowsPlatformThemeSettings(animationSettings));
 
             initialized = true;
