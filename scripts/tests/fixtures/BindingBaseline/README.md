@@ -136,6 +136,31 @@ Host CPU samples before runs ranged from 0% to 16%. Keep these results scoped to
 the matched case. Owner archive `S03-compiled-binding/20261216-classic-context`,
 manifest SHA-256 `d9c82c0392cfb0cc4468d8627dc740fe80827872a79ec390d1e6d761944c8608`.
 
+### December 17 classic binding attribution
+
+The same comparison binary ran two fresh processes per arm with the lifecycle
+probe enabled. The classic activation intervals were 4191 and 2213 ms; the
+classic-context intervals were 2334 and 2111 ms. The two samples per arm and
+their spread do not establish an activation regression. Keep the prior
+uninstrumented activation observation and use a longer balanced repeat for
+the decision.
+
+Both arms again allocated exactly 3,932,160 B during 1,024 recycling operations.
+Classic recycling spent 76–230 ms in weak-manager sweeps; neither optimized run
+scheduled a sweep in the measured window. The optimized arm measured a
+2,105,344 B inclusive manager-registration scope, 622,592 B inclusive target
+writes, 475,136 B source subscriptions and 327,680 B source unsubscriptions.
+The source read recorded 0 B. Descriptor discovery recorded 147,456 B at
+the source and 409,600 B at the target. These scopes can nest and must be
+compared independently. This identifies manager registration, notifications
+and target writes as priorities for allocation attribution within the existing
+lifecycle. The fixture still checks retired-source detachment and current value
+propagation.
+
+Source `ab9341916ccbf87d70ff8ae6d9f9825ed9a5fd49`.
+Owner receipt `S03-compiled-binding/20261217-classic-attribution`.
+Manifest SHA-256 `8bbfc0282282a74cadb31510a3a02a7a4e35698e2bb5af1d6293c69f7dab39fd`.
+
 ### Source generation qualification
 
 A source generator can emit direct getter, setter and typed subscription
