@@ -8,6 +8,7 @@ using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
 using System.Drawing;
 using System.Globalization;
+using System.Threading;
 
 namespace ModernFormsNext.Layout;
 
@@ -51,14 +52,22 @@ internal partial class PropertyStore
     public bool ContainsKey(int key) => ContainsInteger(key) || ContainsObject(key);
 
     /// <summary>
-    ///  Creates a new key for this property store. This is NOT
-    ///  guarded by any thread safety so if you are calling it on
-    ///  multiple threads you should guard. For our purposes,
-    ///  we're fine because this is designed to be called in a class
-    ///  initializer, and we never have the same class hierarchy
-    ///  initializing on multiple threads at once.
+    /// Allocates a unique property key, including across concurrent type initializers.
     /// </summary>
-    public static int CreateKey () => s_currentKey++;
+    public static int CreateKey ()
+    {
+        int key = Volatile.Read (ref s_currentKey);
+        while (key <= ushort.MaxValue) {
+            int current = Interlocked.CompareExchange (ref s_currentKey, key + 1, key);
+            if (current == key)
+                return key;
+
+            key = current;
+        }
+
+        // SplitKey stores only 16 bits. Reusing an exhausted key would alias another property.
+        throw new InvalidOperationException ("The property store has no unused keys.");
+    }
 
     public Color GetColor (int key) => GetColor (key, out _);
 

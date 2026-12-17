@@ -626,20 +626,23 @@ public sealed class AnimationSchedulerTests
             new AnimationPolicy());
         var owner = new object();
 
-        Task<AnimationHandle> startTask = Task.Run(() =>
-            scheduler.Start(owner, "Race", _ => { }, Options(100)));
-        Assert.True(tickSource.StartEntered.Wait(TimeSpan.FromSeconds(5)));
-
-        using var cancellationAttempted = new ManualResetEventSlim();
-        Task cancelTask = Task.Run(() =>
-        {
-            cancellationAttempted.Set();
-            scheduler.Cancel(owner, "Race");
-        });
+        // Both workers can deliberately block while tick-source transitions are serialized.
+        // Leave the test asynchronous so pool admission cannot decide the ordering result.
+        Task<AnimationHandle> startTask = Task.Factory.StartNew(
+            () => scheduler.Start(owner, "Race", _ => { }, Options(100)),
+            CancellationToken.None, TaskCreationOptions.LongRunning, TaskScheduler.Default);
+        var cancellationAttempted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        Task cancelTask = Task.CompletedTask;
 
         try
         {
-            Assert.True(cancellationAttempted.Wait(TimeSpan.FromSeconds(5)));
+            await tickSource.StartEntered.WaitAsync(TimeSpan.FromSeconds(5));
+            cancelTask = Task.Factory.StartNew(() =>
+            {
+                cancellationAttempted.SetResult();
+                scheduler.Cancel(owner, "Race");
+            }, CancellationToken.None, TaskCreationOptions.LongRunning, TaskScheduler.Default);
+            await cancellationAttempted.Task.WaitAsync(TimeSpan.FromSeconds(5));
             // Give the cancellation thread an opportunity to acquire the scheduler lock. Before
             // tick-source transitions were serialized, cancellation completed here and the stale
             // Start call subsequently turned the source back on with no runnable animations.
@@ -648,10 +651,10 @@ public sealed class AnimationSchedulerTests
         finally
         {
             tickSource.ReleaseStart();
+            await Task.WhenAll(startTask, cancelTask);
         }
 
         AnimationHandle handle = await startTask;
-        await cancelTask;
 
         Assert.Equal(AnimationState.Canceled, handle.State);
         Assert.False(tickSource.IsRunning);
