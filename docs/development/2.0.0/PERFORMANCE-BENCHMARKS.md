@@ -407,6 +407,8 @@ At fixed speed, DispatcherTimer callback P50 was 30.60–31.25 ms. The nominal d
 
 Untraced owner receipt `S02-frame-pacing/20261217-follow-up/clock-matrix-untraced`, manifest `bce92bea11be18e0dfb92f5dedeca86550b711482a8574f3ed3851fb23d1affb`.
 
+Across the fixed-speed DispatcherTimer requests, the original 337 samples had a median 11.56 ms from nominal due to the last observed Win32 wake and 0.14 ms from that wake to UI update. The 324 post-correction samples measured 12.22 and 0.14 ms. Two native timer messages were observed in 275 original requests and 216 corrected requests. The dominant delay in these runs precedes the UI update. The comparison does not isolate timer quantization, queue priority or refresh phase.
+
 The post-correction WPR and PresentMon series completed all twelve arms in fresh processes. Timing pairs are fixed speed / fixed step. Every arm used one identified ANGLE swap chain and `Composed: Copy with GPU GDI`.
 
 | Clock | Paint | Display duration P50, ms | Display latency P95, ms | GPU Busy P95, ms | Non-displayed rows / identified |
@@ -418,7 +420,7 @@ The post-correction WPR and PresentMon series completed all twelve arms in fresh
 | Throughput | Invalidation | 6.95 / 6.95 | 26.51 / 19.54 | 0.91 / 0.51 | 0/317 + 0/118 |
 | Throughput | UpdateWindow | 6.94 / 6.94 | 19.82 / 19.93 | 1.07 / 0.48 | 0/344 + 0/118 |
 
-The capture contained 2,202 in-phase PresentMon rows. All 333 displayed DispatcherTimer rows spanned multiple nominal refresh periods, compared with 12 of 920 displayed vblank rows and 22 of 897 displayed throughput rows. The fixed-speed DispatcherTimer/UpdateWindow run accounted for 51 of the 52 non-displayed rows. Treat this one traced process as an observation requiring repetition. The fixed-speed DispatcherTimer median display duration was 34.67 ms after the fix, compared with 27.78–27.79 ms in the prior traced processes. The untraced control still places most of the timer delay before the UI callback. The matching vblank and throughput medians stayed near one nominal refresh.
+The capture contained 2,202 in-phase PresentMon rows. All 333 displayed DispatcherTimer rows spanned multiple nominal refresh periods, compared with 12 of 920 displayed vblank rows and 22 of 897 displayed throughput rows. The fixed-speed DispatcherTimer/UpdateWindow run accounted for 51 of the 52 non-displayed rows. Fifty consecutive rows at the start of this arm lacked both display duration and display latency. The first displayed row started 1.64 s into the 2.44 s phase. Repeat this arm with window visibility and foreground sampling before attributing the result to the clock or paint route. The fixed-speed DispatcherTimer median display duration was 34.67 ms after the fix, compared with 27.78–27.79 ms in the prior traced processes. The untraced control still places most of the timer delay before the UI callback. The matching vblank and throughput medians stayed near one nominal refresh.
 
 WPR recorded 8,342 in-phase CPU samples, 6,991 on the UI thread, with zero lost ETW events. Of 1,351 other-thread samples, 347 ended in the NVIDIA user-mode module, 22 in `clrjit`, and five in `coreclr`. These are sampled leaf modules. PresentMon DisplayLatency is relative to its inferred CPU frame start. It does not establish a matched input event or physical scanout.
 

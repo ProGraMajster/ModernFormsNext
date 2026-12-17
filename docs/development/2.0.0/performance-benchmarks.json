@@ -7205,8 +7205,8 @@
           "issue": 338,
           "pullRequest": 664,
           "sourceCommit": "1c73de6562b57d665deb455c9969928a34519eae",
-          "previousSourceCommit": "2337ab8450b41bea963d3102079499da76203df6",
-          "dispatcherMergeCommit": "3df6b9ec26b12d5c24bf20b79fc41f439332d94f",
+          "baselineCommit": "2337ab8450b41bea963d3102079499da76203df6",
+          "mergeCommit": "3df6b9ec26b12d5c24bf20b79fc41f439332d94f",
           "untraced": {
             "ownerReceipt": "S02-frame-pacing/20261217-follow-up/clock-matrix-untraced",
             "manifestSha256": "bce92bea11be18e0dfb92f5dedeca86550b711482a8574f3ed3851fb23d1affb",
@@ -7553,6 +7553,11 @@
               ]
             }
           },
+          "fixedSpeedDispatcherWakeAttribution": {
+            "evidenceClass": "untraced-per-request-timestamps",
+            "baseline": { "requests": 337, "oneTimerMessage": 61, "twoTimerMessages": 275, "threeTimerMessages": 1, "nominalDueToLastWakeP50Ms": 11.56, "lastWakeToUiP50Ms": 0.14 },
+            "corrected": { "requests": 324, "oneTimerMessage": 108, "twoTimerMessages": 216, "threeTimerMessages": 0, "nominalDueToLastWakeP50Ms": 12.22, "lastWakeToUiP50Ms": 0.14 }
+          },
           "native": {
             "ownerReceipt": "S02-frame-pacing/20261217-follow-up/clock-matrix-native",
             "manifestSha256": "1567b2469b911bcfeb3e58fe05286a561bfddd32f969e333306ec73095577faf",
@@ -7572,7 +7577,7 @@
                 "coreclr": 5
               }
             },
-            "observation": "The fixed-speed DispatcherTimer/UpdateWindow arm accounts for 51 of 52 non-displayed rows. A single traced trial does not establish a reproducible drop rate.",
+            "observation": "The fixed-speed DispatcherTimer/UpdateWindow arm accounts for 51 of 52 non-displayed rows. Its first 50 consecutive rows lacked display duration and latency, with the first displayed row starting 1.64 seconds into the 2.44-second phase. Repeat with window visibility and foreground sampling.",
             "arms": [
               {
                 "arm": "101-fixed-speed-dispatcher-invalidate",
