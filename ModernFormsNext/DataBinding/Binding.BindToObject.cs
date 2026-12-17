@@ -1,4 +1,4 @@
-﻿using ModernFormsNext.Layout;
+using ModernFormsNext.Layout;
 using System;
 using System.Collections.Generic;
 using System.ComponentModel;
@@ -15,6 +15,12 @@ namespace ModernFormsNext.DataBinding
             private readonly Binding _owner;
             private bool _dataSourceInitialized;
             private bool _waitingOnDataSource;
+            private CompiledBindingSourceAccessor? _activeCompiledRead;
+            private EventHandler? _propertyValueChanged;
+
+            // The same delegate follows this binding across descriptor attach and detach.
+            // Its target is this binding helper and does not capture the current source.
+            private EventHandler PropertyValueChanged => _propertyValueChanged ??= PropValueChanged;
 
             private void PropValueChanged(object? sender, EventArgs e)
             {
@@ -91,7 +97,8 @@ namespace ModernFormsNext.DataBinding
                     && _bindingManager.IsBinding
                     && _bindingManager is not CurrencyManager)
                 {
-                    FieldInfo.RemoveValueChanged(_bindingManager.Current!, PropValueChanged);
+                    using var unsubscription = BindingCostProbe.Measure(BindingCostProbe.Phase.SourceUnsubscription);
+                    FieldInfo.RemoveValueChanged(_bindingManager.Current!, PropertyValueChanged);
                     FieldInfo = null;
                 }
 
@@ -128,6 +135,7 @@ namespace ModernFormsNext.DataBinding
 
             internal object? GetValue()
             {
+                using var read = BindingCostProbe.Measure(BindingCostProbe.Phase.SourceRead);
                 object? obj = _bindingManager?.Current;
 
                 // Update IDataErrorInfo text: it's ok to get this now because we're going to need
@@ -136,7 +144,9 @@ namespace ModernFormsNext.DataBinding
 
                 if (FieldInfo is not null)
                 {
-                    obj = FieldInfo.GetValue(obj);
+                    obj = _activeCompiledRead is { } accessor && ReferenceEquals(obj, _owner.DataSource)
+                        ? accessor.Read(obj!)
+                        : FieldInfo.GetValue(obj);
                 }
 
                 return obj;
@@ -206,13 +216,16 @@ namespace ModernFormsNext.DataBinding
                     return;
                 }
 
+                _activeCompiledRead = null;
+
                 // Remove propertyChangedNotification when this binding is deleted
                 if (_bindingManager is not null
                     && FieldInfo is not null
                     && _bindingManager.IsBinding
                     && _bindingManager is not CurrencyManager)
                 {
-                    FieldInfo.RemoveValueChanged(_bindingManager.Current!, PropValueChanged);
+                    using var unsubscription = BindingCostProbe.Measure(BindingCostProbe.Phase.SourceUnsubscription);
+                    FieldInfo.RemoveValueChanged(_bindingManager.Current!, PropertyValueChanged);
                 }
 
                 if (_bindingManager is not null
@@ -222,7 +235,15 @@ namespace ModernFormsNext.DataBinding
                 {
                     string dataField = _owner.BindingMemberInfo.BindingField;
 
-                    FieldInfo = _bindingManager.GetItemProperties().Find(dataField, true);
+                    using (BindingCostProbe.Measure(BindingCostProbe.Phase.SourceDescriptor))
+                        FieldInfo = _bindingManager.GetItemProperties().Find(dataField, true);
+                    if (_owner._compiledSourceRead is { } accessor && _bindingManager is PropertyManager &&
+                        _owner.DataSource is { } source && source is not ICustomTypeDescriptor &&
+                        source.GetType() == accessor.SourceType &&
+                        FieldInfo is { } field && field.Name == accessor.MemberName &&
+                        field.PropertyType == accessor.ValueType)
+                        _activeCompiledRead = accessor;
+
                     if (_bindingManager.DataSource is not null && FieldInfo is null && dataField.Length > 0)
                     {
                         throw new ArgumentException(string.Format(SR.ListBindingBindField, dataField), "dataMember");
@@ -238,7 +259,8 @@ namespace ModernFormsNext.DataBinding
                         && _bindingManager.IsBinding
                         && _bindingManager is not CurrencyManager)
                     {
-                        FieldInfo.AddValueChanged(_bindingManager.Current!, PropValueChanged);
+                        using var subscription = BindingCostProbe.Measure(BindingCostProbe.Phase.SourceSubscription);
+                        FieldInfo.AddValueChanged(_bindingManager.Current!, PropertyValueChanged);
                     }
                 }
                 else

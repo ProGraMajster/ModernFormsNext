@@ -1,4 +1,4 @@
-﻿using ModernFormsNext.Layout;
+using ModernFormsNext.Layout;
 using ModernFormsNext.Extensions;
 using System;
 using System.Collections.Generic;
@@ -28,6 +28,31 @@ namespace ModernFormsNext.DataBinding
         private BindingManagerBase? _bindingManagerBase;
 
         private readonly BindToObject _bindToObject;
+        private CompiledBindingSourceAccessor? _compiledSourceRead;
+        private bool _coalesceWeakManagerSweeps;
+        private EventHandler? _targetPropertyChangedHandler;
+        private CancelEventHandler? _targetValidateHandler;
+
+        // This experiment only replaces direct one-way source reads. Source writes,
+        // chaining, property-change notification and target updates use the existing binding.
+        internal static Binding CreateWithCompiledSourceRead(string propertyName, object dataSource,
+            CompiledBindingSourceAccessor accessor, bool coalesceWeakManagerSweeps = false)
+        {
+            ArgumentNullException.ThrowIfNull(dataSource);
+            ArgumentNullException.ThrowIfNull(accessor);
+            return new Binding(propertyName, dataSource, accessor.MemberName, formattingEnabled: true,
+                DataSourceUpdateMode.Never)
+            {
+                _compiledSourceRead = accessor,
+                _coalesceWeakManagerSweeps = coalesceWeakManagerSweeps
+            };
+        }
+
+        internal bool CanCoalesceWeakManagerSweeps =>
+            _coalesceWeakManagerSweeps &&
+            DataSource is { } source && source is not ICustomTypeDescriptor &&
+            source.GetType() == _compiledSourceRead?.SourceType &&
+            BindingMemberInfo.BindingPath.Length == 0;
 
         private PropertyDescriptor? _propInfo;
         private PropertyDescriptor? _propIsNullInfo;
@@ -568,33 +593,31 @@ namespace ModernFormsNext.DataBinding
 
             if (bind)
             {
+                using var subscription = BindingCostProbe.Measure(BindingCostProbe.Phase.TargetSubscription);
                 if (IsBinding)
                 {
                     if (_propInfo is not null)
                     {
-                        EventHandler handler = new(Target_PropertyChanged);
-                        _propInfo.AddValueChanged(BindableComponent, handler);
+                        _propInfo.AddValueChanged(BindableComponent, _targetPropertyChangedHandler ??= Target_PropertyChanged);
                     }
 
                     if (_validateInfo is not null)
                     {
-                        CancelEventHandler handler = new(Target_Validate);
-                        _validateInfo.AddEventHandler(BindableComponent, handler);
+                        _validateInfo.AddEventHandler(BindableComponent, _targetValidateHandler ??= Target_Validate);
                     }
                 }
             }
             else
             {
+                using var unsubscription = BindingCostProbe.Measure(BindingCostProbe.Phase.TargetUnsubscription);
                 if (_propInfo is not null)
                 {
-                    EventHandler handler = new(Target_PropertyChanged);
-                    _propInfo.RemoveValueChanged(BindableComponent, handler);
+                    _propInfo.RemoveValueChanged(BindableComponent, _targetPropertyChangedHandler ??= Target_PropertyChanged);
                 }
 
                 if (_validateInfo is not null)
                 {
-                    CancelEventHandler handler = new(Target_Validate);
-                    _validateInfo.RemoveEventHandler(BindableComponent, handler);
+                    _validateInfo.RemoveEventHandler(BindableComponent, _targetValidateHandler ??= Target_Validate);
                 }
             }
         }
@@ -611,6 +634,7 @@ namespace ModernFormsNext.DataBinding
 
             if (BindableComponent is not null && !string.IsNullOrEmpty(PropertyName))
             {
+                using var discovery = BindingCostProbe.Measure(BindingCostProbe.Phase.TargetDescriptor);
                 BindableComponent.DataBindings.CheckDuplicates(this);
 
                 Type controlClass = BindableComponent.GetType();
@@ -886,6 +910,7 @@ namespace ModernFormsNext.DataBinding
 
         private object? FormatObject(object? value)
         {
+            using var conversion = BindingCostProbe.Measure(BindingCostProbe.Phase.Conversion);
             // We will not format the object when the control is in design time.
             // This is because if we bind a boolean property on a control to a
             // row that is full of DBNulls then we cause problems in the shell.
@@ -1221,6 +1246,7 @@ namespace ModernFormsNext.DataBinding
 
         private void SetPropValue(object? value)
         {
+            using var write = BindingCostProbe.Measure(BindingCostProbe.Phase.TargetWrite);
             // we will not pull the data from the back end into the control
             // when the control is in design time. this is because if we bind a boolean property on a control
             // to a row that is full of DBNulls then we cause problems in the shell.
@@ -1234,6 +1260,7 @@ namespace ModernFormsNext.DataBinding
             try
             {
                 bool isNull = value is null || BindingValueFormatter.IsNullData(value, DataSourceNullValue);
+                using var descriptorWrite = BindingCostProbe.Measure(BindingCostProbe.Phase.TargetDescriptorWrite);
                 if (isNull)
                 {
                     if (_propIsNullInfo is not null)

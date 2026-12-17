@@ -2,6 +2,7 @@ using System.Runtime.CompilerServices;
 
 [assembly: InternalsVisibleTo("ModernFormsNext.Tests")]
 [assembly: InternalsVisibleTo("ModernFormsNext.PerformanceLab")]
+[assembly: InternalsVisibleTo("BindingBaseline")]
 [assembly: InternalsVisibleTo("ModernFormsNext.Testing.Tests")]
 [assembly: InternalsVisibleTo("ModernFormsNext.WindowKit.Backend.Android.Tests")]
 [assembly: InternalsVisibleTo("ModernFormsNext.Designer")]
