@@ -88,12 +88,22 @@ if ($standalone -notmatch "Start-OwnedProcess \`$devenv @\([^\r\n]*'/Edit', \`$f
 if ($IsWindows) {
     foreach ($wrongOwner in $false, $true) {
         $name = 'MfnSmokePipeTest-' + [guid]::NewGuid().ToString('N')
-        $job = Start-Job -ArgumentList $name -ScriptBlock {
-            param($Name)
-            $server = [IO.Pipes.NamedPipeServerStream]::new($Name)
+        $gateName = if ($wrongOwner) { 'Local\' + $name + '-Disconnect' } else { '' }
+        $disconnect = if ($wrongOwner) {
+            [Threading.EventWaitHandle]::new($false, [Threading.EventResetMode]::ManualReset, $gateName)
+        } else { $null }
+        $job = Start-Job -ArgumentList $name, $gateName -ScriptBlock {
+            param($Name, $GateName)
+            $disconnect = if ($GateName) { [Threading.EventWaitHandle]::OpenExisting($GateName) } else { $null }
+            $server = [IO.Pipes.NamedPipeServerStream]::new($Name, [IO.Pipes.PipeDirection]::InOut, 1,
+                [IO.Pipes.PipeTransmissionMode]::Byte, [IO.Pipes.PipeOptions]::Asynchronous)
             try {
+                # Arm the native accept before the client can see the server PID.
+                $accepted = $server.WaitForConnectionAsync()
                 $PID
-                $server.WaitForConnection()
+                # Exercise a rejected client that has already disconnected when we observe accept.
+                if ($disconnect -and !$disconnect.WaitOne(10000)) { throw 'The rejected client did not finish.' }
+                $accepted.GetAwaiter().GetResult()
                 $reader = [IO.StreamReader]::new($server, [Text.Encoding]::UTF8, $false, 1024, $true)
                 try {
                     $request = $reader.ReadLine()
@@ -105,7 +115,10 @@ if ($IsWindows) {
                 }
                 finally { $reader.Dispose() }
             }
-            finally { $server.Dispose() }
+            finally {
+                $server.Dispose()
+                if ($disconnect) { $disconnect.Dispose() }
+            }
         }
         try {
             $deadline = [DateTime]::UtcNow.AddSeconds(10)
@@ -122,6 +135,7 @@ if ($IsWindows) {
                     throw 'A pipe from outside the verified host process was accepted.'
                 }
                 catch { if ($_.Exception.Message -ne 'The connected Designer pipe is outside the verified host process.') { throw } }
+                finally { [void]$disconnect.Set() }
             }
             else {
                 $reply = Get-DesignerSmokeDirtyState $name $document $serverPid
@@ -137,7 +151,11 @@ if ($IsWindows) {
                 if ($request -cne "DIRTY`t$encoded`t`t") { throw 'The clean-state request did not identify the exact document.' }
             }
         }
-        finally { Stop-Job $job; Remove-Job $job }
+        finally {
+            Stop-Job $job
+            Remove-Job $job
+            if ($disconnect) { $disconnect.Dispose() }
+        }
     }
 }
 Write-Host 'Designer startup classification, fixture context, standalone route and host identity checks passed.'
