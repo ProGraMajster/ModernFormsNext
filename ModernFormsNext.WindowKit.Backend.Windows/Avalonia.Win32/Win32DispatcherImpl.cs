@@ -47,13 +47,22 @@ internal class Win32DispatcherImpl : IControlledDispatcherImpl
         }
         else
         {
-            var interval = (uint)Math.Min(int.MaxValue - 10, Math.Max(1, Now - dueTimeInMs.Value));
+            uint interval = GetTimerIntervalMilliseconds(dueTimeInMs.Value, Now);
             SetTimer(
                 _messageWindow,
                 (IntPtr)Win32Platform.TIMERID_DISPATCHER,
                 interval,
                 null!);
         }
+    }
+
+    internal static uint GetTimerIntervalMilliseconds(long dueTimeInMs, long nowInMs)
+    {
+        // The dispatcher supplies an absolute deadline. Win32 takes a relative delay
+        // and clamps short waits to its native minimum. Check expiry before subtracting.
+        if (dueTimeInMs <= nowInMs)
+            return 1;
+        return (uint)Math.Min(int.MaxValue, dueTimeInMs - nowInMs);
     }
 
     public bool CanQueryPendingInput => true;
