@@ -46,3 +46,25 @@ The 14-file owner receipt is `2.0.0/S02-f8-direct3d12-framework/19a6b881929ed5b7
 - [SkiaSharp #5988](https://github.com/mono/SkiaSharp/issues/5988) proposes the Direct3D presentation API with the standalone fixture. The [update on #5977](https://github.com/mono/SkiaSharp/issues/5977#issuecomment-7443615703) records the shared flush and submit findings and separate Vulkan obligations.
 - The descriptor-heap guard applies to both [Skia main](https://github.com/google/skia/blob/c893f1402d38e3b8838d71ce75f38f8de1957285/src/gpu/ganesh/d3d/GrD3DDescriptorHeap.cpp) and [mono/skia](https://github.com/mono/skia/blob/7ee3cab48b7b1a8324625988fcefea4eb23a8b92/src/gpu/ganesh/d3d/GrD3DDescriptorHeap.cpp). The defect report and source patch are ready for review. The official tracker form is filled and awaits its human verification challenge before submission. The code review route is Skia Gerrit after owner review. [Skia contribution route](https://skia.org/docs/dev/contrib/)
 - S02-g3 needs a supported pair, independent DRED/device loss and timeout evidence, physical per-monitor DPI, a broader driver/hardware matrix, native-host and popup interoperability where applicable, and matched workloads for any comparative benchmark claims. [Distribution proposal](MODERNFORMSNEXT-2.0.0-SKIASHARP-EXPERIMENTAL-DISTRIBUTION.md)
+
+## S02-g3 adapter and lifetime qualification
+
+The fixture at `f6a2088686bfaed7c868b59b82b6a2cc2b4d5209` explicitly selected the RTX 5090 (621.47) and Intel UHD Graphics 770 (32.0.101.7088). Both hardware adapters were available to DXGI with feature level 12_0 and the same pinned Ganesh pair. No display or adapter settings were changed.
+
+| Headless Debug Layer observation | RTX 5090 | Intel UHD 770 |
+| --- | ---: | ---: |
+| Unsignalled fence wait, 120 ms target | 127.96 ms | 134.39 ms |
+| Healthy queue completion and subsequent held-fence completion | Pass | Pass |
+| DXGI local usage with Ganesh target alive | 53.89 MiB | 37.41 MiB |
+| DXGI non-local usage with target alive | 63.35 MiB | 0 MiB |
+| DXGI accounted usage after device disposal | 0 MiB | 0 MiB |
+
+Ganesh offscreen readback matched on both adapters. The deliberate wait uses a real but unsignalled test fence without blocking GPU work. Its lifetime lasts through successful late completion while the same device completes an independent queue signal. It exercises the real session wait, but a full window session held in quarantine still needs an independent retirement witness and native-owner qualification. DRED settings succeeded and the device removal reason stayed S_OK in both runs. A genuine device loss and its postmortem DRED data remain unobserved. DXGI data is process-budget accounting. The Intel local segment is integrated memory and its non-local segment reported no budget. [Microsoft DRED](https://learn.microsoft.com/en-us/windows/win32/direct3d12/use-dred) · [DXGI budget query](https://learn.microsoft.com/en-us/windows/win32/api/dxgi1_4/nf-dxgi1_4-idxgiadapter3-queryvideomemoryinfo)
+
+Each adapter passed two live D3D12 Forms, both resize generations, a white HWND NativeViewHost over the D3D drawable, a popup over that HWND, and restored native pixels after the popup closed. The surviving Form presented after its peer closed, and all four sessions retired. The observed window DPI was 96. A physical per-monitor DPI change remains open.
+
+The offscreen clears generated one `ClearRenderTargetViewMismatchingClearValue` warning per run. Each composition run retained four `CreateSamplerComparisonFuncIgnored` warnings and returned zero Debug Layer errors. The non-comparison filter ignores the comparison field per the runtime diagnostic. The experiments exercised offscreen color readback and composed pixels at both extents with the existing sampler behavior. A candidate sampler change would need separate point, linear, mipmap and comparison-filter coverage.
+
+SkiaSharp #5988 remains open without a maintainer comment. The separate descriptor heap report waits for the official Skia tracker human verification step. [SkiaSharp #5988](https://github.com/mono/SkiaSharp/issues/5988) · [Skia issue tracker](https://skia.org/docs/user/issue-tracker/)
+
+The owner store contains ten checked files in `2.0.0/S02-g3-d3d12-adapter-retirement/f6a2088686bfaed7c868b59b82b6a2cc2b4d5209`. The `SHA256SUMS` digest is `888161b3d7fdd56ec986516bbb614fa6e073f09b063b03c094aa703588b054bc`.
