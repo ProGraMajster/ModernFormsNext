@@ -6743,6 +6743,413 @@
             "resumedManifestSha256": "e7a759ca98453861f0026cf8a09e164910577358e4f9d362204973cce2a9f2fb"
           }
         },
+        "december16AngleMechanismIsolation": {
+          "sourceCommit": "0f43f7b39d0cd349d5d8e77bdbb1287f79a0dba2",
+          "pullRequest": 664,
+          "adapter": "NVIDIA GeForce RTX 5090",
+          "dpi": 96,
+          "reportedRefreshHz": 144,
+          "warmupSteps": 12,
+          "measuredPaintsPerProcess": 120,
+          "timingProcessesPerArm": 3,
+          "timingReceipt": "S02-g1-angle-factorial/timing-20261216-abcd",
+          "timingManifestSha256": "1dd1f1f2f7995ef91b3f03542512b11dc827cfee222c832b3edc458b465bb060",
+          "nativeReceipt": "S02-g1-angle-factorial/native-20261216-abcd-r2",
+          "nativeManifestSha256": "177cd4b77ca586f4fb0702a1af250928cdeed542cdbb9b3da5be357498d2abf0",
+          "timingMedians": [
+            {
+              "arm": "abcd-04",
+              "cpuMed": 1234.375,
+              "uiMed": 421.875,
+              "render95Med": 1.9151,
+              "cb50Med": 29.2306,
+              "peakHostCpu": 21.0
+            },
+            {
+              "arm": "abcd-08",
+              "cpuMed": 984.375,
+              "uiMed": 171.875,
+              "render95Med": 1.8286,
+              "cb50Med": 30.3665,
+              "peakHostCpu": 20.0
+            },
+            {
+              "arm": "abcd-16",
+              "cpuMed": 1218.75,
+              "uiMed": 359.375,
+              "render95Med": 1.8072,
+              "cb50Med": 30.308,
+              "peakHostCpu": 21.0
+            },
+            {
+              "arm": "abcd-32",
+              "cpuMed": 1125,
+              "uiMed": 250.0,
+              "render95Med": 1.5812,
+              "cb50Med": 30.1178,
+              "peakHostCpu": 22.0
+            },
+            {
+              "arm": "acd",
+              "cpuMed": 1171.875,
+              "uiMed": 312.5,
+              "render95Med": 1.8385,
+              "cb50Med": 28.2689,
+              "peakHostCpu": 23.0
+            },
+            {
+              "arm": "ad",
+              "cpuMed": 1031.25,
+              "uiMed": 296.875,
+              "render95Med": 1.6007,
+              "cb50Med": 29.9685,
+              "peakHostCpu": 7.0
+            },
+            {
+              "arm": "dc",
+              "cpuMed": 937.5,
+              "uiMed": 234.375,
+              "render95Med": 1.7141,
+              "cb50Med": 30.0958,
+              "peakHostCpu": 21.0
+            }
+          ],
+          "entryLimitDiagnostics": [
+            {
+              "limit": 4,
+              "snapCreated": 5,
+              "snapReused": 24,
+              "deniedByEntryLimit": 2797,
+              "observingEntriesAtDenials": 10512,
+              "deniedByImageSize": 0,
+              "deniedByReservation": 0,
+              "framesUnderCpuPressure": 0,
+              "textureCreated": 3,
+              "textureHits": 24,
+              "conversionMs": 0.0125,
+              "uploadCallMs": 0.3562
+            },
+            {
+              "limit": 8,
+              "snapCreated": 242,
+              "snapReused": 30,
+              "deniedByEntryLimit": 2278,
+              "observingEntriesAtDenials": 9516,
+              "deniedByImageSize": 0,
+              "deniedByReservation": 0,
+              "framesUnderCpuPressure": 0,
+              "textureCreated": 220,
+              "textureHits": 24,
+              "conversionMs": 1.0142,
+              "uploadCallMs": 7.1217
+            },
+            {
+              "limit": 16,
+              "snapCreated": 266,
+              "snapReused": 1028,
+              "deniedByEntryLimit": 1207,
+              "observingEntriesAtDenials": 5389,
+              "deniedByImageSize": 0,
+              "deniedByReservation": 0,
+              "framesUnderCpuPressure": 0,
+              "textureCreated": 236,
+              "textureHits": 942,
+              "conversionMs": 0.8883,
+              "uploadCallMs": 6.3203
+            },
+            {
+              "limit": 32,
+              "snapCreated": 292,
+              "snapReused": 2038,
+              "deniedByEntryLimit": 0,
+              "observingEntriesAtDenials": 0,
+              "deniedByImageSize": 0,
+              "deniedByReservation": 0,
+              "framesUnderCpuPressure": 0,
+              "textureCreated": 254,
+              "textureHits": 1876,
+              "conversionMs": 0.9827,
+              "uploadCallMs": 6.8882
+            }
+          ],
+          "nativeResults": [
+            {
+              "arm": "000",
+              "processCpuMs": 1421.875,
+              "uiCpuMs": 562.5,
+              "renderP95Ms": 3.4172,
+              "displayP95Ms": 45.3793,
+              "displayedRows": 118,
+              "nativeEventsLost": 0,
+              "nonUiSamples": 824,
+              "clrjitLeafSamples": 523,
+              "coreclrLeafSamples": 148,
+              "nvidiaInclusiveSamples": 65,
+              "requestedGpuRealization": true,
+              "realizedImages": 0,
+              "ganeshUploadBytes": 310579200.0,
+              "explicitUploadBytes": 0
+            },
+            {
+              "arm": "001",
+              "processCpuMs": 1609.375,
+              "uiCpuMs": 843.75,
+              "renderP95Ms": 3.2705,
+              "displayP95Ms": 46.8506,
+              "displayedRows": 118,
+              "nativeEventsLost": 0,
+              "nonUiSamples": 807,
+              "clrjitLeafSamples": 546,
+              "coreclrLeafSamples": 125,
+              "nvidiaInclusiveSamples": 72,
+              "requestedGpuRealization": true,
+              "realizedImages": 0,
+              "ganeshUploadBytes": 296294400.0,
+              "explicitUploadBytes": 0
+            },
+            {
+              "arm": "010",
+              "processCpuMs": 1859.375,
+              "uiCpuMs": 1015.625,
+              "renderP95Ms": 3.1343,
+              "displayP95Ms": 45.9475,
+              "displayedRows": 118,
+              "nativeEventsLost": 0,
+              "nonUiSamples": 801,
+              "clrjitLeafSamples": 545,
+              "coreclrLeafSamples": 114,
+              "nvidiaInclusiveSamples": 76,
+              "requestedGpuRealization": true,
+              "realizedImages": 0,
+              "ganeshUploadBytes": 294912000.0,
+              "explicitUploadBytes": 0
+            },
+            {
+              "arm": "011",
+              "processCpuMs": 1250,
+              "uiCpuMs": 437.5,
+              "renderP95Ms": 3.3128,
+              "displayP95Ms": 54.1837,
+              "displayedRows": 118,
+              "nativeEventsLost": 0,
+              "nonUiSamples": 815,
+              "clrjitLeafSamples": 543,
+              "coreclrLeafSamples": 111,
+              "nvidiaInclusiveSamples": 80,
+              "requestedGpuRealization": true,
+              "realizedImages": 0,
+              "ganeshUploadBytes": 296294400.0,
+              "explicitUploadBytes": 0
+            },
+            {
+              "arm": "100",
+              "processCpuMs": 1015.625,
+              "uiCpuMs": 203.125,
+              "renderP95Ms": 1.9376,
+              "displayP95Ms": 46.6698,
+              "displayedRows": 118,
+              "nativeEventsLost": 0,
+              "nonUiSamples": 814,
+              "clrjitLeafSamples": 560,
+              "coreclrLeafSamples": 114,
+              "nvidiaInclusiveSamples": 65,
+              "requestedGpuRealization": true,
+              "realizedImages": 0,
+              "ganeshUploadBytes": 312393600.0,
+              "explicitUploadBytes": 0
+            },
+            {
+              "arm": "101",
+              "processCpuMs": 1218.75,
+              "uiCpuMs": 328.125,
+              "renderP95Ms": 2.0591,
+              "displayP95Ms": 45.9056,
+              "displayedRows": 118,
+              "nativeEventsLost": 0,
+              "nonUiSamples": 860,
+              "clrjitLeafSamples": 601,
+              "coreclrLeafSamples": 104,
+              "nvidiaInclusiveSamples": 76,
+              "requestedGpuRealization": true,
+              "realizedImages": 0,
+              "ganeshUploadBytes": 298108800.0,
+              "explicitUploadBytes": 0
+            },
+            {
+              "arm": "110",
+              "processCpuMs": 1125,
+              "uiCpuMs": 343.75,
+              "renderP95Ms": 2.0053,
+              "displayP95Ms": 45.2901,
+              "displayedRows": 118,
+              "nativeEventsLost": 0,
+              "nonUiSamples": 865,
+              "clrjitLeafSamples": 579,
+              "coreclrLeafSamples": 126,
+              "nvidiaInclusiveSamples": 82,
+              "requestedGpuRealization": true,
+              "realizedImages": 0,
+              "ganeshUploadBytes": 309853440.0,
+              "explicitUploadBytes": 0
+            },
+            {
+              "arm": "111",
+              "processCpuMs": 1296.875,
+              "uiCpuMs": 437.5,
+              "renderP95Ms": 2.4097,
+              "displayP95Ms": 45.0795,
+              "displayedRows": 118,
+              "nativeEventsLost": 0,
+              "nonUiSamples": 941,
+              "clrjitLeafSamples": 643,
+              "coreclrLeafSamples": 135,
+              "nvidiaInclusiveSamples": 81,
+              "requestedGpuRealization": true,
+              "realizedImages": 220,
+              "ganeshUploadBytes": 272283840.0,
+              "explicitUploadBytes": 23284800
+            },
+            {
+              "arm": "111-no-b",
+              "processCpuMs": 1328.125,
+              "uiCpuMs": 468.75,
+              "renderP95Ms": 1.8982,
+              "displayP95Ms": 46.7881,
+              "displayedRows": 118,
+              "nativeEventsLost": 0,
+              "nonUiSamples": 823,
+              "clrjitLeafSamples": 580,
+              "coreclrLeafSamples": 111,
+              "nvidiaInclusiveSamples": 67,
+              "requestedGpuRealization": false,
+              "realizedImages": 0,
+              "ganeshUploadBytes": 295568640.0,
+              "explicitUploadBytes": 0
+            }
+          ]
+        },
+        "december16WindowsClockQualification": {
+          "pullRequest": 664,
+          "dispatcherCandidate": {
+            "pullRequest": 691,
+            "sourceCommit": "ba0dad3482230f309fd79d8a5c9b2be39c38df52",
+            "focusedNativeTestsPassed": 13,
+            "deadline350MsFirstWakeBeforeAfterMs": [
+              18,
+              350
+            ],
+            "overdue1500MsFirstWakeBeforeAfterMs": [
+              null,
+              14
+            ],
+            "overdueBeforeObservationMs": 1100,
+            "idleSampleMs": 450,
+            "idleNativeWakesBeforeAfter": [
+              28,
+              0
+            ]
+          },
+          "environment": {
+            "activeBackend": "ANGLE/D3D11",
+            "adapter": "NVIDIA GeForce RTX 5090",
+            "reportedRefreshHz": 144,
+            "windowDpi": 96,
+            "runtime": ".NET 10.0.16",
+            "managedSkiaSharp": "4.158.1"
+          },
+          "requestedDispatcherIntervalMs": 16,
+          "completedPaintsPerProcess": 120,
+          "formType": "ModernFormsNext.Form",
+          "mixedComposition": true,
+          "retainedDamage": true,
+          "adaptiveSnapshots": false,
+          "standard": {
+            "sourceCommit": "3970531d5dd5763e52686c14717b6d0372c825ca",
+            "processesPerArm": 3,
+            "callbackP50BeforeMs": [
+              30.1288,
+              30.0757,
+              27.8114
+            ],
+            "callbackP50AfterMs": [
+              30.5176,
+              30.7226,
+              30.0189
+            ],
+            "renderP95MedianBeforeAfterMs": [
+              1.6832,
+              1.5088
+            ],
+            "processCpuMedianBeforeAfterMs": [
+              1218.75,
+              1093.75
+            ],
+            "firstPaintFromMainMedianBeforeAfterMs": [
+              523.40145,
+              514.42045
+            ],
+            "ownerReceipt": "S02-windows-dispatcher-deadline/20261216/controls",
+            "manifestSha256": "e30618c5cbb7d7c1896f029e62b0604958b6a46991ab83cf84d554c6f9f17c5c"
+          },
+          "steady": {
+            "sourceCommit": "09308bebda344842c7b4d1f15690fccbf464114d",
+            "processesPerArm": 3,
+            "requestedWarmupMs": 5000,
+            "processesPassingQuietGate": 6,
+            "callbackP50BeforeMs": [
+              30.0878,
+              28.3094,
+              26.8775
+            ],
+            "callbackP50AfterMs": [
+              30.6717,
+              30.7811,
+              29.8823
+            ],
+            "renderP95MedianBeforeAfterMs": [
+              1.3144,
+              1.2633
+            ],
+            "processCpuMedianBeforeAfterMs": [
+              453.125,
+              515.625
+            ],
+            "firstPaintFromMainMedianBeforeAfterMs": [
+              496.4597,
+              481.3958
+            ],
+            "observedJitBeforeMs": [
+              18.7366,
+              12.185,
+              15.3429
+            ],
+            "observedJitAfterMs": [
+              15.742,
+              13.3862,
+              13.1696
+            ],
+            "peakSampledHostCpuPercent": 21,
+            "ownerReceipt": "S02-windows-dispatcher-deadline/20261216/steady",
+            "manifestSha256": "f47da38e6f6387261f66748408ef23ca146e3ae265be7a522141bad3267aa012"
+          },
+          "clockSmoke": {
+            "processesPerClock": 1,
+            "throughput": {
+              "callbackP50Ms": 6.9168,
+              "elapsedMs": 848.001,
+              "synchronousUpdateP50Ms": 6.2532
+            },
+            "displayVblank": {
+              "callbackP50Ms": 6.9527,
+              "elapsedMs": 847.6965,
+              "vblankIntervalP50Ms": 6.9438,
+              "vblankToUiUpdateP50Ms": 0.0501
+            },
+            "physicalScanout": null
+          },
+          "warmStartup": null,
+          "postFixPresentMon": null
+        },
         "december16IndependentComposition": {
           "adaptiveSnapshots": {"pullRequest": 656, "sourceCommit": "25f3c385881834d1b845725ddff80ff8d0a12c14"},
           "mixedComposition": {"pullRequest": 663, "sourceCommit": "dcfb4b7fc53232f0cc3ecee2f2746c7bb0852ec7"},
@@ -6770,6 +7177,32 @@
             "medianRecyclingAllocatedBytes": [3932160, 3932160],
             "ownerReceipt": "S03-compiled-binding/20261216-context-comparison",
             "manifestSha256": "1a01e80f2a35234bc9605af1f9f61093b65246535e93aa8678e245094164ecb8"
+          },
+          "classicContextComparison": {
+            "sourceCommit": "ab9341916ccbf87d70ff8ae6d9f9825ed9a5fd49",
+            "arms": [
+              "classic",
+              "classic-context"
+            ],
+            "processesPerArm": 3,
+            "medianReplacementMs": [
+              1394.15,
+              244.31
+            ],
+            "medianRecyclingMs": [
+              165.29,
+              18.76
+            ],
+            "medianRecyclingAllocatedBytes": [
+              3932160,
+              3932160
+            ],
+            "medianActivationMs": [
+              3110.52,
+              3448.77
+            ],
+            "ownerReceipt": "S03-compiled-binding/20261216-classic-context",
+            "manifestSha256": "d9c82c0392cfb0cc4468d8627dc740fe80827872a79ec390d1e6d761944c8608"
           },
           "runtimeConsumer": {
             "sourceCommit": "46818098194730be6b7873bd7bd53b6cf68f254e",
@@ -6807,6 +7240,19 @@
           "originalObjectAllocationWitness": null,
           "source": "https://github.com/ProGraMajster/ModernFormsNext/issues/661#issuecomment-7742841031",
           "manifestSha256": "c5afd271dbf154037c3eec07394d9addc9584c4a063c49c71c3b92c609b0b512"
+        },
+        "december16AllocationCounterRuntimeMatrix": {
+          "issue": 661,
+          "runtimes": ["10.0.15", "10.0.16", "11.0.1"],
+          "freshProcessesPerRuntimeAndMode": 2,
+          "emptyIntervalsPerProcess": 256,
+          "defaultGcPositiveIntervals": [17, 18, 23],
+          "nonConcurrentGcPositiveIntervals": [0, 0, 0],
+          "observedDefaultCounterDeltasBytes": [480, 568, 3688],
+          "positiveAllocationControlBytes": 64,
+          "productionThresholdBytes": 0,
+          "ownerReceipt": "S02-g1-allocation-ci-655/20261216-runtime-matrix",
+          "manifestSha256": "b9bb563a6618818759cac47d29629eaa79e38fe2df1e1ce850e68ccae630dc40"
         },
         "virtualizationAllocationDiagnostic": {
           "issue": 661,
