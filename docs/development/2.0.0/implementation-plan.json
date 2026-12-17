@@ -4717,8 +4717,8 @@
       "assessment": "Related code forms the foundation, but the target function or evidence is still missing",
       "proposedDisposition": "plan",
       "estimatedComplexity": "L",
-      "implementationEvidence": "DataBindings.Add, BindingContext, and form validation are existing APIs. The text path still applies.",
-      "remainingWorkAndCompatibility": "Typed adapter on one engine, sharing directions, triggers, and cleanup. Generic delegates/generator after #335 experiment. No API divergence from #172.",
+      "implementationEvidence": "#688 compares the existing binding path and typed reads. Exclusive and nested counters locate allocations during manager registration, source subscriptions, detachment and descriptor writes. In the classic-context diagnostic, delegate reuse reduced recycling from 3840 to 3608 B per operation.",
+      "remainingWorkAndCompatibility": "Use the same binding manager, directions, triggers, validation and cleanup for generated endpoints. Preserve custom descriptors and the legacy fallback. Qualify trimming and NativeAOT after the #335 experiment and toolchain repair.",
       "hardDependencies": [
         335
       ],
@@ -10763,8 +10763,8 @@
       "assessment": "Related code forms the foundation, but the target function or evidence is still missing",
       "proposedDisposition": "decision",
       "estimatedComplexity": "XL",
-      "implementationEvidence": "IRenderFrame enforces thread, WindowBase draws synchronously. Android has Choreographer for animations. Lacks a contract measuring presentation and queue.",
-      "remainingWorkAndCompatibility": "After #419 compare software UI-thread and safe handoff on the same scenarios. In parallel with #46 prototypes define observable present, VSync and backpressure. Render thread only after measured benefit and without violating ownership.",
+      "implementationEvidence": "The integrated #691 correction is present in the #338 ANGLE clock and paint repeat. DispatcherTimer retained its slow callback cadence. WPR and PresentMon tracked the separate compositor boundary for the scroll workload. A #693 opt-in native animation study covers one and two same-output windows.",
+      "remainingWorkAndCompatibility": "Repeat the fixed-speed non-displayed-frame observation, measure compositor presentation for animated controls, and qualify physical output handoff. Compare safe handoff against the UI-thread baseline after #419. Keep the rendering default and ownership rules until the measured evidence supports a change.",
       "hardDependencies": [
         419
       ],

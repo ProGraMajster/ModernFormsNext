@@ -7201,6 +7201,2266 @@
             }
           ]
         },
+        "december17PostDispatcherClockMatrix": {
+          "issue": 338,
+          "pullRequest": 664,
+          "sourceCommit": "1c73de6562b57d665deb455c9969928a34519eae",
+          "baselineCommit": "2337ab8450b41bea963d3102079499da76203df6",
+          "mergeCommit": "3df6b9ec26b12d5c24bf20b79fc41f439332d94f",
+          "untraced": {
+            "ownerReceipt": "S02-frame-pacing/20261217-follow-up/clock-matrix-untraced",
+            "manifestSha256": "bce92bea11be18e0dfb92f5dedeca86550b711482a8574f3ed3851fb23d1affb",
+            "processes": 24,
+            "minWarmupMs": 3000,
+            "displayHz": 144,
+            "cpuNote": "One dispatcher/invalidate fixed-speed process reported a zero delta in both system CPU clocks after 76 observed paints. Timing is retained and CPU is unavailable for that process.",
+            "arms": {
+              "DispatcherTimer/invalidate/speed": [
+                {
+                  "callbackP50Ms": 31.2516,
+                  "callbackP95Ms": 45.6212,
+                  "callbackP99Ms": 46.3953,
+                  "updateToPaintP50Ms": 1.1754,
+                  "lastWakeToUiP50Ms": 0.1173,
+                  "nominalDueToUiP50Ms": 12.7224,
+                  "frames": 76,
+                  "sampledProcessCpuMs": null,
+                  "sampledUiCpuMs": null,
+                  "logicalPixelsPerSecond": 1113.9452434579546,
+                  "quietJit": true
+                },
+                {
+                  "callbackP50Ms": 30.6793,
+                  "callbackP95Ms": 35.7702,
+                  "callbackP99Ms": 47.5497,
+                  "updateToPaintP50Ms": 1.1811,
+                  "lastWakeToUiP50Ms": 0.1313,
+                  "nominalDueToUiP50Ms": 12.2417,
+                  "frames": 82,
+                  "sampledProcessCpuMs": 171.875,
+                  "sampledUiCpuMs": 140.625,
+                  "logicalPixelsPerSecond": 1103.865080090586,
+                  "quietJit": true
+                }
+              ],
+              "DispatcherTimer/update-window/speed": [
+                {
+                  "callbackP50Ms": 30.6009,
+                  "callbackP95Ms": 33.2858,
+                  "callbackP99Ms": 36.8424,
+                  "updateToPaintP50Ms": 0.5087,
+                  "lastWakeToUiP50Ms": 0.1542,
+                  "nominalDueToUiP50Ms": 12.0413,
+                  "frames": 84,
+                  "sampledProcessCpuMs": 718.75,
+                  "sampledUiCpuMs": 671.875,
+                  "logicalPixelsPerSecond": 1101.803079424836,
+                  "quietJit": true
+                },
+                {
+                  "callbackP50Ms": 30.7449,
+                  "callbackP95Ms": 34.0983,
+                  "callbackP99Ms": 48.0937,
+                  "updateToPaintP50Ms": 0.5158,
+                  "lastWakeToUiP50Ms": 0.1379,
+                  "nominalDueToUiP50Ms": 12.016,
+                  "frames": 82,
+                  "sampledProcessCpuMs": 187.5,
+                  "sampledUiCpuMs": 187.5,
+                  "logicalPixelsPerSecond": 1105.8018270660052,
+                  "quietJit": true
+                }
+              ],
+              "Throughput/invalidate/speed": [
+                {
+                  "callbackP50Ms": 6.9277,
+                  "callbackP95Ms": 7.1777,
+                  "callbackP99Ms": 7.2864,
+                  "updateToPaintP50Ms": 0.9668,
+                  "lastWakeToUiP50Ms": null,
+                  "nominalDueToUiP50Ms": null,
+                  "frames": 348,
+                  "sampledProcessCpuMs": 562.5,
+                  "sampledUiCpuMs": 500,
+                  "logicalPixelsPerSecond": 1111.9403321565987,
+                  "quietJit": true
+                },
+                {
+                  "callbackP50Ms": 6.9395,
+                  "callbackP95Ms": 7.2047,
+                  "callbackP99Ms": 7.4031,
+                  "updateToPaintP50Ms": 0.9938,
+                  "lastWakeToUiP50Ms": null,
+                  "nominalDueToUiP50Ms": null,
+                  "frames": 348,
+                  "sampledProcessCpuMs": 750,
+                  "sampledUiCpuMs": 640.625,
+                  "logicalPixelsPerSecond": 1112.011586763587,
+                  "quietJit": true
+                }
+              ],
+              "Throughput/update-window/speed": [
+                {
+                  "callbackP50Ms": 6.9361,
+                  "callbackP95Ms": 7.1771,
+                  "callbackP99Ms": 7.3902,
+                  "updateToPaintP50Ms": 0.6791,
+                  "lastWakeToUiP50Ms": null,
+                  "nominalDueToUiP50Ms": null,
+                  "frames": 348,
+                  "sampledProcessCpuMs": 1437.5,
+                  "sampledUiCpuMs": 1015.625,
+                  "logicalPixelsPerSecond": 1109.0745070312353,
+                  "quietJit": true
+                },
+                {
+                  "callbackP50Ms": 6.9336,
+                  "callbackP95Ms": 7.173,
+                  "callbackP99Ms": 7.2799,
+                  "updateToPaintP50Ms": 0.5136,
+                  "lastWakeToUiP50Ms": null,
+                  "nominalDueToUiP50Ms": null,
+                  "frames": 348,
+                  "sampledProcessCpuMs": 781.25,
+                  "sampledUiCpuMs": 609.375,
+                  "logicalPixelsPerSecond": 1112.391151822273,
+                  "quietJit": true
+                }
+              ],
+              "DisplayVBlank/invalidate/speed": [
+                {
+                  "callbackP50Ms": 6.9634,
+                  "callbackP95Ms": 7.6192,
+                  "callbackP99Ms": 8.1266,
+                  "updateToPaintP50Ms": 0.977,
+                  "lastWakeToUiP50Ms": 0.0513,
+                  "nominalDueToUiP50Ms": null,
+                  "frames": 347,
+                  "sampledProcessCpuMs": 656.25,
+                  "sampledUiCpuMs": 640.625,
+                  "logicalPixelsPerSecond": 1111.7204618602955,
+                  "quietJit": true
+                },
+                {
+                  "callbackP50Ms": 6.92,
+                  "callbackP95Ms": 7.7267,
+                  "callbackP99Ms": 8.7001,
+                  "updateToPaintP50Ms": 1.078,
+                  "lastWakeToUiP50Ms": 0.0451,
+                  "nominalDueToUiP50Ms": null,
+                  "frames": 345,
+                  "sampledProcessCpuMs": 1125,
+                  "sampledUiCpuMs": 1046.875,
+                  "logicalPixelsPerSecond": 1114.9125148307628,
+                  "quietJit": true
+                }
+              ],
+              "DisplayVBlank/update-window/speed": [
+                {
+                  "callbackP50Ms": 6.9471,
+                  "callbackP95Ms": 7.4935,
+                  "callbackP99Ms": 8.3522,
+                  "updateToPaintP50Ms": 0.3754,
+                  "lastWakeToUiP50Ms": 0.0499,
+                  "nominalDueToUiP50Ms": null,
+                  "frames": 346,
+                  "sampledProcessCpuMs": 734.375,
+                  "sampledUiCpuMs": 484.375,
+                  "logicalPixelsPerSecond": 1115.537154172588,
+                  "quietJit": true
+                },
+                {
+                  "callbackP50Ms": 6.969,
+                  "callbackP95Ms": 8.2891,
+                  "callbackP99Ms": 16.4021,
+                  "updateToPaintP50Ms": 0.5182,
+                  "lastWakeToUiP50Ms": 0.0773,
+                  "nominalDueToUiP50Ms": null,
+                  "frames": 337,
+                  "sampledProcessCpuMs": 687.5,
+                  "sampledUiCpuMs": 578.125,
+                  "logicalPixelsPerSecond": 1112.429177825446,
+                  "quietJit": true
+                }
+              ],
+              "DispatcherTimer/invalidate/step": [
+                {
+                  "callbackP50Ms": 30.9295,
+                  "callbackP95Ms": 44.174,
+                  "callbackP99Ms": 46.6576,
+                  "updateToPaintP50Ms": 1.2195,
+                  "lastWakeToUiP50Ms": 0.1333,
+                  "nominalDueToUiP50Ms": 12.4997,
+                  "frames": 120,
+                  "sampledProcessCpuMs": 312.5,
+                  "sampledUiCpuMs": 234.375,
+                  "logicalPixelsPerSecond": 1810.473540939508,
+                  "quietJit": true
+                },
+                {
+                  "callbackP50Ms": 30.9118,
+                  "callbackP95Ms": 37.7248,
+                  "callbackP99Ms": 39.821,
+                  "updateToPaintP50Ms": 1.209,
+                  "lastWakeToUiP50Ms": 0.1346,
+                  "nominalDueToUiP50Ms": 12.3404,
+                  "frames": 120,
+                  "sampledProcessCpuMs": 593.75,
+                  "sampledUiCpuMs": 515.625,
+                  "logicalPixelsPerSecond": 1892.700605774038,
+                  "quietJit": true
+                }
+              ],
+              "DispatcherTimer/update-window/step": [
+                {
+                  "callbackP50Ms": 30.3362,
+                  "callbackP95Ms": 32.9845,
+                  "callbackP99Ms": 43.9713,
+                  "updateToPaintP50Ms": 0.5165,
+                  "lastWakeToUiP50Ms": 0.1351,
+                  "nominalDueToUiP50Ms": 11.9026,
+                  "frames": 120,
+                  "sampledProcessCpuMs": 531.25,
+                  "sampledUiCpuMs": 484.375,
+                  "logicalPixelsPerSecond": 1959.6767349919235,
+                  "quietJit": true
+                },
+                {
+                  "callbackP50Ms": 30.516,
+                  "callbackP95Ms": 33.3455,
+                  "callbackP99Ms": 41.1764,
+                  "updateToPaintP50Ms": 0.5256,
+                  "lastWakeToUiP50Ms": 0.1396,
+                  "nominalDueToUiP50Ms": 12.1498,
+                  "frames": 120,
+                  "sampledProcessCpuMs": 265.625,
+                  "sampledUiCpuMs": 218.75,
+                  "logicalPixelsPerSecond": 1940.7038164547018,
+                  "quietJit": true
+                }
+              ],
+              "Throughput/invalidate/step": [
+                {
+                  "callbackP50Ms": 6.943,
+                  "callbackP95Ms": 7.12,
+                  "callbackP99Ms": 7.2271,
+                  "updateToPaintP50Ms": 1.18,
+                  "lastWakeToUiP50Ms": null,
+                  "nominalDueToUiP50Ms": null,
+                  "frames": 120,
+                  "sampledProcessCpuMs": 125,
+                  "sampledUiCpuMs": 140.625,
+                  "logicalPixelsPerSecond": 7992.527937869513,
+                  "quietJit": true
+                },
+                {
+                  "callbackP50Ms": 6.9447,
+                  "callbackP95Ms": 7.1648,
+                  "callbackP99Ms": 7.1978,
+                  "updateToPaintP50Ms": 1.3487,
+                  "lastWakeToUiP50Ms": null,
+                  "nominalDueToUiP50Ms": null,
+                  "frames": 120,
+                  "sampledProcessCpuMs": 156.25,
+                  "sampledUiCpuMs": 140.625,
+                  "logicalPixelsPerSecond": 8059.675178299325,
+                  "quietJit": true
+                }
+              ],
+              "Throughput/update-window/step": [
+                {
+                  "callbackP50Ms": 6.9338,
+                  "callbackP95Ms": 7.1481,
+                  "callbackP99Ms": 7.1774,
+                  "updateToPaintP50Ms": 0.7077,
+                  "lastWakeToUiP50Ms": null,
+                  "nominalDueToUiP50Ms": null,
+                  "frames": 120,
+                  "sampledProcessCpuMs": 156.25,
+                  "sampledUiCpuMs": 140.625,
+                  "logicalPixelsPerSecond": 8064.461932379486,
+                  "quietJit": true
+                },
+                {
+                  "callbackP50Ms": 6.9341,
+                  "callbackP95Ms": 7.1841,
+                  "callbackP99Ms": 7.2354,
+                  "updateToPaintP50Ms": 0.6959,
+                  "lastWakeToUiP50Ms": null,
+                  "nominalDueToUiP50Ms": null,
+                  "frames": 120,
+                  "sampledProcessCpuMs": 265.625,
+                  "sampledUiCpuMs": 218.75,
+                  "logicalPixelsPerSecond": 7995.477795832381,
+                  "quietJit": true
+                }
+              ],
+              "DisplayVBlank/invalidate/step": [
+                {
+                  "callbackP50Ms": 6.9382,
+                  "callbackP95Ms": 7.5621,
+                  "callbackP99Ms": 8.3808,
+                  "updateToPaintP50Ms": 1.2758,
+                  "lastWakeToUiP50Ms": 0.0689,
+                  "nominalDueToUiP50Ms": null,
+                  "frames": 120,
+                  "sampledProcessCpuMs": 468.75,
+                  "sampledUiCpuMs": 390.625,
+                  "logicalPixelsPerSecond": 7971.753420380452,
+                  "quietJit": true
+                },
+                {
+                  "callbackP50Ms": 6.933,
+                  "callbackP95Ms": 7.4188,
+                  "callbackP99Ms": 8.0296,
+                  "updateToPaintP50Ms": 1.2181,
+                  "lastWakeToUiP50Ms": 0.0669,
+                  "nominalDueToUiP50Ms": null,
+                  "frames": 120,
+                  "sampledProcessCpuMs": 203.125,
+                  "sampledUiCpuMs": 125,
+                  "logicalPixelsPerSecond": 7984.743436647834,
+                  "quietJit": true
+                }
+              ],
+              "DisplayVBlank/update-window/step": [
+                {
+                  "callbackP50Ms": 6.9521,
+                  "callbackP95Ms": 7.5939,
+                  "callbackP99Ms": 7.875,
+                  "updateToPaintP50Ms": 0.4828,
+                  "lastWakeToUiP50Ms": 0.0636,
+                  "nominalDueToUiP50Ms": null,
+                  "frames": 120,
+                  "sampledProcessCpuMs": 375,
+                  "sampledUiCpuMs": 328.125,
+                  "logicalPixelsPerSecond": 8022.264649496872,
+                  "quietJit": true
+                },
+                {
+                  "callbackP50Ms": 6.9489,
+                  "callbackP95Ms": 7.4676,
+                  "callbackP99Ms": 7.7351,
+                  "updateToPaintP50Ms": 0.473,
+                  "lastWakeToUiP50Ms": 0.0617,
+                  "nominalDueToUiP50Ms": null,
+                  "frames": 120,
+                  "sampledProcessCpuMs": 281.25,
+                  "sampledUiCpuMs": 234.375,
+                  "logicalPixelsPerSecond": 7996.1523276537655,
+                  "quietJit": true
+                }
+              ]
+            }
+          },
+          "fixedSpeedDispatcherWakeAttribution": {
+            "evidenceClass": "untraced-per-request-timestamps",
+            "baseline": { "requests": 337, "oneTimerMessage": 61, "twoTimerMessages": 275, "threeTimerMessages": 1, "nominalDueToLastWakeP50Ms": 11.56, "lastWakeToUiP50Ms": 0.14 },
+            "corrected": { "requests": 324, "oneTimerMessage": 108, "twoTimerMessages": 216, "threeTimerMessages": 0, "nominalDueToLastWakeP50Ms": 12.22, "lastWakeToUiP50Ms": 0.14 }
+          },
+          "native": {
+            "ownerReceipt": "S02-frame-pacing/20261217-follow-up/clock-matrix-native",
+            "manifestSha256": "1567b2469b911bcfeb3e58fe05286a561bfddd32f969e333306ec73095577faf",
+            "processes": 12,
+            "minWarmupMs": 3000,
+            "displayHz": 144,
+            "presentationRows": 2202,
+            "nonDisplayedRows": 52,
+            "sampledCpu": {
+              "total": 8342,
+              "ui": 6991,
+              "other": 1351,
+              "lostEvents": 0,
+              "otherLeafCounts": {
+                "nvwgf2umx": 347,
+                "clrjit": 22,
+                "coreclr": 5
+              }
+            },
+            "observation": "The fixed-speed DispatcherTimer/UpdateWindow arm accounts for 51 of 52 non-displayed rows. Its first 50 consecutive rows lacked display duration and latency, with the first displayed row starting 1.64 seconds into the 2.44-second phase. Repeat with window visibility and foreground sampling.",
+            "arms": [
+              {
+                "arm": "101-fixed-speed-dispatcher-invalidate",
+                "measuredNativeFrames": 77,
+                "callbackIntervalMs": {
+                  "samples": 76,
+                  "p50": 31.2515,
+                  "p95": 44.3673,
+                  "p99": 48.0713
+                },
+                "jitterMs": {
+                  "samples": 76,
+                  "p50": 1.312899999999999,
+                  "p95": 13.1158,
+                  "p99": 16.8198
+                },
+                "nominalDueToUiMs": {
+                  "samples": 77,
+                  "p50": 10.7489,
+                  "p95": 24.5882,
+                  "p99": 28.1815
+                },
+                "updateToNativePaintMs": {
+                  "samples": 77,
+                  "p50": 2.379,
+                  "p95": 3.7338,
+                  "p99": 4.3249
+                },
+                "renderMs": {
+                  "samples": 77,
+                  "p50": 1.1833,
+                  "p95": 1.9838,
+                  "p99": 3.7846
+                },
+                "presentationSubmissionMs": {
+                  "samples": 77,
+                  "p50": 0.11,
+                  "p95": 0.1514,
+                  "p99": 0.1686
+                },
+                "processCpuMs": 406.25,
+                "uiCpuMs": 328.125,
+                "presentMon": {
+                  "identifiedFrames": 75,
+                  "displayModes": [
+                    "Composed: Copy with GPU GDI"
+                  ],
+                  "swapChains": 1,
+                  "displayedFrames": 75,
+                  "droppedFrames": 0,
+                  "displayTimeMs": {
+                    "count": 75,
+                    "p50": 34.6719,
+                    "p95": 41.6131,
+                    "p99": 48.6111
+                  },
+                  "displayLatencyMs": {
+                    "count": 75,
+                    "p50": 42.6545,
+                    "p95": 52.7575,
+                    "p99": 56.6541
+                  },
+                  "gpuBusyMs": {
+                    "count": 75,
+                    "p50": 1.1527,
+                    "p95": 1.8823,
+                    "p99": 2.2675
+                  },
+                  "nominalRefreshHz": 144,
+                  "framesHeldMultipleNominalRefreshes": 75,
+                  "additionalNominalRefreshes": 264.0
+                },
+                "sampledCpu": {
+                  "ui": 308,
+                  "other": 65,
+                  "withStacks": 370,
+                  "lostEvents": 0
+                }
+              },
+              {
+                "arm": "101-fixed-speed-dispatcher-update-window",
+                "measuredNativeFrames": 75,
+                "callbackIntervalMs": {
+                  "samples": 74,
+                  "p50": 31.4102,
+                  "p95": 44.4244,
+                  "p99": 47.0852
+                },
+                "jitterMs": {
+                  "samples": 74,
+                  "p50": 3.5109999999999992,
+                  "p95": 13.014199999999999,
+                  "p99": 15.675
+                },
+                "nominalDueToUiMs": {
+                  "samples": 75,
+                  "p50": 7.2906,
+                  "p95": 14.6495,
+                  "p99": 18.8119
+                },
+                "updateToNativePaintMs": {
+                  "samples": 75,
+                  "p50": 1.3756,
+                  "p95": 6.9046,
+                  "p99": 10.8694
+                },
+                "renderMs": {
+                  "samples": 75,
+                  "p50": 2.113,
+                  "p95": 4.2582,
+                  "p99": 5.1891
+                },
+                "presentationSubmissionMs": {
+                  "samples": 75,
+                  "p50": 0.2023,
+                  "p95": 0.5566,
+                  "p99": 0.6868
+                },
+                "processCpuMs": 625,
+                "uiCpuMs": 609.375,
+                "presentMon": {
+                  "identifiedFrames": 73,
+                  "displayModes": [
+                    "Composed: Copy with GPU GDI"
+                  ],
+                  "swapChains": 1,
+                  "displayedFrames": 22,
+                  "droppedFrames": 51,
+                  "displayTimeMs": {
+                    "count": 22,
+                    "p50": 34.6653,
+                    "p95": 41.6643,
+                    "p99": 55.5276
+                  },
+                  "displayLatencyMs": {
+                    "count": 22,
+                    "p50": 42.3336,
+                    "p95": 59.6143,
+                    "p99": 65.6766
+                  },
+                  "gpuBusyMs": {
+                    "count": 73,
+                    "p50": 1.0858,
+                    "p95": 1.3618,
+                    "p99": 1.4497
+                  },
+                  "nominalRefreshHz": 144,
+                  "framesHeldMultipleNominalRefreshes": 22,
+                  "additionalNominalRefreshes": 83.0
+                },
+                "sampledCpu": {
+                  "ui": 504,
+                  "other": 91,
+                  "withStacks": 592,
+                  "lostEvents": 0
+                }
+              },
+              {
+                "arm": "101-fixed-speed-throughput-invalidate",
+                "measuredNativeFrames": 338,
+                "callbackIntervalMs": {
+                  "samples": 337,
+                  "p50": 6.9301,
+                  "p95": 8.1464,
+                  "p99": 18.1626
+                },
+                "jitterMs": {
+                  "samples": 337,
+                  "p50": 0.13100000000000023,
+                  "p95": 1.4777999999999993,
+                  "p99": 11.232500000000002
+                },
+                "nominalDueToUiMs": null,
+                "updateToNativePaintMs": {
+                  "samples": 338,
+                  "p50": 2.0003,
+                  "p95": 3.4815,
+                  "p99": 9.2397
+                },
+                "renderMs": {
+                  "samples": 338,
+                  "p50": 0.9048,
+                  "p95": 1.4479,
+                  "p99": 2.6562
+                },
+                "presentationSubmissionMs": {
+                  "samples": 338,
+                  "p50": 3.5531,
+                  "p95": 4.2826,
+                  "p99": 4.9781
+                },
+                "processCpuMs": 1156.25,
+                "uiCpuMs": 1046.875,
+                "presentMon": {
+                  "identifiedFrames": 317,
+                  "displayModes": [
+                    "Composed: Copy with GPU GDI"
+                  ],
+                  "swapChains": 1,
+                  "displayedFrames": 317,
+                  "droppedFrames": 0,
+                  "displayTimeMs": {
+                    "count": 317,
+                    "p50": 6.9459,
+                    "p95": 13.8733,
+                    "p99": 20.8659
+                  },
+                  "displayLatencyMs": {
+                    "count": 317,
+                    "p50": 19.5471,
+                    "p95": 26.5096,
+                    "p99": 33.35
+                  },
+                  "gpuBusyMs": {
+                    "count": 317,
+                    "p50": 0.6549,
+                    "p95": 0.9051,
+                    "p99": 1.0338
+                  },
+                  "nominalRefreshHz": 144,
+                  "framesHeldMultipleNominalRefreshes": 18,
+                  "additionalNominalRefreshes": 28.0
+                },
+                "sampledCpu": {
+                  "ui": 930,
+                  "other": 181,
+                  "withStacks": 1108,
+                  "lostEvents": 0
+                }
+              },
+              {
+                "arm": "101-fixed-speed-throughput-update-window",
+                "measuredNativeFrames": 346,
+                "callbackIntervalMs": {
+                  "samples": 345,
+                  "p50": 6.9446,
+                  "p95": 7.251,
+                  "p99": 8.0837
+                },
+                "jitterMs": {
+                  "samples": 345,
+                  "p50": 0.11620000000000008,
+                  "p95": 0.39840000000000053,
+                  "p99": 1.8225000000000007
+                },
+                "nominalDueToUiMs": null,
+                "updateToNativePaintMs": {
+                  "samples": 346,
+                  "p50": 0.7781,
+                  "p95": 1.6149,
+                  "p99": 3.0326
+                },
+                "renderMs": {
+                  "samples": 346,
+                  "p50": 0.9062,
+                  "p95": 1.2804,
+                  "p99": 1.6234
+                },
+                "presentationSubmissionMs": {
+                  "samples": 346,
+                  "p50": 3.1964,
+                  "p95": 3.7533,
+                  "p99": 3.9526
+                },
+                "processCpuMs": 1093.75,
+                "uiCpuMs": 1000.0,
+                "presentMon": {
+                  "identifiedFrames": 344,
+                  "displayModes": [
+                    "Composed: Copy with GPU GDI"
+                  ],
+                  "swapChains": 1,
+                  "displayedFrames": 344,
+                  "droppedFrames": 0,
+                  "displayTimeMs": {
+                    "count": 344,
+                    "p50": 6.9438,
+                    "p95": 7.0114,
+                    "p99": 7.0519
+                  },
+                  "displayLatencyMs": {
+                    "count": 344,
+                    "p50": 19.604,
+                    "p95": 19.8165,
+                    "p99": 19.952
+                  },
+                  "gpuBusyMs": {
+                    "count": 344,
+                    "p50": 0.6615,
+                    "p95": 1.0698,
+                    "p99": 1.7018
+                  },
+                  "nominalRefreshHz": 144,
+                  "framesHeldMultipleNominalRefreshes": 1,
+                  "additionalNominalRefreshes": 1.0
+                },
+                "sampledCpu": {
+                  "ui": 1012,
+                  "other": 191,
+                  "withStacks": 1202,
+                  "lostEvents": 0
+                }
+              },
+              {
+                "arm": "101-fixed-speed-vblank-invalidate",
+                "measuredNativeFrames": 346,
+                "callbackIntervalMs": {
+                  "samples": 345,
+                  "p50": 6.9544,
+                  "p95": 7.8211,
+                  "p99": 9.0266
+                },
+                "jitterMs": {
+                  "samples": 345,
+                  "p50": 0.3944000000000001,
+                  "p95": 1.2223999999999995,
+                  "p99": 2.3475
+                },
+                "nominalDueToUiMs": null,
+                "updateToNativePaintMs": {
+                  "samples": 346,
+                  "p50": 1.8329,
+                  "p95": 2.6274,
+                  "p99": 3.5154
+                },
+                "renderMs": {
+                  "samples": 346,
+                  "p50": 0.9003,
+                  "p95": 1.3299,
+                  "p99": 1.7373
+                },
+                "presentationSubmissionMs": {
+                  "samples": 346,
+                  "p50": 0.0882,
+                  "p95": 0.1328,
+                  "p99": 0.2469
+                },
+                "processCpuMs": 1296.875,
+                "uiCpuMs": 1171.875,
+                "presentMon": {
+                  "identifiedFrames": 344,
+                  "displayModes": [
+                    "Composed: Copy with GPU GDI"
+                  ],
+                  "swapChains": 1,
+                  "displayedFrames": 343,
+                  "droppedFrames": 1,
+                  "displayTimeMs": {
+                    "count": 343,
+                    "p50": 6.9433,
+                    "p95": 7.0036,
+                    "p99": 7.1393
+                  },
+                  "displayLatencyMs": {
+                    "count": 343,
+                    "p50": 17.6384,
+                    "p95": 18.127,
+                    "p99": 18.4029
+                  },
+                  "gpuBusyMs": {
+                    "count": 344,
+                    "p50": 0.6573,
+                    "p95": 0.7584,
+                    "p99": 0.8691
+                  },
+                  "nominalRefreshHz": 144,
+                  "framesHeldMultipleNominalRefreshes": 2,
+                  "additionalNominalRefreshes": 2.0
+                },
+                "sampledCpu": {
+                  "ui": 948,
+                  "other": 213,
+                  "withStacks": 1160,
+                  "lostEvents": 0
+                }
+              },
+              {
+                "arm": "101-fixed-speed-vblank-update-window",
+                "measuredNativeFrames": 343,
+                "callbackIntervalMs": {
+                  "samples": 342,
+                  "p50": 6.9902,
+                  "p95": 8.3879,
+                  "p99": 10.6543
+                },
+                "jitterMs": {
+                  "samples": 342,
+                  "p50": 0.3601000000000001,
+                  "p95": 2.0331,
+                  "p99": 3.6640999999999995
+                },
+                "nominalDueToUiMs": null,
+                "updateToNativePaintMs": {
+                  "samples": 343,
+                  "p50": 0.4079,
+                  "p95": 1.816,
+                  "p99": 2.434
+                },
+                "renderMs": {
+                  "samples": 343,
+                  "p50": 0.9292,
+                  "p95": 1.4772,
+                  "p99": 1.9956
+                },
+                "presentationSubmissionMs": {
+                  "samples": 343,
+                  "p50": 0.0973,
+                  "p95": 0.1946,
+                  "p99": 0.3354
+                },
+                "processCpuMs": 937.5,
+                "uiCpuMs": 859.375,
+                "presentMon": {
+                  "identifiedFrames": 341,
+                  "displayModes": [
+                    "Composed: Copy with GPU GDI"
+                  ],
+                  "swapChains": 1,
+                  "displayedFrames": 341,
+                  "droppedFrames": 0,
+                  "displayTimeMs": {
+                    "count": 341,
+                    "p50": 6.9447,
+                    "p95": 6.999,
+                    "p99": 13.8749
+                  },
+                  "displayLatencyMs": {
+                    "count": 341,
+                    "p50": 19.0661,
+                    "p95": 19.4579,
+                    "p99": 21.6112
+                  },
+                  "gpuBusyMs": {
+                    "count": 341,
+                    "p50": 0.3736,
+                    "p95": 0.4685,
+                    "p99": 0.5274
+                  },
+                  "nominalRefreshHz": 144,
+                  "framesHeldMultipleNominalRefreshes": 4,
+                  "additionalNominalRefreshes": 4.0
+                },
+                "sampledCpu": {
+                  "ui": 952,
+                  "other": 227,
+                  "withStacks": 1176,
+                  "lostEvents": 0
+                }
+              },
+              {
+                "arm": "101-fixed-step-dispatcher-invalidate",
+                "measuredNativeFrames": 120,
+                "callbackIntervalMs": {
+                  "samples": 119,
+                  "p50": 32.2699,
+                  "p95": 47.8097,
+                  "p99": 50.2544
+                },
+                "jitterMs": {
+                  "samples": 119,
+                  "p50": 2.8447999999999993,
+                  "p95": 15.5398,
+                  "p99": 17.984499999999997
+                },
+                "nominalDueToUiMs": {
+                  "samples": 120,
+                  "p50": 11.9717,
+                  "p95": 26.9621,
+                  "p99": 28.9511
+                },
+                "updateToNativePaintMs": {
+                  "samples": 120,
+                  "p50": 2.3949,
+                  "p95": 3.9854,
+                  "p99": 4.8667
+                },
+                "renderMs": {
+                  "samples": 120,
+                  "p50": 0.9672,
+                  "p95": 1.2463,
+                  "p99": 1.3783
+                },
+                "presentationSubmissionMs": {
+                  "samples": 120,
+                  "p50": 0.1116,
+                  "p95": 0.1682,
+                  "p99": 0.2394
+                },
+                "processCpuMs": 390.625,
+                "uiCpuMs": 343.75,
+                "presentMon": {
+                  "identifiedFrames": 118,
+                  "displayModes": [
+                    "Composed: Copy with GPU GDI"
+                  ],
+                  "swapChains": 1,
+                  "displayedFrames": 118,
+                  "droppedFrames": 0,
+                  "displayTimeMs": {
+                    "count": 118,
+                    "p50": 34.684,
+                    "p95": 48.6254,
+                    "p99": 48.687
+                  },
+                  "displayLatencyMs": {
+                    "count": 118,
+                    "p50": 42.8686,
+                    "p95": 58.6838,
+                    "p99": 61.4192
+                  },
+                  "gpuBusyMs": {
+                    "count": 118,
+                    "p50": 1.0882,
+                    "p95": 1.3233,
+                    "p99": 1.6075
+                  },
+                  "nominalRefreshHz": 144,
+                  "framesHeldMultipleNominalRefreshes": 118,
+                  "additionalNominalRefreshes": 457.0
+                },
+                "sampledCpu": {
+                  "ui": 415,
+                  "other": 69,
+                  "withStacks": 483,
+                  "lostEvents": 0
+                }
+              },
+              {
+                "arm": "101-fixed-step-dispatcher-update-window",
+                "measuredNativeFrames": 120,
+                "callbackIntervalMs": {
+                  "samples": 119,
+                  "p50": 30.41,
+                  "p95": 44.7436,
+                  "p99": 47.7989
+                },
+                "jitterMs": {
+                  "samples": 119,
+                  "p50": 2.1104999999999983,
+                  "p95": 14.3336,
+                  "p99": 17.388900000000003
+                },
+                "nominalDueToUiMs": {
+                  "samples": 120,
+                  "p50": 10.0514,
+                  "p95": 23.8079,
+                  "p99": 27.272
+                },
+                "updateToNativePaintMs": {
+                  "samples": 120,
+                  "p50": 0.6344,
+                  "p95": 1.3621,
+                  "p99": 1.8679
+                },
+                "renderMs": {
+                  "samples": 120,
+                  "p50": 1.0254,
+                  "p95": 1.3738,
+                  "p99": 1.6626
+                },
+                "presentationSubmissionMs": {
+                  "samples": 120,
+                  "p50": 0.1276,
+                  "p95": 0.1887,
+                  "p99": 0.2173
+                },
+                "processCpuMs": 578.125,
+                "uiCpuMs": 515.625,
+                "presentMon": {
+                  "identifiedFrames": 118,
+                  "displayModes": [
+                    "Composed: Copy with GPU GDI"
+                  ],
+                  "swapChains": 1,
+                  "displayedFrames": 118,
+                  "droppedFrames": 0,
+                  "displayTimeMs": {
+                    "count": 118,
+                    "p50": 27.7913,
+                    "p95": 41.6637,
+                    "p99": 48.6115
+                  },
+                  "displayLatencyMs": {
+                    "count": 118,
+                    "p50": 40.7778,
+                    "p95": 55.5447,
+                    "p99": 58.5662
+                  },
+                  "gpuBusyMs": {
+                    "count": 118,
+                    "p50": 0.7221,
+                    "p95": 1.2013,
+                    "p99": 1.282
+                  },
+                  "nominalRefreshHz": 144,
+                  "framesHeldMultipleNominalRefreshes": 118,
+                  "additionalNominalRefreshes": 386.0
+                },
+                "sampledCpu": {
+                  "ui": 452,
+                  "other": 65,
+                  "withStacks": 516,
+                  "lostEvents": 0
+                }
+              },
+              {
+                "arm": "101-fixed-step-throughput-invalidate",
+                "measuredNativeFrames": 120,
+                "callbackIntervalMs": {
+                  "samples": 119,
+                  "p50": 6.9363,
+                  "p95": 7.1889,
+                  "p99": 7.2951
+                },
+                "jitterMs": {
+                  "samples": 119,
+                  "p50": 0.09750000000000014,
+                  "p95": 0.2979000000000003,
+                  "p99": 1.4455
+                },
+                "nominalDueToUiMs": null,
+                "updateToNativePaintMs": {
+                  "samples": 120,
+                  "p50": 2.2306,
+                  "p95": 2.938,
+                  "p99": 4.0224
+                },
+                "renderMs": {
+                  "samples": 120,
+                  "p50": 0.8964,
+                  "p95": 1.0079,
+                  "p99": 1.0752
+                },
+                "presentationSubmissionMs": {
+                  "samples": 120,
+                  "p50": 3.4054,
+                  "p95": 3.7967,
+                  "p99": 3.872
+                },
+                "processCpuMs": 406.25,
+                "uiCpuMs": 390.625,
+                "presentMon": {
+                  "identifiedFrames": 118,
+                  "displayModes": [
+                    "Composed: Copy with GPU GDI"
+                  ],
+                  "swapChains": 1,
+                  "displayedFrames": 118,
+                  "droppedFrames": 0,
+                  "displayTimeMs": {
+                    "count": 118,
+                    "p50": 6.9457,
+                    "p95": 6.9912,
+                    "p99": 7.0056
+                  },
+                  "displayLatencyMs": {
+                    "count": 118,
+                    "p50": 19.3307,
+                    "p95": 19.5436,
+                    "p99": 19.6034
+                  },
+                  "gpuBusyMs": {
+                    "count": 118,
+                    "p50": 0.3567,
+                    "p95": 0.5086,
+                    "p99": 0.5543
+                  },
+                  "nominalRefreshHz": 144,
+                  "framesHeldMultipleNominalRefreshes": 0,
+                  "additionalNominalRefreshes": 0.0
+                },
+                "sampledCpu": {
+                  "ui": 359,
+                  "other": 45,
+                  "withStacks": 404,
+                  "lostEvents": 0
+                }
+              },
+              {
+                "arm": "101-fixed-step-throughput-update-window",
+                "measuredNativeFrames": 120,
+                "callbackIntervalMs": {
+                  "samples": 119,
+                  "p50": 6.9411,
+                  "p95": 8.9647,
+                  "p99": 11.7063
+                },
+                "jitterMs": {
+                  "samples": 119,
+                  "p50": 0.1426999999999996,
+                  "p95": 2.023600000000001,
+                  "p99": 4.765200000000001
+                },
+                "nominalDueToUiMs": null,
+                "updateToNativePaintMs": {
+                  "samples": 120,
+                  "p50": 1.1575,
+                  "p95": 4.2853,
+                  "p99": 6.2947
+                },
+                "renderMs": {
+                  "samples": 120,
+                  "p50": 0.8282,
+                  "p95": 0.945,
+                  "p99": 1.054
+                },
+                "presentationSubmissionMs": {
+                  "samples": 120,
+                  "p50": 2.7115,
+                  "p95": 3.3164,
+                  "p99": 3.4057
+                },
+                "processCpuMs": 375,
+                "uiCpuMs": 375.0,
+                "presentMon": {
+                  "identifiedFrames": 118,
+                  "displayModes": [
+                    "Composed: Copy with GPU GDI"
+                  ],
+                  "swapChains": 1,
+                  "displayedFrames": 118,
+                  "droppedFrames": 0,
+                  "displayTimeMs": {
+                    "count": 118,
+                    "p50": 6.9431,
+                    "p95": 7.0544,
+                    "p99": 13.8834
+                  },
+                  "displayLatencyMs": {
+                    "count": 118,
+                    "p50": 19.5529,
+                    "p95": 19.9283,
+                    "p99": 23.3486
+                  },
+                  "gpuBusyMs": {
+                    "count": 118,
+                    "p50": 0.3664,
+                    "p95": 0.4831,
+                    "p99": 0.5557
+                  },
+                  "nominalRefreshHz": 144,
+                  "framesHeldMultipleNominalRefreshes": 3,
+                  "additionalNominalRefreshes": 3.0
+                },
+                "sampledCpu": {
+                  "ui": 404,
+                  "other": 63,
+                  "withStacks": 466,
+                  "lostEvents": 0
+                }
+              },
+              {
+                "arm": "101-fixed-step-vblank-invalidate",
+                "measuredNativeFrames": 120,
+                "callbackIntervalMs": {
+                  "samples": 119,
+                  "p50": 7.0374,
+                  "p95": 8.2663,
+                  "p99": 22.3791
+                },
+                "jitterMs": {
+                  "samples": 119,
+                  "p50": 0.3384999999999998,
+                  "p95": 1.8259000000000007,
+                  "p99": 15.341700000000001
+                },
+                "nominalDueToUiMs": null,
+                "updateToNativePaintMs": {
+                  "samples": 120,
+                  "p50": 2.101,
+                  "p95": 3.733,
+                  "p99": 4.8058
+                },
+                "renderMs": {
+                  "samples": 120,
+                  "p50": 0.7933,
+                  "p95": 0.9853,
+                  "p99": 1.0864
+                },
+                "presentationSubmissionMs": {
+                  "samples": 120,
+                  "p50": 0.0909,
+                  "p95": 0.1679,
+                  "p99": 0.3496
+                },
+                "processCpuMs": 468.75,
+                "uiCpuMs": 343.75,
+                "presentMon": {
+                  "identifiedFrames": 118,
+                  "displayModes": [
+                    "Composed: Copy with GPU GDI"
+                  ],
+                  "swapChains": 1,
+                  "displayedFrames": 118,
+                  "droppedFrames": 0,
+                  "displayTimeMs": {
+                    "count": 118,
+                    "p50": 6.9461,
+                    "p95": 7.0361,
+                    "p99": 20.8642
+                  },
+                  "displayLatencyMs": {
+                    "count": 118,
+                    "p50": 17.502,
+                    "p95": 19.3274,
+                    "p99": 31.9134
+                  },
+                  "gpuBusyMs": {
+                    "count": 118,
+                    "p50": 0.3616,
+                    "p95": 0.4493,
+                    "p99": 0.4581
+                  },
+                  "nominalRefreshHz": 144,
+                  "framesHeldMultipleNominalRefreshes": 4,
+                  "additionalNominalRefreshes": 9.0
+                },
+                "sampledCpu": {
+                  "ui": 367,
+                  "other": 71,
+                  "withStacks": 438,
+                  "lostEvents": 0
+                }
+              },
+              {
+                "arm": "101-fixed-step-vblank-update-window",
+                "measuredNativeFrames": 120,
+                "callbackIntervalMs": {
+                  "samples": 119,
+                  "p50": 6.9364,
+                  "p95": 7.4833,
+                  "p99": 14.1579
+                },
+                "jitterMs": {
+                  "samples": 119,
+                  "p50": 0.1216999999999997,
+                  "p95": 0.6669999999999998,
+                  "p99": 7.2215
+                },
+                "nominalDueToUiMs": null,
+                "updateToNativePaintMs": {
+                  "samples": 120,
+                  "p50": 0.4471,
+                  "p95": 0.6373,
+                  "p99": 0.9336
+                },
+                "renderMs": {
+                  "samples": 120,
+                  "p50": 0.8146,
+                  "p95": 1.0848,
+                  "p99": 1.5579
+                },
+                "presentationSubmissionMs": {
+                  "samples": 120,
+                  "p50": 0.0986,
+                  "p95": 0.148,
+                  "p99": 0.1808
+                },
+                "processCpuMs": 375,
+                "uiCpuMs": 343.75,
+                "presentMon": {
+                  "identifiedFrames": 118,
+                  "displayModes": [
+                    "Composed: Copy with GPU GDI"
+                  ],
+                  "swapChains": 1,
+                  "displayedFrames": 118,
+                  "droppedFrames": 0,
+                  "displayTimeMs": {
+                    "count": 118,
+                    "p50": 6.9439,
+                    "p95": 7.0122,
+                    "p99": 13.9527
+                  },
+                  "displayLatencyMs": {
+                    "count": 118,
+                    "p50": 19.1863,
+                    "p95": 19.3735,
+                    "p99": 26.1893
+                  },
+                  "gpuBusyMs": {
+                    "count": 118,
+                    "p50": 0.6318,
+                    "p95": 0.7311,
+                    "p99": 0.9208
+                  },
+                  "nominalRefreshHz": 144,
+                  "framesHeldMultipleNominalRefreshes": 2,
+                  "additionalNominalRefreshes": 3.0
+                },
+                "sampledCpu": {
+                  "ui": 340,
+                  "other": 70,
+                  "withStacks": 410,
+                  "lostEvents": 0
+                }
+              }
+            ]
+          }
+        },
+        "december17NativeAnimationAndWarmWindow": {
+          "sourceCommit": "feec3a75d7fe0cdffec5c325e3b1eae03d6359d2",
+          "clockIssue": 338,
+          "interopPullRequest": 693,
+          "labPullRequest": 664,
+          "backend": "AngleD3D11",
+          "displayHz": 144,
+          "dpi": 96,
+          "runtime": ".NET 10.0.16",
+          "nativePresentation": null,
+          "nativePaintIntervalPerWindow": [
+            {
+              "arm": "101-animation-1-dispatcher",
+              "window": "primary",
+              "intervals": 76,
+              "intervalP50Ms": 28.1849,
+              "intervalP95Ms": 32.2256,
+              "intervalP99Ms": 35.9085,
+              "absoluteDeviationP95Ms": 11.4147,
+              "absoluteDeviationP99Ms": 11.9694
+            },
+            {
+              "arm": "101-animation-1-lab-vblank",
+              "window": "primary",
+              "intervals": 295,
+              "intervalP50Ms": 6.9433,
+              "intervalP95Ms": 7.5824,
+              "intervalP99Ms": 8.2039,
+              "absoluteDeviationP95Ms": 0.786,
+              "absoluteDeviationP99Ms": 2.0046
+            },
+            {
+              "arm": "101-animation-1-scheduler-default",
+              "window": "primary",
+              "intervals": 127,
+              "intervalP50Ms": 15.5437,
+              "intervalP95Ms": 17.0204,
+              "intervalP99Ms": 31.7423,
+              "absoluteDeviationP95Ms": 1.4767,
+              "absoluteDeviationP99Ms": 16.1986
+            },
+            {
+              "arm": "101-animation-1-scheduler-native",
+              "window": "primary",
+              "intervals": 288,
+              "intervalP50Ms": 6.95,
+              "intervalP95Ms": 7.4086,
+              "intervalP99Ms": 7.8035,
+              "absoluteDeviationP95Ms": 0.6475,
+              "absoluteDeviationP99Ms": 1.2041
+            },
+            {
+              "arm": "101-animation-1-throughput",
+              "window": "primary",
+              "intervals": 291,
+              "intervalP50Ms": 6.9195,
+              "intervalP95Ms": 7.5698,
+              "intervalP99Ms": 7.9091,
+              "absoluteDeviationP95Ms": 0.8685,
+              "absoluteDeviationP99Ms": 1.2494
+            },
+            {
+              "arm": "101-animation-2-dispatcher",
+              "window": "primary",
+              "intervals": 75,
+              "intervalP50Ms": 26.6452,
+              "intervalP95Ms": 33.9116,
+              "intervalP99Ms": 41.359,
+              "absoluteDeviationP95Ms": 8.7936,
+              "absoluteDeviationP99Ms": 14.7138
+            },
+            {
+              "arm": "101-animation-2-dispatcher",
+              "window": "secondary",
+              "intervals": 75,
+              "intervalP50Ms": 26.5769,
+              "intervalP95Ms": 33.764,
+              "intervalP99Ms": 41.1114,
+              "absoluteDeviationP95Ms": 8.6845,
+              "absoluteDeviationP99Ms": 14.5345
+            },
+            {
+              "arm": "101-animation-2-lab-vblank",
+              "window": "primary",
+              "intervals": 285,
+              "intervalP50Ms": 6.9751,
+              "intervalP95Ms": 7.8243,
+              "intervalP99Ms": 13.7106,
+              "absoluteDeviationP95Ms": 1.2705,
+              "absoluteDeviationP99Ms": 6.7355
+            },
+            {
+              "arm": "101-animation-2-lab-vblank",
+              "window": "secondary",
+              "intervals": 285,
+              "intervalP50Ms": 6.9838,
+              "intervalP95Ms": 7.7185,
+              "intervalP99Ms": 13.609,
+              "absoluteDeviationP95Ms": 1.0233,
+              "absoluteDeviationP99Ms": 6.6252
+            },
+            {
+              "arm": "101-animation-2-scheduler-default",
+              "window": "primary",
+              "intervals": 128,
+              "intervalP50Ms": 15.6003,
+              "intervalP95Ms": 17.9769,
+              "intervalP99Ms": 32.1693,
+              "absoluteDeviationP95Ms": 4.4713,
+              "absoluteDeviationP99Ms": 16.569
+            },
+            {
+              "arm": "101-animation-2-scheduler-default",
+              "window": "secondary",
+              "intervals": 128,
+              "intervalP50Ms": 15.5354,
+              "intervalP95Ms": 17.6291,
+              "intervalP99Ms": 31.5529,
+              "absoluteDeviationP95Ms": 4.4303,
+              "absoluteDeviationP99Ms": 16.0175
+            },
+            {
+              "arm": "101-animation-2-scheduler-native",
+              "window": "primary",
+              "intervals": 296,
+              "intervalP50Ms": 6.9519,
+              "intervalP95Ms": 7.6114,
+              "intervalP99Ms": 8.5988,
+              "absoluteDeviationP95Ms": 0.9522,
+              "absoluteDeviationP99Ms": 2.0801
+            },
+            {
+              "arm": "101-animation-2-scheduler-native",
+              "window": "secondary",
+              "intervals": 296,
+              "intervalP50Ms": 6.9523,
+              "intervalP95Ms": 7.5383,
+              "intervalP99Ms": 8.3714,
+              "absoluteDeviationP95Ms": 0.8019,
+              "absoluteDeviationP99Ms": 1.6307
+            },
+            {
+              "arm": "101-animation-2-throughput",
+              "window": "primary",
+              "intervals": 314,
+              "intervalP50Ms": 6.8902,
+              "intervalP95Ms": 7.5308,
+              "intervalP99Ms": 8.3783,
+              "absoluteDeviationP95Ms": 2.8453,
+              "absoluteDeviationP99Ms": 3.5551
+            },
+            {
+              "arm": "101-animation-2-throughput",
+              "window": "secondary",
+              "intervals": 314,
+              "intervalP50Ms": 6.826,
+              "intervalP95Ms": 7.9799,
+              "intervalP99Ms": 8.5657,
+              "absoluteDeviationP95Ms": 3.103,
+              "absoluteDeviationP99Ms": 3.578
+            }
+          ],
+          "animation": {
+            "ownerReceipt": "S02-frame-pacing/20261217-follow-up/animation-clock-untraced",
+            "manifestSha256": "3c089639629b78ef5e4f4d75c5dee4c395afc61ba1559d2a5a71de8b7c55eb26",
+            "requestedMinWarmupMs": 1000,
+            "arms": [
+              {
+                "arm": "101-animation-1-dispatcher",
+                "clock": "dispatcher",
+                "platformSource": "LabSchedulerFrameSource",
+                "windows": 1,
+                "schedulerTicks": 77,
+                "completed": 23,
+                "faulted": 0,
+                "mainPaints": 77,
+                "secondaryPaints": 0,
+                "propertyUpdates": 770,
+                "stateChanges": 9,
+                "layoutTargets": 9,
+                "scrollChanges": 77,
+                "rowChanges": 77,
+                "nativeSource": null,
+                "callbackMs": {
+                  "samples": 76,
+                  "p50": 28.1849,
+                  "p95": 32.2256,
+                  "p99": 35.9085
+                },
+                "nativePaintMs": {
+                  "samples": 77,
+                  "p50": 2.2029,
+                  "p95": 2.9222,
+                  "p99": 8.281
+                },
+                "processCpuMs": 296.875,
+                "uiCpuMs": 265.625,
+                "wallMs": 2053.5815,
+                "allocatedManagedBytes": 3266392,
+                "workingSetBytesStart": 156696576,
+                "workingSetBytesEnd": 163360768,
+                "privateBytesStart": 156721152,
+                "privateBytesEnd": 162439168,
+                "measuredJitMs": 34.1024,
+                "quietWindowReached": true
+              },
+              {
+                "arm": "101-animation-1-lab-vblank",
+                "clock": "lab-vblank",
+                "platformSource": "LabSchedulerFrameSource",
+                "windows": 1,
+                "schedulerTicks": 295,
+                "completed": 23,
+                "faulted": 0,
+                "mainPaints": 296,
+                "secondaryPaints": 0,
+                "propertyUpdates": 2880,
+                "stateChanges": 9,
+                "layoutTargets": 9,
+                "scrollChanges": 288,
+                "rowChanges": 288,
+                "nativeSource": null,
+                "callbackMs": {
+                  "samples": 295,
+                  "p50": 6.9433,
+                  "p95": 7.5824,
+                  "p99": 8.2039
+                },
+                "nativePaintMs": {
+                  "samples": 296,
+                  "p50": 1.8928,
+                  "p95": 2.9865,
+                  "p99": 3.6167
+                },
+                "processCpuMs": 1000,
+                "uiCpuMs": 828.125,
+                "wallMs": 2064.1108,
+                "allocatedManagedBytes": 9620976,
+                "workingSetBytesStart": 171970560,
+                "workingSetBytesEnd": 172670976,
+                "privateBytesStart": 166359040,
+                "privateBytesEnd": 166682624,
+                "measuredJitMs": 33.2899,
+                "quietWindowReached": true
+              },
+              {
+                "arm": "101-animation-1-scheduler-default",
+                "clock": "scheduler-default",
+                "platformSource": "ThreadPoolAnimationTickSource",
+                "windows": 1,
+                "schedulerTicks": 129,
+                "completed": 23,
+                "faulted": 0,
+                "mainPaints": 128,
+                "secondaryPaints": 0,
+                "propertyUpdates": 1270,
+                "stateChanges": 9,
+                "layoutTargets": 9,
+                "scrollChanges": 127,
+                "rowChanges": 127,
+                "nativeSource": null,
+                "callbackMs": {
+                  "samples": 127,
+                  "p50": 15.5437,
+                  "p95": 17.0204,
+                  "p99": 31.7423
+                },
+                "nativePaintMs": {
+                  "samples": 128,
+                  "p50": 2.2613,
+                  "p95": 2.7155,
+                  "p99": 3.1009
+                },
+                "processCpuMs": 1000,
+                "uiCpuMs": 750,
+                "wallMs": 2051.4059,
+                "allocatedManagedBytes": 4697808,
+                "workingSetBytesStart": 173158400,
+                "workingSetBytesEnd": 172822528,
+                "privateBytesStart": 168275968,
+                "privateBytesEnd": 168259584,
+                "measuredJitMs": 39.9332,
+                "quietWindowReached": true
+              },
+              {
+                "arm": "101-animation-1-scheduler-native",
+                "clock": "scheduler-native",
+                "platformSource": "WindowsNativeAnimationFrameSource",
+                "windows": 1,
+                "schedulerTicks": 290,
+                "completed": 23,
+                "faulted": 0,
+                "mainPaints": 289,
+                "secondaryPaints": 0,
+                "propertyUpdates": 2900,
+                "stateChanges": 9,
+                "layoutTargets": 9,
+                "scrollChanges": 290,
+                "rowChanges": 290,
+                "nativeSource": {
+                  "NativeSignals": 290,
+                  "FallbackSignals": 0,
+                  "NativeTimeouts": 0,
+                  "RejectedPosts": 0,
+                  "InvalidBursts": 0,
+                  "NativeWaitPending": true,
+                  "DeliveryPending": false
+                },
+                "callbackMs": {
+                  "samples": 288,
+                  "p50": 6.95,
+                  "p95": 7.4086,
+                  "p99": 7.8035
+                },
+                "nativePaintMs": {
+                  "samples": 289,
+                  "p50": 6.0655,
+                  "p95": 6.3286,
+                  "p99": 6.4408
+                },
+                "processCpuMs": 640.625,
+                "uiCpuMs": 609.375,
+                "wallMs": 2015.0714,
+                "allocatedManagedBytes": 9517896,
+                "workingSetBytesStart": 171823104,
+                "workingSetBytesEnd": 175947776,
+                "privateBytesStart": 167776256,
+                "privateBytesEnd": 171044864,
+                "measuredJitMs": 32.0499,
+                "quietWindowReached": true
+              },
+              {
+                "arm": "101-animation-1-throughput",
+                "clock": "throughput",
+                "platformSource": "LabSchedulerFrameSource",
+                "windows": 1,
+                "schedulerTicks": 293,
+                "completed": 21,
+                "faulted": 0,
+                "mainPaints": 292,
+                "secondaryPaints": 0,
+                "propertyUpdates": 2900,
+                "stateChanges": 9,
+                "layoutTargets": 9,
+                "scrollChanges": 290,
+                "rowChanges": 290,
+                "nativeSource": null,
+                "callbackMs": {
+                  "samples": 291,
+                  "p50": 6.9195,
+                  "p95": 7.5698,
+                  "p99": 7.9091
+                },
+                "nativePaintMs": {
+                  "samples": 292,
+                  "p50": 6.0006,
+                  "p95": 6.5143,
+                  "p99": 6.8371
+                },
+                "processCpuMs": 1171.875,
+                "uiCpuMs": 890.625,
+                "wallMs": 2047.1583,
+                "allocatedManagedBytes": 9286176,
+                "workingSetBytesStart": 172732416,
+                "workingSetBytesEnd": 177278976,
+                "privateBytesStart": 165728256,
+                "privateBytesEnd": 170184704,
+                "measuredJitMs": 42.2414,
+                "quietWindowReached": true
+              },
+              {
+                "arm": "101-animation-2-dispatcher",
+                "clock": "dispatcher",
+                "platformSource": "LabSchedulerFrameSource",
+                "windows": 2,
+                "schedulerTicks": 76,
+                "completed": 46,
+                "faulted": 0,
+                "mainPaints": 76,
+                "secondaryPaints": 76,
+                "propertyUpdates": 1520,
+                "stateChanges": 18,
+                "layoutTargets": 18,
+                "scrollChanges": 152,
+                "rowChanges": 152,
+                "nativeSource": null,
+                "callbackMs": {
+                  "samples": 75,
+                  "p50": 26.6452,
+                  "p95": 33.9116,
+                  "p99": 41.359
+                },
+                "nativePaintMs": {
+                  "samples": 76,
+                  "p50": 2.344,
+                  "p95": 3.0074,
+                  "p99": 3.7178
+                },
+                "processCpuMs": 437.5,
+                "uiCpuMs": 390.625,
+                "wallMs": 2045.4949,
+                "allocatedManagedBytes": 6357272,
+                "workingSetBytesStart": 179154944,
+                "workingSetBytesEnd": 190144512,
+                "privateBytesStart": 183259136,
+                "privateBytesEnd": 191270912,
+                "measuredJitMs": 35.0605,
+                "quietWindowReached": true
+              },
+              {
+                "arm": "101-animation-2-lab-vblank",
+                "clock": "lab-vblank",
+                "platformSource": "LabSchedulerFrameSource",
+                "windows": 2,
+                "schedulerTicks": 286,
+                "completed": 48,
+                "faulted": 0,
+                "mainPaints": 286,
+                "secondaryPaints": 286,
+                "propertyUpdates": 5680,
+                "stateChanges": 18,
+                "layoutTargets": 18,
+                "scrollChanges": 568,
+                "rowChanges": 568,
+                "nativeSource": null,
+                "callbackMs": {
+                  "samples": 285,
+                  "p50": 6.9751,
+                  "p95": 7.8243,
+                  "p99": 13.7106
+                },
+                "nativePaintMs": {
+                  "samples": 286,
+                  "p50": 1.9155,
+                  "p95": 2.8059,
+                  "p99": 3.685
+                },
+                "processCpuMs": 1281.25,
+                "uiCpuMs": 1031.25,
+                "wallMs": 2033.4957,
+                "allocatedManagedBytes": 18624408,
+                "workingSetBytesStart": 194043904,
+                "workingSetBytesEnd": 192016384,
+                "privateBytesStart": 195502080,
+                "privateBytesEnd": 194650112,
+                "measuredJitMs": 50.2454,
+                "quietWindowReached": true
+              },
+              {
+                "arm": "101-animation-2-scheduler-default",
+                "clock": "scheduler-default",
+                "platformSource": "ThreadPoolAnimationTickSource",
+                "windows": 2,
+                "schedulerTicks": 129,
+                "completed": 42,
+                "faulted": 0,
+                "mainPaints": 129,
+                "secondaryPaints": 129,
+                "propertyUpdates": 2520,
+                "stateChanges": 18,
+                "layoutTargets": 18,
+                "scrollChanges": 252,
+                "rowChanges": 252,
+                "nativeSource": null,
+                "callbackMs": {
+                  "samples": 128,
+                  "p50": 15.6003,
+                  "p95": 17.9769,
+                  "p99": 32.1693
+                },
+                "nativePaintMs": {
+                  "samples": 129,
+                  "p50": 2.3508,
+                  "p95": 3.4845,
+                  "p99": 4.5962
+                },
+                "processCpuMs": 703.125,
+                "uiCpuMs": 640.625,
+                "wallMs": 2083.0243,
+                "allocatedManagedBytes": 9235552,
+                "workingSetBytesStart": 184500224,
+                "workingSetBytesEnd": 194932736,
+                "privateBytesStart": 188628992,
+                "privateBytesEnd": 195088384,
+                "measuredJitMs": 50.7919,
+                "quietWindowReached": true
+              },
+              {
+                "arm": "101-animation-2-scheduler-native",
+                "clock": "scheduler-native",
+                "platformSource": "WindowsNativeAnimationFrameSource",
+                "windows": 2,
+                "schedulerTicks": 297,
+                "completed": 46,
+                "faulted": 0,
+                "mainPaints": 297,
+                "secondaryPaints": 297,
+                "propertyUpdates": 5780,
+                "stateChanges": 18,
+                "layoutTargets": 18,
+                "scrollChanges": 578,
+                "rowChanges": 578,
+                "nativeSource": {
+                  "NativeSignals": 297,
+                  "FallbackSignals": 0,
+                  "NativeTimeouts": 0,
+                  "RejectedPosts": 0,
+                  "InvalidBursts": 0,
+                  "NativeWaitPending": true,
+                  "DeliveryPending": false
+                },
+                "callbackMs": {
+                  "samples": 296,
+                  "p50": 6.9519,
+                  "p95": 7.6114,
+                  "p99": 8.5988
+                },
+                "nativePaintMs": {
+                  "samples": 297,
+                  "p50": 4.4131,
+                  "p95": 4.897,
+                  "p99": 6.0394
+                },
+                "processCpuMs": 1781.25,
+                "uiCpuMs": 1359.375,
+                "wallMs": 2069.4335,
+                "allocatedManagedBytes": 19164432,
+                "workingSetBytesStart": 192630784,
+                "workingSetBytesEnd": 194138112,
+                "privateBytesStart": 192499712,
+                "privateBytesEnd": 194895872,
+                "measuredJitMs": 26.8539,
+                "quietWindowReached": true
+              },
+              {
+                "arm": "101-animation-2-throughput",
+                "clock": "throughput",
+                "platformSource": "LabSchedulerFrameSource",
+                "windows": 2,
+                "schedulerTicks": 316,
+                "completed": 42,
+                "faulted": 0,
+                "mainPaints": 315,
+                "secondaryPaints": 315,
+                "propertyUpdates": 6160,
+                "stateChanges": 18,
+                "layoutTargets": 18,
+                "scrollChanges": 616,
+                "rowChanges": 616,
+                "nativeSource": null,
+                "callbackMs": {
+                  "samples": 314,
+                  "p50": 6.8902,
+                  "p95": 7.5308,
+                  "p99": 8.3783
+                },
+                "nativePaintMs": {
+                  "samples": 315,
+                  "p50": 1.8631,
+                  "p95": 4.9316,
+                  "p99": 6.2094
+                },
+                "processCpuMs": 1140.625,
+                "uiCpuMs": 1062.5,
+                "wallMs": 2062.5818,
+                "allocatedManagedBytes": 19697760,
+                "workingSetBytesStart": 195522560,
+                "workingSetBytesEnd": 195682304,
+                "privateBytesStart": 194396160,
+                "privateBytesEnd": 195215360,
+                "measuredJitMs": 52.4102,
+                "quietWindowReached": true
+              }
+            ]
+          },
+          "windows": {
+            "ownerReceipt": "S02-frame-pacing/20261217-follow-up/warm-window",
+            "manifestSha256": "1f8ecd681601d671b3e132c5c39888f2bfe32589329e8a60f568638daff58813",
+            "arms": [
+              {
+                "arm": "1.jsonl",
+                "firstWindowMainToFirstCompletePaintMs": 485.7347,
+                "secondWindowOpenToShownMs": 22.8256,
+                "secondWindowOpenToFirstCompletePaintMs": 54.9221,
+                "backend": "AngleD3D11"
+              },
+              {
+                "arm": "2.jsonl",
+                "firstWindowMainToFirstCompletePaintMs": 469.20475,
+                "secondWindowOpenToShownMs": 19.2256,
+                "secondWindowOpenToFirstCompletePaintMs": 56.3669,
+                "backend": "AngleD3D11"
+              },
+              {
+                "arm": "3.jsonl",
+                "firstWindowMainToFirstCompletePaintMs": 491.2699,
+                "secondWindowOpenToShownMs": 22.3653,
+                "secondWindowOpenToFirstCompletePaintMs": 56.6961,
+                "backend": "AngleD3D11"
+              }
+            ]
+          }
+        },
+        "december17FencedRowTextureReuse": {
+          "sourceCommit": "fd31bd36eaac4ba6146611bdc58dcfa08a4a9c62",
+          "pullRequest": 664,
+          "backend": "WGL",
+          "evidenceClass": "offscreen-native-functional",
+          "ownerReceipt": "S02-frame-pacing/20261217-follow-up/row-reuse-offscreen",
+          "manifestName": "SHA256SUMS-wgl",
+          "manifestSha256": "458a6fd9162b26d1074ea74584c4bb232e06e990b5fa60a10d57cc492c5d980b",
+          "angleDiagnosticStatus": "initial attempt lacked the native library directory",
+          "nativePresentation": null,
+          "residentVramBytes": null,
+          "arms": [
+            {
+              "arm": "wgl-fresh",
+              "rows": 20,
+              "exactPixels": 134400,
+              "allocations": 20,
+              "deletes": 20,
+              "reuses": 0,
+              "conversions": 20,
+              "conversionWallMs": 0.2689,
+              "nativeUploadWallMs": 0.3347,
+              "issuedNativeUploads": 20,
+              "issuedNativeUploadBytes": 503552,
+              "fenceRetirements": 20,
+              "peakChargedGpuBytes": 26880,
+              "remainingChargedGpuBytes": 0
+            },
+            {
+              "arm": "wgl-reuse",
+              "rows": 20,
+              "exactPixels": 134400,
+              "allocations": 3,
+              "deletes": 3,
+              "reuses": 17,
+              "conversions": 20,
+              "conversionWallMs": 0.2924,
+              "nativeUploadWallMs": 0.2267,
+              "issuedNativeUploads": 20,
+              "issuedNativeUploadBytes": 503552,
+              "fenceRetirements": 20,
+              "peakChargedGpuBytes": 26880,
+              "remainingChargedGpuBytes": 0
+            }
+          ]
+        },
+        "december17BindingNotificationReuse": {
+          "baselineCommit": "c6ad405658ca920884182521e8d7734199029a9f",
+          "sourceCommit": "f4c07cfb36a3c2828349e52d28e6eec1768be3e1",
+          "pullRequest": 688,
+          "comparison": "classic-context",
+          "runtime": ".NET 10.0.16",
+          "evidenceClass": "per-operation-allocation-attribution",
+          "ownerReceipt": "S02-frame-pacing/20261217-follow-up/binding-delegates",
+          "manifestSha256": "e943934d9c4938f4438d2c068915248d020e505c13a0bd72b1a903b65c6f7bf4",
+          "processes": 8,
+          "arms": [
+            {
+              "arm": "1-control",
+              "workloads": [
+                {
+                  "workload": "activation",
+                  "operations": 10000,
+                  "allocatedBytes": 102351712,
+                  "sourceSubscriptionOwnBytes": 6217832,
+                  "sourceUnsubscriptionOwnBytes": 1601784,
+                  "targetDescriptorWriteOwnBytes": 2522688
+                },
+                {
+                  "workload": "notifications",
+                  "operations": 10000,
+                  "allocatedBytes": 6560272,
+                  "sourceSubscriptionOwnBytes": 0,
+                  "sourceUnsubscriptionOwnBytes": 0,
+                  "targetDescriptorWriteOwnBytes": 2080000
+                },
+                {
+                  "workload": "source-replacement",
+                  "operations": 10000,
+                  "allocatedBytes": 32861192,
+                  "sourceSubscriptionOwnBytes": 4640024,
+                  "sourceUnsubscriptionOwnBytes": 3200000,
+                  "targetDescriptorWriteOwnBytes": 2080000
+                },
+                {
+                  "workload": "recycling",
+                  "operations": 1024,
+                  "allocatedBytes": 3932160,
+                  "sourceSubscriptionOwnBytes": 475136,
+                  "sourceUnsubscriptionOwnBytes": 327680,
+                  "targetDescriptorWriteOwnBytes": 425984
+                }
+              ]
+            },
+            {
+              "arm": "2-candidate",
+              "workloads": [
+                {
+                  "workload": "activation",
+                  "operations": 10000,
+                  "allocatedBytes": 101175320,
+                  "sourceSubscriptionOwnBytes": 5484904,
+                  "sourceUnsubscriptionOwnBytes": 961784,
+                  "targetDescriptorWriteOwnBytes": 2517600
+                },
+                {
+                  "workload": "notifications",
+                  "operations": 10000,
+                  "allocatedBytes": 6560272,
+                  "sourceSubscriptionOwnBytes": 0,
+                  "sourceUnsubscriptionOwnBytes": 0,
+                  "targetDescriptorWriteOwnBytes": 2080000
+                },
+                {
+                  "workload": "source-replacement",
+                  "operations": 10000,
+                  "allocatedBytes": 30541184,
+                  "sourceSubscriptionOwnBytes": 4000000,
+                  "sourceUnsubscriptionOwnBytes": 1920000,
+                  "targetDescriptorWriteOwnBytes": 2080000
+                },
+                {
+                  "workload": "recycling",
+                  "operations": 1024,
+                  "allocatedBytes": 3694592,
+                  "sourceSubscriptionOwnBytes": 409600,
+                  "sourceUnsubscriptionOwnBytes": 196608,
+                  "targetDescriptorWriteOwnBytes": 425984
+                }
+              ]
+            },
+            {
+              "arm": "3-candidate",
+              "workloads": [
+                {
+                  "workload": "activation",
+                  "operations": 10000,
+                  "allocatedBytes": 101314160,
+                  "sourceSubscriptionOwnBytes": 5574248,
+                  "sourceUnsubscriptionOwnBytes": 961784,
+                  "targetDescriptorWriteOwnBytes": 2525664
+                },
+                {
+                  "workload": "notifications",
+                  "operations": 10000,
+                  "allocatedBytes": 6560272,
+                  "sourceSubscriptionOwnBytes": 0,
+                  "sourceUnsubscriptionOwnBytes": 0,
+                  "targetDescriptorWriteOwnBytes": 2080000
+                },
+                {
+                  "workload": "source-replacement",
+                  "operations": 10000,
+                  "allocatedBytes": 30541184,
+                  "sourceSubscriptionOwnBytes": 4000016,
+                  "sourceUnsubscriptionOwnBytes": 1920000,
+                  "targetDescriptorWriteOwnBytes": 2080000
+                },
+                {
+                  "workload": "recycling",
+                  "operations": 1024,
+                  "allocatedBytes": 3694592,
+                  "sourceSubscriptionOwnBytes": 409600,
+                  "sourceUnsubscriptionOwnBytes": 196608,
+                  "targetDescriptorWriteOwnBytes": 425984
+                }
+              ]
+            },
+            {
+              "arm": "4-control",
+              "workloads": [
+                {
+                  "workload": "activation",
+                  "operations": 10000,
+                  "allocatedBytes": 102471656,
+                  "sourceSubscriptionOwnBytes": 6241768,
+                  "sourceUnsubscriptionOwnBytes": 1601784,
+                  "targetDescriptorWriteOwnBytes": 2541120
+                },
+                {
+                  "workload": "notifications",
+                  "operations": 10000,
+                  "allocatedBytes": 6560272,
+                  "sourceSubscriptionOwnBytes": 0,
+                  "sourceUnsubscriptionOwnBytes": 0,
+                  "targetDescriptorWriteOwnBytes": 2080000
+                },
+                {
+                  "workload": "source-replacement",
+                  "operations": 10000,
+                  "allocatedBytes": 32861208,
+                  "sourceSubscriptionOwnBytes": 4640000,
+                  "sourceUnsubscriptionOwnBytes": 3200000,
+                  "targetDescriptorWriteOwnBytes": 2080000
+                },
+                {
+                  "workload": "recycling",
+                  "operations": 1024,
+                  "allocatedBytes": 3932160,
+                  "sourceSubscriptionOwnBytes": 475136,
+                  "sourceUnsubscriptionOwnBytes": 327680,
+                  "targetDescriptorWriteOwnBytes": 425984
+                }
+              ]
+            },
+            {
+              "arm": "5-control",
+              "workloads": [
+                {
+                  "workload": "activation",
+                  "operations": 10000,
+                  "allocatedBytes": 102441616,
+                  "sourceSubscriptionOwnBytes": 6234344,
+                  "sourceUnsubscriptionOwnBytes": 1601784,
+                  "targetDescriptorWriteOwnBytes": 2535744
+                },
+                {
+                  "workload": "notifications",
+                  "operations": 10000,
+                  "allocatedBytes": 6560272,
+                  "sourceSubscriptionOwnBytes": 0,
+                  "sourceUnsubscriptionOwnBytes": 0,
+                  "targetDescriptorWriteOwnBytes": 2080000
+                },
+                {
+                  "workload": "source-replacement",
+                  "operations": 10000,
+                  "allocatedBytes": 32861208,
+                  "sourceSubscriptionOwnBytes": 4640040,
+                  "sourceUnsubscriptionOwnBytes": 3200000,
+                  "targetDescriptorWriteOwnBytes": 2080000
+                },
+                {
+                  "workload": "recycling",
+                  "operations": 1024,
+                  "allocatedBytes": 3932160,
+                  "sourceSubscriptionOwnBytes": 475136,
+                  "sourceUnsubscriptionOwnBytes": 327680,
+                  "targetDescriptorWriteOwnBytes": 425984
+                }
+              ]
+            },
+            {
+              "arm": "6-candidate",
+              "workloads": [
+                {
+                  "workload": "activation",
+                  "operations": 10000,
+                  "allocatedBytes": 101283224,
+                  "sourceSubscriptionOwnBytes": 5437928,
+                  "sourceUnsubscriptionOwnBytes": 961784,
+                  "targetDescriptorWriteOwnBytes": 2542464
+                },
+                {
+                  "workload": "notifications",
+                  "operations": 10000,
+                  "allocatedBytes": 6560272,
+                  "sourceSubscriptionOwnBytes": 0,
+                  "sourceUnsubscriptionOwnBytes": 0,
+                  "targetDescriptorWriteOwnBytes": 2080000
+                },
+                {
+                  "workload": "source-replacement",
+                  "operations": 10000,
+                  "allocatedBytes": 30541184,
+                  "sourceSubscriptionOwnBytes": 4000016,
+                  "sourceUnsubscriptionOwnBytes": 1920000,
+                  "targetDescriptorWriteOwnBytes": 2080000
+                },
+                {
+                  "workload": "recycling",
+                  "operations": 1024,
+                  "allocatedBytes": 3694592,
+                  "sourceSubscriptionOwnBytes": 409600,
+                  "sourceUnsubscriptionOwnBytes": 196608,
+                  "targetDescriptorWriteOwnBytes": 425984
+                }
+              ]
+            },
+            {
+              "arm": "7-candidate",
+              "workloads": [
+                {
+                  "workload": "activation",
+                  "operations": 10000,
+                  "allocatedBytes": 101397184,
+                  "sourceSubscriptionOwnBytes": 5591016,
+                  "sourceUnsubscriptionOwnBytes": 961784,
+                  "targetDescriptorWriteOwnBytes": 2537376
+                },
+                {
+                  "workload": "notifications",
+                  "operations": 10000,
+                  "allocatedBytes": 6560272,
+                  "sourceSubscriptionOwnBytes": 0,
+                  "sourceUnsubscriptionOwnBytes": 0,
+                  "targetDescriptorWriteOwnBytes": 2080000
+                },
+                {
+                  "workload": "source-replacement",
+                  "operations": 10000,
+                  "allocatedBytes": 30541312,
+                  "sourceSubscriptionOwnBytes": 4000000,
+                  "sourceUnsubscriptionOwnBytes": 1920000,
+                  "targetDescriptorWriteOwnBytes": 2080000
+                },
+                {
+                  "workload": "recycling",
+                  "operations": 1024,
+                  "allocatedBytes": 3694592,
+                  "sourceSubscriptionOwnBytes": 409600,
+                  "sourceUnsubscriptionOwnBytes": 196608,
+                  "targetDescriptorWriteOwnBytes": 425984
+                }
+              ]
+            },
+            {
+              "arm": "8-control",
+              "workloads": [
+                {
+                  "workload": "activation",
+                  "operations": 10000,
+                  "allocatedBytes": 102761248,
+                  "sourceSubscriptionOwnBytes": 6297960,
+                  "sourceUnsubscriptionOwnBytes": 1601784,
+                  "targetDescriptorWriteOwnBytes": 2582976
+                },
+                {
+                  "workload": "notifications",
+                  "operations": 10000,
+                  "allocatedBytes": 6560272,
+                  "sourceSubscriptionOwnBytes": 0,
+                  "sourceUnsubscriptionOwnBytes": 0,
+                  "targetDescriptorWriteOwnBytes": 2080000
+                },
+                {
+                  "workload": "source-replacement",
+                  "operations": 10000,
+                  "allocatedBytes": 32861272,
+                  "sourceSubscriptionOwnBytes": 4640000,
+                  "sourceUnsubscriptionOwnBytes": 3200000,
+                  "targetDescriptorWriteOwnBytes": 2080000
+                },
+                {
+                  "workload": "recycling",
+                  "operations": 1024,
+                  "allocatedBytes": 3932160,
+                  "sourceSubscriptionOwnBytes": 475136,
+                  "sourceUnsubscriptionOwnBytes": 327680,
+                  "targetDescriptorWriteOwnBytes": 425984
+                }
+              ]
+            }
+          ]
+        },
+        "december17AllocationAccountingFollowUp": {
+          "issue": 661,
+          "evidenceClass": "runtime-accounting-diagnostic",
+          "runtime": ".NET 10.0.16",
+          "platform": "Windows x64",
+          "fixtureSourceSha256": "7537cba7caa16881b35a22eb2d546171869d1788ff62a4b6e0470e015a699659",
+          "ownerReceipt": "S02-frame-pacing/20261217-follow-up/allocation-remainder-6600",
+          "manifestSha256": "3150d459c6f2bc091b59d0f7677617e07c41caef6efdc0d3c05b53f761660cd7",
+          "defaultConcurrentGc": {
+            "processes": 4,
+            "emptyIntervals": 1024,
+            "positiveIntervals": 47,
+            "exact568ByteIntervalCount": 26,
+            "exact6600ByteIntervalCount": 21,
+            "exact6600WithUnchangedCollectionCounts": 21
+          },
+          "nonconcurrentDiagnostic": {
+            "processes": 4,
+            "emptyIntervals": 1024,
+            "positiveIntervals": 0
+          },
+          "idleZeroControlsPassed": 192,
+          "explicit64ByteControlsPassed": 192,
+          "exactTestAllocationAttribution": null
+        },
         "december17WindowsClockPaintMatrix": {
           "issue": 338,
           "pullRequest": 664,
