@@ -93,7 +93,8 @@ internal static class BenchmarkReport
         if (result.Scroll is { } scroll)
         {
             report.AppendLine()
-                .AppendLine($"CollectionView: {scroll.LogicalItemCount} items, {scroll.Steps} measured offset updates of {scroll.StepLogicalPixels} logical px at a requested {scroll.RequestedIntervalMs} ms interval")
+                .AppendLine($"CollectionView: {scroll.LogicalItemCount} items, {scroll.Steps} measured offset updates of {scroll.StepLogicalPixels} logical px" +
+                    (scroll.RequestedIntervalMs is { } interval ? $" at a requested {interval} ms interval" : " with a native clock"))
                 .AppendLine($"Viewport offset: {scroll.StartOffset} → {scroll.EndOffset} logical px")
                 .AppendLine($"Realized containers: {scroll.Before.RealizedContainerCount} → {scroll.After.RealizedContainerCount}")
                 .AppendLine($"Container reuses in measured window: {scroll.After.ReusedContainerCount - scroll.Before.ReusedContainerCount}");

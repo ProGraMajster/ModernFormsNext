@@ -1,6 +1,6 @@
 # ModernFormsNext PerformanceLab
 
-This Windows-first benchmark application runs two versioned workloads through
+This Windows-first benchmark application runs versioned workloads through
 the real window, layout and rendering pipeline. The existing
 [PerformanceProfiler](../../docs/performance-diagnostics.md) records framework
 work with the overlay disabled. Extra observations are limited to the process,
@@ -21,12 +21,52 @@ dotnet run --project $project -c Release --no-build -- --scenario startup --back
 dotnet run --project $project -c Release --no-build -- --scenario virtualized-scroll --backend software --output artifacts/performancelab/scroll-01
 ```
 
-The app accepts `software` and `auto`. Pin `software` when comparing CPU
+The app accepts `software`, `auto`, `opengl` and `angle`. Pin `software` when comparing CPU
 baselines. `results.json` contains the versioned scenario, environment, raw
 profiler capture, retained frame sequences and process counters. `report.md`
 summarizes the same samples. Runtime and actual renderer come from the running
 application. The managed Skia version and native Skia version are recorded
 separately. Export occurs after measurement.
+
+## Production animation clock qualification
+
+`animation-clock-matrix` uses `AnimationScheduler.Default` for every arm.
+Choose `scheduler-default`, `scheduler-native`, `lab-vblank`, `dispatcher` or
+`throughput` with `--animation-clock`. The native arm needs a build with
+[#693](https://github.com/ProGraMajster/ModernFormsNext/pull/693) and checks for
+real native signals inside the measured interval. The other experimental
+clocks register only in their fresh lab process. The default arm verifies
+that Windows registered no alternative source.
+
+The composite workload animates property values, transforms and opacity,
+real Visual State transitions, explicit Layout Transitions, a continuous
+CollectionView scroll offset and realized row opacity. Six additional
+properties animate concurrently through independent scheduler handles. Pass
+`--animation-windows 2` to exercise two independently painted Forms on one
+dispatcher. The lab vblank and throughput arms wait for the primary native
+paint acknowledgement. The native source waits for UI callback completion.
+The receipt counts both WM_PAINT streams and the scheduler's measured tick
+and terminal deltas. The scroll input is an animated programmatic offset.
+It does not represent a physical gesture or kinetic scrolling result.
+
+Use `Trace-AngleComposition.ps1 -AnimationMatrix` with a verified binary
+for matched ETW and untraced arms. Select window counts with
+`-AnimationWindows` or an explicit subset with `-AnimationClocks`. Preserve
+the argument plan, source commits and manifests next to the receipts.
+
+`startup-warm-window` paints the first stock Form and then opens a second
+stock Form in the same process, dispatcher and rendering configuration. The
+report keeps the first paint from Main and the second window's own monotonic
+open-to-paint boundary. The original `startup` scenario retains its version.
+
+`measuredSnapshots` captures the start and end of adaptive snapshot activity
+and publishes interval deltas when both snapshots belong to the same cache.
+Cumulative window-lifetime counters remain available for earlier comparisons.
+The offscreen `--row-texture-reuse wgl|angle fresh|reuse --output <new file>`
+test measures real GL storage allocations and upload calls. Only that test
+opts into a single compatible spare. The same charge persists through the last
+use fence and reuse. Pixel verification and native storage counts are
+separate from compositor presentation and visible-window performance.
 
 ## Workloads
 
@@ -103,6 +143,59 @@ The owner store contains 86 verified files in
 `2.0.0/S02-g1-collection-cache-570/ffb0267f7dcaeb4532d7759e45de877aa090040f/20261209`.
 Its manifest SHA-256 is `e44d31a67cd43c62c1d7b6585b9ea17947493a3c23297e3961b3742def2001bd`.
 
+## CollectionView frame-clock controls
+
+Keep `virtualized-cache-changing` as the 16 ms scheduled reference. The two
+clock controls below use its stock Form, changing content, 56-pixel offset
+updates and completed native paint boundaries. Use a Release build with
+`/p:EnableAngleQualification=true` when selecting ANGLE.
+
+- `virtualized-cache-throughput` requests each successive update through a
+  synchronous Win32 paint. The backend still presents normally and can block
+  on display synchronization. The result measures end-to-end paint throughput
+  through the active renderer.
+- `virtualized-cache-vblank` waits on the DXGI output that owns the window,
+  then dispatches one update. The report records intervals between vblank wait
+  completions and the elapsed time to start each UI update. These timestamps
+  identify the scheduling boundary. Use separate PresentMon evidence for
+  compositor display timing.
+
+Use separate output directories and fresh processes in a balanced arm order.
+Record the first complete paint as a fresh-process startup observation and keep
+its cache conditions with the receipt. For the steady-state series, pass
+`--warmup-ms 5000` and retain the JIT window in the result. A separate
+same-process warm startup needs its own window creation and first-paint
+observations.
+
+## Frame clock and paint matrix
+
+`virtualized-cache-frame-matrix` crosses dispatcher timer, DXGI vblank and
+paint-acknowledged throughput with ordinary invalidation and `UpdateWindow`.
+All routes change the same stock CollectionView on its existing STA. An update
+owns one outstanding slot until the native `WM_PAINT` returns. No frame queue
+can build behind a slow paint. The receipt counts retries where a fixed-speed
+clock arrives before the next integer offset and counts other native paints.
+
+Use `fixed-speed` for the same 1,120 logical pixels per second and 2,688-pixel
+path. Use `fixed-step` for maximum end-to-end throughput with 120 updates of
+56 logical pixels. The old CollectionView scenarios preserve their versioned
+behavior. QPC samples expose the nominal dispatcher deadline, observed native
+wake where available, UI execution, invalidation and the native paint
+boundary. Throughput has no independent wake or due timestamp. Jitter is
+reported as absolute deviation from the median interval.
+
+`scripts/Trace-AngleComposition.ps1 -FrameMatrix` selects all six pairs and both
+workloads. Supply `-Untraced` for phase CPU and framework results without ETW.
+Set `-WarmupMs` explicitly and use a separate output directory for each series.
+PresentMon display and GPU metrics use the traced process boundary. A duration
+spanning multiple nominal refresh periods estimates a held frame independently
+from a dropped Present. These observations do not measure display scanout.
+
+The adaptive snapshot diagnostic accepts `--snapshot-observer-limit 1..64`.
+It separates observing entries from the active image cap
+(`--snapshot-entry-limit`). CPU backing and GPU texture limits and ownership
+continue to use the established byte reservations and retirement paths.
+
 ## S02-d experiments
 
 The same executable can run the existing immediate scheduling path and an
@@ -122,9 +215,10 @@ the experiment forwards immediately. The native paint callback remains the
 renderer entry point.
 
 `--warmup-ms` adds lower-bound warmup time with the workload running. The
-runner records whether a window of at least 500 ms had at most 5 ms of added
-compilation time before measurement. It stops extending warmup after another
-6 seconds and includes observed JIT time during the measured window.
+runner looks for two consecutive windows of at least 500 ms with at most 5 ms
+of added compilation time in each. It stops extending warmup after another
+6 seconds and includes observed JIT time during the measured window when
+warmup is requested or the pacing experiment is active.
 
 Synthetic input uses a posted pointer message to the owned lab HWND and
 correlates it with the application handler and completed native paint.
@@ -219,9 +313,97 @@ dotnet run -c Release --project samples/ModernFormsNext.PerformanceLab -- --comp
 Receipts include payload sizes for observed native 2D texture data commands,
 process memory and a separate pixel-parity replay. See the [experiment report](../../docs/development/2.0.0/MODERNFORMSNEXT-2.0.0-S02-G1-TEXTURE-UPLOADS.md).
 
+## Window composition snapshot experiment
+
+Use the same Release binary for the legacy and opt-in trials. The static
+scenario keeps 80 labels unchanged while requesting full Form paints. The
+changing CollectionView scenario exercises a frequently updated client layer.
+
+```powershell
+dotnet ./ModernFormsNext.PerformanceLab.dll --scenario composition-static --backend opengl --output ./static-legacy
+dotnet ./ModernFormsNext.PerformanceLab.dll --scenario composition-static --backend opengl --composition snapshots --output ./static-snapshots
+```
+
+The optional compositionSnapshots JSON section reports creations, reused
+images, releases, and cache-owned bytes. These counters describe immutable
+CPU images. Use independent native instrumentation to measure texture
+transfers or GPU residency.
+
+Use `--composition adaptive-snapshots` to qualify admission based on consecutive clean frames. Keep `--composition snapshots` for the eager comparison. Compare factory time, copy bytes and native transfers in separate fields. See the [adaptive results](../../docs/development/2.0.0/MODERNFORMSNEXT-2.0.0-S02-G1-ADAPTIVE-SNAPSHOTS.md).
+
 ## GPU retirement qualification
 
 Run `--gpu-retirement-probe wgl --output <new file>` or `--gpu-retirement-probe angle --output <new file>` against a Release build. The ANGLE probe expects the approved desktop ANGLE asset at `MFN_GPU_PROBE_ANGLE_DIRECTORY`, as the offscreen composition probe does. The receipt covers real texture creation, denied admission until a fence is observed, pixel readback, and final accounting. See the [resource qualification](../../docs/development/2.0.0/MODERNFORMSNEXT-2.0.0-S02-G1-GL-RESOURCE-RETIREMENT.md).
+
+## Offscreen glyph composition probe
+
+Compare CPU-backed glyph composition with direct drawing on offscreen raster, WGL or ANGLE targets.
+The receipt records exact differing pixels and channels, the maximum channel difference and image
+digests across format, color-space, alpha, sampling and font variants. The separate ink-mask
+metric does not change any native pixel gate.
+
+```powershell
+dotnet run -c Debug --project samples/ModernFormsNext.PerformanceLab -p:EnableAngleQualification=true -- --glyph-composition-probe software --output artifacts/glyph-software.json
+dotnet run -c Debug --project samples/ModernFormsNext.PerformanceLab -p:EnableAngleQualification=true -- --glyph-composition-probe wgl --output artifacts/glyph-wgl.json
+dotnet run -c Debug --project samples/ModernFormsNext.PerformanceLab -p:EnableAngleQualification=true -- --glyph-composition-probe angle --output artifacts/glyph-angle.json
+```
+
+Set `MFN_GPU_PROBE_ANGLE_DIRECTORY` to the architecture-matched directory containing the pinned
+`av_libglesv2.dll` before the ANGLE run. The GPU diagnostics create hidden windows for the native
+contexts and never present the compared surfaces. Run each backend with a fresh output file.
+
+## Mixed collection composition
+
+The existing 100,000-item stock CollectionView workloads support paired mixed and legacy runs.
+Use one exact Release build and the same output format, backend, DPI, content and scroll sequence.
+Record `mixedCompositionRequested` alongside the active renderer, repaint, composition and
+allocation counts. An enabled request can still use the legacy renderer if the scene requires it.
+
+```powershell
+dotnet run -c Release --project samples/ModernFormsNext.PerformanceLab -p:EnableAngleQualification=true -- --scenario virtualized-cache-changing --backend opengl --mixed-composition disabled --output artifacts/collection-legacy
+dotnet run -c Release --project samples/ModernFormsNext.PerformanceLab -p:EnableAngleQualification=true -- --scenario virtualized-cache-changing --backend opengl --mixed-composition enabled --output artifacts/collection-mixed
+```
+
+Repeat with `virtualized-cache-constant` for constant text through the stock recycling hooks.
+Use distinct output directories and repeat the same paired workload for ANGLE. The custom
+`virtualized-cache-retained` subclass continues through the legacy composition path.
+Native texture payload and GPU residency require their own instrumentation.
+
+
+## Combined Windows composition qualification
+
+Pass all three opt-ins to exercise adaptive CPU snapshots, GPU texture reuse,
+retained damage and mixed layers on the same window and control tree. Run the
+legacy arm on the identical executable with mixed composition and retained
+damage explicitly disabled and omit the snapshot option. Both arms use a
+stock Form and the same completed-frame counter on the UI thread.
+
+```powershell
+dotnet run -c Release --project samples/ModernFormsNext.PerformanceLab -- --backend opengl --scenario virtualized-cache-constant --composition adaptive-snapshots --mixed-composition enabled --retained-damage enabled --output artifacts/wgl-combined
+```
+
+Repeat on ANGLE and with changing content. The requested options are recorded
+separately from observed rendering, repaint and snapshot counters. Timing,
+presented pixels, native transfers and actual residency require their own
+controlled acquisition.
+
+The ANGLE factorial uses eight assignments of mixed composition, adaptive
+snapshots and retained damage on the same stock Form. Set `--mixed-composition`
+and `--retained-damage` in every arm, including `disabled`. Omit
+`--composition` when adaptive snapshots are off. Keep the 100,000-item changing
+workload, 12 warmup steps and 120 measurement steps fixed across arms.
+
+Run `scripts/Trace-AngleComposition.ps1` from an elevated PowerShell session
+for an additional native trace of individual arms. Pass the built
+PerformanceLab executable, the PresentMon console executable and a fresh
+output directory. Use `-PlanOnly` to print the commands and `-Arms` to select
+three-bit arm identifiers in mixed/snapshots/retained order. The script saves a
+WPR CPU, GPU and DesktopComposition ETL and decodes each process with
+PresentMon. The phase receipt provides the process, UI thread and QPC interval.
+The script keeps the raw CSV and writes `presentmon-measurement.csv` for frames
+whose CPU start falls inside the measured interval. Empty in-phase output leaves
+the ETL and any raw CSV available. Treat the traced series separately from the
+untraced timing series.
 
 ## Offscreen text quality corpus
 

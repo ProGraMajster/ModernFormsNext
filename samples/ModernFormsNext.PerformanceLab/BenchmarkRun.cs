@@ -3,6 +3,8 @@ using System.Drawing;
 using System.Runtime;
 using ModernFormsNext.Rendering;
 using ModernFormsNext.Diagnostics;
+using ModernFormsNext.WindowKit.Rendering;
+using ModernFormsNext.WindowKit.Threading;
 using UiTimer = ModernFormsNext.Timer;
 
 namespace ModernFormsNext.PerformanceLab;
@@ -17,10 +19,17 @@ internal sealed class BenchmarkRun(
     long recorderStartLower,
     long recorderStartUpper,
     string? pacingMode,
-    int warmupMs)
+    int warmupMs,
+    CompositionSnapshotAdmission? compositionSnapshots,
+    bool textureCacheEnabled,
+    int snapshotEntryLimit,
+    int? snapshotObserverLimit,
+    bool useStockForm,
+    IRenderingBackend? renderBackend,
+    IReadOnlyList<CompositionGlUploads>? nativeUploads)
 {
     private readonly UiTimer timer = new();
-    private LabWindow window = null!;
+    private Form window = null!;
     private Action tick = null!;
     private PerformanceFrameMetrics firstFrame;
     private BenchmarkResult? result;
@@ -28,6 +37,8 @@ internal sealed class BenchmarkRun(
     private long shownAt;
     private ProcessSample? measuredStart;
     private TimeSpan? measuredStartOffset;
+    private CompositionQualification? compositionQualification;
+    private Dictionary<CompositionGlUploads, CompositionGlUploads.Counter[]>? uploadsBefore;
 
     private LabFramePacing? pacing;
     private FrameRequestCounts measuredRequests;
@@ -36,11 +47,25 @@ internal sealed class BenchmarkRun(
     private long warmupStarted, lastJitCheck;
     private TimeSpan lastJit, measuredJit;
     private bool observedQuietJit;
+    private int quietJitWindows;
+    private readonly List<double> refreshPeriods = new(), refreshToUi = new(), synchronousPaint = new();
+    private long previousRefresh;
+    private string? nativeClock;
     private double warmupJitDeltaMs;
 
     internal Form Window => window;
     internal PerformanceProfiler Profiler => profiler;
-    internal int PaintPasses => window.PaintPasses;
+    internal CollectionFrameObservation? CollectionFrames { get; set; }
+    internal AnimationClockObservation? AnimationClock { get; set; }
+    internal WarmWindowStartupObservation? WarmStartup { get; set; }
+
+    internal PerformanceFrameMetrics FindWarmWindowPaint(TimeSpan openedAt) =>
+        profiler.Capture().Frames.FirstOrDefault(frame => frame.SourceId != firstFrame.SourceId &&
+            frame.Started >= openedAt && frame.Completed && IsWindowFrame(frame) &&
+            frame.RenderInfo.Redraw == PerformanceRedraw.FullSurface && frame.Work.ControlsRepainted > 0);
+    private SnapshotPhaseCheckpoint? snapshotPhaseStart;
+    internal long PaintPasses
+        => window is LabWindow lab ? lab.PaintPasses : profiler.ReadCompletedFrameCount();
 
     internal bool CanStartMeasuredWork
     {
@@ -52,7 +77,8 @@ internal sealed class BenchmarkRun(
             {
                 var count = JitInfo.GetCompilationTime();
                 warmupJitDeltaMs = (count - lastJit).TotalMilliseconds;
-                observedQuietJit = warmupJitDeltaMs <= 5;
+                quietJitWindows = warmupJitDeltaMs <= 5 ? quietJitWindows + 1 : 0;
+                observedQuietJit = quietJitWindows >= 2;
                 lastJit = count;
                 lastJitCheck = now;
             }
@@ -67,12 +93,15 @@ internal sealed class BenchmarkRun(
     internal BenchmarkResult Execute()
     {
         using (timer)
-        using (window = new LabWindow
+        using (window = !useStockForm ? new LabWindow() :
+            renderBackend is null ? new Form() : new Form(renderBackend))
         {
-            Text = $"ModernFormsNext PerformanceLab — {scenario.Id}",
-            ClientSize = new Size(960, 640)
-        })
-        {
+            window.Text = $"ModernFormsNext PerformanceLab — {scenario.Id}";
+            window.ClientSize = new Size(960, 640);
+            window.CompositionSnapshotExperiment = compositionSnapshots;
+            window.CompositionTextureCacheExperiment = textureCacheEnabled;
+            window.CompositionSnapshotEntryLimit = snapshotEntryLimit;
+            window.CompositionSnapshotObserverLimit = snapshotObserverLimit;
             window.Controls.Add(scenario.CreateContent());
             using var experiment = pacingMode is null ? null : new LabFramePacing(window, pacingMode == "refresh");
             pacing = experiment;
@@ -101,23 +130,55 @@ internal sealed class BenchmarkRun(
         timer.Start();
     }
 
+    internal void StopSchedule() => timer.Stop();
+
+    internal void PostStep(Action action)
+        => Dispatcher.UIThread.Post(() => {
+            if (!window.IsBackendClosed)
+                ExecuteStep(action);
+        }, DispatcherPriority.Background);
+
+    internal void SetNativeClock(string clock) => nativeClock = clock;
+
+    internal void RecordClockPaint(long refresh, long startedPaint, long completedPaint)
+    {
+        if (refresh != 0) {
+            if (previousRefresh != 0)
+                refreshPeriods.Add(Stopwatch.GetElapsedTime(previousRefresh, refresh).TotalMilliseconds);
+            refreshToUi.Add(Stopwatch.GetElapsedTime(refresh, startedPaint).TotalMilliseconds);
+            previousRefresh = refresh;
+        }
+        synchronousPaint.Add(Stopwatch.GetElapsedTime(startedPaint, completedPaint).TotalMilliseconds);
+    }
+
     /// <summary>Starts the timed phase after setup and warmup have finished.</summary>
     internal void BeginMeasurement()
     {
         measuredStartOffset = pacing is null ? profiler.Capture().Elapsed : profiler.ReadElapsedMark();
+        if (compositionSnapshots is not null)
+            snapshotPhaseStart = SnapshotPhaseCheckpoint.Read(window);
         if (pacing is { } probe)
-        {
             measuredRequests = probe.Counts;
+        if (pacing is not null || warmupMs > 0)
             measuredJit = JitInfo.GetCompilationTime();
-        }
         measuredStart = ProcessSample.Capture(process);
+        PhaseCpuProbe.Start();
+        if (nativeUploads is not null) {
+            uploadsBefore = nativeUploads.ToDictionary(probe => probe, probe => probe.Capture());
+            compositionQualification = CompositionQualification.Start();
+        }
     }
 
     internal void Complete(ScrollObservation? scroll = null)
     {
         timer.Stop();
         var measuredEnd = ProcessSample.Capture(process);
-        var endingJit = pacing is null ? TimeSpan.Zero : JitInfo.GetCompilationTime();
+        PhaseCpuProbe.Stop();
+        var compositionDetails = compositionQualification?.Complete();
+        var uploads = uploadsBefore is null ? null : nativeUploads!.SelectMany(probe =>
+            probe.Difference(uploadsBefore.GetValueOrDefault(probe) ?? [])).ToArray();
+        bool recordJit = pacing is not null || warmupMs > 0;
+        var endingJit = recordJit ? JitInfo.GetCompilationTime() : TimeSpan.Zero;
         var snapshot = profiler.Capture();
         if (snapshot.DroppedFrames != 0 || snapshot.DroppedScopes != 0 ||
             snapshot.DroppedSources != 0 || snapshot.RecorderFailures != 0)
@@ -159,7 +220,24 @@ internal sealed class BenchmarkRun(
         result = new(1, scenario.Id, scenario.WorkloadVersion, DateTimeOffset.UtcNow, environment,
             startup, processWindow, FrameSummary.Create(frames, measuredStartOffset is not null, firstFrame.RenderInfo), scroll,
             measuredStartOffset?.TotalMilliseconds, frames.Select(frame => frame.Sequence).ToArray(), snapshot)
-            { Pacing = pacingObservation, Rendering = window.RenderingDiagnostics };
+            {
+                Pacing = pacingObservation,
+                CollectionFrames = CollectionFrames,
+                AnimationClock = AnimationClock,
+                WarmWindowStartup = WarmStartup,
+                Rendering = window.RenderingDiagnostics,
+                CompositionSnapshots = window.CompositionSnapshotsForDiagnostics,
+                SnapshotActivity = window.CompositionSnapshotActivityForDiagnostics,
+                MeasuredSnapshots = snapshotPhaseStart is { } startSnapshot
+                    ? new(startSnapshot, SnapshotPhaseCheckpoint.Read(window)) : null,
+                FormType = window.GetType().FullName!,
+                CompositionDetails = compositionDetails,
+                GaneshUploadCalls = uploads,
+                NativeClock = nativeClock is null ? null : new(nativeClock, Distribution.From(refreshPeriods),
+                    Distribution.From(refreshToUi), Distribution.From(synchronousPaint)),
+                JitWindow = recordJit ? new(warmupMs, observedQuietJit, warmupJitDeltaMs,
+                    (endingJit - measuredJit).TotalMilliseconds) : null
+            };
 
         window.Close();
     }
@@ -200,13 +278,15 @@ internal sealed class BenchmarkRun(
         }
     }
 
-    private void OnTick(object? sender, EventArgs e)
+    private void OnTick(object? sender, EventArgs e) => ExecuteStep(tick);
+
+    internal void ExecuteStep(Action action)
     {
         try
         {
             if (Stopwatch.GetElapsedTime(enteredMain) > TimeSpan.FromSeconds(30))
                 throw new TimeoutException("Timed out waiting for the benchmark viewport and render callbacks.");
-            tick();
+            action();
         }
         catch (Exception error)
         {

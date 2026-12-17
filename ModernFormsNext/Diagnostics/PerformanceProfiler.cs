@@ -139,6 +139,13 @@ public sealed partial class PerformanceProfiler : IDisposable, IPlatformPerforma
         return ToTime(Math.Max(lastTimestamp, timestamp()) - started);
     }
 
+    /// <summary>Reads the completed frame count on the owner thread without copying the capture.</summary>
+    internal long ReadCompletedFrameCount()
+    {
+        VerifyAccess();
+        return totalFrames;
+    }
+
     /// <summary>Copies the current bounded data, without enumerating controls or invoking application callbacks.</summary>
     /// <returns>An immutable snapshot safe to read on another thread.</returns>
     public PerformanceSnapshot Capture()

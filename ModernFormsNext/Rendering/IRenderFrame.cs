@@ -1,5 +1,6 @@
 using ModernFormsNext.Diagnostics;
 using ModernFormsNext.WindowKit;
+using ModernFormsNext.WindowKit.Platform;
 using SkiaSharp;
 
 namespace ModernFormsNext.Rendering;
@@ -21,5 +22,6 @@ internal interface IRenderFrame : IDisposable
     double Scale { get; }
     Rect Damage { get; }
     PerformanceRenderInfo RenderInfo { get; }
+    IGpuCompositionTextures? CompositionTextures => null;
     void Complete();
 }

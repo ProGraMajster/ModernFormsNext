@@ -28,7 +28,8 @@ internal partial class WindowImpl
             return new PlatformRenderInfo(PlatformRenderBoundary.WindowPaint,
                 PlatformRenderBackend.Windows, PlatformRenderMode.Hardware,
                 logical.Width, logical.Height, presented.Size.Width, presented.Size.Height,
-                Format: "RGBA8888", Scale: scale, HostGeneration: 1, FullRedraw: true,
+                Format: "RGBA8888", Scale: scale, HostGeneration: 1,
+                FullRedraw: presented.CopiedRetainedBacking ? null : true,
                 PresentationCpuTime: presented.SwapCpuTime,
                 GpuInitializationCpuTime: presented.InitializationCpuTime,
                 GpuFlushCpuTime: presented.FlushCpuTime, GpuSubmitCpuTime: presented.SubmitCpuTime);

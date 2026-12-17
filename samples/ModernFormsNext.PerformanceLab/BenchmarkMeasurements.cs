@@ -1,8 +1,16 @@
 using System.Diagnostics;
+using System.Text.Json.Serialization;
 using ModernFormsNext.Diagnostics;
 using ModernFormsNext.Rendering;
+using ModernFormsNext.WindowKit.Rendering;
 
 namespace ModernFormsNext.PerformanceLab;
+
+internal sealed record NativeClockObservation(string Mode, Distribution? RefreshIntervalsMs,
+    Distribution? RefreshToUpdateMs, Distribution? SynchronousUpdateMs);
+
+internal sealed record JitWindowObservation(int RequestedWarmupMs, bool QuietGateReached,
+    double LastWarmupWindowJitMs, double MeasuredJitMs);
 
 internal sealed record BenchmarkResult(
     int SchemaVersion,
@@ -19,7 +27,33 @@ internal sealed record BenchmarkResult(
     PerformanceSnapshot Recorder)
 {
     public PacingObservation? Pacing { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public CollectionFrameObservation? CollectionFrames { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public AnimationClockObservation? AnimationClock { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public WarmWindowStartupObservation? WarmWindowStartup { get; init; }
     public RenderingDiagnostics Rendering { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public CompositionSnapshotMetrics? CompositionSnapshots { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public CompositionSnapshotActivity? SnapshotActivity { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public SnapshotPhaseObservation? MeasuredSnapshots { get; init; }
+    public bool TextureCacheRequested { get; init; }
+    public int SnapshotEntryLimit { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public NativeClockObservation? NativeClock { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public JitWindowObservation? JitWindow { get; init; }
+    public bool? MixedCompositionRequested { get; init; }
+    public string FormType { get; init; } = string.Empty;
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public IReadOnlyDictionary<string, CompositionQualification.Observation>? CompositionDetails { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public CompositionGlUploads.Counter[]? GaneshUploadCalls { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public bool? RetainedDamageRequested { get; init; }
 
     public IReadOnlyDictionary<string, string> UnavailableMeasurements
     {
@@ -52,6 +86,36 @@ internal sealed record PacingObservation(
         ? Distribution.From(input.Samples.Select(item => (item.HandledAt - item.PostedAt).TotalMilliseconds)) : null;
 }
 
+internal sealed record SnapshotPhaseCheckpoint(long Generation, CompositionSnapshotMetrics? Metrics,
+    CompositionSnapshotActivity? Activity)
+{
+    internal static SnapshotPhaseCheckpoint Read(Form window) => new(window.CompositionSnapshotDiagnosticGeneration,
+        window.CompositionSnapshotsForDiagnostics, window.CompositionSnapshotActivityForDiagnostics);
+}
+
+internal sealed record SnapshotPhaseObservation(SnapshotPhaseCheckpoint Start, SnapshotPhaseCheckpoint End)
+{
+    // A replacement backing, explicit fallback, or cache release invalidates the interval.
+    // Keep both boundary observations while leaving its delta unavailable.
+    public SnapshotPhaseDelta? Delta => Start.Generation == End.Generation &&
+        Start.Metrics is { } before && End.Metrics is { } after &&
+        Start.Activity is { } beforeActivity && End.Activity is { } afterActivity ? new(
+            after.Created - before.Created, after.Reused - before.Reused, after.Released - before.Released,
+            after.CopiedBytes - before.CopiedBytes,
+            afterActivity.Requests - beforeActivity.Requests,
+            afterActivity.DeniedEntryLimit - beforeActivity.DeniedEntryLimit,
+            afterActivity.DeniedActiveImageLimit - beforeActivity.DeniedActiveImageLimit,
+            afterActivity.DeniedReservation - beforeActivity.DeniedReservation,
+            afterActivity.TextureRequests - beforeActivity.TextureRequests,
+            afterActivity.TextureResults - beforeActivity.TextureResults) : null;
+}
+
+internal sealed record SnapshotPhaseDelta(int Created, int Reused, int Released, long CopiedBytes, long ImageRequests,
+    long DeniedEntryLimit, long DeniedActiveImageLimit, long DeniedReservation, long TextureRequests, long TextureResults);
+
+internal sealed record WarmWindowStartupObservation(double OpenToShownMs, double OpenToFirstCompletePaintMs,
+    long NativePaintSequence, PerformanceRenderInfo RenderInfo);
+
 internal sealed record StartupObservation(
     double MainToShownMs,
     double MainToFirstCompletePaintLowerMs,
@@ -66,7 +130,7 @@ internal sealed record StartupObservation(
 
 internal sealed record ScrollObservation(
     int LogicalItemCount, int RowHeight, int CacheItems, int WarmupSteps, int Steps,
-    int StepLogicalPixels, int RequestedIntervalMs, int StartOffset, int EndOffset,
+    int StepLogicalPixels, int? RequestedIntervalMs, int StartOffset, int EndOffset,
     ItemVirtualizationSnapshot Before, ItemVirtualizationSnapshot After);
 
 internal readonly record struct ProcessSample(

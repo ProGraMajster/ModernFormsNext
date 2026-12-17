@@ -1,6 +1,9 @@
 using System.Drawing;
 using ModernFormsNext.Diagnostics;
+using ModernFormsNext.Rendering;
+using ModernFormsNext.WindowKit.Rendering;
 using SkiaSharp;
+using Phase = ModernFormsNext.WindowKit.Rendering.CompositionQualification.Phase;
 
 namespace ModernFormsNext;
 
@@ -59,7 +62,11 @@ public partial class Control
         }
     }
 
-    private static void DrawClippedBackBuffer(SKCanvas canvas, SKBitmap buffer, float x, float y)
+    internal bool CanCaptureBackBuffer(SKBitmap bitmap)
+        => ReferenceEquals(back_buffer, bitmap) && !NeedsFullRender;
+
+    private void DrawClippedBackBuffer(SKCanvas canvas, SKBitmap buffer, float x, float y,
+        CompositionSnapshotCache? snapshots)
     {
         var clip = canvas.LocalClipBounds;
         int left = Math.Max(0, (int)Math.Floor(clip.Left - x) - 1);
@@ -68,7 +75,10 @@ public partial class Control
         int bottom = Math.Min(buffer.Height, (int)Math.Ceiling(clip.Bottom - y) + 1);
         if (right <= left || bottom <= top) return;
         if (left == 0 && top == 0 && right == buffer.Width && bottom == buffer.Height) {
-            canvas.DrawBitmap(buffer, x, y, new SKSamplingOptions(SKFilterMode.Nearest));
+            if (snapshots?.GetImage(this, buffer) is { } image)
+                canvas.DrawImage(image, x, y, new SKSamplingOptions(SKFilterMode.Nearest));
+            else
+                DrawMeasuredBitmap(canvas, buffer, x, y);
             return;
         }
 
@@ -80,9 +90,17 @@ public partial class Control
         // pixel pointer to an SKImage whose native lifetime might outlive this synchronous call.
         using var subset = new SKBitmap();
         if (buffer.ExtractSubset(subset, new SKRectI(left, top, right, bottom)))
-            canvas.DrawBitmap(subset, x + left, y + top, new SKSamplingOptions(SKFilterMode.Nearest));
+            DrawMeasuredBitmap(canvas, subset, x + left, y + top);
         else
-            canvas.DrawBitmap(buffer, x, y, new SKSamplingOptions(SKFilterMode.Nearest));
+            DrawMeasuredBitmap(canvas, buffer, x, y);
+    }
+
+    private void DrawMeasuredBitmap(SKCanvas canvas, SKBitmap bitmap, float x, float y)
+    {
+        if (CompositionQualification.IsActive && Parent is CollectionView view && view.OwnsDefaultCompositionRow(this))
+            CompositionQualification.Count(Phase.RowBitmapDraw);
+        using var sample = CompositionQualification.Measure(Phase.BitmapDraw, allocations: true);
+        canvas.DrawBitmap(bitmap, x, y, new SKSamplingOptions(SKFilterMode.Nearest));
     }
 
     private bool HasPaintableDirtyChild()
@@ -132,6 +150,9 @@ public partial class Control
     internal void PaintChildren(PaintEventArgs e, float offsetX = 0, float offsetY = 0)
     {
         // Snapshot preserves existing mutation-during-paint semantics and back-to-front order.
+        bool directFormLayers = this is ControlAdapter &&
+            AppContext.TryGetSwitch(ExperimentalDirectFormLabelsSwitch, out bool enabled) && enabled;
+
         foreach (var child in Controls.GetAllControls().Where(IsVisibleForPainting).ToArray())
         {
             if (child.Width <= 0 || child.Height <= 0) {
@@ -143,6 +164,14 @@ public partial class Control
             var clip = e.Canvas.LocalClipBounds;
             if (!area.IntersectsWith(new RectangleF(clip.Left, clip.Top, clip.Width, clip.Height)))
                 continue; // Cull before allocating an offscreen child's bitmap.
+
+            if (directFormLayers && TryComposeDirectFormClient(child, e, offsetX, offsetY))
+                continue;
+
+            if (e is DirectCompositionPaintEventArgs direct && direct.Layers.Contains(child)) {
+                child.DrawDirectLayer(direct, offsetX, offsetY);
+                continue;
+            }
 
             var buffer = child.GetBackBuffer();
             if (PerformanceRecorder.ShouldRecordRegions)
@@ -159,7 +188,9 @@ public partial class Control
                     canvas.ClipRect(new SKRect(clip.Left - offsetX - child.ScaledLeft,
                         clip.Top - offsetY - child.ScaledTop, clip.Right - offsetX - child.ScaledLeft,
                         clip.Bottom - offsetY - child.ScaledTop));
-                var args = new PaintEventArgs(buffer.Info, canvas, Scaling);
+                PaintEventArgs args;
+                using (CompositionQualification.Measure(Phase.RasterPaintArguments, allocations: true))
+                    args = new PaintEventArgs(buffer.Info, canvas, Scaling);
                 // Even a clipped descendant repaint changes the ancestor's pixel identity.
                 // Advance before invoking callbacks because a failed paint can still write pixels.
                 child.CachedPixelRevision++;
@@ -181,7 +212,7 @@ public partial class Control
             } else {
                 PerformanceRecorder.Count(PerformanceCounterKind.ControlCacheHits, control: child);
             }
-            child.DrawBackBuffer(e.Canvas, buffer, offsetX, offsetY);
+            child.DrawBackBuffer(e.Canvas, buffer, offsetX, offsetY, e.CompositionSnapshots);
             child.lastCompositedArea = child.DevicePresentationArea;
             PerformanceRecorder.Count(PerformanceCounterKind.ControlsComposited, control: child);
         }

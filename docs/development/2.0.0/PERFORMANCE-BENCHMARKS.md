@@ -251,6 +251,14 @@ The two-window diagnostic records separate native paint sources and open and clo
 
 The first same-build Form snapshot diagnostic is in [#656](https://github.com/ProGraMajster/ModernFormsNext/pull/656). [#657](https://github.com/ProGraMajster/ModernFormsNext/pull/657) includes the original ANGLE resize failure and the successful retained and direct follow-up. [#662](https://github.com/ProGraMajster/ModernFormsNext/pull/662) isolates the production correction. [#655](https://github.com/ProGraMajster/ModernFormsNext/pull/655) preserves the historical native glyph discrepancy and the exact native mixed-form result with raster text. Compare published v1.12.1 separately for release claims.
 
+### S02-g1 bounded immutable Form snapshots
+
+Three paired trials per workload compared the existing and candidate final
+composition on WGL and ANGLE. Static Forms reused the two root images.
+The changing 100,000-item CollectionView recreated the client image each
+frame and produced mixed CPU results. The entries are controlled diagnostics
+from the same exact build. [Snapshot results](MODERNFORMSNEXT-2.0.0-S02-G1-WINDOW-COMPOSITION-SNAPSHOTS.md)
+
 ### Adaptive, retained, and mixed composition qualification
 
 The [adaptive CPU image policy](https://github.com/ProGraMajster/ModernFormsNext/blob/2f1f54558a13f228f0d0a59cacefa87a30799df1/docs/development/2.0.0/MODERNFORMSNEXT-2.0.0-S02-G1-ADAPTIVE-SNAPSHOTS.md) repeated the changing CollectionView form without admitting its frequently revised client layer. The ten real-window runs are functional counters captured under competing load. Actual texture transfers and controlled CPU intervals require a separate acquisition. [#657](https://github.com/ProGraMajster/ModernFormsNext/pull/657) adds actual Windows retained paint and resize correctness, and [#655](https://github.com/ProGraMajster/ModernFormsNext/pull/655) adds a mixed native pixel parity result while preserving the original glyph discrepancy. The [resource proof](https://github.com/ProGraMajster/ModernFormsNext/blob/17147dc6b972123a64118f7cd48cb443b85b029b/docs/development/2.0.0/MODERNFORMSNEXT-2.0.0-S02-G1-GL-RESOURCE-RETIREMENT.md) measures the completion witness for allocated textures and the logical budget. It provides no physical VRAM measurement. Published v1.12.1 remains the official comparison source.

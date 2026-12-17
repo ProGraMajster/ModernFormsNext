@@ -4,7 +4,7 @@ namespace ModernFormsNext.WindowKit.Backend.Windows.Win32;
 
 // This device belongs to EGL. QueryInterface and GetAdapter return separate references
 // that must be released. The EGL device itself is valid while its display is initialized.
-internal readonly record struct AngleD3D11Adapter(string Name, uint VendorId, uint DeviceId, int FeatureLevel)
+internal readonly record struct AngleD3D11Adapter(string Name, uint VendorId, uint DeviceId, int FeatureLevel, ulong Luid)
 {
     private static readonly Guid DxgiDevice = new("54ec77fa-1377-44e6-8c32-88fd5f44c84c");
     private static readonly Guid DxgiAdapter1 = new("29038f61-3839-4626-91fd-086879011a05");
@@ -25,7 +25,8 @@ internal readonly record struct AngleD3D11Adapter(string Name, uint VendorId, ui
             if ((description.Flags & 2) != 0)
                 throw AngleModule.Unavailable("ANGLE selected a software DXGI adapter.");
             var getFeatureLevel = (delegate* unmanaged[Stdcall]<nint, int>)(*(nint**)device)[37];
-            return new(new string(description.Name), description.VendorId, description.DeviceId, getFeatureLevel(device));
+            ulong luid = ((ulong)(uint)description.AdapterLuidHigh << 32) | description.AdapterLuidLow;
+            return new(new string(description.Name), description.VendorId, description.DeviceId, getFeatureLevel(device), luid);
         }
         finally {
             if (adapter1 != 0) Marshal.Release(adapter1);

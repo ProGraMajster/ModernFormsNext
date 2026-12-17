@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Drawing;
 using SkiaSharp;
+using ModernFormsNext.Rendering;
 
 namespace ModernFormsNext
 {
@@ -33,6 +34,9 @@ namespace ModernFormsNext
         /// Gets the current scale factor of the form.
         /// </summary>
         public double Scaling { get; }
+
+        // Only the owning window's final composition pass supplies this cache.
+        internal CompositionSnapshotCache? CompositionSnapshots { get; init; }
 
         /// <summary>
         /// Transforms a horizontal or vertical integer coordinate from logical to device units

@@ -43,7 +43,7 @@ internal sealed class PacingScenario(PacingWorkload workload) : BenchmarkScenari
         }
 
         int steps = 0;
-        int startingPaints = 0;
+        long startingPaints = 0;
         int animationUpdates = 0;
         pulse?.SetProfiler(run.Profiler);
         if (workload == PacingWorkload.Animation) animation = StartAnimation();
