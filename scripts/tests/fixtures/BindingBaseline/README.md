@@ -66,6 +66,25 @@ The follow-up attempt also stopped at the CPU gate, with readings of 44.51%,
 refusal under manifest SHA-256
 `86504dcd5bd57f0642a8d4b99b5502a2bc0c6f18bb5a5b14a17272cd727290f2`.
 
+## Matched activation comparison
+
+Use a fresh Release process for each arm. Alternate the order across pairs and
+retain the receipts with their pretrial load samples.
+
+```powershell
+dotnet run -c Release --no-build --project scripts/tests/fixtures/BindingBaseline -- artifacts/matched-bound-01.jsonl --matched-activation bound
+dotnet run -c Release --no-build --project scripts/tests/fixtures/BindingBaseline -- artifacts/matched-unbound-01.jsonl --matched-activation unbound
+```
+
+Each arm runs the same first-binding interval before the matched activation
+interval. It constructs and attaches 10,000 Labels, creates and retains the
+same source model for each Label, suspends the same parent layout, and verifies
+the same final text. The bound arm attaches the existing Binding. The unbound
+arm reads the model and assigns the text directly. The paired difference
+estimates the incremental cost of this Binding setup in this workload.
+Notification, two-way update, rebind and getter results remain in the original
+seven-workload mode.
+
 Next compare targeted value-type, conversion and virtualized-template cases
 through the same Binding path. Evaluate trimming and Designer constraints
 before recommending a public typed-accessor API. [#335](https://github.com/ProGraMajster/ModernFormsNext/issues/335).
