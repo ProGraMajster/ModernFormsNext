@@ -52,6 +52,19 @@ if an observer removes/disables the target, vertical is not attempted and the ac
 false. Each committed axis can therefore also publish an accessibility metadata snapshot.
 Nested wheel routing still consumes movement in the innermost viewport and bubbles at its endpoint.
 
+A touch drag already assigned to a viewport applies any final movement in the release sample
+before finishing. The router converts cumulative positions to logical pixels and applies their
+difference, including at fractional DPI. A cancelled gesture discards the terminal sample.
+Release does not start a new drag or transfer the current drag to an ancestor.
+
+The [touch release qualification](https://github.com/ProGraMajster/ModernFormsNext/pull/684)
+ran controlled Android MotionEvents through the framework Activity on an NX769J using source
+`9246537`. The viewport moved from 0 to 33 logical pixels and reached 60 on release. The
+cancel case stayed at 33 and the unowned release stayed at 0. Physical digitizer input on
+Windows and Android remains a separate validation gate. Owner evidence
+`S04-touch-release-final-delta/9246537-20261215-native-android`. Manifest SHA-256
+`b0b4c02918c0b953c08271a3c1aefa9bdb5efba76d9d997e381fd176c3758687`.
+
 An observer can change either axis. This commits normally but defers further notifications
 until the current callback returns. Remaining callbacks for an obsolete position stop; the
 next event is created from current state after refreshing the derived viewport. For example,

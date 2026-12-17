@@ -371,21 +371,12 @@ public sealed partial class SkiaControlSurface : IDisposable, IPlatformAccessibi
                 }
 
                 if (!IsCurrentPointer(moveState)) break;
-                if (moveState.GestureOwner is { } gestureOwner)
+                if (moveState.GestureOwner is not null)
                 {
-                    if (!IsCurrentGesture(moveState)) { RetirePointer(moveState); break; }
-                    // Convert cumulative positions, then subtract. Rounding each physical
-                    // delta independently loses small movements at fractional/high DPI.
-                    var total = LogicalTouchPoint(gestureOwner, new(totalX, totalY));
-                    var previous = LogicalTouchPoint(gestureOwner, new(
-                        moveState.LastLocation.X - moveState.DownLocation.X,
-                        moveState.LastLocation.Y - moveState.DownLocation.Y));
-                    try { gestureOwner.ContinueTouchScroll(moveState, total, new(total.X - previous.X, total.Y - previous.Y)); }
-                    catch (Exception error) { FailPointer(moveState, error); }
-                    if (!IsCurrentPointer(moveState)) break;
-                    if (!IsCurrentGesture(moveState)) { RetirePointer(moveState); break; }
+                    ApplyTouchScrollMovement(moveState, location);
+                    break;
                 }
-                else if (moveState.GestureOwner is null && moveState.CapturedControl is not null)
+                if (moveState.CapturedControl is not null)
                 {
                     try { moveState.CapturedControl.RaiseMouseMove(
                         CreateMouseArgs(moveState.CapturedControl, location, MouseButtons.Left, 0, pointerId)); }
@@ -396,10 +387,18 @@ public sealed partial class SkiaControlSurface : IDisposable, IPlatformAccessibi
                 break;
 
             case ControlSurfacePointerAction.Up:
-                if (!pointers.Remove(pointerId, out var upState))
+                if (!pointers.TryGetValue(pointerId, out var upState))
                     break;
                 processedState = upState;
 
+                // Release can carry the last position of an established drag. Keep the old
+                // entry registered until the scroll callbacks have finished so a nested input
+                // event or lifecycle change can retire it through the normal cancellation path.
+                if (upState.GestureOwner is not null && location != upState.LastLocation &&
+                    !ApplyTouchScrollMovement(upState, location))
+                    break;
+
+                pointers.Remove(pointerId);
                 if (upState.GestureOwner is not null)
                 {
                     FinishTouchScroll(upState, canceled: !IsCurrentGesture(upState));
@@ -838,6 +837,29 @@ public sealed partial class SkiaControlSurface : IDisposable, IPlatformAccessibi
         var failures = new List<Exception> { error };
         CaptureCleanupFailure(() => CancelPointer(pointer), failures);
         ThrowCleanupFailures(failures);
+    }
+
+    private bool ApplyTouchScrollMovement(PointerState pointer, Point location)
+    {
+        if (!IsCurrentGesture(pointer))
+        {
+            RetirePointer(pointer);
+            return false;
+        }
+
+        var owner = pointer.GestureOwner!;
+        // Convert cumulative positions before subtracting so individual physical deltas
+        // cannot gain or lose logical pixels when fractional DPI scales round them.
+        var total = LogicalTouchPoint(owner, new(location.X - pointer.DownLocation.X, location.Y - pointer.DownLocation.Y));
+        var previous = LogicalTouchPoint(owner, new(pointer.LastLocation.X - pointer.DownLocation.X,
+            pointer.LastLocation.Y - pointer.DownLocation.Y));
+        pointer.LastLocation = location;
+        try { owner.ContinueTouchScroll(pointer, total, new(total.X - previous.X, total.Y - previous.Y)); }
+        catch (Exception error) { FailPointer(pointer, error); }
+        if (!IsCurrentPointer(pointer)) return false;
+        if (IsCurrentGesture(pointer)) return true;
+        RetirePointer(pointer);
+        return false;
     }
 
     private void FinishTouchScroll(PointerState pointer, bool canceled)

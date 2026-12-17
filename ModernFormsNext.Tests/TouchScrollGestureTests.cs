@@ -32,6 +32,91 @@ public sealed class TouchScrollGestureTests
     }
 
     [Fact]
+    public void ReentrantReleaseDoesNotApplyTheSameTerminalMovementTwice()
+    {
+        using var outer = new EdgeProbe();
+        using var surface = new SkiaControlSurface(outer);
+        surface.Resize(220, 180);
+        surface.ProcessPointer(1, ControlSurfacePointerAction.Down, 20, 30);
+        surface.ProcessPointer(1, ControlSurfacePointerAction.Move, 20, 80);
+        int terminalMovements = 0;
+        int completions = 0;
+        outer.Continuing = () =>
+        {
+            if (++terminalMovements == 1)
+                surface.ProcessPointer(1, ControlSurfacePointerAction.Up, 20, 90);
+        };
+        outer.Ended = () => completions++;
+
+        surface.ProcessPointer(1, ControlSurfacePointerAction.Up, 20, 90);
+
+        Assert.Equal(1, terminalMovements);
+        Assert.Equal(1, completions);
+        Assert.False(outer.LastCanceled);
+        Assert.Equal(60, outer.Distance);
+        Assert.Equal(0, surface.ActivePointerCount);
+        Assert.False(outer.Capture);
+    }
+
+    [Fact]
+    public void TerminalScrollCallbackCannotRemoveItsReplacementPointer()
+    {
+        using var outer = new EdgeProbe();
+        using var surface = new SkiaControlSurface(outer);
+        surface.Resize(220, 180);
+        surface.ProcessPointer(1, ControlSurfacePointerAction.Down, 20, 30);
+        surface.ProcessPointer(1, ControlSurfacePointerAction.Move, 20, 80);
+        var old = outer.Active;
+        outer.Continuing = () =>
+        {
+            outer.Continuing = null;
+            surface.ProcessPointer(1, ControlSurfacePointerAction.Down, 20, 30);
+            surface.ProcessPointer(1, ControlSurfacePointerAction.Move, 20, 100);
+        };
+
+        surface.ProcessPointer(1, ControlSurfacePointerAction.Up, 20, 90);
+
+        Assert.Equal(1, surface.ActivePointerCount);
+        Assert.True(outer.LastCanceled);
+        Assert.True(outer.Capture);
+        Assert.NotNull(outer.Active);
+        Assert.NotSame(old, outer.Active);
+        Assert.Equal(70, outer.Distance);
+        surface.ProcessPointer(1, ControlSurfacePointerAction.Up, 20, 100);
+        Assert.Equal(0, surface.ActivePointerCount);
+        Assert.False(outer.Capture);
+    }
+
+    [Theory]
+    [InlineData(1d, 38, 25, ControlSurfacePointerAction.Up, 22, 35)]
+    [InlineData(1.5d, 57, 37, ControlSurfacePointerAction.Up, 22, 35)]
+    [InlineData(1.5d, 65, 64, ControlSurfacePointerAction.Up, 17, 17)]
+    [InlineData(2d, 76, 50, ControlSurfacePointerAction.Up, 22, 35)]
+    [InlineData(1.5d, 57, 37, ControlSurfacePointerAction.Cancel, 22, 22)]
+    public void TrackedDragUsesReleasePositionOnlyForSuccessfulRelease(
+        double scale, int moveY, int releaseY, ControlSurfacePointerAction terminalAction,
+        int afterMove, int afterRelease)
+    {
+        using var window = new ScaledWindow(scale);
+        var scroll = new ScrollableControl { AutoScroll = true, Width = 200, Height = 120 };
+        scroll.Controls.Add(new Control { Width = 100, Height = 1000 });
+        window.Controls.Add(scroll);
+        scroll.PerformLayout();
+        using var surface = new SkiaControlSurface(window);
+
+        int x = (int)(30 * scale);
+        surface.ProcessPointer(7, ControlSurfacePointerAction.Down, x, (int)(60 * scale));
+        surface.ProcessPointer(7, ControlSurfacePointerAction.Move, x, moveY);
+        Assert.Equal(afterMove, scroll.VerticalScrollProperties.Value);
+
+        surface.ProcessPointer(7, terminalAction, x, releaseY);
+
+        Assert.Equal(afterRelease, scroll.VerticalScrollProperties.Value);
+        Assert.Equal(0, surface.ActivePointerCount);
+        Assert.False(scroll.Capture);
+    }
+
+    [Fact]
     public void ReplacementDownPreservesNewerPointerStartedByCancellation()
     {
         using var root = new Panel();
@@ -194,7 +279,7 @@ public sealed class TouchScrollGestureTests
         internal object? Active;
         internal int Starts, Distance;
         internal bool LastCanceled;
-        internal Action? Ended;
+        internal Action? Continuing, Ended;
         internal override bool CanStartTouchScroll(Point origin, Point movement) => movement.Y > 0 && Active is null;
         internal override void BeginTouchScroll(object gesture, Point origin, Point movement)
         {
@@ -206,6 +291,7 @@ public sealed class TouchScrollGestureTests
         {
             if (!ReferenceEquals(Active, gesture)) return false;
             Distance = movement.Y;
+            Continuing?.Invoke();
             return true;
         }
         internal override void EndTouchScroll(object gesture, bool canceled)
