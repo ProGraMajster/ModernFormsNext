@@ -20,6 +20,7 @@ internal sealed record BenchmarkResult(
 {
     public PacingObservation? Pacing { get; init; }
     public RenderingDiagnostics Rendering { get; init; }
+    public bool? MixedCompositionRequested { get; init; }
 
     public IReadOnlyDictionary<string, string> UnavailableMeasurements
     {

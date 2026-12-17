@@ -69,6 +69,11 @@ public abstract partial class ItemsControl
     /// <remarks>UI thread only. The base performs no additional action. An override may raise the control's existing item event.</remarks>
     protected virtual void OnItemInvoked(int index, bool doubleClick) { }
 
+    // Composition works with the generator's existing leaves and never claims a
+    // detached, replaced or application-supplied item template as a stock row.
+    internal bool OwnsDefaultCompositionRow(Control control)
+        => control is DefaultItemContainer && itemBindings.ContainsKey(control);
+
     private sealed class DefaultItemContainer : Label
     {
         private readonly ItemsControl owner;

@@ -40,7 +40,7 @@ public enum PerformanceCounterKind
     ControlsVisited,
     /// <summary>Control backbuffers repainted.</summary>
     ControlsRepainted,
-    /// <summary>Control backbuffers composited, including cached buffers.</summary>
+    /// <summary>Control draws composited from fresh or cached backbuffers or directly into the target.</summary>
     ControlsComposited,
     /// <summary>Composites that reuse a clean control backbuffer.</summary>
     ControlCacheHits,

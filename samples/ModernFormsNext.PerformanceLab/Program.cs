@@ -19,6 +19,8 @@ internal static class Program
             Console.WriteLine("       ModernFormsNext.PerformanceLab --composition-probe software|wgl|angle baseline|snapshot|texture|damage|layers static|small|scroll|motion|dense|dpi --output <new file>");
             Console.WriteLine("       Collection diagnostics: virtualized-cache-changing | virtualized-cache-constant | virtualized-cache-retained");
             Console.WriteLine("       ModernFormsNext.PerformanceLab --window-overhead software|opengl|angle --output <new directory>");
+            Console.WriteLine("       ModernFormsNext.PerformanceLab --glyph-composition-probe software|wgl|angle --output <new file>");
+            Console.WriteLine("       Collection composition: --mixed-composition enabled|disabled");
             Console.WriteLine("       ModernFormsNext.PerformanceLab --gpu-retirement-probe wgl|angle --output <new file>");
             Console.WriteLine("       ModernFormsNext.PerformanceLab --text-quality-corpus software|wgl|angle --output <new directory>");
             return 0;
@@ -26,6 +28,8 @@ internal static class Program
 
         try
         {
+            if (args is ["--glyph-composition-probe", var glyphBackend, "--output", var glyphOutput])
+                return GlyphCompositionProbe.Run(glyphBackend, IOPath.GetFullPath(glyphOutput));
             if (args is ["--text-quality-corpus", var textBackend, "--output", var textOutput])
                 return TextQualityCorpus.Run(textBackend, IOPath.GetFullPath(textOutput));
             if (args is ["--gpu-retirement-probe", var fenceBackend, "--output", var fenceOutput])
@@ -37,6 +41,8 @@ internal static class Program
             if (args is ["--window-overhead", var backend, "--output", var overheadPath])
                 return WindowOverheadQualification.Run(backend, overheadPath);
             var options = ParseOptions(args);
+            if (options.MixedComposition is { } mixed)
+                AppContext.SetSwitch(Control.ExperimentalDirectFormLabelsSwitch, mixed);
             using var process = Process.GetCurrentProcess();
             var initial = ProcessSample.Capture(process);
             Application.ConfigureRendering(options.Rendering);
@@ -55,7 +61,7 @@ internal static class Program
             long recorderStartUpper = Stopwatch.GetTimestamp();
             var run = new BenchmarkRun(options.Scenario, profiler, process, initial,
                 enteredMain, recorderStartLower, recorderStartUpper, options.Pacing, options.WarmupMs);
-            var result = run.Execute();
+            var result = run.Execute() with { MixedCompositionRequested = options.MixedComposition };
             BenchmarkReport.Save(options.Output, result);
             Console.WriteLine($"Recorded {result.Scenario} in {options.Output}");
             return 0;
@@ -79,7 +85,7 @@ internal static class Program
         for (int index = 0; index < args.Length; index += 2)
         {
             string key = args[index];
-            if (key is not ("--scenario" or "--output" or "--backend" or "--pacing" or "--warmup-ms") || index + 1 >= args.Length ||
+            if (key is not ("--scenario" or "--output" or "--backend" or "--pacing" or "--warmup-ms" or "--mixed-composition") || index + 1 >= args.Length ||
                 string.IsNullOrWhiteSpace(args[index + 1]) || !arguments.TryAdd(key, args[index + 1]))
                 throw new ArgumentException($"Invalid or repeated option: {key}");
         }
@@ -123,8 +129,15 @@ internal static class Program
             (!int.TryParse(warmup, System.Globalization.CultureInfo.InvariantCulture, out warmupMs) ||
              warmupMs is < 0 or > 8000 || pacing is null || scenario is StartupScenario || scenario.AllowsEmptyMeasurement))
             throw new ArgumentException("A warmup of up to 8000 ms requires a working pacing scenario.");
-        return new(scenario, backend, output, pacing, warmupMs);
+        bool? mixedComposition = arguments.GetValueOrDefault("--mixed-composition") switch {
+            null => null,
+            "enabled" => true,
+            "disabled" => false,
+            _ => throw new ArgumentException("Choose enabled or disabled mixed composition.")
+        };
+        return new(scenario, backend, output, pacing, warmupMs, mixedComposition);
     }
 
-    private sealed record LabOptions(BenchmarkScenario Scenario, RenderingOptions Rendering, string Output, string? Pacing, int WarmupMs);
+    private sealed record LabOptions(BenchmarkScenario Scenario, RenderingOptions Rendering, string Output, string? Pacing, int WarmupMs,
+        bool? MixedComposition);
 }

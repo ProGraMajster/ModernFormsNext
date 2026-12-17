@@ -1,0 +1,21 @@
+# Proposed image-quality contract for native text
+
+**Status** · Owner review requested. Existing byte-for-byte assertions and the current GPU raster-text fallback continue to apply.
+
+## Evidence
+
+The first all-direct Label candidate in #655 passed clipping, placement and visible text checks on WGL and ANGLE, then failed exact composed-desktop parity. Each backend showed 540 of 55,040 changed pixels before the move and 533 afterward. The maximum absolute 8-bit channel difference was 2 and 1 respectively. The offscreen framework probe found 363 and 364 changed pixels on WGL and ANGLE with a maximum channel difference of 1. Transparent coverage reduced each to one changed pixel. Fractional position and mismatched color profiles produced much larger differences. An integer-pixel opacity and color setup does not by itself establish a portable equivalence contract. [Original and offscreen results](MODERNFORMSNEXT-2.0.0-S02-G1-DIRECT-FORM-LABELS.md)
+
+The later mixed candidate kept the three native text labels rasterized and drew an adjacent Panel directly. Its WGL and ANGLE crops passed byte-for-byte at both positions, with unchanged glyph defaults. The separate comparison sheet shows the earlier failed WGL glyph edges and the later exact mixed result at 4× nearest-neighbor magnification. Its magenta mask marks every nonzero byte difference in the displayed region. The labels report full-crop statistics.
+
+The owner store contains `2.0.0/S02-g1-text-quality-contract/20261211-655-glyph-crops/glyph-edge-comparison.png`, its source receipt and the reproducible conversion script. All four source crops were verified against their original manifests. The new `SHA256SUMS` covers three files and hashes to `fa25cdee3fbe5024ebc1ae04db2afc08ed60f625f8b6f34f8999e5ef7466f76e`.
+
+## Proposed gates
+
+1. **Shape and layout identity.** Match resolved font faces and fallback, glyph IDs, clusters, order and advances for the same styled text. Verify line breaks, baseline and glyph placement in device pixels, text bounds, truncation, caret and selection geometry, and decoration strokes. Retain the existing font, hinting and antialias defaults.
+2. **Exact composition outside glyph-edge coverage.** Compare backgrounds, neighboring controls, clips and opaque glyph interiors byte for byte in the same declared capture format and color space. Derive the edge region from reference masks and known glyph positions before comparing any candidate image. Require exact coverage of clip boundaries and no paint leakage, missing glyphs, misplaced text, color fringes outside the allowed edge region, or damage to old locations.
+3. **Account for permitted edge differences explicitly.** Record absolute channel delta, count and percentage of differing pixels, edge coverage, and repeated output at fixed locations. Preserve full difference masks and crop examples. Apply a limit only after measured evidence across the supported backend, profile, alpha, DPI and font matrix, with owner approval. The previous observed deltas are evidence for review and establish no acceptance threshold.
+4. **Review visible quality independently.** Compare ordinary reading size and magnified edge examples. Cover small type, fractional placement, script shaping, dark/light and translucent backgrounds, disabled states, underlining, selected text, and initial and warmed glyph caches. Check focus, accessibility text and input behavior through existing control paths. Assess text contrast and accessibility independently of numerical raster equivalence.
+5. **Keep workload and present evidence traceable.** Compare identical binaries, text, font, workload, scaling and backdrop across CPU raster and each candidate. Keep CPU snapshots, GPU readback, composed desktop pixels and physical presentation observations separate. Retain the legacy bytewise gate even if an additional future quality category is approved.
+
+A controlled corpus should begin with WGL and ANGLE/D3D11 on RTX 5090 and an available integrated GPU. Android EGL/GLES and the experimental Direct3D 12 and Vulkan engines need their own evidence. An approved policy would apply only to the documented capability and profile. Unqualified paths retain the existing raster glyph composition.
