@@ -4,12 +4,14 @@ using System.Text.Json;
 using ModernFormsNext;
 using ModernFormsNext.DataBinding;
 
-if (args is not [var file]) return 2;
-using var receipt = new FileStream(file, FileMode.CreateNew);
+bool matchedActivation = args is [_, "--matched-activation", "bound" or "unbound"];
+if (args.Length != 1 && !matchedActivation) return 2;
+using var receipt = new FileStream(args[0], FileMode.CreateNew);
 using var panel = new Panel { BindingContext = new BindingContext() };
 using var host = new SkiaControlSurface(panel);
 host.Resize(640, 480);
 using var process = Process.GetCurrentProcess();
+const int count = 10_000;
 
 Measure("firstBinding", () =>
 {
@@ -18,7 +20,12 @@ Measure("firstBinding", () =>
     Bind(label, model);
     Require(label.Text == "initial");
 });
-const int count = 10_000;
+if (matchedActivation)
+{
+    MeasureMatchedActivation(bound: args[2] == "bound");
+    return 0;
+}
+
 var rows = new (Label Target, SourceValue Source)[count];
 panel.SuspendLayout();
 try
@@ -99,6 +106,35 @@ static void Require(bool expected)
 {
     if (!expected)
         throw new InvalidOperationException("The existing binding contract did not produce the expected value.");
+}
+
+void MeasureMatchedActivation(bool bound)
+{
+    var controls = new (Label Target, SourceValue Source)[count];
+    panel.SuspendLayout();
+    try
+    {
+        string workload = bound ? "matchedActivationBoundTenThousand" : "matchedActivationUnboundTenThousand";
+        Measure(workload, () =>
+        {
+            for (int i = 0; i < count; i++)
+            {
+                var label = panel.Controls.Add(new Label());
+                var model = new SourceValue();
+                if (bound)
+                    Bind(label, model);
+                else
+                    label.Text = model.Value;
+
+                controls[i] = (label, model);
+            }
+            Require(controls.All(row => row.Target.Text == "initial"));
+        });
+    }
+    finally
+    {
+        panel.ResumeLayout(performLayout: false);
+    }
 }
 
 void Measure(string workload, Action action)
