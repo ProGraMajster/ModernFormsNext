@@ -3,6 +3,7 @@
 [![.NET](https://github.com/ProGraMajster/ModernFormsNext/actions/workflows/dotnet.yml/badge.svg)](https://github.com/ProGraMajster/ModernFormsNext/actions/workflows/dotnet.yml)
 [![NuGet](https://img.shields.io/nuget/v/ModernFormsNext.svg)](https://www.nuget.org/packages/ModernFormsNext)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](license.md)
+[![Ko-fi](https://img.shields.io/badge/Ko--fi-Support-FF5E5B?logo=ko-fi&logoColor=white)](https://ko-fi.com/programajsterofficial)
 
 ModernFormsNext is a code-first C# UI framework for .NET 10. It provides a familiar, desktop-style
 programming model while owning its control tree, layout, input, styling, and SkiaSharp rendering.
@@ -306,6 +307,14 @@ Report bugs and feature requests in the
 [ModernFormsNext issue tracker](https://github.com/ProGraMajster/ModernFormsNext/issues). Include a
 minimal reproduction, target framework, OS/version, display scale or Android density, and relevant
 logs when possible.
+
+## ❤️ Support Development
+
+Enjoying this project? Consider supporting my work on Ko-fi!
+
+All contributions are voluntary and help me continue creating and improving my projects.
+
+[![Support me on Ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/programajsterofficial)
 
 ## License
 
