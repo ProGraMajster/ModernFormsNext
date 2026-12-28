@@ -9,8 +9,16 @@ using SkiaSharp;
 namespace ModernFormsNext
 {
     /// <summary>
-    /// Represents a CheckBox control.
+    /// Represents an independent option with an optional indeterminate state.
     /// </summary>
+    /// <remarks>Update the control on the UI thread. Use <see cref="CheckStateChanged"/> to track mixed values.</remarks>
+    /// <example>
+    /// <code>
+    /// using var option = new CheckBox { ThreeState = true, Checked = true };
+    /// option.CheckStateChanged += (_, _) => Console.WriteLine(option.CheckState);
+    /// option.CheckState = CheckState.Indeterminate; // Checked remains true.
+    /// </code>
+    /// </example>
     public class CheckBox : Control, IHaveGlyph, IHaveTextAndImageAlign
     {
         private CheckState _state;
@@ -29,7 +37,7 @@ namespace ModernFormsNext
         private BitVector32 _checkboxState;
 
         /// <summary>
-        /// Initializes a new instance of the CheckBox class.
+        /// Initializes an unchecked, two-state option with automatic toggling enabled.
         /// </summary>
         public CheckBox ()
         {
@@ -37,8 +45,9 @@ namespace ModernFormsNext
         }
 
         /// <summary>
-        /// Gets or sets a valud indicating if the CheckBox will respond to mouse clicks.
+        /// Gets or sets whether activation updates the state before <see cref="Control.Click"/>.
         /// </summary>
+        /// <value>Defaults to <see langword="true"/>. Disabling automatic changes still allows direct assignment.</value>
         public bool AutoCheck { get; set; } = true;
 
         /// <summary>
@@ -99,35 +108,47 @@ namespace ModernFormsNext
         }
 
         /// <summary>
-        /// Gets or sets a value indicating if the CheckBox is in the checked state.
+        /// Gets or sets the Boolean value of the option.
         /// </summary>
+        /// <value>Initially <see langword="false"/>. Both <see cref="CheckState.Checked"/> and
+        /// <see cref="CheckState.Indeterminate"/> read as <see langword="true"/>.</value>
+        /// <remarks>Setting this property selects Checked or Unchecked, clearing any mixed state.</remarks>
         public bool Checked {
             get => _state != CheckState.Unchecked;
             set => CheckState = value ? CheckState.Checked : CheckState.Unchecked;
         }
 
         /// <summary>
-        /// Raised when the value of the Checked property changes.
+        /// Occurs only when <see cref="Checked"/> changes, before <see cref="CheckStateChanged"/>.
         /// </summary>
         public event EventHandler? CheckedChanged;
 
         /// <summary>
-        /// Gets or sets the current state of the CheckBox.
+        /// Gets or sets the exact state independently of <see cref="ThreeState"/>.
         /// </summary>
+        /// <value>Defaults to <see cref="CheckState.Unchecked"/>.</value>
+        /// <remarks>A change requests repaint without layout. Assigning the current state raises no events.</remarks>
         public CheckState CheckState {
             get => _state;
             set {
                 if (_state != value) {
+                    bool wasChecked = Checked;
                     _state = value;
+                    bool checkedChanged = wasChecked != Checked;
                     Invalidate ();
-                    OnCheckedChanged (EventArgs.Empty);
+
+                    // Checked and Indeterminate share a Boolean value but have distinct accessible states.
+                    if (checkedChanged)
+                        OnCheckedChanged (EventArgs.Empty);
+
                     OnCheckStateChanged (EventArgs.Empty);
                 }
             }
         }
 
         /// <summary>
-        /// Raised when the value of the CheckState property changes.
+        /// Occurs once for each change of <see cref="CheckState"/>, including transitions
+        /// between Checked and Indeterminate, before accessibility notifications.
         /// </summary>
         public event EventHandler? CheckStateChanged;
 
@@ -230,13 +251,16 @@ namespace ModernFormsNext
         }
 
         /// <summary>
-        /// Raises the CheckedChanged event.
+        /// Raises <see cref="CheckedChanged"/> for a Boolean change.
         /// </summary>
+        /// <param name="e">The event data.</param>
         protected virtual void OnCheckedChanged (EventArgs e) => CheckedChanged?.Invoke (this, e);
 
         /// <summary>
-        /// Raises the CheckStateChanged event.
+        /// Raises <see cref="CheckStateChanged"/> and then reports state and value changes to accessibility clients.
         /// </summary>
+        /// <param name="e">The event data.</param>
+        /// <remarks>Call the base implementation to preserve both notifications and event delivery.</remarks>
         protected virtual void OnCheckStateChanged (EventArgs e)
         {
             CheckStateChanged?.Invoke (this, e);
@@ -320,8 +344,9 @@ namespace ModernFormsNext
         }
 
         /// <summary>
-        /// Gets or sets a value indicating whether the CheckBox will allow three check states rather than two.
+        /// Gets or sets whether automatic activation cycles through Unchecked, Checked and Indeterminate.
         /// </summary>
+        /// <value>Defaults to <see langword="false"/> for two-state toggling.</value>
         public bool ThreeState { get; set; }
 
         bool IHaveTextAndImageAlign.Multiline => false;

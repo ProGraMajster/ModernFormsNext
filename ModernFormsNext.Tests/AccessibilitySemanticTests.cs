@@ -114,6 +114,28 @@ public sealed class AccessibilitySemanticTests
     }
 
     [Fact]
+    public void CheckBoxToggleNotifiesClientsOnceForEachStateTransition()
+    {
+        using var root = new VisibleRootControl();
+        using var box = root.Controls.Add(new CheckBox { ThreeState = true });
+        var accessible = box.AccessibilityObject;
+        var notifications = new List<AccessibleEvents>();
+        accessible.ClientNotification += (_, e) => notifications.Add(e.EventId);
+
+        foreach (var expected in new[] { AccessibleStates.Checked, AccessibleStates.Mixed, AccessibleStates.None })
+        {
+            Assert.True(accessible.PerformAction(AccessibleActions.Toggle));
+            Assert.Equal(expected, accessible.State & (AccessibleStates.Checked | AccessibleStates.Mixed));
+            Assert.Equal([AccessibleEvents.StateChange, AccessibleEvents.ValueChange], notifications);
+
+            notifications.Clear();
+            var current = box.CheckState;
+            box.CheckState = current;
+            Assert.Empty(notifications);
+        }
+    }
+
+    [Fact]
     public void RadioButtonSelectUsesNormalMutuallyExclusiveBehavior()
     {
         using var root = new VisibleRootControl();
