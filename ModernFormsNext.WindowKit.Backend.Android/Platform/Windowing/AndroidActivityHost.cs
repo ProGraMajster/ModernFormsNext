@@ -116,7 +116,10 @@ public sealed class AndroidActivityHost : IDisposable, IAndroidWindowHost
         Verify(); nativeCleanup.DrainUnposted(); started = resumed = false;
         AndroidWindowingPlatform.Complete(presentations.Values.ToArray().Select(p => (Action)(() =>
         {
-            if (!p.Disposed) { p.View.StopHost(); p.Window.NativeViewHosts.NotifyState(); }
+            if (p.Disposed) return;
+            p.Window.ForgetPresentationDamage();
+            p.View.StopHost();
+            p.Window.NativeViewHosts.NotifyState();
         })));
     }
     /// <summary>Refreshes density, geometry and insets after an in-place configuration change.</summary>
@@ -124,7 +127,13 @@ public sealed class AndroidActivityHost : IDisposable, IAndroidWindowHost
     {
         Verify(); nativeCleanup.DrainUnposted();
         foreach (var p in presentations.Values.ToArray())
-            if (!p.Disposed) { p.View.RefreshConfiguration(); Layout(p); p.UpdateGeometry(); }
+            if (!p.Disposed)
+            {
+                p.Window.ForgetPresentationDamage();
+                p.View.RefreshConfiguration();
+                Layout(p);
+                p.UpdateGeometry();
+            }
     }
     /// <summary>Forwards the actual Activity window focus callback, separately from resume.</summary>
     public void WindowFocusChanged(bool hasFocus) { Verify(); focused = hasFocus; ConfirmFocus(); }
@@ -210,9 +219,14 @@ public sealed class AndroidActivityHost : IDisposable, IAndroidWindowHost
             ConfirmFocus();
         }
     }
-    void IAndroidWindowHost.Invalidate(AndroidWindowImpl window)
+    void IAndroidWindowHost.Invalidate(AndroidWindowImpl window, Rect logicalDamage)
     {
-        if (started && presentations.TryGetValue(window, out var p)) p.View.RequestRender();
+        if (started && presentations.TryGetValue(window, out var p) &&
+            !p.Disposed && p.Epoch == window.PresentationEpoch)
+        {
+            window.RecordPresentationDamage(logicalDamage);
+            p.View.RequestRender();
+        }
     }
     void IAndroidWindowHost.Clear() => Clear();
     void IAndroidWindowHost.Finish() => activity.Finish();
@@ -328,8 +342,8 @@ public sealed class AndroidActivityHost : IDisposable, IAndroidWindowHost
         internal Presentation(AndroidActivityHost host, AndroidWindowImpl window)
         {
             this.host = host; Window = window;
-            paintWindow = () => Window.Paint?.Invoke(new Rect(Window.ClientSize));
             epoch = window.PresentationEpoch;
+            paintWindow = () => Window.PaintFullPresentation(epoch);
             View = new AndroidSkiaHostView(host.activity)
             {
                 AccessibilityUsesScreenPixels = true,
