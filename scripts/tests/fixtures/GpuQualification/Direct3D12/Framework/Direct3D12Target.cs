@@ -51,7 +51,7 @@ internal sealed class Direct3D12Target(
             var canvas = activeBuffer.Surface.Canvas;
             canvasSaveCount = canvas.Save();
             return new(canvas, new SKImageInfo(width, height, SKColorType.Rgba8888, SKAlphaType.Opaque),
-                generation, renderSession.DeviceName, "NVIDIA", null);
+                generation, renderSession.DeviceName, qualification.Intel ? "Intel" : "NVIDIA", null);
         }
         catch (Exception error) when (error is not GpuTargetException &&
             error is InvalidOperationException or SharpGen.Runtime.SharpGenException or DllNotFoundException or EntryPointNotFoundException) {
