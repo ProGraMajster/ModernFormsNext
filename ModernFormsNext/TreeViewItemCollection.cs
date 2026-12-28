@@ -39,18 +39,44 @@ namespace ModernFormsNext
         public TreeViewItem Add (string text, SKBitmap image) => Add (new TreeViewItem (text) { Image = image });
 
         /// <summary>
-        /// Adds a collection of TreeViewItems to the collection.
+        /// Appends nodes in enumeration order while suspending layout on the attached tree.
         /// </summary>
+        /// <param name="children">The sequence of nodes to add, read once on the UI thread.</param>
+        /// <exception cref="ArgumentNullException"><paramref name="children"/> is null.</exception>
+        /// <remarks>
+        /// Each node is added immediately through <see cref="Add(TreeViewItem)"/>, including
+        /// normal invalidation and accessibility notifications. If enumeration or insertion
+        /// fails, accepted nodes remain and the original exception propagates even if a
+        /// layout callback also fails. Pending layout can run on exit unless the caller
+        /// still holds a <see cref="Control.SuspendLayout"/> suspension.
+        /// </remarks>
+        /// <example>
+        /// <code>
+        /// var branch = new TreeViewItem("Projects");
+        /// branch.Items.AddRange(new[] { new TreeViewItem("Client"), new TreeViewItem("Server") });
+        /// </code>
+        /// </example>
         public void AddRange (IEnumerable<TreeViewItem> children)
         {
-            var tv = owner.TreeView;
+            ArgumentNullException.ThrowIfNull (children);
 
+            var tv = owner.TreeView;
+            var completed = false;
             tv?.SuspendLayout ();
 
-            foreach (var item in children)
-                Add (item);
+            try {
+                foreach (var item in children)
+                    Add (item);
 
-            tv?.ResumeLayout ();
+                completed = true;
+            } finally {
+                try {
+                    tv?.ResumeLayout ();
+                } catch (Exception) when (!completed) {
+                    // ResumeLayout releases the suspension even if a callback throws.
+                    // Preserve the enumeration or insertion failure already in flight.
+                }
+            }
         }
 
         /// <inheritdoc/>

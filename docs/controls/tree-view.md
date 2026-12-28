@@ -70,6 +70,41 @@ The gallery shows basic, lazy and custom-drawn trees. Each node owns its
 child model collection. Use selection rather than hit testing when an
 operation targets the currently selected node.
 
+## Adding a range safely
+
+Call `AddRange` on the UI thread with a non-null sequence of nodes. The
+collection adds nodes in order as it reads them. Each insertion still sets
+the parent, updates the attached tree's viewport, invalidates the tree and
+notifies accessibility clients of the reorder. Only layout is suspended.
+
+If the sequence fails, the nodes already added stay in the collection.
+Check them before retrying to avoid duplicates. For example, the following
+load retains Server alongside the existing Client node.
+
+```csharp
+IEnumerable<TreeViewItem> LoadProjects()
+{
+    yield return new TreeViewItem("Server");
+    throw new System.IO.IOException("Project list interrupted.");
+}
+
+try
+{
+    root.Items.AddRange(LoadProjects());
+}
+catch (System.IO.IOException)
+{
+    form.Text = $"Partial list ({root.Items.Count} projects)";
+    control.PerformLayout();
+}
+```
+
+A null sequence throws `ArgumentNullException` before layout is suspended.
+On success or failure, the method releases its own suspension. Pending
+layout can run at that point unless the caller still holds a suspension.
+A layout callback failure propagates after successful insertion. If loading
+already failed, the caller receives the original loading exception.
+
 ## Related guides and API
 
 - [Accessibility/semantic model](../accessibility/semantic-model.md)
