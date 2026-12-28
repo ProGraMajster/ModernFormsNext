@@ -7,6 +7,9 @@ internal enum AndroidVulkanFault { None, Initialize, Acquire, Submit, Present, R
 
 internal sealed class AndroidVulkanEvidence(AndroidVulkanFault fault)
 {
+    internal bool CaptureGraphiteCache { get; init; }
+    internal List<VulkanProbe.GraphiteCacheReceipt> GraphiteCaches { get; } = [];
+
     internal sealed record Presented(int Session, long Generation, int Width, int Height, uint Image,
         VulkanProbe.TrackedImageState? Start, VulkanProbe.TrackedImageState? End, bool ExplicitState);
     internal sealed record Retirement(int Session, int Created, int Destroyed, int ValidationErrors, bool Unresolved);
@@ -19,6 +22,7 @@ internal sealed class AndroidVulkanEvidence(AndroidVulkanFault fault)
     internal string? Device { get; private set; }
     internal uint DriverVersion { get; private set; }
     internal uint DeviceApiVersion { get; private set; }
+    internal string? MaintenanceExtension { get; private set; }
     internal string? UnexpectedRetirement { get; set; }
     // A reference deliberately roots unresolved native resources and rejects reentry.
     private AndroidVulkanDrawable? unresolvedSession;
@@ -39,6 +43,7 @@ internal sealed class AndroidVulkanEvidence(AndroidVulkanFault fault)
         Device = session.DeviceName;
         DriverVersion = session.DriverVersion;
         DeviceApiVersion = session.DeviceApiVersion;
+        MaintenanceExtension = session.MaintenanceExtension;
         Frames.Add(new(Sessions, generation, width, height, index, start, end, explicitState));
     }
 

@@ -178,7 +178,8 @@ internal static unsafe partial class VulkanProbe
     }
 
     private static (PhysicalDevice Device, uint Family, uint TimestampValidBits) SelectDevice(
-        Vk vk, Instance instance, KhrSurface surfaceApi, SurfaceKHR surface)
+        Vk vk, Instance instance, KhrSurface surfaceApi, SurfaceKHR surface,
+        Func<PhysicalDevice, uint, bool>? compatible = null)
     {
         uint count = 0;
         Check(vk.EnumeratePhysicalDevices(instance, &count, null), "vkEnumeratePhysicalDevices");
@@ -199,13 +200,17 @@ internal static unsafe partial class VulkanProbe
                 if (queues[family].QueueCount == 0 || !queues[family].QueueFlags.HasFlag(QueueFlags.GraphicsBit)) continue;
                 Check(surfaceApi.GetPhysicalDeviceSurfaceSupport(device, family, surface, out var present), "vkGetPhysicalDeviceSurfaceSupportKHR");
                 if (!present) continue;
+                if (compatible is not null && !compatible(device, props.ApiVersion)) break;
                 var result = (device, family, queues[family].TimestampValidBits);
                 if (props.DeviceType == PhysicalDeviceType.DiscreteGpu) return result;
                 if (candidate.Device.Handle == 0) candidate = result;
                 break;
             }
         }
-        if (candidate.Device.Handle == 0) throw new InvalidOperationException("No hardware Vulkan 1.1 graphics/present queue is available.");
+        if (candidate.Device.Handle == 0)
+            throw new InvalidOperationException(compatible is null
+                ? "No hardware Vulkan 1.1 graphics/present queue is available."
+                : "No hardware Vulkan graphics/present queue exposes the required API and an enabled EXT or KHR swapchain maintenance1 profile.");
         return candidate;
     }
 
