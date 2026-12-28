@@ -26,7 +26,7 @@ control.Step = 1;
 
 ```csharp
 var next = form.Controls.Add(new Button { Text = "Complete item" });
-next.Click += (_, _) => control.Increment(control.Step);
+next.Click += (_, _) => control.Increment();
 ```
 
 ## Properties
@@ -40,9 +40,28 @@ next.Click += (_, _) => control.Increment(control.Step);
 
 ## Methods and behavior
 
-Increment(delta) advances the value within the range. Marshal updates to the UI thread when work completes elsewhere.
+Call `Increment()` or `Increment(null)` to use `Step`. An explicit signed
+amount overrides the step. Negative amounts move backward. The sum is
+clamped to the inclusive range even when it exceeds `int.MaxValue`.
+
+```csharp
+using var largeJob = new ProgressBar
+{
+    Maximum = int.MaxValue,
+    Value = int.MaxValue - 1
+};
+largeJob.Increment(10); // Value is int.MaxValue.
+largeJob.Increment();   // Already at the maximum, so nothing changes.
+```
+
+Both bounds must be nonnegative. Moving one bound past the other moves
+the other bound with it and keeps the current value in range. Assigning
+an out-of-range `Value` directly or setting a negative bound throws
+`ArgumentOutOfRangeException`. Marshal updates to the UI thread.
 
 ## Events
+
+When an increment or direct assignment changes `Value`, the control stores the result, invalidates painting and sends one accessibility `ValueChange` notification. An unchanged value sends none.
 
 The application owns progress notifications and moves the bar in response to those notifications. There is no ProgressBar-specific completion event.
 
