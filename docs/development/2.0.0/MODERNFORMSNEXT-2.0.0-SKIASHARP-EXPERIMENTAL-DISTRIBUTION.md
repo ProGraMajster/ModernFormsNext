@@ -155,7 +155,7 @@ NX769J (Android 16, Adreno 750) and M2003J15SC (Android 12, Mali-G52) completed 
 - Official rollback loaded `libSkiaSharp.so` SHA-256 `1e2ec7981729c9fbc5a1d605bd27212d5688569b50cf18c3bf074a58e6d874a9`.
 - The three profiles loaded `libHarfBuzzSharp.so` SHA-256 `764dac6f49b03086aee7f43c83f2c24266d0766685cc63600c5e2c462ce7f0e7`.
 
-The fixture source is `0d628f2edac83c8380b984cfa2ee822067d51f25`. The physical archive contains 62 verified files in `2.0.0/S02-skia-distribution-android/0d628f2edac83c8380b984cfa2ee822067d51f25/physical-20261208`. The `SHA256SUMS` digest is `ebd77f2bd7f2c4d8b88ac21cda9e6ae83c5a1beb1892d0651cf68adb2c6f1e53`. The earlier five-mode Windows results apply to the previous qualification package IDs. The new IDs passed a fresh Windows x64 locked restore, framework-dependent publish and runtime test with the same native SHA-256. The remaining Windows publish shapes still use the earlier evidence. No physical 16 KiB runtime is represented.
+The fixture source is `0d628f2edac83c8380b984cfa2ee822067d51f25`. The physical archive contains 62 verified files in `2.0.0/S02-skia-distribution-android/0d628f2edac83c8380b984cfa2ee822067d51f25/physical-20261208`. The `SHA256SUMS` digest is `ebd77f2bd7f2c4d8b88ac21cda9e6ae83c5a1beb1892d0651cf68adb2c6f1e53`. The earlier five-mode Windows results apply to the previous qualification package IDs. The new IDs passed a fresh Windows x64 locked restore, framework-dependent publish and runtime test with the same native SHA-256. At that checkpoint, the remaining Windows publish shapes still used the earlier evidence. No physical 16 KiB runtime is represented.
 
 ### Private distribution build plan
 
@@ -167,4 +167,31 @@ The fixture source is `0d628f2edac83c8380b984cfa2ee822067d51f25`. The physical a
 6. Assign a maintainer and backup for security advisories, inventory affected package hashes and RIDs, and gate an updated pin on targeted qualification. Record bundle revocation, expired credentials and security triage in the candidate ledger. Keep patch review, build automation, credentials and any feed publication subject to the owner's distribution approval.
 7. Roll back by restoring the last known-good official lock and approved source mapping in a clean cache, removing experimental managed and native packages together, and republishing the consumer with unchanged application identity. Verify APK digests, native library origins, text and pixels on physical devices. Preserve a documented package lock and supported renderer matrix for the official fallback.
 
-The private build workflow and signing gate remain design work. The production package graph continues to use its existing official dependencies.
+The owner-local assembly and verification workflow is qualified below. Clean native source rebuilds, full native SBOM and signing still require qualification and approval. The production package graph continues to use its existing official dependencies.
+
+### Final Windows package identities and owner-local automation
+
+The Windows x64 consumer fixture from `ef86a58edcfbf80f4fea8037529ec5881077032c` passed locked restore, publish and runtime checks in five fresh profiles with the final rewritten package IDs. Each mode shaped text and rendered the raster and RichTextKit fixture. The loaded native DLL SHA-256 was `e70758f087da790b60cd8ad5778acfcc082df492d48517375d2d2bad544bede9` in every mode.
+
+| Publish shape | Runtime observed | Result |
+| --- | --- | --- |
+| Framework-dependent | .NET 10.0.15 | Pass |
+| Self-contained | .NET 10.0.15 | Pass |
+| Trimmed | .NET 10.0.15 | Pass |
+| Single-file with native extraction | .NET 10.0.15 | Pass |
+| NativeAOT | .NET 10.0.12 | Pass, with missing native debug PDB warnings |
+
+Owner-local automation assembled the five unsigned packages twice from the same
+verified inputs and matched all package hashes. It validated the .NET lock
+payload hashes, managed identity and source revision, runtime native digest and
+text companions. The Windows NuGet CycloneDX 1.5 inventory records dependency
+edges and hashes. The 11 components and dependency references passed the
+CycloneDX 1.5 schema and graph checks. A deliberately altered native digest
+in a trimmed runtime receipt was rejected before assembly output was accepted.
+The native compiler build, per-RID native dependency
+inventory, signing, support policy and publication remain separate gates.
+[Reproduction](../../../scripts/tests/fixtures/GpuQualification/SkiaDistribution/README.md#verify-an-unsigned-private-candidate)
+
+The package manifest SHA-256 is `94129d3a03c7da42d17905e4d52d8efd6a0f268eb4539f1fffa89dc792e68ac2` and the SBOM SHA-256 is `780277dabd6dc9cec31b34ddbe2afe9b993ef3bfbcdb6740e49ef1e2c93f8dcc`. The owner store contains 33 verified files in `2.0.0/S02-skia-private-distribution/ef86a58edcfbf80f4fea8037529ec5881077032c/windows-20261209`. Its `SHA256SUMS` digest is `d8b07082914dbf4766fd1bfc998c10aa1295d417f78ba9297a58288aed92c4ee`.
+
+Upstream tracks remain open for [Ganesh Vulkan](https://github.com/mono/SkiaSharp/issues/5977), [Ganesh Direct3D 12](https://github.com/mono/SkiaSharp/issues/5988) and [Graphite Vulkan bindings](https://github.com/mono/SkiaSharp/pull/5810).
