@@ -191,6 +191,7 @@ namespace ModernFormsNext
                     //SetAutoSizeMode (size_mode == PictureBoxSizeMode.AutoSize ? AutoSizeMode.GrowAndShrink : AutoSizeMode.GrowOnly);
 
                     UpdateSize ();
+                    Invalidate ();
 
                     OnSizeModeChanged (EventArgs.Empty);
                 }
@@ -198,10 +199,20 @@ namespace ModernFormsNext
         }
 
         /// <summary>
-        /// Occurs once when <see cref="SizeMode"/> changes, after requesting parent layout
-        /// if an image and parent are present.
+        /// Occurs once when <see cref="SizeMode"/> changes, after requesting a repaint and any
+        /// parent layout needed for the image.
         /// </summary>
         public event EventHandler? SizeModeChanged;
+
+        /// <summary>Raises <see cref="Control.PaddingChanged"/> and requests a fresh image placement.</summary>
+        /// <param name="e">The event data passed to subscribers.</param>
+        protected override void OnPaddingChanged (EventArgs e)
+        {
+            base.OnPaddingChanged (e);
+
+            // Moving equal amounts of padding between sides can leave layout bounds unchanged.
+            Invalidate ();
+        }
 
         /// <inheritdoc/>
         protected override void OnPaint (PaintEventArgs e)

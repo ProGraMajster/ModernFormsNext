@@ -61,6 +61,43 @@ public sealed class PictureBoxRenderingTests
         AssertImage(window, new Rectangle(x, y, width, height));
     }
 
+    [Theory]
+    [InlineData(PictureBoxSizeMode.CenterImage, 48, 47, 32, 43, 20, 10)]
+    [InlineData(PictureBoxSizeMode.Zoom, 20, 33, 4, 29, 76, 38)]
+    public void MovingPaddingRepaintsWithoutResizing(PictureBoxSizeMode mode, int x, int y,
+        int nextX, int nextY, int width, int height)
+    {
+        using var bitmap = new SKBitmap(20, 10);
+        bitmap.Erase(SKColors.Magenta);
+        using var host = ModernFormsTestHost.Create();
+        var picture = new PictureBox { Image = bitmap, SizeMode = mode, Padding = new Padding(20, 12, 4, 8) };
+        TestWindowHost window = host.Show(picture, 100, 100);
+        AssertImage(window, new Rectangle(x, y, width, height));
+
+        picture.Padding = new Padding(4, 8, 20, 12);
+
+        AssertImage(window, new Rectangle(nextX, nextY, width, height));
+    }
+
+    [Fact]
+    public void SwitchingToZoomRepaintsThePaddedImage()
+    {
+        using var bitmap = new SKBitmap(20, 20);
+        bitmap.Erase(SKColors.Magenta);
+        using var host = ModernFormsTestHost.Create();
+        var picture = new PictureBox {
+            Image = bitmap,
+            SizeMode = PictureBoxSizeMode.CenterImage,
+            Padding = new Padding(20, 0, 0, 0)
+        };
+        TestWindowHost window = host.Show(picture, 100, 100);
+        AssertImage(window, new Rectangle(50, 40, 20, 20));
+
+        picture.SizeMode = PictureBoxSizeMode.Zoom;
+
+        AssertImage(window, new Rectangle(20, 10, 80, 80));
+    }
+
     private static void AssertImage(TestWindowHost window, Rectangle expected)
     {
         using RenderedSnapshot frame = window.CaptureRenderedSnapshot();

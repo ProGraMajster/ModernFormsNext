@@ -61,14 +61,16 @@ extend into padding and are clipped at the control edges. `Zoom` scales up
 or down to fit while preserving proportions to whole pixels. Both center
 within `PaddedClientRectangle`, including the border and scaled left and top
 insets. Right and bottom padding also reduce the available size. Supply
-padding in logical pixels and let the framework convert it once.
+padding in logical pixels and let the framework convert it once. Changing
+padding or size mode requests a repaint even when the control stays the same
+size.
 
 To use the control's path/URL loader, assign ImageLocation or call Load(string). Observe IsErrored when using the loader.
 
 ## Events
 
 Changing `SizeMode` with an image assigned requests parent layout before
-raising `SizeModeChanged`. Reassigning the same mode raises no event. Use your own failure path when decoding images outside the control.
+raising `SizeModeChanged`. Reassigning the same mode raises no event.
 
 ## Platform support
 
