@@ -10,7 +10,7 @@ using SkiaSharp;
 namespace ModernFormsNext
 {
     /// <summary>
-    /// Represents a PictureBox control.
+    /// Displays a bitmap or animated image using the selected <see cref="SizeMode"/>.
     /// </summary>
     public class PictureBox : Control
     {
@@ -59,7 +59,7 @@ namespace ModernFormsNext
         }
 
         /// <summary>
-        /// Initializes a new instance of the PictureBox class.
+        /// Creates a non-selectable picture box with a default size of 100 by 50 logical pixels.
         /// </summary>
         public PictureBox ()
         {
@@ -75,6 +75,7 @@ namespace ModernFormsNext
         /// <summary>
         /// Gets or sets the image the PictureBox should display.
         /// </summary>
+        /// <value>The current bitmap, or <see langword="null"/> for no image (the default).</value>
         /// <remarks>
         /// Setting this property directly displays a static bitmap and stops any animated
         /// image that was previously loaded through <see cref="ImageLocation"/> or
@@ -164,8 +165,22 @@ namespace ModernFormsNext
         }
 
         /// <summary>
-        /// Gets or sets a value indicated the sizing mode used.
+        /// Gets or sets how the renderer positions and scales the current image.
         /// </summary>
+        /// <value>The placement mode. The default is <see cref="PictureBoxSizeMode.Normal"/>.</value>
+        /// <remarks>
+        /// Set this property on the UI thread. <see cref="PictureBoxSizeMode.CenterImage"/> and
+        /// <see cref="PictureBoxSizeMode.Zoom"/> center within <see cref="Control.PaddedClientRectangle"/>
+        /// in device pixels. Only Zoom scales the centered bitmap to fit.
+        /// </remarks>
+        /// <example>
+        /// <code>
+        /// var preview = new PictureBox {
+        ///     Padding = new Padding (20, 0, 0, 0),
+        ///     SizeMode = PictureBoxSizeMode.CenterImage
+        /// };
+        /// </code>
+        /// </example>
         public PictureBoxSizeMode SizeMode {
             get => size_mode;
             set {
@@ -183,7 +198,8 @@ namespace ModernFormsNext
         }
 
         /// <summary>
-        /// Raised when the value of the SizeMode property changes.
+        /// Occurs once when <see cref="SizeMode"/> changes, after requesting parent layout
+        /// if an image and parent are present.
         /// </summary>
         public event EventHandler? SizeModeChanged;
 
@@ -196,8 +212,9 @@ namespace ModernFormsNext
         }
 
         /// <summary>
-        /// Raises the SizeModeChanged event.
+        /// Raises <see cref="SizeModeChanged"/>.
         /// </summary>
+        /// <param name="e">The event data passed to subscribers.</param>
         protected void OnSizeModeChanged (EventArgs e) => SizeModeChanged?.Invoke (this, e);
 
         private void AnimationTimer_Tick (object? sender, EventArgs e)

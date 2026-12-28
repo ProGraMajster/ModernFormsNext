@@ -5,11 +5,13 @@ using SkiaSharp;
 namespace ModernFormsNext.Renderers
 {
     /// <summary>
-    /// Represents a class that can render a PictureBox.
+    /// Draws a <see cref="PictureBox"/> image or its loading error indicator.
     /// </summary>
     public class PictureBoxRenderer : Renderer<PictureBox>
     {
-        /// <inheritdoc/>
+        /// <summary>Draws the current frame using the selected size mode.</summary>
+        /// <param name="control">The picture box to paint.</param>
+        /// <param name="e">The current paint context with the control clip already applied.</param>
         protected override void Render (PictureBox control, PaintEventArgs e)
         {
             if (control.Image != null) {
@@ -24,7 +26,8 @@ namespace ModernFormsNext.Renderers
                         e.Canvas.DrawBitmap (control.Image, client, !control.Enabled);
                         break;
                     case PictureBoxSizeMode.CenterImage:
-                        e.Canvas.DrawBitmap (control.Image, (client.Width / 2) - (control.Image.Width / 2), (client.Height / 2) - (control.Image.Height / 2), !control.Enabled);
+                        var origin = Center (client, new Size (control.Image.Width, control.Image.Height));
+                        e.Canvas.DrawBitmap (control.Image, origin.X, origin.Y, !control.Enabled);
                         break;
                     case PictureBoxSizeMode.Zoom:
                         Size image_size;
@@ -34,7 +37,7 @@ namespace ModernFormsNext.Renderers
                         else
                             image_size = new Size ((control.Image.Width * client.Height) / control.Image.Height, client.Height);
 
-                        e.Canvas.DrawBitmap (control.Image, new Rectangle ((client.Width / 2) - (image_size.Width / 2), (client.Height / 2) - (image_size.Height / 2), image_size.Width, image_size.Height), !control.Enabled);
+                        e.Canvas.DrawBitmap (control.Image, new Rectangle (Center (client, image_size), image_size), !control.Enabled);
                         break;
                 }
             } else if (control.IsErrored) {
@@ -44,5 +47,10 @@ namespace ModernFormsNext.Renderers
                 e.Canvas.DrawLine(client.Left, client.Bottom, client.Right, client.Top, Theme.WarningHighlightColor, control.LogicalToDeviceUnits(2));
             }
         }
+
+        // Both inputs are in device pixels. Keep separate halves for the existing odd-size rounding.
+        private static Point Center (Rectangle client, Size image)
+            => new Point (client.Left + client.Width / 2 - image.Width / 2,
+                          client.Top + client.Height / 2 - image.Height / 2);
     }
 }
