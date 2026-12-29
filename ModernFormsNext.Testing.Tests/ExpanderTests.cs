@@ -93,6 +93,74 @@ public sealed class ExpanderTests
         Assert.True(editor.IsDisposed);
     }
 
+    [Theory]
+    [InlineData("removed")]
+    [InlineData("disposed")]
+    [InlineData("reparented")]
+    public void FactoryRejectsBodyRetiredByControlAddedAndAllowsRetry(string mode)
+    {
+        using var host = ModernFormsTestHost.Create();
+        using var other = new Panel();
+        using var section = new Expander();
+        var candidate = new TextBox { Text = "transfer" };
+        int changes = 0;
+        section.IsExpandedChanged += (_, _) => changes++;
+        section.ContentFactory = () => candidate;
+        section.ControlAdded += (_, e) =>
+        {
+            if (e.Value != candidate) return;
+            if (mode == "disposed") candidate.Dispose();
+            else if (mode == "removed") section.Controls.Remove(candidate);
+            else other.Controls.Add(candidate);
+        };
+        Assert.Throws<InvalidOperationException>(() => section.IsExpanded = true);
+        Assert.False(section.IsExpanded);
+        Assert.Null(section.Content);
+        Assert.DoesNotContain(candidate, section.Controls);
+        Assert.Equal(0, changes);
+        if (mode == "reparented")
+        {
+            Assert.Same(other, candidate.Parent);
+            Assert.False(candidate.IsDisposed);
+        }
+        else Assert.True(candidate.IsDisposed);
+
+        section.ContentFactory = () => new TextBox { Text = "retry" };
+        section.IsExpanded = true;
+        var editor = Assert.IsType<TextBox>(section.Content);
+        editor.Text = "saved";
+        section.IsExpanded = false;
+        section.IsExpanded = true;
+        Assert.Same(editor, section.Content);
+        Assert.Equal("saved", editor.Text);
+        Assert.Equal(3, changes);
+    }
+
+    [Fact]
+    public void InvalidFactoryResultsCannotStealControlsOrPublishState()
+    {
+        using var host = ModernFormsTestHost.Create();
+        using var section = new Expander();
+        using var owner = new Panel();
+        var attached = owner.Controls.Add(new TextBox());
+        var disposed = new TextBox();
+        disposed.Dispose();
+        int changes = 0;
+        section.IsExpandedChanged += (_, _) => changes++;
+        section.ContentFactory = () => null!;
+        Assert.Throws<InvalidOperationException>(() => section.IsExpanded = true);
+        foreach (var invalid in new Control[] { attached, disposed, section })
+        {
+            section.ContentFactory = () => invalid;
+            Assert.Throws<ArgumentException>(() => section.IsExpanded = true);
+        }
+        Assert.Equal(0, changes);
+        Assert.False(section.IsExpanded);
+        Assert.Null(section.Content);
+        Assert.Same(owner, attached.Parent);
+        Assert.False(attached.IsDisposed);
+    }
+
     private sealed class Model
     {
         public string Name { get; set; } = "before";

@@ -85,7 +85,8 @@ public sealed class Expander : Control
     /// <summary>Gets or sets whether the body participates in layout, rendering and input. Initially false.</summary>
     /// <remarks>Reentrant requests are ignored through completion. Cancellation and failed focus
     /// transfer leave the state unchanged. Code may set this property while disabled.</remarks>
-    /// <exception cref="InvalidOperationException">The factory returned null.</exception>
+    /// <exception cref="InvalidOperationException">The factory returned null or its body became unavailable during attachment.</exception>
+    /// <exception cref="ArgumentException">The factory returned an attached, disposed or cyclic control.</exception>
     [DefaultValue(false), Bindable(true)]
     public bool IsExpanded
     {
@@ -116,9 +117,7 @@ public sealed class Expander : Control
                     creating = true;
                     try { created = factory() ?? throw new InvalidOperationException("The content factory returned null."); }
                     finally { creating = false; }
-                    if (content is not null || IsDisposed || Disposing)
-                        throw new InvalidOperationException("The factory changed its destination.");
-                    Content = created;
+                    AttachCreatedBody(created);
                 }
                 if (IsDisposed || Disposing) return;
                 expanded = value;
@@ -209,14 +208,47 @@ public sealed class Expander : Control
         }
     } = ContentAlignment.TopLeft;
 
+    private void AttachCreatedBody(Control created)
+    {
+        ValidateSlot(created);
+        // Ownership transfers only after validating the result. ControlAdded and layout can
+        // synchronously remove, dispose or move the body before Controls.Add returns.
+        try
+        {
+            if (content is not null || IsDisposed || Disposing)
+                throw new InvalidOperationException("The factory changed its destination.");
+            Content = created;
+            if (content != created || created.Parent != this || created.IsDisposed || created.Disposing || IsDisposed || Disposing)
+                throw new InvalidOperationException("The new body became unavailable during attachment.");
+        }
+        catch
+        {
+            try
+            {
+                if (created.Parent == this && !IsDisposed && !Disposing) Controls.Remove(created);
+            }
+            finally
+            {
+                // A reentrant transfer to a different owner takes precedence.
+                if (created.Parent is null && !created.IsDisposed && !created.Disposing) created.Dispose();
+            }
+            throw;
+        }
+    }
+
+    private void ValidateSlot(Control next)
+    {
+        if (next == this || next.Contains(this) || next.Parent is not null || next.IsDisposed || next.Disposing)
+            throw new ArgumentException("Expected a live detached control outside the ancestor chain.", nameof(next));
+    }
+
     private void Replace(ref Control? slot, Control? next, bool body)
     {
         GetFocusScope().VerifyAccess();
         ObjectDisposedException.ThrowIf(IsDisposed || Disposing, this);
         if (replacing || creating) throw new InvalidOperationException("A slot change is already in progress.");
         if (slot == next) return;
-        if (next is not null && (next == this || next.Contains(this) || next.Parent is not null || next.IsDisposed || next.Disposing))
-            throw new ArgumentException("Expected a live detached control outside the ancestor chain.", nameof(next));
+        if (next is not null) ValidateSlot(next);
 
         replacing = true;
         SuspendLayout();

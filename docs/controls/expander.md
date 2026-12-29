@@ -78,7 +78,12 @@ On collapse, if an editor still owns focus, the toggle requests focus through no
 validation. A veto keeps the body open. A pointer can already have requested focus
 on press. A throwing factory leaves the section collapsed and can be retried.
 A null result throws InvalidOperationException. Return a live detached control
-without modifying the section. IsExpandedChanged runs after commit and layout
+without modifying the section. Attached, cyclic or disposed results throw
+ArgumentException. Ownership transfers after validation. If ControlAdded removes,
+disposes or reparents the new body, expansion throws InvalidOperationException
+and raises no completion event. The section disposes an abandoned detached result
+and respects a transfer to another owner. Retry with a fresh control.
+IsExpandedChanged runs after commit and layout
 request. Nested state requests are ignored through both events.
 
 ## Platform support
