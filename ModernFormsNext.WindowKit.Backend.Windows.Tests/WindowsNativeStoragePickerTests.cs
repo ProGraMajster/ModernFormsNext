@@ -29,6 +29,18 @@ public sealed class WindowsNativeStoragePickerTests
             "bin", configuration, "net10.0-windows", "ModernFormsNext.WindowKit.Backend.Windows.Tests.UiAutomationHost.dll"));
         start.ArgumentList.Add("--storage-picker");
         start.ArgumentList.Add(kind);
+        // The parent can still clean up the test files if the native host hangs.
+        var sandbox = Directory.CreateTempSubdirectory();
+        try {
+            if (kind == "open") File.WriteAllText(System.IO.Path.Combine(sandbox.FullName, "open.txt"), "test");
+            start.ArgumentList.Add(sandbox.FullName);
+            await RunHost(start, kind);
+        }
+        finally { sandbox.Delete(true); }
+    }
+
+    private static async Task RunHost(ProcessStartInfo start, string kind)
+    {
         using var host = Process.Start(start)!;
         using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(60));
         var output = host.StandardOutput.ReadToEndAsync(deadline.Token);

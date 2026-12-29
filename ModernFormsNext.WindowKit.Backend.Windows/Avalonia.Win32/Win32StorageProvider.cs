@@ -32,37 +32,41 @@ namespace ModernFormsNext.WindowKit.Backend.Windows.Win32
 
         public override async Task<IReadOnlyList<IStorageFolder>> OpenFolderPickerAsync(FolderPickerOpenOptions options)
         {
-            options.CancellationToken.ThrowIfCancellationRequested();
+            var token = options.CancellationToken;
+            token.ThrowIfCancellationRequested();
             var files = await ShowFilePicker(
-                true, true,
+                token, true, true,
                 options.AllowMultiple, false,
-                options.Title, null, options.SuggestedStartLocation, null, null);
+                options.Title, null, options.SuggestedStartLocation, null, null).ConfigureAwait(false);
             return files.Select(f => new BclStorageFolder(new DirectoryInfo(f))).ToArray();
         }
 
         public override async Task<IReadOnlyList<IStorageFile>> OpenFilePickerAsync(FilePickerOpenOptions options)
         {
-            options.CancellationToken.ThrowIfCancellationRequested();
+            var token = options.CancellationToken;
+            token.ThrowIfCancellationRequested();
             var files = await ShowFilePicker(
-                true, false,
+                token, true, false,
                 options.AllowMultiple, false,
                 options.Title, null, options.SuggestedStartLocation,
-                null, options.FileTypeFilter);
+                null, options.FileTypeFilter).ConfigureAwait(false);
             return files.Select(f => new BclStorageFile(new FileInfo(f))).ToArray();
         }
 
         public override async Task<IStorageFile?> SaveFilePickerAsync(FilePickerSaveOptions options)
         {
-            options.CancellationToken.ThrowIfCancellationRequested();
+            var token = options.CancellationToken;
+            token.ThrowIfCancellationRequested();
             var files = await ShowFilePicker(
-                false, false,
+                token, false, false,
                 false, options.ShowOverwritePrompt,
                 options.Title, options.SuggestedFileName, options.SuggestedStartLocation,
-                options.DefaultExtension, options.FileTypeChoices);
+                options.DefaultExtension, options.FileTypeChoices).ConfigureAwait(false);
             return files.Select(f => new BclStorageFile(new FileInfo(f))).FirstOrDefault();
         }
 
-        private Task<IEnumerable<string>> ShowFilePicker(
+        private Task<IReadOnlyList<string>> ShowFilePicker(
+            CancellationToken token,
             bool isOpenFile,
             bool openFolder,
             bool allowMultiple,
@@ -73,7 +77,8 @@ namespace ModernFormsNext.WindowKit.Backend.Windows.Win32
             string? defaultExtension,
             IReadOnlyList<FilePickerFileType>? filters)
         {
-            return RunStaDialogAsync(() => ShowFilePickerCore(
+            return RunStaDialogAsync(token, () => ShowFilePickerCore(
+                token,
                 isOpenFile,
                 openFolder,
                 allowMultiple,
@@ -85,9 +90,23 @@ namespace ModernFormsNext.WindowKit.Backend.Windows.Win32
                 filters));
         }
 
-        private static Task<T> RunStaDialogAsync<T>(Func<T> action)
+        internal static async Task<IReadOnlyList<string>> RunStaDialogAsync(
+            CancellationToken token, Func<IReadOnlyList<string>> action)
         {
-            var taskSource = new TaskCompletionSource<T>(TaskCreationOptions.RunContinuationsAsynchronously);
+            token.ThrowIfCancellationRequested();
+            var taskSource = new TaskCompletionSource<IReadOnlyList<string>>(TaskCreationOptions.RunContinuationsAsynchronously);
+            // Only the caller's wait is cancelable. The callback must never touch STA-owned COM objects.
+            using var registration = token.UnsafeRegister(static (state, canceledToken) =>
+                ((TaskCompletionSource<IReadOnlyList<string>>)state!).TrySetCanceled(canceledToken), taskSource);
+
+            // Another callback may be blocking delivery of our registration. Check the token
+            // before launching or publishing as well. TrySet arbitrates concurrent completions.
+            bool CancelIfRequested()
+            {
+                if (!token.IsCancellationRequested) return false;
+                taskSource.TrySetCanceled(token);
+                return true;
+            }
 
             // Windows Common Item Dialogs expect an STA thread with OLE initialized.
             // A regular ThreadPool worker can be MTA and makes COM failures depend on caller context.
@@ -96,6 +115,7 @@ namespace ModernFormsNext.WindowKit.Backend.Windows.Win32
                 var oleInitialized = false;
                 try
                 {
+                    if (CancelIfRequested()) return;
                     var oleResult = UnmanagedMethods.OleInitialize(IntPtr.Zero);
                     if (oleResult is not UnmanagedMethods.HRESULT.S_OK and not UnmanagedMethods.HRESULT.S_FALSE)
                     {
@@ -103,11 +123,15 @@ namespace ModernFormsNext.WindowKit.Backend.Windows.Win32
                     }
 
                     oleInitialized = true;
-                    taskSource.SetResult(action());
+                    if (CancelIfRequested()) return;
+                    // Only materialized paths cross the STA boundary. A losing result owns no handles.
+                    var paths = action();
+                    if (!CancelIfRequested()) taskSource.TrySetResult(paths);
                 }
                 catch (Exception ex)
                 {
-                    taskSource.SetException(ex);
+                    // A late fault is caught here even if the caller has already stopped waiting.
+                    if (!CancelIfRequested()) taskSource.TrySetException(ex);
                 }
                 finally
                 {
@@ -125,12 +149,12 @@ namespace ModernFormsNext.WindowKit.Backend.Windows.Win32
 #pragma warning disable CA1416 // Win32StorageProvider is only constructed by the Windows backend.
             thread.SetApartmentState(ApartmentState.STA);
 #pragma warning restore CA1416
-            thread.Start();
-
-            return taskSource.Task;
+            if (!CancelIfRequested()) thread.Start();
+            return await taskSource.Task.ConfigureAwait(false);
         }
 
-        private unsafe IEnumerable<string> ShowFilePickerCore(
+        private unsafe IReadOnlyList<string> ShowFilePickerCore(
+            CancellationToken token,
             bool isOpenFile,
             bool openFolder,
             bool allowMultiple,
@@ -141,7 +165,7 @@ namespace ModernFormsNext.WindowKit.Backend.Windows.Win32
             string? defaultExtension,
             IReadOnlyList<FilePickerFileType>? filters)
         {
-            IEnumerable<string> result = Array.Empty<string>();
+            IReadOnlyList<string> result = Array.Empty<string>();
             try
             {
                 var clsid = isOpenFile ? UnmanagedMethods.ShellIds.OpenFileDialog : UnmanagedMethods.ShellIds.SaveFileDialog;
@@ -217,7 +241,10 @@ namespace ModernFormsNext.WindowKit.Backend.Windows.Win32
                         }
                     }
 
-                    var showResult = frm.Show(_windowImpl.Handle.Handle);
+                    var owner = _windowImpl.Handle.Handle;
+                    if (token.IsCancellationRequested) return result;
+                    var showResult = frm.Show(owner);
+                    if (token.IsCancellationRequested) return result;
 
                     if ((uint)showResult == (uint)UnmanagedMethods.HRESULT.E_CANCELLED)
                     {

@@ -7,27 +7,23 @@ using IOPath = System.IO.Path;
 
 internal static class StoragePickerScenario
 {
-    internal static int Run(string kind)
+    internal static int Run(string kind, string directory)
     {
         using var owner = new Form { Text = "Picker test owner" };
-        var directory = Directory.CreateTempSubdirectory();
         int status = 1;
-        try {
-            owner.Shown += (_, _) => Dispatcher.UIThread.Post(async () => {
-                try {
-                    foreach (var step in new[] { "pre", "active", "success", "dismiss" }) {
-                        await Exercise(owner, kind, step, directory.FullName);
-                        Console.WriteLine($"PICKER:{kind}:{step}:PASS");
-                    }
-                    status = 0;
+        owner.Shown += (_, _) => Dispatcher.UIThread.Post(async () => {
+            try {
+                foreach (var step in new[] { "pre", "active", "success", "dismiss" }) {
+                    await Exercise(owner, kind, step, directory);
+                    Console.WriteLine($"PICKER:{kind}:{step}:PASS");
                 }
-                catch (Exception error) { Console.Error.WriteLine(error); }
-                finally { owner.Close(); }
-            });
-            Application.Run(owner);
-            return status;
-        }
-        finally { directory.Delete(true); }
+                status = 0;
+            }
+            catch (Exception error) { Console.Error.WriteLine(error); }
+            finally { owner.Close(); }
+        });
+        Application.Run(owner);
+        return status;
     }
 
     private static async Task Exercise(Form owner, string kind, string step, string directory)
@@ -35,7 +31,6 @@ internal static class StoragePickerScenario
         using var source = new CancellationTokenSource();
         string title = $"Picker {Guid.NewGuid():N}";
         string path = kind == "folder" ? directory : IOPath.Combine(directory, kind + ".txt");
-        if (kind == "open") File.WriteAllText(path, "test");
         FileSystemDialog dialog = kind switch {
             "folder" => new FolderBrowserDialog(),
             "open" => new OpenFileDialog(),
@@ -86,7 +81,7 @@ internal static class StoragePickerScenario
                     }, 0);
                     if (edit == 0) await Task.Delay(25, timeout.Token);
                 }
-                Require(SetWindowTextW(edit, path), "Could not set file name.");
+                Require(Find(ownerHandle, title) == hwnd && IsChild(hwnd, edit) && SetWindowTextW(edit, path), "Could not set file name.");
             }
             int id = step == "dismiss" ? 2 : 1;
             while (!IsWindowEnabled(GetDlgItem(hwnd, id))) await Task.Delay(25, timeout.Token);
@@ -109,8 +104,12 @@ internal static class StoragePickerScenario
                 "Unexpected selection.");
         }
         finally {
-            if (Find(ownerHandle, title) is var remaining && remaining != 0)
+            nint remaining = Find(ownerHandle, title);
+            if (remaining != 0) {
                 PostMessageW(remaining, 0x0010, 0, 0); // WM_CLOSE, limited to our test window
+                for (int i = 0; i < 80 && Find(ownerHandle, title) == remaining; i++)
+                    await Task.Delay(25);
+            }
             if (dialog is FileDialog files)
                 foreach (var item in files.SelectedFiles) item.Dispose();
             if (dialog is FolderBrowserDialog picker) picker.SelectedFolder?.Dispose();
@@ -150,6 +149,7 @@ internal static class StoragePickerScenario
     [DllImport("kernel32.dll")] private static extern SafeWaitHandle OpenThread(uint access, bool inherit, uint id);
     [DllImport("kernel32.dll")] private static extern uint WaitForSingleObject(SafeWaitHandle handle, uint milliseconds);
     [DllImport("user32.dll")] private static extern bool EnumChildWindows(nint hwnd, EnumProc callback, nint parameter);
+    [DllImport("user32.dll")] private static extern bool IsChild(nint parent, nint child);
     [DllImport("user32.dll")] private static extern nint GetParent(nint hwnd);
     [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern bool SetWindowTextW(nint hwnd, string text);
     private static void Require(bool value, string message) { if (!value) throw new InvalidOperationException(message); }
