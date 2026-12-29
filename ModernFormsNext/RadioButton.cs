@@ -10,8 +10,20 @@ using SkiaSharp;
 namespace ModernFormsNext
 {
     /// <summary>
-    /// Represents a RadioButton control.
+    /// Selects one option among radio buttons with the same immediate parent.
     /// </summary>
+    /// <remarks>
+    /// Create and change controls on the UI thread. A checked radio button joining a group
+    /// replaces its selection. Use separate containers for independent choices.
+    /// </remarks>
+    /// <example>
+    /// <code>
+    /// using var group = new Panel ();
+    /// var compact = group.Controls.Add (new RadioButton { Text = "Compact", Checked = true });
+    /// var full = group.Controls.Add (new RadioButton { Text = "Full", Top = 32, Checked = true });
+    /// // Only full is checked.
+    /// </code>
+    /// </example>
     public class RadioButton : Control, IHaveGlyph, IHaveTextAndImageAlign
     {
         private static readonly BitVector32.Section s_stateAutoEllipsis = BitVector32.CreateSection (1);
@@ -29,7 +41,7 @@ namespace ModernFormsNext
         private BitVector32 _radiobuttonState;
 
         /// <summary>
-        /// Initializes a new instance of the RadioButton class.
+        /// Creates an unchecked radio button with automatic selection enabled.
         /// </summary>
         public RadioButton ()
         {
@@ -37,8 +49,10 @@ namespace ModernFormsNext
         }
 
         /// <summary>
-        /// Gets or sets a valud indicating if the RadioButton will respond to mouse clicks.
+        /// Gets or sets whether activation selects this option.
         /// </summary>
+        /// <value><see langword="true"/> by default. Disabling automatic selection leaves
+        /// explicit <see cref="Checked"/> assignments and group membership unchanged.</value>
         public bool AutoCheck { get; set; } = true;
 
         /// <summary>
@@ -99,8 +113,15 @@ namespace ModernFormsNext
         }
 
         /// <summary>
-        /// Gets or sets a value indicating if the RadioButton is in the checked state.
+        /// Gets or sets whether this option is selected.
         /// </summary>
+        /// <value><see langword="true"/> for a selected option. The default is <see langword="false"/>.</value>
+        /// <remarks>
+        /// Selecting this option clears checked siblings, including disabled ones. A checked
+        /// option keeps its value on detachment and takes precedence when attached. Clearing
+        /// a selection leaves the group without a replacement. Changes invalidate the glyph
+        /// without requesting layout. Repeating the current value has no effect.
+        /// </remarks>
         public bool Checked {
             get => _radiobuttonState[s_stateChecked] != 0;
             set {
@@ -117,8 +138,13 @@ namespace ModernFormsNext
         }
 
         /// <summary>
-        /// Raised when the value of the Checked property changes.
+        /// Occurs once per change to <see cref="Checked"/>, including deselection by a sibling.
         /// </summary>
+        /// <remarks>
+        /// The previous option reports deselection before the newly selected option reports
+        /// selection. An already checked arrival raises no additional event for itself.
+        /// Handlers run synchronously and may change the selection again.
+        /// </remarks>
         public event EventHandler? CheckedChanged;
 
         /// <inheritdoc/>
@@ -218,8 +244,10 @@ namespace ModernFormsNext
         }
 
         /// <summary>
-        /// Raises the CheckedChanged event.
+        /// Raises <see cref="CheckedChanged"/> and then reports accessibility state and value changes.
         /// </summary>
+        /// <param name="e">The event data.</param>
+        /// <remarks>Overrides must call the base implementation to deliver these notifications.</remarks>
         protected virtual void OnCheckedChanged (EventArgs e)
         {
             CheckedChanged?.Invoke (this, e);
@@ -228,6 +256,7 @@ namespace ModernFormsNext
         }
 
         /// <inheritdoc/>
+        /// <remarks>With <see cref="AutoCheck"/> enabled, selection precedes the click event.</remarks>
         protected override void OnClick (MouseEventArgs e)
         {
             if (AutoCheck && !Checked)
@@ -237,6 +266,7 @@ namespace ModernFormsNext
         }
 
         /// <inheritdoc/>
+        /// <remarks>Releasing Space or Enter invokes the click path and handles the key.</remarks>
         protected override void OnKeyUp (KeyEventArgs e)
         {
             if (e.KeyCode.In (Keys.Space, Keys.Enter)) {
@@ -246,6 +276,22 @@ namespace ModernFormsNext
             }
 
             base.OnKeyUp (e);
+        }
+
+        /// <summary>
+        /// Reconciles a checked arrival before raising <see cref="Control.ParentChanged"/>.
+        /// </summary>
+        /// <param name="e">The event data.</param>
+        /// <remarks>
+        /// Overrides must call the base implementation. A detached or unchecked button
+        /// does not change any other selection.
+        /// </remarks>
+        protected override void OnParentChanged (EventArgs e)
+        {
+            if (Checked)
+                UpdateSiblings ();
+
+            base.OnParentChanged (e);
         }
 
         /// <inheritdoc/>
@@ -296,14 +342,21 @@ namespace ModernFormsNext
 
         bool IHaveTextAndImageAlign.Multiline => false;
 
-        // Uncheck any other RadioButtons on the Parent
         private void UpdateSiblings ()
         {
-            var siblings = Parent?.Controls.OfType<RadioButton> ().Where (rb => rb != this);
+            if (Parent is not { } group)
+                return;
 
-            if (siblings != null)
-                foreach (var rb in siblings)
-                    rb.Checked = false;
+            // Finish enumeration before notifying a sibling. Its handler can change the
+            // collection, move this button or select another option that must take precedence.
+            while (Checked && Parent == group) {
+                var selected = group.Controls.GetAllControls ().OfType<RadioButton> ()
+                    .FirstOrDefault (radio => radio != this && radio.Checked);
+                if (selected is null)
+                    break;
+
+                selected.Checked = false;
+            }
         }
     }
 }
