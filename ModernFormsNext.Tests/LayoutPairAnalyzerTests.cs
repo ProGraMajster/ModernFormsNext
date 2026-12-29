@@ -68,6 +68,7 @@ public sealed class LayoutPairAnalyzerTests
     [InlineData ("c.SuspendLayout(); try { if (skip) return; } finally { if (!skip) c.ResumeLayout(); }")]
     [InlineData ("try { c.SuspendLayout(); throw new Exception(); } catch { if (skip) return; c.ResumeLayout(); }")]
     [InlineData ("c.SuspendLayout(); try { throw new Exception(); } catch (ArgumentException) { c.ResumeLayout(); }")]
+    [InlineData ("if (count > 0) c.SuspendLayout(); count--; if (count > 0) c.ResumeLayout();")]
     public async Task ReportsOutstandingSuspension (string body)
     {
         using var workspace = new AdhocWorkspace ();
@@ -106,6 +107,11 @@ public sealed class LayoutPairAnalyzerTests
     [InlineData ("c.SuspendLayout(); try { throw new Exception(); } finally { c.ResumeLayout(); }")]
     [InlineData ("if (false) c.SuspendLayout();")]
     [InlineData ("if (skip) c.SuspendLayout(); Action set = () => skip = true; set(); if (skip) c.ResumeLayout();")]
+    [InlineData ("if (skip == true) c.SuspendLayout(); if (skip) c.ResumeLayout();")]
+    [InlineData ("if (skip) c.SuspendLayout(); if (skip is true) c.ResumeLayout();")]
+    [InlineData ("if (count > 0) c.SuspendLayout(); if (count > 0) c.ResumeLayout();")]
+    [InlineData ("if (count > 0) c.SuspendLayout(); if (count <= 0) return; c.ResumeLayout();")]
+    [InlineData ("if (count > 0) c.SuspendLayout(); count = 1; if (count > 0) c.ResumeLayout();")]
     public async Task SkipsBalancedOrUncertainPaths (string body)
     {
         using var workspace = new AdhocWorkspace ();

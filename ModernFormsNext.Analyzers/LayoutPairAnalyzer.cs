@@ -86,7 +86,7 @@ public sealed class LayoutPairAnalyzer : DiagnosticAnalyzer
 
             // Branch facts cannot survive indirect writes or writes nested inside
             // another expression. Leave these bodies to a more general analysis.
-            if (node.Type?.SpecialType == SpecialType.System_Boolean &&
+            if (node.Type?.SpecialType is SpecialType.System_Boolean or SpecialType.System_Int32 &&
                 node is IParameterReferenceOperation or ILocalReferenceOperation) {
                 for (var parent = node.Parent; parent != null; parent = parent.Parent)
                     if (parent is IAnonymousFunctionOperation or ILocalFunctionOperation)

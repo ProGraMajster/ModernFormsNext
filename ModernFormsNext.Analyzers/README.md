@@ -45,7 +45,7 @@ Both snippets assume a non-null `ModernFormsNext.Control c` and a Boolean `skip`
 
 ## Scope and suppression
 
-The rule follows direct calls on the containing instance, stable parameters and directly constructed locals. It tracks nested pairs, simple Boolean conditions, explicit throws with known handlers, and cleanup through finally. A break or continue only matters if the method can subsequently exit with outstanding work. Generated code is excluded.
+The rule follows direct calls on the containing instance, stable parameters and directly constructed locals. It tracks nested pairs, simple Boolean conditions and direct comparisons to integer literals, explicit throws with known handlers, and cleanup through finally. A break or continue only matters if the method can subsequently exit with outstanding work. Generated code is excluded.
 
 This is bounded intra-method analysis. It skips uncertain receiver identity, aliases, helper-mediated cleanup, captures, exception filters and unresolved exception dispatch. It does not infer exceptions from arbitrary calls or solve general data-dependent conditions. Complex loops and branches can exceed the analysis budget. Review such cases manually.
 
