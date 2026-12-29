@@ -40,6 +40,34 @@ control.TextChanged += (_, _) => form.Text = control.Text;
 
 SelectAll() selects the content. Copy(), Cut() and Paste() use platform clipboard support. ScrollToCaret() reveals the active text position.
 
+### Backspace and Unicode
+
+On the UI thread, set up a multiline field containing a combining mark, an
+emoji with a skin tone, a joined emoji, a flag and a Windows line break.
+
+```csharp
+control.MultiLine = true;
+control.Height = 90;
+control.Text = "Ae\u0301👋🏽👩‍🚀🇵🇱\r\nZ";
+```
+
+Focus the field and press Ctrl+End. Successive Backspaces remove `Z`, the
+CRLF pair, the flag, the astronaut, the waving hand and the accented letter,
+leaving `A`. With a selection, Backspace deletes the selected range instead.
+Read-only fields reject the edit. The public `KeyDown` handler can suppress
+the action. After an edit, `TextChanged` sees the new text before the keyboard
+handler scrolls the caret into view.
+
+Offsets count UTF-16 code units. If an input client places the caret inside
+a text element, Backspace deletes only from that element's start up to the
+caret. For example, a caret between `e` and its combining mark leaves the mark
+in the document. At the beginning with no selection, text stays unchanged.
+
+Boundary lookup uses constant auxiliary space. A long run without an ASCII
+restart point may require scanning back to the beginning. Editing still copies
+the immutable string and can trigger text layout and repainting. See the
+[Backspace measurements](../development/textbox-backspace.md).
+
 ## Events
 
 TextChanged observes text updates. TextCompositionChanged reports the current composition session separately from committed text.

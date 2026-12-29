@@ -7,6 +7,28 @@ namespace ModernFormsNext.Tests;
 public sealed class TextInputClientTests
 {
     [Fact]
+    public void BackspaceHonorsReverseSelectionAndFinishesCompositionBeforeDeletion()
+    {
+        using var fixture = new EditorFixture(new TextBox { Text = "AoldZ" });
+        var client = fixture.Client;
+        Assert.True(client.SetSelection(4, 1));
+        fixture.Editor.RaiseKeyDown(new KeyEventArgs(Keys.Back));
+        Assert.Equal("AZ", fixture.Editor.Text);
+        Assert.Equal(1, client.GetState()!.SelectionEnd);
+
+        Assert.True(client.SetComposingText("👩‍🚀"));
+        var events = new List<string>();
+        fixture.Editor.TextCompositionChanged += (_, e) => events.Add(e.Stage.ToString());
+        fixture.Editor.TextChanged += (_, _) => events.Add(fixture.Editor.Text);
+        fixture.Editor.RaiseKeyDown(new KeyEventArgs(Keys.Back));
+
+        Assert.Equal(new[] { "Finished", "AZ" }, events);
+        var state = client.GetState()!;
+        Assert.False(state.HasComposition);
+        Assert.Equal((1, 1), (state.SelectionStart, state.SelectionEnd));
+    }
+
+    [Fact]
     public void CompositionUsesExistingKeyPressAndPublishesFinalMetadata()
     {
         using var fixture = new EditorFixture(new TextBox());

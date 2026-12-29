@@ -7,7 +7,7 @@ using Topten.RichTextKit;
 namespace ModernFormsNext
 {
     /// <summary>
-    /// Represents a TextBox control.
+    /// Edits plain text in a single line by default or in multiple lines when <see cref="MultiLine"/> is enabled.
     /// </summary>
     public partial class TextBox : ScrollControl
     {
@@ -108,16 +108,21 @@ namespace ModernFormsNext
         }
 
         /// <summary>
-        /// Deletes text from the control.
+        /// Deletes the selection or, with no selection, text adjacent to the caret.
         /// </summary>
         /// <param name="forward">
-        /// <see langword="true"/> to delete the character after the caret; <see langword="false"/> to delete the character before the caret.
+        /// <see langword="true"/> for Delete or <see langword="false"/> for Backspace. A selection takes precedence.
         /// </param>
         /// <param name="wholeWord">
         /// <see langword="true"/> when the caller requested word-based deletion. The base <see cref="TextBox"/> currently treats this as character deletion.
         /// </param>
         /// <returns><see langword="true"/> when text was removed; otherwise, <see langword="false"/>.</returns>
         /// <remarks>
+        /// Call on the UI thread. The base implementation leaves a <see cref="ReadOnly"/> control unchanged.
+        /// With no selection, Backspace removes the range from the previous Unicode text element start
+        /// to the caret. A caret inside a cluster leaves its suffix intact. At offset zero this is a no-op.
+        /// A successful edit updates the document and invalidates rendering before raising
+        /// <see cref="Control.TextChanged"/>. The keyboard handler then calls <see cref="ScrollToCaret"/>.
         /// Derived text controls override this method when they need to keep an internal document model synchronized with keyboard deletion.
         /// Implementations should invalidate rendering when the displayed text changes.
         /// </remarks>
