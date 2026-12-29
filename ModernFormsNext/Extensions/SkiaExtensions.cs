@@ -400,23 +400,45 @@ namespace ModernFormsNext
         }
 
         /// <summary>
-        /// Draws a focus rectangle.
+        /// Draws a white outline with alternating black dashes and gaps, each one canvas unit long.
         /// </summary>
+        /// <param name="canvas">The caller-owned canvas, with its current transform and clip.</param>
+        /// <param name="x">Left edge in canvas units.</param>
+        /// <param name="y">Top edge in canvas units.</param>
+        /// <param name="width">Outer width in canvas units before insetting.</param>
+        /// <param name="height">Outer height in canvas units before insetting.</param>
+        /// <param name="inset">Distance from each edge in canvas units. Defaults to zero.</param>
+        /// <remarks>
+        /// During UI painting, pass device coordinates from the current paint callback.
+        /// The dashed stroke spans the inset dimensions minus one unit on each axis.
+        /// Each call disposes its paints and dash effect before returning. It does not
+        /// change keyboard focus or check <see cref="Control.ShowFocusCues"/>.
+        /// </remarks>
         public static void DrawFocusRectangle (this SKCanvas canvas, int x, int y, int width, int height, int inset = 0)
         {
-            // Draw a white rectangle
             canvas.DrawRectangle (x + inset, y + inset, width - (2 * inset) - 1, height - (2 * inset) - 1, SKColors.White);
 
-            // Draw a black dashed rectangle on top of it
-            var effect = SKPathEffect.CreateDash (new[] { 1f, 1f }, 0);
+            // The paint holds a native reference but does not own the managed effect wrapper.
+            using var effect = SKPathEffect.CreateDash (new[] { 1f, 1f }, 0);
             using var paint = new SKPaint { Color = SKColors.Black, IsStroke = true, StrokeWidth = 1, PathEffect = effect };
 
             canvas.DrawRect (x + inset, y + inset, width - (2 * inset) - 1, height - (2 * inset) - 1, paint);
         }
 
         /// <summary>
-        /// Draws an focus rectangle.
+        /// Draws a dashed black focus cue over a white outline inside the specified bounds.
         /// </summary>
+        /// <param name="canvas">The caller-owned canvas, with its current transform and clip.</param>
+        /// <param name="rectangle">Outer bounds in canvas units, such as <see cref="Control.ClientRectangle"/>.</param>
+        /// <param name="inset">Distance from each edge in canvas units. Defaults to zero.</param>
+        /// <remarks>The coordinate overload owns and disposes the temporary paints and dash effect.</remarks>
+        /// <example>
+        /// In a custom control's <see cref="Control.OnPaint"/> override on the UI thread:
+        /// <code>
+        /// if (Focused &amp;&amp; ShowFocusCues)
+        ///     e.Canvas.DrawFocusRectangle (ClientRectangle, e.LogicalToDeviceUnits (1));
+        /// </code>
+        /// </example>
         public static void DrawFocusRectangle (this SKCanvas canvas, Rectangle rectangle, int inset = 0)
             => DrawFocusRectangle (canvas, rectangle.X, rectangle.Y, rectangle.Width, rectangle.Height, inset);
 

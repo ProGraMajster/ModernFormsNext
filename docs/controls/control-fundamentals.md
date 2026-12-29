@@ -67,6 +67,32 @@ enabled state and tab configuration. Give interactive controls meaningful
 `TabStop`, inspect `CanSelect` before requesting focus through `Select()`, and
 test with the window actually active.
 
+### Drawing keyboard focus
+
+Stock controls such as [Button](button.md) already paint their focus cue.
+For a custom control, draw it on the UI thread after painting the content.
+This example uses device-pixel bounds and converts only the logical inset.
+
+```csharp
+public sealed class FocusTile : Control
+{
+    protected override void OnPaint(PaintEventArgs e)
+    {
+        base.OnPaint(e);
+        if (Focused && ShowFocusCues)
+            e.Canvas.DrawFocusRectangle(ClientRectangle, e.LogicalToDeviceUnits(1));
+    }
+}
+```
+
+Add the tile with `form.Controls.Add(new FocusTile { Size = new Size(120, 40) })`.
+Tab to it and repaint it repeatedly. The black dashes over the white outline
+stay in place until the bounds or inset change. The inset defaults to zero.
+Both overloads borrow the canvas and release their temporary paints and dash
+effect on every call. Do not retain or dispose the paint callback's canvas.
+
+### Pointer input and events
+
 Pointer events include mouse down, move, up, wheel and click. A drag can use
 `Capture` to follow the pointer outside the bounds. Release capture at the end
 of the interaction and account for capture loss. Use the control's existing
