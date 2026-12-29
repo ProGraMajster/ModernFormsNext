@@ -36,6 +36,8 @@
     items:
     - name: Button
       href: content/docs/controls/button.md
+    - name: DropDownButton
+      href: content/docs/controls/drop-down-button.md
     - name: CheckBox
       href: content/docs/controls/check-box.md
     - name: ComboBox

@@ -11,6 +11,13 @@ namespace ModernFormsNext
     {
         private Form? parent_form;
         private PopupWindow? popup;
+        private int minimumWidth;
+        private bool retiring;
+        private bool showing;
+        internal DropDownButton? AnchorButton { get; private set; }
+        internal bool CanPresent => !retiring && !IsDisposed && !showing && commandActivationDepth == 0;
+        private bool IsButtonMenu { get; set; }
+        internal bool IsChoosing => commandActivationDepth != 0;
         private int width = 400;
         private int height = 400;
         // Separate the Show origin from the popup's physical Control.Parent hierarchy.
@@ -38,8 +45,18 @@ namespace ModernFormsNext
         /// <inheritdoc/>
         protected override void Dispose(bool disposing)
         {
-            try { base.Dispose(disposing); }
-            finally { if (disposing) CommandContext = null; }
+            if (!disposing) { base.Dispose(false); return; }
+            if (retiring) return;
+            retiring = true;
+            try {
+                if (Visible) Deactivate();
+            } finally {
+                try { ReleasePopup(); }
+                finally {
+                    CommandContext = null;
+                    base.Dispose(true);
+                }
+            }
         }
 
         /// <summary>
@@ -93,8 +110,8 @@ namespace ModernFormsNext
         /// </summary>
         public new void Hide ()
         {
-            popup?.Hide ();
-            ReleaseCommandContext();
+            if (popup is { Visible: true }) popup.Hide();
+            else ReleaseCommandContext();
         }
 
         /// <inheritdoc/>
@@ -105,7 +122,7 @@ namespace ModernFormsNext
 
             var sizes = Items.Select (i => i.GetPreferredSize (Size.Empty));
 
-            width = sizes.Select (s => s.Width).Max ();
+            width = Math.Max(minimumWidth, sizes.Max(s => s.Width));
             height = sizes.Select (s => s.Height).Sum () + 2;
 
             var client_rect = new Rectangle (1, 1, width - 2, height - 2);
@@ -118,19 +135,41 @@ namespace ModernFormsNext
         {
             var clicked_item = GetItemAtLocation (e.Location);
 
-            if (clicked_item != null && !clicked_item.HasItems) {
+            if (clicked_item is not null)
+                ActivateItem(clicked_item, e);
+        }
 
-                if (!clicked_item.HasItems) {
-                    var owner = clicked_item.CommandContextOwner;
-                    if (owner is not null) owner.commandActivationDepth++;
-                    try {
-                        Application.ClosePopups ();
-                        clicked_item.OnClick (e);
-                        OnItemClicked (e, clicked_item);
-                    } finally {
-                        if (owner is not null && --owner.commandActivationDepth == 0 && owner.releaseCommandContext)
-                            owner.ReleaseCommandContext();
-                    }
+        // All button menu input paths dismiss before Click and retain the logical command
+        // origin only through this activation. A handler cannot redirect it to a new window.
+        internal bool ActivateItem(MenuItem item, MouseEventArgs e)
+        {
+            var owner = item.CommandContextOwner;
+            if (item.HasItems || item is MenuSeparatorItem || !item.Enabled || owner?.IsChoosing == true)
+                return false;
+            if (owner is not null) owner.commandActivationDepth++;
+            try {
+                // Dismiss only this menu tree. A Closed observer can open another popup.
+                if (owner?.AnchorButton is not null) owner.Deactivate();
+                else Application.ClosePopups();
+                item.OnClick(e);
+                OnItemClicked(e, item);
+                return true;
+            } finally {
+                if (owner is not null && --owner.commandActivationDepth == 0 && owner.releaseCommandContext)
+                    owner.ReleaseCommandContext();
+            }
+        }
+
+        internal void MoveHighlight(int direction)
+        {
+            int count = Items.Count;
+            int index = Items.FirstOrDefault(item => item.Hovered) is { } current
+                ? Items.IndexOf(current) : direction < 0 ? 0 : -1;
+            for (int step = 0; step < count; step++) {
+                index = (index + direction + count) % count;
+                if (Items[index] is { Enabled: true } item && item is not MenuSeparatorItem) {
+                    SetHover(item);
+                    return;
                 }
             }
         }
@@ -163,29 +202,96 @@ namespace ModernFormsNext
         /// <summary>
         /// Shows the drop down at the specified location.
         /// </summary>
-        public virtual void Show (Control parent, Point location)
+        /// <param name="parent">The command origin in the owning form.</param>
+        /// <param name="location">Screen position in device pixels.</param>
+        /// <remarks>Call on the UI thread. Direct reuse across forms retains the original popup
+        /// and suspends command routing. A <see cref="DropDownButton"/> instead requests a new
+        /// presentation on its own form. Nested requests during activation or presentation are ignored.</remarks>
+        /// <exception cref="ArgumentNullException">The parent is null.</exception>
+        /// <exception cref="InvalidOperationException">The parent has no form.</exception>
+        public virtual void Show(Control parent, Point location) => Present(parent, location, null);
+
+        internal void Present(Control parent, Point location, DropDownButton? anchor)
         {
             ArgumentNullException.ThrowIfNull(parent);
-            if (popup == null) {
-                if (parent.FindForm () is not Form parent_form)
-                    throw new InvalidOperationException ("Control 'parent' must belong to a Form.");
+            if (!CanPresent) return;
+            var form = parent.FindForm() ?? throw new InvalidOperationException("Control 'parent' must belong to a Form.");
+            showing = true;
+            try {
+                // Direct Show preserves the established first-owner, fail-closed routing contract.
+                // Only a button session (including its borrowed submenus) can move the host.
+                bool anchored = anchor is not null || parent is MenuDropDown { IsButtonMenu: true };
+                if (AnchorButton is not null && Visible) Deactivate();
+                if (anchored && form != parent_form) ReleasePopup();
+                if (retiring || parent.FindForm() != form || form.InputBindingsClosed) return;
+                if (popup is null) {
+                    parent_form = form;
+                    popup = new PopupWindow(form);
+                    popup.Closed += PopupClosed;
+                    popup.VisibleChanged += PopupVisibilityChanged;
+                    popup.Controls.Add(this);
+                }
+                IsButtonMenu = anchored;
+                AnchorButton = anchor;
+                if (IsTopLevelMenu) Application.ActiveMenu ??= this;
+                CommandContext = form == parent_form ? parent : null;
+                releaseCommandContext = false;
+                RefreshRoutedCommandSource();
+                minimumWidth = anchor?.MatchButtonWidth == true ? anchor.ScaledWidth : 0;
+                LayoutItems();
+                if (popup is null || retiring || parent.FindForm() != form ||
+                    (anchor is not null && !anchor.CanFinishOpening(this, form))) return;
 
-                this.parent_form = parent_form;
-                popup = new PopupWindow (parent_form);
-                popup.Controls.Add (this);
+                popup.Size = anchored
+                    ? new Size((int)Math.Ceiling(width / Scaling), (int)Math.Ceiling(height / Scaling))
+                    : ScaleSize(new Size(width, height), 1 / (float)Scaling, 1 / (float)Scaling);
+                Invalidate();
+                popup.Show(anchor?.GetPopupLocation(form, popup.Size) ?? location);
+            } finally {
+                showing = false;
+                if (!Visible) EndPresentation();
             }
+        }
 
-            // Existing popups retain their first native owner. Do not route commands into a
-            // foreign window if application code reuses that popup there; use one menu per Form.
-            CommandContext = ReferenceEquals(parent.FindForm(), parent_form) ? parent : null;
-            releaseCommandContext = false;
-            RefreshRoutedCommandSource();
+        private void PopupVisibilityChanged(object? sender, EventArgs e)
+        {
+            if (!Visible) EndPresentation();
+        }
 
-            LayoutItems ();
-            popup.Size = ScaleSize (new Size (width, height), 1 / (float)Scaling, 1 / (float)Scaling);
+        private void EndPresentation()
+        {
+            var anchor = AnchorButton;
+            AnchorButton = null;
+            IsButtonMenu = false;
+            minimumWidth = 0;
+            try {
+                if (ReferenceEquals(Application.ActiveMenu, this)) base.Deactivate();
+                foreach (var item in Items) item.Hovered = false;
+            } finally {
+                try { ReleaseCommandContext(); }
+                finally { anchor?.MenuHidden(this, retiring); }
+            }
+        }
 
-            Invalidate ();
-            popup.Show (location);
+        private void PopupClosed(object? sender, EventArgs e)
+        {
+            if (ReferenceEquals(sender, popup)) ReleasePopup();
+        }
+
+        private void ReleasePopup()
+        {
+            if (popup is not { } previous) return;
+            popup = null;
+            parent_form = null;
+            previous.Closed -= PopupClosed;
+            previous.VisibleChanged -= PopupVisibilityChanged;
+            // The adapter disposes its children on some backends. Detach borrowed menu content
+            // before closing this window so another form can use the same commands and items.
+            try { previous.Controls.Remove(this); }
+            finally {
+                try { if (!previous.IsBackendClosed) previous.Close(); }
+                finally { if (!previous.adapter.IsDisposed) previous.adapter.Dispose(); }
+            }
         }
 
         /// <inheritdoc/>

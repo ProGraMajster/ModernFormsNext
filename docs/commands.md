@@ -654,8 +654,10 @@ Physical popup parenting does not change a menu's logical route and routing neve
 ContextMenu.Show captures its origin and refreshes availability. Existing native popup ownership
 still belongs to the first Form: use a separate context menu instance per Form. Reusing that popup
 with a foreign Form fails closed for routed commands; it does not move the popup or create a route
-across windows. Reopening within the same Form can change the origin. No popup/window lifetime
-redesign or tray native snapshot ownership change is included.
+across windows. Reopening within the same Form can change the origin.
+[DropDownButton](controls/drop-down-button.md) explicitly retires the previous native popup
+when its borrowed menu moves to another Form. A selected command uses the current button
+as its origin. Moving that button to a different Form during dismissal invalidates the route.
 
 Hiding a context menu releases its captured origin and suspends command subscriptions until the
 next Show. During pointer activation, the popup still closes before Click; the origin survives
