@@ -9,6 +9,22 @@ namespace ModernFormsNext
     /// <summary>
     /// Provides functions for measuring text and related operations.
     /// </summary>
+    /// <remarks>
+    /// Use device pixels for text geometry. Convert logical values once at the target DPI.
+    /// Access controls and theme resources on the UI thread. These queries do not invalidate
+    /// a control, change focus or paint. Results depend on the available fonts and shaping engine.
+    /// </remarks>
+    /// <example>
+    /// <code>
+    /// var field = new Rectangle (37, 40, 320, 180);
+    /// const string text = "ABCDE\nVWXYZ";
+    /// var font = Theme.UIFont;
+    /// const ModernFormsNext.ContentAlignment alignment = ModernFormsNext.ContentAlignment.BottomRight;
+    /// var caret = TextMeasurer.GetCursorLocation (text, field, font, 20, field.Size, alignment, 7);
+    /// var point = new Point (caret.Left, caret.Top + caret.Height / 2);
+    /// var hit = TextMeasurer.HitTest (text, field, font, 20, field.Size, alignment, point);
+    /// </code>
+    /// </example>
     public static class TextMeasurer
     {
         internal static TextBlock CreateTextBlock (string text, SKTypeface font, int fontSize, Size maxSize, TextAlignment alignment = TextAlignment.Auto, SKColor color = new SKColor (), int? maxLines = null, bool ellipsis = false, FontStyle fontStyle = FontStyle.Regular, double lineHeight = 1d, double letterSpacing = 0d)
@@ -88,29 +104,54 @@ namespace ModernFormsNext
         }
 
         /// <summary>
-        /// Gets the cursor location at the specified code point.
+        /// Gets the caret rectangle for a Unicode code point position in an aligned string.
         /// </summary>
+        /// <param name="text">Text to shape. Empty or null text uses a placeholder for caret height.</param>
+        /// <param name="bounds">Placement rectangle in client device pixels. Its height controls vertical alignment.</param>
+        /// <param name="font">A live typeface owned by the caller.</param>
+        /// <param name="fontSize">Positive font size in device pixels.</param>
+        /// <param name="maxSize">Nonnegative shaping limits in device pixels. Width controls wrapping and
+        /// horizontal alignment, and height limits lines. Zero is finite. Use <see cref="int.MaxValue"/>
+        /// for an unlimited dimension or pass <c>bounds.Size</c> to match regular explicit-font drawing.</param>
+        /// <param name="alignment">Horizontal line alignment and vertical placement of the entire measured block.</param>
+        /// <param name="codePoint">Zero-based insertion position in code points, including the end of the text.</param>
+        /// <param name="maxLines">Optional positive line limit. The default is no line count limit.
+        /// One replaces line breaks with markers and leaves overflowing text at its natural width.</param>
+        /// <returns>The unclipped client rectangle in device pixels, or <see cref="Rectangle.Empty"/>
+        /// if the layout has no line or the shaper rejects the position.</returns>
+        /// <exception cref="ArgumentNullException"><paramref name="font"/> is null.</exception>
+        /// <remarks>
+        /// The entire measured block moves with the field. Pass a point halfway down a visible caret
+        /// to <see cref="HitTest"/> with the same layout inputs. Multiple code points can share a
+        /// visual stop, particularly at cluster and direction boundaries.
+        /// </remarks>
         public static Rectangle GetCursorLocation (string text, Rectangle bounds, SKTypeface font, int fontSize, Size maxSize, ContentAlignment alignment, int codePoint, int? maxLines = null)
         {
-            // If there isn't any text the cursor height will be 0, so put a dummy character here
-            if (string.IsNullOrWhiteSpace (text))
+            ArgumentNullException.ThrowIfNull (font);
+            // Preserve the empty-text height fallback. Whitespace has real advances and caret stops.
+            if (string.IsNullOrEmpty (text))
                 text = "l";
 
-            var tb = CreateTextBlock (text, font, fontSize, bounds.Size, GetTextAlign (alignment), maxLines: maxLines);
+            var tb = CreateTextBlock (text, font, fontSize, maxSize, GetTextAlign (alignment), maxLines: maxLines);
+
+            // With an explicit line limit, shaping can still be lazy (for example, one
+            // unlimited line). Resolve the lines before asking RichTextKit for a caret.
+            if (tb.Lines.Count == 0)
+                return Rectangle.Empty;
 
             try {
                 var caret_rect = tb.GetCaretInfo (new CaretPosition (codePoint)).CaretRectangle;
+                // Missing positions can return an empty rectangle instead of throwing.
+                if (caret_rect.Height <= 0)
+                    return Rectangle.Empty;
 
-                // We need to offset the caret to client bounds
-                var vertical = GetVerticalAlign (alignment);
-
-                if (vertical == SKTextAlign.Left)
-                    return new Rectangle (bounds.X + (int)caret_rect.Left, bounds.Y + (int)caret_rect.Top, (int)caret_rect.Width, (int)caret_rect.Height);
-                else if (vertical == SKTextAlign.Right)
-                    return new Rectangle (bounds.X + (int)caret_rect.Left, bounds.Y + bounds.Bottom - (int)caret_rect.Height, (int)caret_rect.Width, (int)caret_rect.Height);
-
-                // Centered
-                return new Rectangle (bounds.X + (int)caret_rect.Left, bounds.Y + (int)caret_rect.Top + ((bounds.Height - (int)caret_rect.Height) / 2), (int)caret_rect.Width, (int)caret_rect.Height);
+                var origin = GetTextOrigin (tb, bounds, alignment);
+                // Truncating a fractional line start can put the caret's first pixel on the
+                // previous line. Round inward at both edges, retaining a pixel for tiny fonts.
+                var top = (int)MathF.Ceiling (caret_rect.Top);
+                var height = Math.Max (1, (int)caret_rect.Bottom - top);
+                return new Rectangle (origin.X + (int)caret_rect.Left, origin.Y + top,
+                    (int)caret_rect.Width, height);
             } catch (ArgumentOutOfRangeException) {
                 return Rectangle.Empty;
             }
@@ -162,6 +203,21 @@ namespace ModernFormsNext
             }
         }
 
+        // RichTextKit already aligns each line horizontally. Move the entire block vertically
+        // so painting and input use the same pixel rounding and retain each line's local offset.
+        internal static Point GetTextOrigin (TextBlock tb, Rectangle bounds, ContentAlignment alignment)
+        {
+            var location = bounds.Location;
+            var vertical = GetVerticalAlign (alignment);
+
+            if (vertical == SKTextAlign.Right)
+                location.Y = bounds.Bottom - (int)tb.MeasuredHeight;
+            else if (vertical == SKTextAlign.Center)
+                location.Y += (bounds.Height - (int)tb.MeasuredHeight) / 2;
+
+            return location;
+        }
+
         internal static SKTextAlign GetVerticalAlign (ContentAlignment alignment)
         {
             // We are reusing Left, Center, Right as Top, Center, Bottom
@@ -180,17 +236,35 @@ namespace ModernFormsNext
         }
 
         /// <summary>
-        /// Gets the character element closest to the specified point.
+        /// Locates a client point in the aligned text block used for caret positioning.
         /// </summary>
+        /// <param name="text">Non-null text to shape.</param>
+        /// <param name="bounds">Placement rectangle in client device pixels. Its height controls vertical alignment.</param>
+        /// <param name="font">A live typeface owned by the caller.</param>
+        /// <param name="fontSize">Positive font size in device pixels.</param>
+        /// <param name="maxSize">Nonnegative shaping limits in device pixels. Width controls wrapping and
+        /// horizontal alignment, and height limits lines. Zero is finite. Use <see cref="int.MaxValue"/>
+        /// for an unlimited dimension or pass <c>bounds.Size</c> to match regular explicit-font drawing.</param>
+        /// <param name="alignment">Horizontal line alignment and vertical placement of the entire measured block.</param>
+        /// <param name="location">Point in the same client device pixels as <paramref name="bounds"/>.</param>
+        /// <param name="maxLines">Optional positive line limit. The default is no line count limit.
+        /// One replaces line breaks with markers and leaves overflowing text at its natural width.</param>
+        /// <returns>The shaping engine's hit details, including the nearest Unicode code point
+        /// position in <see cref="HitTestResult.ClosestCodePointIndex"/>.</returns>
+        /// <exception cref="ArgumentNullException"><paramref name="text"/> or <paramref name="font"/> is null.</exception>
+        /// <remarks>
+        /// Do not subtract the field origin or alignment yourself. Outside points are passed to the
+        /// layout without clipping. Check the field first if only visible content accepts input.
+        /// Indices refer to shaped text and can differ from UTF-16 offsets.
+        /// </remarks>
         public static HitTestResult HitTest (string text, Rectangle bounds, SKTypeface font, int fontSize, Size maxSize, ContentAlignment alignment, Point location, int? maxLines = null)
         {
-            var tb = CreateTextBlock (text, font, fontSize, bounds.Size, GetTextAlign (alignment), maxLines: maxLines);
+            ArgumentNullException.ThrowIfNull (text);
+            ArgumentNullException.ThrowIfNull (font);
+            var tb = CreateTextBlock (text, font, fontSize, maxSize, GetTextAlign (alignment), maxLines: maxLines);
 
-            // We need to offset the requested location to fit the desired bounds
-            var x = location.X + bounds.X;
-            var y = location.Y + bounds.Y;
-
-            return tb.HitTest (x, y);
+            var origin = GetTextOrigin (tb, bounds, alignment);
+            return tb.HitTest (location.X - origin.X, location.Y - origin.Y);
         }
 
         /// <summary>
@@ -212,7 +286,7 @@ namespace ModernFormsNext
         }
 
         /// <summary>
-        /// Represents the maximum size of a text area.
+        /// Provides the default unlimited shaping size, with both dimensions set to <see cref="int.MaxValue"/>.
         /// </summary>
         public static Size MaxSize = new Size (int.MaxValue, int.MaxValue);
 

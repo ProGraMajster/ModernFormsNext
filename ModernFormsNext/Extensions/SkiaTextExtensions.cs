@@ -44,13 +44,7 @@ namespace ModernFormsNext
                 return;
 
             var tb = TextMeasurer.CreateTextBlock (text, font, fontSize, bounds.Size, TextMeasurer.GetTextAlign (alignment), brush is null ? color : SKColors.White, maxLines, ellipsis, fontStyle, lineHeight, letterSpacing);
-            var location = bounds.Location;
-            var vertical = TextMeasurer.GetVerticalAlign (alignment);
-
-            if (vertical == SKTextAlign.Right)
-                location.Y = bounds.Bottom - (int)tb.MeasuredHeight;
-            else if (vertical == SKTextAlign.Center)
-                location.Y += (bounds.Height - (int)tb.MeasuredHeight) / 2;
+            var location = TextMeasurer.GetTextOrigin (tb, bounds, alignment);
 
             var options = CreateOptions ();
 

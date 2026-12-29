@@ -82,6 +82,53 @@ or DPI changes, keeping painting, selection, caret and hit testing on that same 
 | Windows and Android custom Skia control trees | Same shared implementation; native qualification is recorded separately |
 | Native window chrome and embedded native views | No native-content typography or shadow override |
 
+## Carets and pointer coordinates for a drawn string
+
+Use the string overloads of `TextMeasurer.GetCursorLocation` and
+`TextMeasurer.HitTest` with the same text, typeface, device-pixel size,
+bounds, shaping limits, alignment and line limit. Pass a point in the same
+client coordinates as the bounds. Moving the field down 40 pixels moves
+**each** caret down 40 pixels, including the first line of a bottom-aligned
+paragraph. Do not subtract the field origin before calling `HitTest`.
+
+```csharp
+using System.Drawing;
+using ModernFormsNext;
+
+var bounds = new Rectangle(37, 40, 320, 180);
+const string text = "ABCDE\nVWXYZ";
+var font = Theme.UIFont;
+const ModernFormsNext.ContentAlignment alignment = ModernFormsNext.ContentAlignment.BottomRight;
+var caret = TextMeasurer.GetCursorLocation(text, bounds, font, 20, bounds.Size, alignment, 7);
+var point = new Point(caret.Left, caret.Top + caret.Height / 2);
+var hit = TextMeasurer.HitTest(text, bounds, font, 20, bounds.Size, alignment, point);
+System.Console.WriteLine(hit.ClosestCodePointIndex); // 7, just before W
+```
+
+- For the regular explicit-font `SKCanvas.DrawText` extension without ellipsis,
+  use `bounds.Size`. RichTextKit aligns lines horizontally within the shaping
+  width. The framework positions the entire measured block vertically within
+  `bounds`, preserving each line's offset. Fractional caret tops round up so the
+  first pixel stays on the intended line. Only the drawing operation clips to
+  the field. Check `bounds.Contains(point)` yourself when ignoring outside clicks.
+- A different `maxSize` changes shaping independently of placement. A narrower
+  width can wrap text earlier. A smaller height can truncate lines. These are
+  the same layout inputs as for `MeasureText`, including the shared handling
+  of mixed runs. Zero is a finite constraint. Use `int.MaxValue` per unlimited
+  dimension. With unlimited width, alignment uses the widest line.
+- Leave `maxLines` null for normal wrapping. A limit of one replaces line
+  breaks with markers and allows an overlong line to extend beyond the field.
+  A single line aligns within the requested width only when it fits.
+- Indices count Unicode code points. A UTF-16 index can differ after a
+  supplementary character. Use visible, distinct caret stops for round trips.
+  Bidirectional boundaries, shaping clusters, clipped lines and line breaks
+  can share positions or have multiple visual choices.
+- Use the UI thread for theme or control access and convert logical sizes
+  to device pixels once. Keep the typeface alive through both calls. The
+  framework owns `Theme.UIFont`. Neither query paints or changes control state.
+  Editors with their own shaped documents use the block overload and their
+  own origins, scrolling and index conversions.
+
 ## Themes, JSON and Designer
 
 The Body `ThemeTypography` token supplies global defaults atomically through ThemeManager. Other
