@@ -4,12 +4,22 @@ using ModernFormsNext.CodeGeneration.Reverse;
 using ModernFormsNext.Designer.Services;
 using ModernFormsNext.Designer.Surface;
 using ModernFormsNext.Designing;
+using ModernFormsNext.Navigation;
 using Xunit;
 
 namespace ModernFormsNext.Designer.Tests;
 
 public sealed class DesignerChildOrderTests
 {
+    [Fact]
+    public void ControlTreeTraversalUsesRuntimeCollectionOrderAfterDesignerConstruction()
+    {
+        using var root = BuildRuntimeTree(CreateThreePanelDocument(DockStyle.Top), out var controls);
+
+        Assert.Equal(new[] { "label3", "label2", "label1" }, root.Descendants<Label>().Select(label => label.Name));
+        Assert.Same(controls["panel2"], controls["label2"].ClosestAncestor<Panel>());
+    }
+
     [Fact]
     public void ThreeTopDockedPanelsWithFillLabelsMatchPreviewAndRuntime()
     {

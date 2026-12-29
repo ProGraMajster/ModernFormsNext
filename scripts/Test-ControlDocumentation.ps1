@@ -90,6 +90,7 @@ using System.Threading.Tasks;
 using ModernFormsNext;
 using ModernFormsNext.DataBinding;
 using ModernFormsNext.Drawing;
+using ModernFormsNext.Navigation;
 using SkiaSharp;
 
 internal static class Program
