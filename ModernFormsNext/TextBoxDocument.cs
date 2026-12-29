@@ -121,8 +121,7 @@ namespace ModernFormsNext
             }
 
             if (!forward && !AtBeginning) {
-                var previous = StringInfo.ParseCombiningCharacters (text)
-                    .Last (index => index < cursor_index);
+                var previous = PreviousTextElementStart (text, cursor_index);
                 var length = cursor_index - previous;
                 SetCursorToCharIndex (previous);
                 RemoveText (previous, length);
@@ -131,6 +130,33 @@ namespace ModernFormsNext
             }
 
             return false;
+        }
+
+        // The caret is a positive UTF-16 scalar boundary, possibly inside a grapheme.
+        // Two ASCII neighbours guarantee a break except within CRLF. Checking only
+        // the right character would miss Unicode Prepend characters on its left.
+        internal static int PreviousTextElementStart (string value, int caret)
+        {
+            int start = caret - 1;
+            while (start > 0) {
+                char left = value[start - 1];
+                char right = value[start];
+                if (char.IsAscii (left) && char.IsAscii (right) && !(left == '\r' && right == '\n'))
+                    break;
+                start--;
+            }
+
+            // Never impose a fixed lookbehind: flags need the parity of the run and
+            // combining or ZWJ sequences can be arbitrarily long. Segment only up to
+            // the caret, preserving the old strict "last start before caret" rule.
+            while (start + 1 < caret) {
+                int next = start + StringInfo.GetNextTextElementLength (value.AsSpan (start, caret - start));
+                if (next == caret)
+                    break;
+                start = next;
+            }
+
+            return start;
         }
 
         public bool Deselect ()

@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text;
 using Topten.RichTextKit;
 using Xunit;
@@ -6,6 +7,93 @@ namespace ModernFormsNext.Tests;
 
 public sealed class TextBoxUnicodeEditingTests
 {
+    [Theory]
+    [InlineData(64)]
+    [InlineData(99_999)]
+    public void RepeatedBackspaceAllocatesOnlyTheEditedStringsAndBoundedOverhead(int caret)
+    {
+        const int size = 100_000;
+        const int edits = 8;
+        using var box = new TextBox { Text = new string('a', size) };
+        box.document.SetImeSelection(caret, caret);
+        Assert.True(box.document.DeleteText(false, false));
+
+        long before = GC.GetAllocatedBytesForCurrentThread();
+        for (int i = 0; i < edits; i++)
+            box.document.DeleteText(false, false);
+        long allocated = GC.GetAllocatedBytesForCurrentThread() - before;
+
+        Assert.Equal(size - edits - 1, box.Text.Length);
+        Assert.Equal(caret - edits - 1, box.document.CursorIndex);
+        // Allow one immutable UTF-16 copy and generous fixed overhead for each edit.
+        // A second document-sized structure would exceed this even on the first edit.
+        Assert.InRange(allocated, 0, edits * (size * sizeof(char) + 4096L));
+    }
+
+    [Fact]
+    public void BackspaceMatchesFullDocumentSegmentationAtEveryScalarBoundary()
+    {
+        const string text = "ab\u0600AE\u0301👋🏽👩🏿‍🚀🇵🇱🇫🇷🇦\r\n\r각क्ष你ab\u0301\u0302Z";
+        var starts = StringInfo.ParseCombiningCharacters(text);
+        using var box = new TextBox { MultiLine = true };
+        int caret = 0;
+        foreach (Rune rune in text.EnumerateRunes()) {
+            caret += rune.Utf16SequenceLength;
+            int expected = starts.Last(index => index < caret);
+            box.Text = text;
+            box.document.SetImeSelection(caret, caret);
+
+            Assert.True(box.document.DeleteText(false, false));
+
+            Assert.Equal(text.Remove(expected, caret - expected), box.Text);
+            Assert.Equal(expected, box.document.CursorIndex);
+        }
+    }
+
+    [Fact]
+    public void BackspaceKeepsUnboundedContextForMarksJoinersAndRegionalIndicatorParity()
+    {
+        string marks = "e" + new string('\u0301', 4096);
+        string joined = string.Concat(Enumerable.Repeat("👩‍", 512)) + "🚀";
+        string flags = string.Concat(Enumerable.Repeat("🇵🇱", 513));
+        foreach (string run in new[] { marks, joined, flags, flags + "🇦" }) {
+            string text = "ab" + run + "Z";
+            int caret = text.Length - 1;
+            int expected = StringInfo.ParseCombiningCharacters(text).Last(index => index < caret);
+            Assert.Equal(expected, TextBoxDocument.PreviousTextElementStart(text, caret));
+        }
+    }
+
+    [Fact]
+    public void KeyboardBackspaceRemovesSuccessiveClustersAndStopsAtTheBeginning()
+    {
+        using var box = new TextBox { MultiLine = true, Text = "e\u0301👋🏽👩‍🚀🇵🇱\r\nZ" };
+        int caret = box.Text.Length - 1;
+        box.document.SetImeSelection(caret, caret);
+        var changes = new List<string>();
+        box.TextChanged += (_, _) => changes.Add(box.Text);
+
+        for (int i = 0; i < 6; i++)
+            box.RaiseKeyDown(new KeyEventArgs(Keys.Back));
+
+        Assert.Equal(new[] { "e\u0301👋🏽👩‍🚀🇵🇱Z", "e\u0301👋🏽👩‍🚀Z", "e\u0301👋🏽Z", "e\u0301Z", "Z" }, changes);
+        Assert.Equal(0, box.document.CursorIndex);
+    }
+
+    [Fact]
+    public void MarkdownBackspaceIsOneUndoableEdit()
+    {
+        using var editor = new MarkdownEditor { Markdown = "Ae\u0301Z" };
+        editor.Select(3, 0);
+        editor.EditorSurface.RaiseKeyDown(new KeyEventArgs(Keys.Back));
+        Assert.Equal("AZ", editor.Markdown);
+        Assert.Equal(1, editor.SelectionStart);
+        editor.Undo();
+        Assert.Equal("Ae\u0301Z", editor.Markdown);
+        Assert.Equal(3, editor.SelectionStart);
+        Assert.False(editor.CanUndo);
+    }
+
     [Fact]
     public void LayoutIndexesRoundTripToUtf16AfterSupplementaryText()
     {
