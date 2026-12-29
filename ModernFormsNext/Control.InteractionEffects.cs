@@ -169,7 +169,7 @@ public partial class Control
             effects.PointerCanceled(pointerId);
     }
 
-    private void NotifyInteractionKeyDown(KeyEventArgs e)
+    internal virtual void NotifyInteractionKeyDown(KeyEventArgs e)
     {
         if (interactionKeyDownRouteDepth > 0)
         {

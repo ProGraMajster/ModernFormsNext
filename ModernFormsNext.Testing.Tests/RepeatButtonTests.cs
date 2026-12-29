@@ -337,4 +337,73 @@ public sealed class RepeatButtonTests
         Assert.Equal(2, calls);
         Assert.Equal(idle, host.Dispatcher.ScheduledTimerCount);
     }
+
+    [Fact]
+    public void CancelingFirstTouchWithAnotherFingerOnTheButtonEndsTheHold()
+    {
+        using var host = ModernFormsTestHost.Create();
+        var root = new Panel();
+        var button = root.Controls.Add(new RepeatButton { Bounds = Bounds });
+        host.Show(root);
+        int calls = 0;
+        button.Click += (_, _) => calls++;
+        int idle = host.Dispatcher.ScheduledTimerCount;
+        host.Input.Touch(5, ControlSurfacePointerAction.Down, Center);
+        host.Input.Touch(6, ControlSurfacePointerAction.Down, Center);
+        Assert.Equal(idle + 1, host.Dispatcher.ScheduledTimerCount);
+        host.Input.Touch(5, ControlSurfacePointerAction.Cancel, Center);
+        Assert.Equal(idle, host.Dispatcher.ScheduledTimerCount);
+        host.Clock.Advance(TimeSpan.FromSeconds(1));
+        host.Input.Touch(6, ControlSurfacePointerAction.Up, Center);
+        Assert.Equal(0, calls);
+        Assert.False(button.Capture);
+    }
+
+    [Fact]
+    public void WindowLeaveBeforeFirstMovePausesUntilReentry()
+    {
+        using var host = ModernFormsTestHost.Create();
+        var root = new Panel();
+        var button = root.Controls.Add(new RepeatButton { Bounds = Bounds });
+        host.Show(root);
+        int calls = 0;
+        button.Click += (_, _) => calls++;
+        int idle = host.Dispatcher.ScheduledTimerCount;
+        host.Input.PointerDown(Center);
+        host.Input.Leave();
+        Assert.Equal(idle, host.Dispatcher.ScheduledTimerCount);
+        host.Clock.Advance(TimeSpan.FromSeconds(1));
+        Assert.Equal(0, calls);
+        host.Input.Move(Center);
+        host.Clock.Advance(TimeSpan.FromMilliseconds(500));
+        Assert.Equal(1, calls);
+        host.Input.PointerUp(Center);
+        Assert.Equal(1, calls);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void DeactivationFromDownHandlerPreventsImmediateAndTimedActivation(bool keyboard)
+    {
+        using var host = ModernFormsTestHost.Create();
+        var root = new Panel();
+        var button = root.Controls.Add(new RepeatButton { Bounds = Bounds, ClickOnPress = true });
+        var window = host.Show(root);
+        int calls = 0;
+        button.Click += (_, _) => calls++;
+        button.MouseDown += (_, _) => window.SetActive(false);
+        button.KeyDown += (_, _) => window.SetActive(false);
+        int idle = host.Dispatcher.ScheduledTimerCount;
+        if (keyboard)
+        {
+            host.Input.Focus(button);
+            host.Input.KeyDown(Keys.Space);
+        }
+        else host.Input.PointerDown(Center);
+        Assert.Equal(idle, host.Dispatcher.ScheduledTimerCount);
+        host.Clock.Advance(TimeSpan.FromSeconds(1));
+        Assert.Equal(0, calls);
+        Assert.NotEqual(VisualState.Pressed, button.VisualState);
+    }
 }

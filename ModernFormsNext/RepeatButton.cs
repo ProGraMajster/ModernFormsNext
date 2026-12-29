@@ -8,6 +8,7 @@ namespace ModernFormsNext;
 /// Use on the UI thread. Each activation follows <see cref="Button.PerformClick"/> including
 /// command eligibility, Click and command execution. Enter, accessible Invoke and direct calls
 /// remain single actions. Use <see cref="Control.StylePressed"/> to customize feedback.
+/// The first contact owns the gesture. Additional contacts on this button are ignored.
 /// Leaving the button pauses the pointer gesture. Re-entry restarts the delay. Release inside
 /// clicks only if the gesture has not fired. Lost capture, focus loss, window deactivation,
 /// disabling, hiding, detachment and disposal retire the gesture and its dispatcher timer.
@@ -77,6 +78,7 @@ public class RepeatButton : Button
     {
         internal readonly WindowBase? Window = owner.FindWindow();
         internal int? PointerId { get; } = pointerId;
+        internal readonly bool Immediate = owner.ClickOnPress;
         internal readonly int Delay = owner.InitialDelay;
         internal readonly int Acceleration = owner.Acceleration;
         internal readonly int Minimum = Math.Min(owner.MinimumInterval, owner.RepeatInterval);
@@ -85,18 +87,28 @@ public class RepeatButton : Button
         internal bool Fired;
     }
 
-    private void Begin(int? pointerId)
+    // Register before raising MouseDown or KeyDown. Either callback may synchronously
+    // deactivate the window or retire this route, including when ClickOnPress is enabled.
+    private Press Begin(int? pointerId)
     {
-        if (press != null || !Enabled || IsDisposed || Disposing) return;
         var current = press = new Press(this, pointerId);
         if (current.Window != null)
         {
             current.Window.Deactivated += WindowUnavailable;
             current.Window.Closed += WindowUnavailable;
+            // Captured movement bypasses hover tracking. The window can receive Leave
+            // without a preceding move that would make this button its hover target.
+            if (pointerId.HasValue) current.Window.adapter.MouseLeave += WindowLeave;
         }
         current.Tick += Tick;
         current.Interval = current.Delay;
-        if (ClickOnPress) Activate(current);
+        return current;
+    }
+
+    private void Start(Press current)
+    {
+        if (press != current || !current.Inside) return;
+        if (current.Immediate) Activate(current);
         if (press == current && current.Inside) current.Start();
     }
 
@@ -133,6 +145,7 @@ public class RepeatButton : Button
         {
             current.Window.Deactivated -= WindowUnavailable;
             current.Window.Closed -= WindowUnavailable;
+            if (current.PointerId.HasValue) current.Window.adapter.MouseLeave -= WindowLeave;
         }
         current.Dispose();
     }
@@ -150,11 +163,35 @@ public class RepeatButton : Button
         if (press?.Window == sender) Cancel();
     }
 
+    private void WindowLeave(object? sender, EventArgs e)
+    {
+        if (press?.Window?.adapter == sender) SetInside(false);
+    }
+
+    // Only the first contact owns the hold. A second contact on this same control must
+    // not keep the original capture alive after its owning finger lifts or cancels.
+    internal override bool RaiseMouseDown(MouseEventArgs e)
+        => (e.Button != MouseButtons.Left || press == null) && base.RaiseMouseDown(e);
+
     /// <inheritdoc/>
     protected override void OnMouseDown(MouseEventArgs e)
     {
-        base.OnMouseDown(e);
-        if (e.Button == MouseButtons.Left && Capture) Begin(e.PointerId);
+        if (e.Button != MouseButtons.Left || press != null || !Capture || !Enabled || IsDisposed || Disposing)
+        {
+            base.OnMouseDown(e);
+            return;
+        }
+        var current = Begin(e.PointerId);
+        try
+        {
+            base.OnMouseDown(e);
+            Start(current);
+        }
+        catch
+        {
+            if (press == current) Cancel();
+            throw;
+        }
     }
 
     /// <inheritdoc/>
@@ -209,12 +246,37 @@ public class RepeatButton : Button
     /// <inheritdoc/>
     protected override void OnKeyDown(KeyEventArgs e)
     {
-        base.OnKeyDown(e);
-        if (e.KeyCode == Keys.Space && !e.Handled && Selected)
+        if (e.KeyCode != Keys.Space || !Selected || press != null)
         {
-            e.Handled = true;
-            Begin(null);
+            base.OnKeyDown(e);
+            if (e.KeyCode == Keys.Space && press != null) e.Handled = true;
+            return;
         }
+        var current = Begin(null);
+        try
+        {
+            base.OnKeyDown(e);
+            if (press != current) return;
+            if (e.Handled)
+            {
+                End();
+                return;
+            }
+            e.Handled = true;
+            Start(current);
+        }
+        catch
+        {
+            if (press == current) Cancel();
+            throw;
+        }
+    }
+
+    internal override void NotifyInteractionKeyDown(KeyEventArgs e)
+    {
+        // A canceled Space down must not recreate pressed visuals after cleanup.
+        if (e.KeyCode != Keys.Space || press is { PointerId: null })
+            base.NotifyInteractionKeyDown(e);
     }
 
     /// <inheritdoc/>

@@ -68,6 +68,9 @@ without requesting layout or repaint.
   release cannot add another. Repeated Space down events share one gesture.
 - A late UI dispatcher tick fires once. The next interval starts after the
   handler returns. A busy UI thread can delay activation. Keep handlers short.
+- The first contact owns the gesture. Another finger on the same button
+  cannot take over a canceled hold. A Space release handled by the window
+  also stops the timer and suppresses a pending release click.
 - Moving outside pauses the timer and clears pressed feedback. Returning under
   capture waits a full initial delay and retains acceleration progress. An
   outside release, a canceled touch or takeover by a scroll gesture ends the

@@ -2107,7 +2107,7 @@ namespace ModernFormsNext
         /// <summary>
         /// Finds the correct control and calls its OnMouseDown method.
         /// </summary>
-        internal bool RaiseMouseDown (MouseEventArgs e)
+        internal virtual bool RaiseMouseDown (MouseEventArgs e)
         {
             var child = Controls.GetAllControls ().LastOrDefault (c => c.Visible && c.GetControlBehavior (ControlBehaviors.ReceivesMouseEvents) && c.PresentationContains (e.Location));
 
