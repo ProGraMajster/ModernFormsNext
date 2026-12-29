@@ -499,6 +499,7 @@ internal sealed class DesignerSurfaceRenderer : IDisposable
                 DrawTextBox(e, node, bounds);
                 break;
             case "Button":
+            case "RepeatButton":
                 DrawButton(e, node, bounds);
                 break;
             default:

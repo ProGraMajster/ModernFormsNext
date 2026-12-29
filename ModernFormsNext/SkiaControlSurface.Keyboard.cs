@@ -134,6 +134,8 @@ public sealed partial class SkiaControlSurface
                 windowOwner?.PreviewSurfaceKeyUp(e);
             if (!consumed && !e.Handled && !e.SuppressKeyPress && IsKeyboardRouteCurrent(selected, parent, generation, treeVersion))
                 selected?.RaiseKeyUp(e);
+            else if (e.KeyCode == Keys.Space && IsKeyboardRouteCurrent(selected, parent, generation, treeVersion))
+                selected?.CancelKeyboardInteraction();
         }
 
         if (!disposed && !Root.IsDisposed) Invalidated?.Invoke(this, EventArgs.Empty);

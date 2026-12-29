@@ -128,7 +128,7 @@ public partial class Control
             effects.KeyUp(e);
     }
 
-    internal void CancelKeyboardInteraction()
+    internal virtual void CancelKeyboardInteraction()
     {
         if (IsDisposed || Disposing || cancelingKeyboardInteraction) return;
         cancelingKeyboardInteraction = true;
@@ -169,7 +169,7 @@ public partial class Control
             effects.PointerCanceled(pointerId);
     }
 
-    private void NotifyInteractionKeyDown(KeyEventArgs e)
+    internal virtual void NotifyInteractionKeyDown(KeyEventArgs e)
     {
         if (interactionKeyDownRouteDepth > 0)
         {

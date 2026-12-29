@@ -59,6 +59,7 @@ Set text or an accessible name even when the button displays only an image.
 
 ## Related guides and API
 
+- [RepeatButton for held actions](repeat-button.md)
 - [Commands](../commands.md)
 - [Control fundamentals](control-fundamentals.md) and [shared accessibility](../accessibility/semantic-model.md)
 - [ControlGallery example](https://github.com/ProGraMajster/ModernFormsNext/blob/master/samples/ControlGallery/Panels/ButtonPanel.cs)

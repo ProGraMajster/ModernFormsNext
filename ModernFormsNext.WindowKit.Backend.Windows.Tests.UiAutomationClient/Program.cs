@@ -59,12 +59,19 @@ try
     nameEventReceived = nameChanged.Wait(TimeSpan.FromSeconds(5));
 }
 finally { Automation.RemoveAutomationPropertyChangedEventHandler(root, onNameChanged); }
+AutomationElement? repeat = root.FindFirst(TreeScope.Descendants,
+    new PropertyCondition(AutomationElement.AutomationIdProperty, "uia.integration.repeat"));
+if (repeat is null || repeat.Current.ControlType != ControlType.Button ||
+    repeat.GetCurrentPattern(InvokePattern.Pattern) is not InvokePattern zoom) return 6;
+zoom.Invoke();
+if (!SpinWait.SpinUntil(() => repeat.Current.Name == "Zoom actions 1", TimeSpan.FromSeconds(5))) return 7;
 button.SetFocus();
 
 var result = new
 {
     RootNameBeforeInvoke = rootNameBeforeInvoke,
     RootNameAfterInvoke = root.Current.Name,
+    RepeatResult = repeat.Current.Name,
     ButtonName = buttonName,
     AutomationId = automationId,
     RootControlType = rootControlType,

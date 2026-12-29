@@ -210,7 +210,7 @@ internal sealed class ToolboxPanel : DesignerPanelBase
         => item.TypeName switch
         {
             "Panel" => "[]",
-            "Button" => "ab",
+            "Button" or "RepeatButton" => "ab",
             "Label" => "A",
             "TextBox" => "[]",
             "RichTextBox" => "rt",

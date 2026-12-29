@@ -176,8 +176,22 @@ form.Controls.Add(new Button {
     Bounds = new Rectangle(24, 90, 220, 48),
     Command = new DelegateCommand(() => throw new InvalidOperationException("Unavailable command invoked."), () => false)
 });
+var repeat = form.Controls.Add(new RepeatButton
+{
+    AccessibleAutomationId = "uia.integration.repeat",
+    Text = "Zoom in",
+    Bounds = new Rectangle(24, 152, 220, 56),
+    ClickOnPress = true
+});
+int repeatClicks = 0;
+repeat.Click += (_, _) => repeatClicks++;
+repeat.Command = new DelegateCommand(() => repeat.AccessibleName = $"Zoom actions {repeatClicks}");
 form.Shown += (_, _) =>
 {
+    if (!ThemeManager.Current.Apply(BuiltInThemes.Light).Success ||
+        !ThemeManager.Current.Apply(BuiltInThemes.Dark, new ThemeApplyOptions { TextScale = 1.5 }).Success ||
+        repeat.CurrentStyle.GetFontSize() != 21)
+        throw new InvalidOperationException("The repeat button did not inherit scaled dark typography.");
     Console.WriteLine($"HWND:{form.PlatformHandle.Handle.ToInt64()}");
 };
 

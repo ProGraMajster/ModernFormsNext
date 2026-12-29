@@ -579,7 +579,7 @@ internal sealed class DocumentOutlinePanel : DesignerPanelBase
             "TabPage" => "[]",
             "FlowLayoutPanel" => ">>",
             "TableLayoutPanel" => "#",
-            "Button" => "ab",
+            "Button" or "RepeatButton" => "ab",
             "Label" => "A",
             "TextBox" => "[]",
             _ => "+"
