@@ -62,7 +62,7 @@ namespace ModernFormsNext
 
             root_item.HideDropDown ();
 
-            if (IsTopLevelMenu)
+            if (ReferenceEquals(Application.ActiveMenu, this))
                 Application.ActiveMenu = null;
         }
 
@@ -194,7 +194,7 @@ namespace ModernFormsNext
         }
 
         // Sets the specified item (or none) as the active hover.
-        private void SetHover (MenuItem? item)
+        internal void SetHover (MenuItem? item)
         {
             var old = Items.FirstOrDefault (tp => tp.Hovered);
 

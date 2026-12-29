@@ -26,7 +26,7 @@ control.Items.Add(export);
 ## Interaction example
 
 ```csharp
-anchor.Click += (_, _) => control.Show(anchor, new Point(0, anchor.Height));
+anchor.Click += (_, _) => control.Show(anchor, anchor.PointToScreen(new Point(0, anchor.ScaledHeight)));
 export.Click += (_, _) => form.Text = "Export requested";
 ```
 
@@ -39,7 +39,7 @@ export.Click += (_, _) => form.Text = "Export requested";
 
 ## Methods and behavior
 
-Show(Control, Point) opens relative to the anchor. Hide() dismisses the popup. A valid window host must be available at the time of opening.
+Show(Control, Point) takes a screen position in device pixels and uses the anchor for command routing. Hide() dismisses the popup. A valid window host must be available at the time of opening.
 
 ## Events
 

@@ -71,7 +71,9 @@ namespace ModernFormsNext
 
         private Control? LogicalOwnerControl => this is MenuRootItem root ? root.Control : Parent?.LogicalOwnerControl;
         internal MenuDropDown? CommandContextOwner => LogicalOwnerControl as MenuDropDown;
-        private Control? CommandContext => LogicalOwnerControl is MenuDropDown popup ? popup.CommandContext : LogicalOwnerControl;
+        private Control? CommandContext => LogicalOwnerControl is MenuDropDown popup
+            ? popup.CommandContext is { } source && source.FindForm() == popup.FindForm() ? source : null
+            : LogicalOwnerControl;
         bool ICommandBindingTargetProvider.IsCommandSourceDisposed => IsDisposedItem;
         bool ICommandBindingTargetProvider.IsCommandSourceActive =>
             LogicalOwnerControl is { IsDisposed: false, Disposing: false } &&
@@ -98,12 +100,13 @@ namespace ModernFormsNext
         /// Call on the UI thread. Idempotent; activation is disabled afterwards. Owning menu/tool bar
         /// disposal also releases its items. Removed items remain reusable until explicitly disposed.
         /// Commands, parameters, targets and caller-owned images are never disposed or cancelled.
-        /// This does not change the existing popup/window ownership model.
+        /// Any submenu popup created by this item is released.
         /// </remarks>
         public void Dispose()
         {
             if (disposed) return;
             disposed = true;
+            dropdown?.Dispose();
             commandSource?.Dispose();
             if (items is not null)
                 foreach (var item in items.ToArray()) item.Dispose();

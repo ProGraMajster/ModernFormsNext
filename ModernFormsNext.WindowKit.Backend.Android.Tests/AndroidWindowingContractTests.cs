@@ -4,6 +4,7 @@ using ModernFormsNext.WindowKit.Platform;
 using ModernFormsNext.WindowKit.Threading;
 using ModernFormsNext.WindowKit.Input;
 using System.Drawing;
+using ModernFormsNext.WindowKit.Backend.Android.Accessibility;
 using WSize = ModernFormsNext.WindowKit.Size;
 using ModernFormsNext.Animations;
 
@@ -302,6 +303,52 @@ public sealed class AndroidWindowingContractTests
         f.Host.Geometry(window, new(320, 240), 2);
         Assert.Equal(2, form.Scaling);
         Assert.Equal(new System.Drawing.Size(280, 180), form.ClientSize);
+    }
+
+    [Fact]
+    public void DropDownButtonUsesScaledTouchAndAndroidExpansionWithoutPrimaryClick()
+    {
+        using var f = new Fixture();
+        using var form = new Form();
+        using var menu = new ContextMenu();
+        int calls = 0;
+        menu.Items.Add(new MenuItem("Email") { Command = new DelegateCommand(() => calls++) });
+        var button = form.Controls.Add(new DropDownButton {
+            Bounds = new(20, 40, 200, 56), Text = "Send", AccessibleName = "Wyślij", DropDownMenu = menu });
+        button.Style.FontSize = 24;
+        form.Show();
+        var window = (AndroidWindowImpl)form.window;
+        f.Host.Geometry(window, new(400, 300), 2);
+        var input = (IWindowSurfaceInput)window.InputRoot!;
+        var root = ((WindowKit.Platform.Accessibility.IPlatformAccessibilityHost)input).AccessibilityRoot!;
+        var peer = root.GetChild(0)!;
+        Assert.Equal("Wyślij", AndroidAccessibilityMapper.Read(peer).Label);
+        Assert.DoesNotContain(AndroidAccessibilityMapper.ActionClick, AndroidAccessibilityMapper.Actions(peer));
+        Assert.True(AndroidAccessibilityMapper.PerformAction(peer, AndroidAccessibilityMapper.ActionExpand, null));
+        Assert.True(button.IsDropDownOpen);
+        Assert.Equal(200, Assert.IsType<AndroidPopupImpl>(f.Host.Presented.Last()).RequestedSize.Width);
+        Assert.True(AndroidAccessibilityMapper.PerformAction(peer, AndroidAccessibilityMapper.ActionCollapse, null));
+        var previous = ThemeManager.Current.ActiveTheme!;
+        try
+        {
+            foreach (int x in new[] { 40, 204 })
+            {
+                input.Pointer(1, WindowSurfacePointerAction.Down, new(x, 65));
+                input.Pointer(1, WindowSurfacePointerAction.Up, new(x, 65));
+                Assert.True(button.IsDropDownOpen);
+                Theme.SetBuiltInTheme(x == 40 ? BuiltInTheme.Dark : BuiltInTheme.Light);
+                var popup = Assert.IsType<AndroidPopupImpl>(f.Host.Presented.Last());
+                Assert.Equal(200, popup.RequestedSize.Width);
+                Assert.Equal(new PixelPoint(40, 192), popup.RequestedPosition);
+                f.Host.Geometry(popup, popup.RequestedSize, 2);
+                var popupInput = (IWindowSurfaceInput)popup.InputRoot!;
+                popupInput.Pointer(2, WindowSurfacePointerAction.Down, new(188, 12));
+                popupInput.Pointer(2, WindowSurfacePointerAction.Up, new(188, 12));
+                Assert.False(button.IsDropDownOpen);
+                Assert.Equal(x == 40 ? 1 : 2, calls);
+            }
+        }
+        finally { ThemeManager.Current.Apply(previous, new ThemeApplyOptions { Transition = new() { Enabled = false } }); }
     }
 
     [Fact]

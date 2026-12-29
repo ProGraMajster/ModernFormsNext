@@ -39,7 +39,7 @@ rename.Click += (_, _) => form.Text = "Rename requested";
 
 ## Methods and behavior
 
-Show(Control, Point) also opens the menu explicitly at a position relative to the target. Hide dismisses the menu.
+Show(Control, Point) opens at screen coordinates in device pixels. Hide dismisses the menu. Use one instance per form for direct Show calls. A [DropDownButton](drop-down-button.md) can rehost its borrowed menu on another form.
 
 ## Events
 

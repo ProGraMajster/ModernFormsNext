@@ -1051,6 +1051,8 @@ public partial class Control
                 switch (action)
                 {
                     case AccessibleActions.Invoke when !item.HasItems:
+                        if (item.CommandContextOwner?.AnchorButton is not null && item.AccessibilityOwnerControl is MenuDropDown menu)
+                            return menu.ActivateItem(item, CreateAccessibilityClick());
                         item.OnClick(CreateAccessibilityClick());
                         return true;
                     case AccessibleActions.Expand when item.HasItems:

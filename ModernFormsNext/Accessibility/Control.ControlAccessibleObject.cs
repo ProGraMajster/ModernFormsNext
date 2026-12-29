@@ -246,6 +246,8 @@ public partial class Control
                     RadioButton { AutoCheck: true } => AccessibleActions.Select,
                     Switch { AutoToggle: true } => AccessibleActions.Toggle,
                     TextBox { ReadOnly: false } => AccessibleActions.SetValue,
+                    DropDownButton { IsDropDownOpen: true } => AccessibleActions.Collapse,
+                    DropDownButton { CanExpand: true } => AccessibleActions.Expand,
                     ComboBox { DroppedDown: true } => AccessibleActions.Collapse,
                     ComboBox comboBox when comboBox.FindForm() is not null => AccessibleActions.Expand,
                     TrackBar or NumericUpDown or ScrollBar => AccessibleActions.SetValue | AccessibleActions.Increment | AccessibleActions.Decrement,
@@ -439,6 +441,7 @@ public partial class Control
                 CheckBox => AccessibleActions.Toggle,
                 RadioButton => AccessibleActions.Select,
                 Switch => AccessibleActions.Toggle,
+                DropDownButton dropDown => dropDown.IsDropDownOpen ? AccessibleActions.Collapse : AccessibleActions.Expand,
                 ComboBox comboBox => comboBox.DroppedDown ? AccessibleActions.Collapse : AccessibleActions.Expand,
                 _ => AccessibleActions.None
             };
@@ -484,6 +487,13 @@ public partial class Control
                 case AccessibleActions.Toggle when owner is Switch @switch:
                     @switch.Toggle();
                     return true;
+
+                case AccessibleActions.Expand when owner is DropDownButton dropDown:
+                    return dropDown.ShowDropDown();
+
+                case AccessibleActions.Collapse when owner is DropDownButton dropDown:
+                    dropDown.HideDropDown();
+                    return !dropDown.IsDropDownOpen;
 
                 case AccessibleActions.Expand when owner is ComboBox comboBox:
                     if (comboBox.FindForm() is null)
@@ -580,6 +590,7 @@ public partial class Control
             => owner switch
             {
                 Button => "Press",
+                DropDownButton dropDown => dropDown.IsDropDownOpen ? "Close" : "Open",
                 CheckBox checkBox => checkBox.Checked ? "Uncheck" : "Check",
                 ComboBox comboBox => comboBox.DroppedDown ? "Close" : "Open",
                 DateTimePicker dateTimePicker when !dateTimePicker.ShowUpDown => dateTimePicker.IsDropDownOpen ? "Close" : "Open",
@@ -610,7 +621,7 @@ public partial class Control
             {
                 ControlAdapter { ParentForm: Form { IsAccessibilityDialog: true } } => AccessibleRole.Dialog,
                 ControlAdapter => AccessibleRole.Window,
-                Button => AccessibleRole.PushButton,
+                Button or DropDownButton => AccessibleRole.PushButton,
                 CheckBox => AccessibleRole.CheckButton,
                 ComboBox => AccessibleRole.ComboBox,
                 DataGridView => AccessibleRole.Table,
@@ -644,7 +655,7 @@ public partial class Control
             {
                 ControlAdapter { ParentForm: Form { IsAccessibilityDialog: true } } => AccessibleControlType.Dialog,
                 ControlAdapter => AccessibleControlType.Window,
-                Button => AccessibleControlType.Button,
+                Button or DropDownButton => AccessibleControlType.Button,
                 CheckBox => AccessibleControlType.CheckBox,
                 RadioButton => AccessibleControlType.RadioButton,
                 Switch => AccessibleControlType.Switch,
@@ -706,6 +717,11 @@ public partial class Control
                     state |= AccessibleStates.Checked;
                 else if (@switch.Mode == SwitchMode.ThreeState && @switch.Value == 0)
                     state |= AccessibleStates.Mixed;
+            }
+            else if (owner is DropDownButton dropDown)
+            {
+                state |= AccessibleStates.HasPopup;
+                state |= dropDown.IsDropDownOpen ? AccessibleStates.Expanded : AccessibleStates.Collapsed;
             }
             else if (owner is ComboBox comboBox)
             {

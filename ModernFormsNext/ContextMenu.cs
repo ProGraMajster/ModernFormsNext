@@ -21,8 +21,6 @@ namespace ModernFormsNext
         /// <inheritdoc/>
         public override void Show (Control parent, Point location)
         {
-            Application.ActiveMenu ??= this;
-
             base.Show (parent, location);
         }
     }
