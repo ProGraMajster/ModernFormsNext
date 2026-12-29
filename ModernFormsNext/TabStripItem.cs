@@ -58,7 +58,8 @@ namespace ModernFormsNext
         /// Gets or sets a value indicating whether the tab is enabled.
         /// </summary>
         /// <remarks>
-        /// Disabled tabs cannot be selected or interacted with.
+        /// Pointer selection and keyboard navigation skip disabled items. Programmatic selection
+        /// and positional fallback do not test this flag. Detached items report false.
         /// </remarks>
         public bool Enabled
         {
@@ -164,9 +165,15 @@ namespace ModernFormsNext
         public Padding Padding { get; set; } = new Padding(14, 0, 14, 0);
 
         /// <summary>
-        /// Gets the parent <see cref="TabStrip"/> that owns this item.
+        /// Gets the parent <see cref="TabStrip"/> that owns this item, or null while detached.
         /// </summary>
         public TabStrip? Parent { get; internal set; }
+
+        internal void Detach()
+        {
+            Parent = null;
+            Bounds = CloseButtonBounds = IconBounds = TextBounds = Rectangle.Empty;
+        }
 
         /// <summary>
         /// Gets a value indicating whether this tab is currently selected.
@@ -174,11 +181,21 @@ namespace ModernFormsNext
         public bool Selected => Parent?.SelectedTab == this;
 
         /// <summary>
-        /// Sets the bounds of the tab item.
+        /// Sets the device-pixel bounds. Moving or resizing invalidates the close target until paint.
         /// </summary>
+        /// <param name="x">Left edge.</param>
+        /// <param name="y">Top edge.</param>
+        /// <param name="width">Item width.</param>
+        /// <param name="height">Item height.</param>
+        /// <param name="specified">Layout flags. The complete rectangle is applied.</param>
         public void SetBounds(int x, int y, int width, int height, BoundsSpecified specified = BoundsSpecified.All)
         {
-            Bounds = new Rectangle(x, y, width, height);
+            var bounds = new Rectangle(x, y, width, height);
+            // The renderer computes the glyph position. Do not hit-test its old location
+            // between a collection layout and the next paint.
+            if (Bounds != bounds)
+                CloseButtonBounds = Rectangle.Empty;
+            Bounds = bounds;
         }
 
         /// <summary>

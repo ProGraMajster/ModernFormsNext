@@ -245,11 +245,13 @@ namespace ModernFormsNext
         /// <summary>
         /// Raises the <see cref="SelectedTabChanged"/> event.
         /// </summary>
+        /// <param name="e">The event data.</param>
         protected virtual void OnSelectedTabChanged(EventArgs e)
             => SelectedTabChanged?.Invoke(this, e);
 
         /// <summary>
-        /// Occurs when the selected tab changes.
+        /// Occurs once after the selected header changes identity, including a change to or from
+        /// no selection. Moving the same header to another index is silent.
         /// </summary>
         public event EventHandler? SelectedTabChanged;
 
@@ -282,23 +284,34 @@ namespace ModernFormsNext
         /// <summary>
         /// Gets or sets the index of the selected tab.
         /// </summary>
+        /// <value>The zero-based index, or -1 for no selection (the initial value).</value>
+        /// <exception cref="ArgumentOutOfRangeException">The index is below -1 or at least the item count.</exception>
         public int SelectedIndex
         {
             get => Tabs.SelectedIndex;
             set
             {
+                if (value < -1 || value >= Tabs.Count)
+                    throw new ArgumentOutOfRangeException(nameof(value));
+
                 if (Tabs.SelectedIndex != value)
                 {
                     Tabs.SelectedIndex = value;
-                    OnSelectedTabChanged(EventArgs.Empty);
-                    RefreshHeaderTypography();
+                    NotifySelectionChanged();
                 }
             }
+        }
+
+        internal void NotifySelectionChanged()
+        {
+            try { OnSelectedTabChanged(EventArgs.Empty); }
+            finally { RefreshHeaderTypography(); }
         }
 
         /// <summary>
         /// Gets or sets the currently selected tab item.
         /// </summary>
+        /// <value>The selected header, or <see langword="null"/> to read or request no selection.</value>
         /// <exception cref="ArgumentException">
         /// Thrown when the specified item is not part of this control.
         /// </exception>
@@ -323,7 +336,7 @@ namespace ModernFormsNext
         }
 
         /// <summary>
-        /// Gets the collection of tab items.
+        /// Gets the initially empty collection. See <see cref="TabStripItemCollection"/> for selection rules.
         /// </summary>
         public TabStripItemCollection Tabs { get; }
     }

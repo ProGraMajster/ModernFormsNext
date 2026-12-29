@@ -42,9 +42,33 @@ control.AddClosableTab("Draft");
 
 AddTab creates a standard tab, AddClosableTab a removable one, AddPinnedTab a pinned one. CloseTab(page) reports whether an eligible close succeeded.
 
+Edit `TabPages` on the UI thread. The first page is selected automatically.
+Insertion and removal before the active page preserve it without notification.
+Removing the active page selects its predecessor, or the new first page
+when removing index zero. Replacement selects the new page in the same slot.
+Clearing or removing the last page leaves index -1 and a null `SelectedTabPage`.
+An explicit empty selection persists while editing a nonempty collection.
+
+```csharp
+var active = control.SelectedTabPage!;
+control.TabPages.Insert(0, new TabPage("Home")); // The draft stays active.
+control.TabPages[control.SelectedIndex] = new TabPage("Preview");
+active.Dispose(); // The replaced draft is detached.
+var pages = new System.Collections.Generic.List<TabPage>(control.TabPages);
+control.TabPages.Clear();
+foreach (var removed in pages)
+    removed.Dispose();
+```
+
+Pages must be non-null and detached before insertion or replacement. Assigning
+a page to its own slot does nothing. Direct collection edits bypass close events
+and detach pages and headers without disposing them. Use `CloseTab` to respect
+pinning and cancellation. A successful close raises `TabClosing`, then any
+selection change, then `TabClosed`.
+
 ## Events
 
-TabClosing can cancel a close. TabClosed observes completion. SelectedIndexChanged tracks selection outside the Close action too.
+TabClosing can cancel a close. TabClosed observes completion. SelectedIndexChanged fires once per change of page identity, even at the same index. Handlers see updated page visibility and can edit the collection again.
 
 ## Platform support
 
