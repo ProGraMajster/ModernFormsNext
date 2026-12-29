@@ -11,6 +11,11 @@ namespace ModernFormsNext
     /// to increment, decrement, or manually edit the value.
     /// </summary>
     /// <remarks>
+    /// On the UI thread, type over a selection to replace it. The current culture's single-character
+    /// negative sign is allowed at the beginning when <see cref="Minimum"/> is negative. A positive
+    /// <see cref="DecimalPlaces"/> permits one decimal separator. Retyping either selected symbol
+    /// consumes the selection. A rejected key leaves the text and selection intact.
+    /// <para/>
     /// The embedded editor follows this control's effective font, line height and letter spacing,
     /// including active-state typography. Change Font or live metrics on the UI thread to refresh
     /// text, layout, native caret and accessibility geometry without replacing the editor or its
@@ -21,7 +26,7 @@ namespace ModernFormsNext
     /// preference when an active style uses smaller text, keeping spinner targets stable.
     /// </remarks>
     /// <example><code>
-    /// var quantity = new NumericUpDown { Width = 240, DecimalPlaces = 2, Value = 12.5m };
+    /// var quantity = new NumericUpDown { Width = 240, Minimum = -100, DecimalPlaces = 2, Value = 12m };
     /// quantity.Font = new Font(quantity.Font.FamilyName, 24);
     /// </code></example>
     public partial class NumericUpDown : Control
@@ -69,6 +74,7 @@ namespace ModernFormsNext
         /// <summary>
         /// Initializes a new instance of the <see cref="NumericUpDown"/> class.
         /// </summary>
+        /// <remarks>Creates and owns the editable child with an initial range of 0 through 100 and value 0.</remarks>
         public NumericUpDown ()
         {
             SetControlBehavior (ControlBehaviors.Selectable, true);
@@ -94,12 +100,17 @@ namespace ModernFormsNext
         /// <summary>
         /// Occurs when the <see cref="Value"/> property changes.
         /// </summary>
+        /// <remarks>A parseable edit can raise this event before commit. Rounding and range
+        /// limits apply first. Replacing a symbol with itself does not change the value.</remarks>
         public event EventHandler? ValueChanged;
 
         /// <summary>
         /// Occurs when the user explicitly commits the value, such as by pressing Enter
         /// or when the editor loses selection.
         /// </summary>
+        /// <remarks>Successful validation formats the value and raises this event even if
+        /// <see cref="Value"/> was already current. Invalid text restores the current value
+        /// without raising this event.</remarks>
         public event EventHandler? ValueCommitted;
 
         /// <summary>
@@ -120,6 +131,8 @@ namespace ModernFormsNext
         /// <summary>
         /// Gets or sets the current numeric value.
         /// </summary>
+        /// <value>Initially zero. Edits round midpoint ties away from zero, then clamp
+        /// to the inclusive range from <see cref="Minimum"/> to <see cref="Maximum"/>.</value>
         /// <remarks>The stored value remains <see cref="decimal"/>. Accessibility range
         /// metadata uses finite doubles (Android may project floats), so native clients cannot
         /// distinguish every decimal. Semantic numeric writes use the same precision rounding
@@ -132,6 +145,8 @@ namespace ModernFormsNext
         /// <summary>
         /// Gets or sets the minimum allowed value.
         /// </summary>
+        /// <value>Zero by default. Set below zero to allow a leading negative sign.</value>
+        /// <remarks>Raises the maximum and current value if needed to maintain the range.</remarks>
         public decimal Minimum {
             get => minimum;
             set {
@@ -154,6 +169,7 @@ namespace ModernFormsNext
         /// <summary>
         /// Gets or sets the maximum allowed value.
         /// </summary>
+        /// <value>100 by default. Lowering this bound also lowers the minimum and value if needed.</value>
         public decimal Maximum {
             get => maximum;
             set {
@@ -200,6 +216,8 @@ namespace ModernFormsNext
         /// <exception cref="ArgumentOutOfRangeException">
         /// Thrown when the assigned value is less than 0 or greater than 28.
         /// </exception>
+        /// <value>Zero by default. Values from 1 through 28 permit keyboard entry
+        /// of the current culture's single-character decimal separator.</value>
         public int DecimalPlaces {
             get => decimalPlaces;
             set {
@@ -229,6 +247,7 @@ namespace ModernFormsNext
         /// Gets or sets a value indicating whether decimal values are allowed.
         /// When set to <see langword="false"/>, <see cref="DecimalPlaces"/> is forced to zero.
         /// </summary>
+        /// <value>Initially false. Enabling this alone leaves <see cref="DecimalPlaces"/> unchanged.</value>
         public bool AllowDecimalValues {
             get => allowDecimalValues;
             set {
@@ -288,6 +307,7 @@ namespace ModernFormsNext
         /// Gets or sets a value indicating whether the text editor can be manually modified.
         /// Spinner buttons remain functional even when this property is <see langword="false"/>.
         /// </summary>
+        /// <value>True by default. Typing also requires <see cref="ReadOnly"/> to be false.</value>
         public bool AllowManualEdit {
             get => allowManualEdit;
             set {
@@ -303,6 +323,7 @@ namespace ModernFormsNext
         /// Gets or sets a value indicating whether the embedded editor is read-only.
         /// Spinner buttons remain functional even when this property is <see langword="true"/>.
         /// </summary>
+        /// <value>False by default. Setting this to true preserves selection and blocks typing.</value>
         public bool ReadOnly {
             get => readOnly;
             set {
@@ -318,6 +339,10 @@ namespace ModernFormsNext
         /// Gets or sets the textual representation of the current value.
         /// Assigning text attempts to parse and apply the value.
         /// </summary>
+        /// <value>The editor text, which may include an incomplete edit such as a lone minus sign.</value>
+        /// <remarks>Assignments use <see cref="CultureInfo.CurrentCulture"/> and <see cref="NumberStyles.Number"/>.
+        /// Invalid assignments, including null normalized to empty text, restore the formatted value.
+        /// Assigning text does not raise <see cref="ValueCommitted"/>.</remarks>
         public override string Text {
             get => editor.Text;
             set {
@@ -559,6 +584,7 @@ namespace ModernFormsNext
         /// Raises the <see cref="ValueChanged"/> event.
         /// </summary>
         /// <param name="e">The event data.</param>
+        /// <remarks>Call the base implementation to notify subscribers and accessibility clients.</remarks>
         protected virtual void OnValueChanged (EventArgs e)
         {
             RunWithAccessibilityNotification(() => ValueChanged?.Invoke(this, e), AccessibleEvents.ValueChange);
@@ -568,6 +594,7 @@ namespace ModernFormsNext
         /// Raises the <see cref="ValueCommitted"/> event.
         /// </summary>
         /// <param name="e">The event data.</param>
+        /// <remarks>Call the base implementation to notify subscribers after successful validation.</remarks>
         protected virtual void OnValueCommitted (EventArgs e)
         {
             ValueCommitted?.Invoke (this, e);
@@ -621,10 +648,10 @@ namespace ModernFormsNext
                 return;
             }
 
-            if (char.IsControl (e.KeyChar))
+            if (e.Text.Length == 1 && char.IsControl (e.KeyChar))
                 return;
 
-            if (!IsAcceptedInputChar (editor.Text, e.KeyChar))
+            if (!IsAcceptedInput (e.Text))
                 e.Handled = true;
         }
 
@@ -725,31 +752,47 @@ namespace ModernFormsNext
             return value.ToString (format, CultureInfo.CurrentCulture);
         }
 
-        private bool IsAcceptedInputChar (string currentText, char ch)
+        private bool IsAcceptedInput (string input)
         {
-            var numberFormat = CultureInfo.CurrentCulture.NumberFormat;
-            var decimalSeparator = numberFormat.NumberDecimalSeparator;
-            var negativeSign = numberFormat.NegativeSign;
-
-            if (char.IsDigit (ch))
-                return true;
-
-            if (allowDecimalValues &&
-                decimalPlaces > 0 &&
-                decimalSeparator.Length == 1 &&
-                ch == decimalSeparator[0] &&
-                !currentText.Contains (decimalSeparator)) {
-                return true;
+            // KeyPress runs before TextBox deletes the selection. Mirror its range without
+            // mutating the caret or allocating a candidate string for every keystroke.
+            var document = editor.document;
+            var text = document.Text;
+            int start = document.CursorIndex;
+            int end = start;
+            if (document.IsTextSelected) {
+                start = TextBoxDocument.NormalizeUtf16Boundary (text, Math.Min (document.SelectionStart, document.SelectionEnd), forward: false);
+                end = TextBoxDocument.NormalizeUtf16Boundary (text, Math.Max (document.SelectionStart, document.SelectionEnd), forward: true);
             }
 
-            if (minimum < 0m &&
-                negativeSign.Length == 1 &&
-                ch == negativeSign[0] &&
-                string.IsNullOrEmpty (currentText)) {
-                return true;
+            var suffix = text.AsSpan (end);
+            var format = CultureInfo.CurrentCulture.NumberFormat;
+            var sign = format.NegativeSign;
+            var separator = format.NumberDecimalSeparator;
+            if (start == 0 && sign.Length > 0 && suffix.StartsWith (sign, StringComparison.Ordinal))
+                return false;
+
+            // Text services can deliver several characters in one KeyPress. Allow incomplete
+            // edits such as a lone sign and leave parsing, rounding and clamping to TextChanged.
+            bool insertedSeparator = false;
+            for (int i = 0; i < input.Length; i++) {
+                char ch = input[i];
+                if (char.IsDigit (ch))
+                    continue;
+
+                if (minimum < 0m && start == 0 && i == 0 && sign.Length == 1 && ch == sign[0] && !suffix.Contains (ch))
+                    continue;
+
+                if (allowDecimalValues && decimalPlaces > 0 && separator.Length == 1 && ch == separator[0] &&
+                    !insertedSeparator && !text.AsSpan (0, start).Contains (ch) && !suffix.Contains (ch)) {
+                    insertedSeparator = true;
+                    continue;
+                }
+
+                return false;
             }
 
-            return false;
+            return true;
         }
 
         private void UpdateIncrementFromSettings ()

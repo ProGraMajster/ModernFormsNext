@@ -18,16 +18,23 @@ var control = form.Controls.Add(new NumericUpDown());
 ## Configuration example
 
 ```csharp
-control.Minimum = 0;
+control.Minimum = -100;
 control.Maximum = 100;
-control.Increment = 5;
+control.DecimalPlaces = 2;
+control.Value = 12m;
 ```
 
 ## Interaction example
 
 ```csharp
+control.ValueChanged += (_, _) => form.Text = $"Editing {control.Value}";
 control.ValueCommitted += (_, _) => form.Text = $"Quantity {control.Value}";
 ```
+
+Focus the editor, press Ctrl+A, type `-5` and press Enter. The sign alone
+leaves `Value` at 12. Typing `5` changes it to -5. Enter commits and displays
+`-5.00` in en-US or `-5,00` in pl-PL. To try this in ControlGallery, use the
+editable decimal field next to the read-only field on the NumericUpDown panel.
 
 ## Properties
 
@@ -35,15 +42,33 @@ control.ValueCommitted += (_, _) => form.Text = $"Quantity {control.Value}";
 | --- | --- | --- | --- |
 | `Increment` | `decimal` | 1 | Amount added or subtracted by the step actions. |
 | `DecimalPlaces` | `int` | 0 | Digits shown after the decimal separator. |
+| `Minimum` | `decimal` | 0 | Inclusive lower bound. Set below zero to allow a leading minus sign. |
+| `Maximum` | `decimal` | 100 | Inclusive upper bound. |
+| `AllowDecimalValues` | `bool` | false | A positive `DecimalPlaces` enables this. Turning it off resets the precision to zero. |
+| `AllowManualEdit` | `bool` | true | Set to false to block typing while retaining spinner actions. |
+| `ReadOnly` | `bool` | false | Set to true to block typing while retaining spinner actions. |
 | `Value` | `decimal` | 0 | Current numeric value. |
 
 ## Methods and behavior
 
 UpButton() and DownButton() apply a step respecting the range and edit contract. Set the bounds before setting Value.
 
+Keyboard input uses the current culture. Home followed by `-` makes a positive
+number negative when the range permits it. The filter checks what remains
+outside the selection, in either selection direction. Select the sign or the
+decimal separator and type it again to move the caret just past it. A second
+sign or separator is rejected without consuming the selection. The keyboard
+filter accepts single-character signs and decimal separators. The separator
+requires decimal values and 1–28 decimal places.
+
 ## Events
 
-ValueChanged tracks the effective value. ValueCommitted is for accepted edits. The editor inherits the effective typography of its owner.
+While typing, each parseable edit updates `Value` after rounding midpoint ties
+away from zero and clamping to the inclusive range. `ValueChanged` fires only
+when that edit changes the effective value. Enter or loss of editor selection
+formats a valid value and raises `ValueCommitted` even if the value was already
+current. Invalid text reverts to the current value without a commit. Escape
+also restores the current value, which may already include earlier edits.
 
 ## Platform support
 
@@ -57,7 +82,7 @@ See the [Visual Studio host guide](../visual-studio-designer-host.md).
 
 ## Accessibility and practical considerations
 
-The native adapters expose a numeric range/stepper and its logical parts. Verify value announcement on the intended host.
+The editor inherits the effective typography of its owner. The native adapters expose a numeric range/stepper and its logical parts. Verify value announcement on the intended host.
 
 ## Related guides and API
 
