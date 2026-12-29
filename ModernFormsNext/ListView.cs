@@ -93,6 +93,12 @@ namespace ModernFormsNext
         /// <summary>
         /// Gets the collection of items contained by this ListView.
         /// </summary>
+        /// <value>The initially empty collection owned by this control.</value>
+        /// <remarks>
+        /// Edit on the UI thread. In both rendering modes, remove an item from its current
+        /// list before adding it to another. See <see cref="ListViewItemCollection"/> for
+        /// insertion, replacement and notification rules.
+        /// </remarks>
         public ListViewItemCollection Items { get; }
 
         // Lays out the ListViewItems.
@@ -213,9 +219,15 @@ namespace ModernFormsNext
             => ItemOrientation == Orientation.Vertical ? estimatedSize.Height : estimatedSize.Width;
 
         /// <inheritdoc/>
+        /// <remarks>
+        /// Call base to release the old item's bounds. If an override transfers the item to
+        /// another list, cleanup preserves the bounds assigned by that list.
+        /// </remarks>
         protected override void ClearItemContainer (Control container, object? item, int index)
         {
-            if (item is ListViewItem oldItem) oldItem.SetBounds (0, 0, 0, 0);
+            // A retirement callback can already have attached and arranged the item elsewhere.
+            if (item is ListViewItem oldItem && CanRetireItem (oldItem))
+                oldItem.SetBounds (0, 0, 0, 0);
         }
 
         /// <inheritdoc/>
@@ -238,6 +250,10 @@ namespace ModernFormsNext
         }
 
         /// <inheritdoc/>
+        /// <remarks>
+        /// Call base to synchronize item flags before notifying listeners. Selection cleanup
+        /// skips a previous item that a container callback has moved to another list.
+        /// </remarks>
         protected override void OnSelectedIndexChanged (EventArgs e)
         {
             logicalSelectionVersion++;
@@ -245,12 +261,16 @@ namespace ModernFormsNext
             logicalSelectedItem = SelectedIndex >= 0 && Items is not null && SelectedIndex < Items.Count ? Items[SelectedIndex] : null;
             updatingItemSelection = true;
             try {
-                if (previous is not null && !ReferenceEquals (previous, logicalSelectedItem)) previous.Selected = false;
+                if (previous is not null && !ReferenceEquals (previous, logicalSelectedItem) && CanRetireItem (previous))
+                    previous.Selected = false;
                 if (logicalSelectedItem is not null) logicalSelectedItem.Selected = true;
             } finally { updatingItemSelection = false; }
             base.OnSelectedIndexChanged (e);
             NotifyAccessibilityClients (Accessibility.AccessibleEvents.ValueChange);
         }
+
+        // Removed items normally need cleanup while detached. A different owner now controls its own state.
+        private bool CanRetireItem (ListViewItem item) => item.Parent is null || ReferenceEquals (item.Parent, this);
 
         internal void OnItemSelectionChanged (ListViewItem item)
         {

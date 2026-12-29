@@ -5,8 +5,12 @@ using SkiaSharp;
 namespace ModernFormsNext
 {
     /// <summary>
-    /// Represents a ListViewItem.
+    /// Represents one row or tile in a <see cref="ListView"/>.
     /// </summary>
+    /// <remarks>
+    /// Each instance can occupy only one slot across all lists. Change attached items
+    /// on the owning UI thread. Removing an item does not dispose its image or tag.
+    /// </remarks>
     public class ListViewItem
     {
         private bool selected;
@@ -25,11 +29,18 @@ namespace ModernFormsNext
         /// <summary>
         /// Gets the ListView this item is currently a part of.
         /// </summary>
+        /// <value>The current owner, or null before insertion and after removal, replacement or clearing.</value>
+        /// <remarks>Scrolling a virtual item out of view does not change its owner.</remarks>
         public ListView? Parent { get; internal set; }
 
         /// <summary>
         /// Gets or sets a value indicating if the item is currently selected.
         /// </summary>
+        /// <value>True when selected. The default is false.</value>
+        /// <remarks>
+        /// A change updates the owner's virtual selection when enabled, then requests an
+        /// accessibility notification and repaint. A detached item only stores the flag.
+        /// </remarks>
         public bool Selected
         {
             get => selected;
@@ -64,6 +75,8 @@ namespace ModernFormsNext
         /// <summary>
         /// Gets or sets the text displayed on the item.
         /// </summary>
+        /// <value>The label, initially empty. Assigning null stores an empty string.</value>
+        /// <remarks>A changed label requests a name-change notification and repaint from the current owner.</remarks>
         public string Text
         {
             get => text;

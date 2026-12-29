@@ -41,6 +41,41 @@ control.ItemDoubleClicked += (_, _) => form.Text = control.SelectedItem?.Text ??
 
 Inspect the inherited virtualization snapshot after layout when diagnosing realized ranges. Configure geometry through ItemsLayout and ItemSize.
 
+### Moving an item between lists
+
+On the UI thread, remove the item from its current list before attaching it
+to another. Each list starts empty. In both rendering modes, `Add`, `Insert`
+and index replacement reject an already attached instance with
+`ArgumentException` before changing either list or raising events. Assigning
+the current instance back to its own slot does nothing. Use `Items.Move` to
+change its position. Separate instances may have the same label or data.
+
+```csharp
+control.Name = "Inbox";
+var archive = form.Controls.Add(new ListView { Name = "Archive", Left = 460 });
+var report = control.Items[0];
+// archive.Items.Add(report) here would throw because Inbox still owns it.
+if (control.Items.Remove(report))
+{
+    archive.Items.Add(report);
+    report.Text = "Filed";
+    report.Selected = true;
+}
+```
+
+Removal and insertion are separate operations. During removal, replacement
+or clearing, outgoing items lose their `Parent` before `CollectionChanged`.
+Incoming items already point to their new owner when handlers run. A handler
+can edit the collection again. Throwing from a handler does not undo the edit.
+
+Changing `Text` or `Selected` requests accessibility updates and a repaint
+only from the current owner. Detached items store changes locally. Virtual
+lists maintain one logical selection and can clear the old selected flag on
+removal. Legacy lists allow multiple selected flags. Recycling a visual
+container leaves the item's owner intact. Removing an item does not dispose
+its bitmap. If a virtual container cleanup callback moves the item to a
+new list, the former list leaves the new owner's selection and bounds intact.
+
 ## Events
 
 ItemDoubleClicked reports item activation by double click. Retain item identity instead of indexing only the visible window.

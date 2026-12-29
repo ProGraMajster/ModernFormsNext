@@ -1,4 +1,5 @@
 using System.Collections.Specialized;
+using ModernFormsNext.Accessibility;
 using Xunit;
 
 namespace ModernFormsNext.Tests;
@@ -105,15 +106,22 @@ public sealed class ListViewItemOwnershipTests
         Assert.Null(item.Parent);
         archive.Items.Add(item);
         Assert.False(inbox.Items.Remove(item));
+        var inboxEvents = new List<AccessibleEvents>();
+        var archiveEvents = new List<AccessibleEvents>();
+        inbox.AccessibilityObject.ClientNotification += (_, e) => inboxEvents.Add(e.EventId);
+        archive.AccessibilityObject.ClientNotification += (_, e) => archiveEvents.Add(e.EventId);
         int inboxPaints = 0, archivePaints = 0;
         inbox.Invalidated += (_, _) => inboxPaints++;
         archive.Invalidated += (_, _) => archivePaints++;
 
         item.Text = "Filed";
+        Assert.Contains(AccessibleEvents.NameChange, archiveEvents);
         Assert.True(archivePaints > 0);
         archivePaints = 0;
         item.Selected = true;
         Assert.True(archivePaints > 0);
+        Assert.Contains(AccessibleEvents.Selection, archiveEvents);
+        Assert.Empty(inboxEvents);
         Assert.Equal(0, inboxPaints);
         Assert.Same(item, archive.SelectedItem);
         Assert.Null(inbox.SelectedItem);
@@ -121,6 +129,7 @@ public sealed class ListViewItemOwnershipTests
         archive.Items.Clear();
         Assert.Null(item.Parent);
         Assert.Null(archive.SelectedItem);
+        archiveEvents.Clear();
         inboxPaints = archivePaints = 0;
         item.Text = "Detached";
         item.Selected = false;
@@ -138,6 +147,9 @@ public sealed class ListViewItemOwnershipTests
         item.Selected = false;
         Assert.True(inboxPaints > 0);
         Assert.Null(inbox.SelectedItem);
+        Assert.Contains(AccessibleEvents.NameChange, inboxEvents);
+        Assert.Contains(AccessibleEvents.SelectionRemove, inboxEvents);
+        Assert.Empty(archiveEvents);
         Assert.Equal(0, archivePaints);
     }
 
@@ -148,6 +160,8 @@ public sealed class ListViewItemOwnershipTests
     {
         using var source = new ListView { Name = "Inbox", VirtualizationEnabled = true };
         using var target = new ListView { Name = "Archive", VirtualizationEnabled = true };
+        var notifications = new List<AccessibleEvents>();
+        source.AccessibilityObject.ClientNotification += (_, e) => notifications.Add(e.EventId);
         var old = source.Items.Add("Old");
         var item = new ListViewItem { Text = "New", Selected = true };
         source.Items.CollectionChanged += (_, e) =>
@@ -162,11 +176,50 @@ public sealed class ListViewItemOwnershipTests
         if (replace) source.Items[0] = item;
         else source.Items.Add(item);
 
+        Assert.DoesNotContain(AccessibleEvents.Selection, notifications);
         Assert.DoesNotContain(item, source.Items);
         Assert.Null(source.SelectedItem);
         Assert.Same(target, item.Parent);
         Assert.Same(item, Assert.Single(target.Items));
         Assert.Same(item, target.SelectedItem);
+    }
+
+    [Fact]
+    public void RetiringVirtualContainerCannotClearTheNewOwnersSelectionOrBounds()
+    {
+        using var root = new VisibleRoot();
+        var inbox = root.Controls.Add(new MovingList { Name = "Inbox", VirtualizationEnabled = true });
+        var archive = root.Controls.Add(new ListView { Name = "Archive", VirtualizationEnabled = true });
+        root.ShowChildren();
+        var item = inbox.Items.Add("Report");
+        item.Selected = true;
+        Assert.NotNull(inbox.GetItemContainer(0));
+        inbox.Retiring = row =>
+        {
+            Assert.Null(row.Parent);
+            archive.Items.Add(row);
+            archive.PerformLayout();
+            Assert.False(row.Bounds.IsEmpty);
+        };
+
+        inbox.Items.RemoveAt(0);
+
+        Assert.Null(inbox.SelectedItem);
+        Assert.Same(archive, item.Parent);
+        Assert.Same(item, archive.SelectedItem);
+        Assert.True(item.Selected);
+        Assert.False(item.Bounds.IsEmpty);
+    }
+
+    private sealed class MovingList : ListView
+    {
+        internal Action<ListViewItem>? Retiring { get; set; }
+
+        protected override void ClearItemContainer(Control container, object? item, int index)
+        {
+            if (item is ListViewItem row) Retiring?.Invoke(row);
+            base.ClearItemContainer(container, item, index);
+        }
     }
 
     private sealed class VisibleRoot : Control
