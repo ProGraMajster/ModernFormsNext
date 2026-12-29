@@ -40,6 +40,55 @@ control.Resize += (_, _) => form.Text = control.Size.ToString();
 
 Use Controls.Add to attach children. Batch sibling changes with SuspendLayout and ResumeLayout. Invalidate schedules repaint, separate from performing layout.
 
+### Query an authored subtree
+
+Import `ModernFormsNext.Navigation` in the file containing the examples.
+Start with an application control, such as a panel added to `form.Controls`.
+A form is a window. Use `FindForm()` to find it. Its internal client area
+never appears as an ancestor. To search a whole form, start each subtree
+with `includeSelf: true` so a button added directly to the form also matches.
+
+```csharp
+var panel = form.Controls.Add(new Panel());
+var save = panel.Controls.Add(new Button { Text = "Save" });
+var match = panel.FirstDescendant<Button>(button => button.Text == "Save");
+var owner = save.ClosestAncestor<Panel>();
+var buttons = panel.Descendants<Button>();
+panel.Controls.Remove(save);
+// The query now has no matches. The detached button has no parent.
+bool detached = !buttons.Any() && save.ClosestAncestor() is null;
+panel.Controls.Add(save);
+bool reattached = buttons.Single() == save;
+var allButtons = form.Controls.SelectMany(root => root.Descendants<Button>(includeSelf: true));
+```
+
+Add `using System.Linq;` for `Any`, `Single` and `SelectMany`. The same extensions work on
+runtime controls created by Designer code, TestHost, Windows and Android.
+They inspect the managed tree on its owning UI thread. They do not create
+handles, request layout, paint, change focus, raise events or take ownership.
+
+- `Children<T>()` visits direct authored children from index zero, back to front.
+  `Descendants<T>()` uses depth-first pre-order in that sibling order. It walks
+  through nonmatching containers, including hidden and disabled ones.
+  `FirstDescendant<T>()` stops at the first match. Both descendant methods
+  skip the root unless `includeSelf: true` is supplied and the root matches.
+- `Ancestors<T>()` starts at the parent. `ClosestAncestor<T>()` returns the
+  nearest match. Omit the type argument to inspect controls dynamically.
+  Both lookups accept an optional predicate (null accepts all type matches)
+  and return null on a miss. A null receiver throws `ArgumentNullException`
+  immediately. Queries stop at implicit chrome, framework host roots and
+  disposing or disposed controls. Such a receiver yields no matches.
+- Enumeration is lazy. Reusing the sequence follows current relationships,
+  including after reparenting. Finish iterating before changing the tree.
+  Modifying an active authored list invalidates its enumerator and advancing
+  it throws `InvalidOperationException`. Lists not yet entered and the next
+  parent link are read live. A completed level is never checked again.
+  To remove multiple matches, materialize them first with `ToArray()`.
+  Executing a lookup or advancing a sequence off the UI thread throws
+  `InvalidOperationException`.
+- Traversal uses an iterative cursor. Only levels with outstanding siblings
+  need stack storage. Neither lookups nor enumeration copy the tree.
+
 ## Events
 
 Layout observes layout passes. ParentChanged is raised once per actual reassignment. Do not mutate the tree from a background thread.

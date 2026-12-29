@@ -15,6 +15,13 @@ namespace ModernFormsNext;
 
 public partial class Control
 {
+    // Use the same owner as focus without walking the parent chain or creating a focus scope.
+    internal void VerifyTreeAccess()
+    {
+        if (Environment.CurrentManagedThreadId != focusThreadId)
+            throw new InvalidOperationException("Control tree queries require the owning UI thread.");
+    }
+
     /// <summary>
     ///  Represents a collection of Controls.
     /// </summary>
@@ -232,9 +239,13 @@ public partial class Control
             return index;
         }
 
+        // Keep the list version check without boxing a new enumerator at every tree level.
+        internal List<Control>.Enumerator GetAuthoredEnumerator() => control_list.GetEnumerator();
+
         /// <summary>
-        /// Returns an enumerator for the collection.
+        /// Enumerates authored children from back to front.
         /// </summary>
+        /// <returns>A live enumerator invalidated by changes to the authored list.</returns>
         public IEnumerator<Control> GetEnumerator () => control_list.GetEnumerator ();
 
         IEnumerator IEnumerable.GetEnumerator () => control_list.GetEnumerator ();
