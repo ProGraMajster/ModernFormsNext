@@ -41,6 +41,7 @@ public sealed partial class SkiaControlSurface : IDisposable, IPlatformAccessibi
     /// <param name="pointerDiagnosticSink">
     /// Optional disabled-by-default destination for pointer routing diagnostics.
     /// </param>
+    /// <exception cref="ArgumentNullException"><paramref name="root"/> is null.</exception>
     public SkiaControlSurface(Control root, Action<string>? pointerDiagnosticSink = null)
     {
         Root = root ?? throw new ArgumentNullException(nameof(root));
@@ -72,6 +73,10 @@ public sealed partial class SkiaControlSurface : IDisposable, IPlatformAccessibi
     }
 
     /// <summary>Occurs when the control tree requires another platform render.</summary>
+    /// <remarks>
+    /// Handlers run synchronously on the owning UI thread, including during composition
+    /// completion. Unsubscribe one-shot handlers before routing input that can invalidate again.
+    /// </remarks>
     public event EventHandler? Invalidated;
 
     /// <summary>Gets the borrowed root control.</summary>
@@ -245,6 +250,11 @@ public sealed partial class SkiaControlSurface : IDisposable, IPlatformAccessibi
     /// <param name="action">The pointer transition.</param>
     /// <param name="x">The horizontal position in logical pixels.</param>
     /// <param name="y">The vertical position in logical pixels.</param>
+    /// <remarks>
+    /// Uses pointer ID zero with the same composition and capture rules as
+    /// <see cref="ProcessPointer(int, ControlSurfacePointerAction, int, int)"/>.
+    /// Cancellation through this overload cancels all pointers.
+    /// </remarks>
     public void ProcessPointer(ControlSurfacePointerAction action, int x, int y)
     {
         if (action == ControlSurfacePointerAction.Cancel)
@@ -263,10 +273,15 @@ public sealed partial class SkiaControlSurface : IDisposable, IPlatformAccessibi
     /// <param name="x">The horizontal position in logical pixels.</param>
     /// <param name="y">The vertical position in logical pixels.</param>
     /// <remarks>
+    /// <para>On the owning UI thread, pressing within the focused editor finishes composition
+    /// before caret placement. If a synchronous callback leaves a newer press active for the
+    /// same ID, only that press receives capture and the original Down stops.</para>
     /// Every active pointer owns independent capture state. Touch movement does not synthesize
     /// hover events. A valid tap raises exactly one framework click before its mouse-up transition,
     /// matching the existing window-host ordering.
     /// </remarks>
+    /// <exception cref="ObjectDisposedException">The surface has already been disposed.</exception>
+    /// <exception cref="ArgumentOutOfRangeException"><paramref name="action"/> is undefined.</exception>
     public void ProcessPointer(int pointerId, ControlSurfacePointerAction action, int x, int y)
     {
         ThrowIfDisposed();
@@ -297,7 +312,9 @@ public sealed partial class SkiaControlSurface : IDisposable, IPlatformAccessibi
                     var target = hit?.Control;
                     var scrollCandidate = FindScrollableAncestor(target);
                     var downState = new PointerState(pointerId, location, target, scrollCandidate);
-                    pointers.Add(pointerId, downState);
+                    // Composition observers can claim this ID without changing focus.
+                    // Check ownership at insertion so the newer capture and tap origin survive.
+                    if (!pointers.TryAdd(pointerId, downState)) return;
                     processedState = downState;
                     if (target is not null)
                     {
@@ -517,6 +534,11 @@ public sealed partial class SkiaControlSurface : IDisposable, IPlatformAccessibi
     }
 
     /// <summary>Finishes the current IME composition without removing its committed text.</summary>
+    /// <remarks>
+    /// Raises <see cref="Invalidated"/> synchronously even when there is no active composition.
+    /// A handler can route another pointer before the caller resumes.
+    /// </remarks>
+    /// <exception cref="ObjectDisposedException">The surface has already been disposed.</exception>
     public void FinishComposingText()
     {
         ThrowIfDisposed();

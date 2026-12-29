@@ -155,6 +155,47 @@ styled runs, wrapping, bidirectional ordering, zoom and the normal text viewport
 No second layout pass or document is created for this adornment. Finish/cancel and
 composition-region changes invalidate rendering through the normal editor path.
 
+### Pointer capture during composition completion
+
+On the owning UI thread, a Down inside the focused editor finishes composition
+before caret placement. The visible text stays in the document. The surface can
+raise `Invalidated` synchronously while finishing, before registering the pointer.
+If a callback leaves a newer Down active for the same ID, that press keeps its
+capture and tap origin. The older call returns without delivering another
+`MouseDown`. A different ID can remain active independently.
+
+This managed example deliberately reenters the surface. Unsubscribe first because
+the nested call can also invalidate the surface. Positions are logical pixels.
+
+```csharp
+using System;
+using ModernFormsNext;
+using static ModernFormsNext.ControlSurfacePointerAction;
+
+using var editor = new TextBox();
+using var surface = new SkiaControlSurface(editor);
+surface.Resize(200, 40);
+editor.Select();
+surface.SetComposingText("zaż");
+editor.MouseDown += (_, e) => Console.WriteLine($"Down at {e.X}");
+editor.Click += (_, _) => Console.WriteLine("Click");
+editor.MouseUp += (_, _) => Console.WriteLine("Up");
+surface.Invalidated += ReplacePress;
+
+surface.ProcessPointer(7, Down, 10, 10);
+surface.ProcessPointer(7, Up, 100, 10);
+Console.WriteLine(surface.ActivePointerCount);
+
+void ReplacePress(object? sender, EventArgs args)
+{
+    surface.Invalidated -= ReplacePress;
+    surface.ProcessPointer(7, Down, 100, 10);
+}
+```
+
+The output is `Down at 100`, `Click`, `Up`, then `0`. The surface borrows the
+editor, so dispose the surface first. This example needs no native IME or window.
+
 ## Ownership, popup and lifecycle behavior
 
 `WindowBase.TextInputClient` and `SkiaControlSurface.TextInputClient` lend a **session**
