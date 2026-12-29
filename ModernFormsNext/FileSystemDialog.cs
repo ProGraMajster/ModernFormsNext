@@ -21,7 +21,14 @@ namespace ModernFormsNext
         /// </remarks>
         public string? InitialDirectory { get; set; }
 
-        /// <summary>Gets or sets caller cancellation; native UI may remain visible after the Task cancels.</summary>
+        /// <summary>Gets or sets the token used to cancel waiting for a file or folder selection.</summary>
+        /// <value>The token for the next call, initially <see cref="System.Threading.CancellationToken.None"/>.</value>
+        /// <remarks>
+        /// On Windows, an already canceled token prevents launch. Cancellation while the picker is
+        /// pending cancels the task without replacing the dialog's selection. The native window can
+        /// remain visible and its owner disabled until the user closes it. A late choice is ignored.
+        /// Dismissing the picker without token cancellation returns <see cref="DialogResult.Cancel"/>.
+        /// </remarks>
         public System.Threading.CancellationToken CancellationToken { get; set; }
 
         /// <summary>
