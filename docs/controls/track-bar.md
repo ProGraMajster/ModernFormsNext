@@ -29,6 +29,20 @@ control.SnapToTicks = true;
 control.ValueChanged += (_, _) => form.Text = $"Zoom {control.Value}";
 ```
 
+## Large ranges
+
+```csharp
+control.SnapToTicks = false;
+control.Maximum = int.MaxValue;
+control.SmallChange = 2;
+control.Value = int.MaxValue - 1;
+```
+
+With focus on this horizontal slider, press Right or roll the wheel up.
+The value reaches `int.MaxValue`. Repeating the action leaves it there.
+Set `Minimum` to `int.MinValue` to use the full signed range. Moving left
+or rolling down stops at that lower bound.
+
 ## Properties
 
 | Property | C# type | Initial value | Description |
@@ -37,14 +51,38 @@ control.ValueChanged += (_, _) => form.Text = $"Zoom {control.Value}";
 | `Maximum` | `int` | 10 | Largest value for a new control. |
 | `Value` | `int` | 0 | Current position. |
 | `SnapToTicks` | `bool` | false | Optionally discretizes movement to the tick interval. |
+| `SmallChange` | `int` | 1 | Arrow and wheel step in value units. |
+| `LargeChange` | `int` | 5 | Page Up and Page Down step in value units. |
+| `TickFrequency` | `int` | 1 | Positive tick spacing from Minimum. |
+| `TickStyle` | `TickStyle` | BottomRight | Sides on which ticks appear. |
+| `Orientation` | `Orientation` | Horizontal | Values increase rightward or upward. |
 
 ## Methods and behavior
 
-Set Minimum and Maximum before Value. Use SmallChange and LargeChange to configure input increments.
+Set the bounds before assigning `Value`. Inverted bounds, values outside the
+range, negative steps and nonpositive tick frequencies throw
+`ArgumentOutOfRangeException`. A zero step disables that adjustment.
+Home and End select the endpoints.
+
+When snapping is enabled, each nonzero key or wheel step moves one tick.
+For example, the ticks from 0 to 10 at frequency 4 are 0, 4, 8 and 10.
+Stepping back from 10 selects 8. Assignments and pointer input preserve
+the endpoints and round interior offsets to the nearest multiple of the
+frequency (ties use the even tick index), then clamp to the range.
+
+Dragging maps the available pixels to rounded offsets from the minimum.
+Many values can share a pixel. The renderer draws each tick position once
+per enabled side, including the final position even for a short interval.
+Resize the control to spread out dense marks. Snapping works even with
+`TickStyle.None`. Changing the value repaints without resizing the control.
 
 ## Events
 
-ValueChanged observes value changes. Scroll describes input movement and carries scroll event data.
+Input and direct `Value` assignments store the new value before raising
+`Scroll` and then `ValueChanged`. Both use `EventArgs.Empty`. Read `Value`
+in the handler. Adjustments caused by narrowing the range, enabling snapping
+or changing the frequency raise only `ValueChanged`. An unchanged effective
+value raises neither event. At a limit the wheel can scroll a parent.
 
 ## Platform support
 

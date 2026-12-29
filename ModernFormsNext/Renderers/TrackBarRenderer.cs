@@ -7,6 +7,8 @@ namespace ModernFormsNext.Renderers
     /// <summary>
     /// Renders a custom TrackBar control.
     /// </summary>
+    /// <remarks>Use on the UI thread. Geometry uses device pixels relative to the control.
+    /// Ticks sharing a pixel are painted once per visible side. The caller owns the canvas.</remarks>
     public class TrackBarRenderer : Renderer<TrackBar>
     {
         /// <inheritdoc/>
@@ -31,18 +33,25 @@ namespace ModernFormsNext.Renderers
         /// <summary>
         /// Gets the bounds of the drawn track line.
         /// </summary>
+        /// <param name="control">The track bar to measure.</param>
+        /// <returns>The track rectangle at the current scale.</returns>
         public Rectangle GetTrackBounds(TrackBar control)
             => GetTrackBounds(control, null);
 
         /// <summary>
         /// Gets the bounds of the thumb.
         /// </summary>
+        /// <param name="control">The track bar to measure.</param>
+        /// <returns>The thumb rectangle for the current value.</returns>
         public Rectangle GetThumbBounds(TrackBar control)
             => GetThumbBounds(control, null);
 
         /// <summary>
         /// Converts a point on the control into a value.
         /// </summary>
+        /// <param name="control">The track bar to measure.</param>
+        /// <param name="location">The pointer position in client pixels.</param>
+        /// <returns>The bounded value before optional tick snapping.</returns>
         public int PositionToValue(TrackBar control, Point location)
         {
             var thumb_bounds = GetThumbBounds(control);
@@ -52,6 +61,10 @@ namespace ModernFormsNext.Renderers
         /// <summary>
         /// Converts a point on the control into a value using the thumb drag offset.
         /// </summary>
+        /// <param name="control">The track bar to measure.</param>
+        /// <param name="location">The pointer position in client pixels.</param>
+        /// <param name="dragOffsetFromThumbOrigin">Distance in pixels from the left or top of the thumb to the grab point.</param>
+        /// <returns>The bounded value before optional tick snapping.</returns>
         public int PositionToValueFromThumb(TrackBar control, Point location, int dragOffsetFromThumbOrigin)
         {
             var track_bounds = GetTrackBounds(control);
@@ -60,25 +73,30 @@ namespace ModernFormsNext.Renderers
             if (control.Maximum <= control.Minimum)
                 return control.Minimum;
 
-            if (control.Orientation == Orientation.Horizontal)
-            {
-                var usable = Math.Max(1, track_bounds.Width - thumb_size.Width);
-                var thumb_left = location.X - dragOffsetFromThumbOrigin;
-                var percent = (double)(thumb_left - track_bounds.Left) / usable;
-                percent = Math.Max(0d, Math.Min(1d, percent));
-
-                return control.Minimum + (int)Math.Round(percent * (control.Maximum - control.Minimum));
-            }
-            else
-            {
-                var usable = Math.Max(1, track_bounds.Height - thumb_size.Height);
-                var thumb_top = location.Y - dragOffsetFromThumbOrigin;
-                var percent = 1d - ((double)(thumb_top - track_bounds.Top) / usable);
-                percent = Math.Max(0d, Math.Min(1d, percent));
-
-                return control.Minimum + (int)Math.Round(percent * (control.Maximum - control.Minimum));
-            }
+            bool horizontal = control.Orientation == Orientation.Horizontal;
+            int usable = GetTravel(horizontal, track_bounds, thumb_size);
+            long position = horizontal
+                ? (long)location.X - dragOffsetFromThumbOrigin - track_bounds.Left
+                : (long)track_bounds.Top + usable + dragOffsetFromThumbOrigin - location.Y;
+            long range = (long)control.Maximum - control.Minimum;
+            long offset = Scale(Math.Clamp(position, 0, usable), range, usable);
+            return (int)(control.Minimum + offset);
         }
+
+        // At most one factor spans the unsigned 32-bit range. The other is a
+        // pixel distance, so the product fits in Int64. Round exact ties to
+        // even in either direction without losing precision near an endpoint.
+        private static long Scale(long offset, long length, long span)
+        {
+            long result = Math.DivRem(offset * length, span, out long remainder);
+            if (2 * remainder > span || (2 * remainder == span && result % 2 != 0))
+                result++;
+
+            return result;
+        }
+
+        private static int GetTravel(bool horizontal, Rectangle track, Size thumb)
+            => Math.Max(1, horizontal ? track.Width - thumb.Width : track.Height - thumb.Height);
 
         private void DrawThumb(TrackBar control, PaintEventArgs e, Rectangle thumb_bounds)
         {
@@ -174,25 +192,16 @@ namespace ModernFormsNext.Renderers
                 return new Rectangle((control.ClientRectangle.Width - thumb_size.Width) / 2, track_bounds.Bottom - thumb_size.Height, thumb_size.Width, thumb_size.Height);
             }
 
-            var percent = (double)(control.Value - control.Minimum) / (control.Maximum - control.Minimum);
-            percent = Math.Max(0d, Math.Min(1d, percent));
+            bool horizontal = control.Orientation == Orientation.Horizontal;
+            int usable = GetTravel(horizontal, track_bounds, thumb_size);
+            long offset = horizontal
+                ? (long)control.Value - control.Minimum
+                : (long)control.Maximum - control.Value;
+            int pixel = (int)Scale(offset, usable, (long)control.Maximum - control.Minimum);
 
-            if (control.Orientation == Orientation.Horizontal)
-            {
-                var usable = Math.Max(1, track_bounds.Width - thumb_size.Width);
-                var x = track_bounds.Left + (int)Math.Round(percent * usable);
-                var y = (control.ClientRectangle.Height - thumb_size.Height) / 2;
-
-                return new Rectangle(x, y, thumb_size.Width, thumb_size.Height);
-            }
-            else
-            {
-                var usable = Math.Max(1, track_bounds.Height - thumb_size.Height);
-                var y = track_bounds.Top + (int)Math.Round((1d - percent) * usable);
-                var x = (control.ClientRectangle.Width - thumb_size.Width) / 2;
-
-                return new Rectangle(x, y, thumb_size.Width, thumb_size.Height);
-            }
+            return horizontal
+                ? new Rectangle(track_bounds.Left + pixel, (control.ClientRectangle.Height - thumb_size.Height) / 2, thumb_size.Width, thumb_size.Height)
+                : new Rectangle((control.ClientRectangle.Width - thumb_size.Width) / 2, track_bounds.Top + pixel, thumb_size.Width, thumb_size.Height);
         }
 
         private Size GetThumbSize(TrackBar control, PaintEventArgs? e)
@@ -205,57 +214,57 @@ namespace ModernFormsNext.Renderers
                 : new Size(height, width);
         }
 
-        private IEnumerable<int> GetTickPositions(TrackBar control, PaintEventArgs e, Rectangle track_bounds)
+        internal IEnumerable<int> GetTickPositions(TrackBar control, PaintEventArgs e, Rectangle track_bounds)
         {
-            if (control.Maximum < control.Minimum)
+            var thumb = GetThumbSize(control, e);
+            bool horizontal = control.Orientation == Orientation.Horizontal;
+            int start = horizontal ? track_bounds.Left + thumb.Width / 2 : track_bounds.Top + thumb.Height / 2;
+            // A scrolled control can be much larger than the canvas. Restrict
+            // both dense and sparse iteration to its local clip along the axis.
+            var clip = e.Canvas.LocalClipBounds;
+            int usable = GetTravel(horizontal, track_bounds, thumb);
+            int low = (int)Math.Max(0, Math.Floor(horizontal ? clip.Left : clip.Top) - start);
+            int high = (int)Math.Min(usable, Math.Ceiling(horizontal ? clip.Right : clip.Bottom) - start);
+            if (low > high)
                 yield break;
 
-            var thumb_size = GetThumbSize(control, e);
-
-            if (control.Maximum == control.Minimum)
+            long range = (long)control.Maximum - control.Minimum;
+            if (range == 0)
             {
-                if (control.Orientation == Orientation.Horizontal)
-                    yield return track_bounds.Left + (thumb_size.Width / 2);
-                else
-                    yield return track_bounds.Top + (thumb_size.Height / 2);
-
+                if (low == 0)
+                    yield return start;
                 yield break;
             }
 
-            var producedMaximum = false;
-
-            for (var value = control.Minimum; value <= control.Maximum; value += control.TickFrequency)
+            // Work in distance from the minimum, even on a vertical track.
+            int first = horizontal ? low : usable - high;
+            int last = horizontal ? high : usable - low;
+            int frequency = control.TickFrequency;
+            if ((long)frequency * usable <= range)
             {
-                if (value == control.Maximum)
-                    producedMaximum = true;
-
-                yield return ValueToPixel(control, track_bounds, thumb_size, value);
+                // A step of at most one pixel covers every position, even
+                // when there are 2^32 logical ticks.
+                for (int i = first; i <= last; i++)
+                    yield return start + (horizontal ? i : usable - i);
+                yield break;
             }
 
-            if (!producedMaximum)
-                yield return ValueToPixel(control, track_bounds, thumb_size, control.Maximum);
-        }
-
-        private int ValueToPixel(TrackBar control, Rectangle track_bounds, Size thumb_size, int value)
-        {
-            if (control.Maximum <= control.Minimum)
-                return control.Orientation == Orientation.Horizontal
-                    ? track_bounds.Left + (thumb_size.Width / 2)
-                    : track_bounds.Top + (thumb_size.Height / 2);
-
-            var percent = (double)(value - control.Minimum) / (control.Maximum - control.Minimum);
-            percent = Math.Max(0d, Math.Min(1d, percent));
-
-            if (control.Orientation == Orientation.Horizontal)
+            // Regular ticks are more than a pixel apart. Start at the tick
+            // just before the clip to include any that round into view.
+            long firstTick = first * range / usable / frequency;
+            for (long offset = firstTick * frequency; offset < range; offset += frequency)
             {
-                var usable = Math.Max(1, track_bounds.Width - thumb_size.Width);
-                return track_bounds.Left + (thumb_size.Width / 2) + (int)Math.Round(percent * usable);
+                int pixel = (int)Scale(horizontal ? offset : range - offset, usable, range);
+                int distance = horizontal ? pixel : usable - pixel;
+                if (distance > last || distance == usable)
+                    break;
+                if (distance >= first)
+                    yield return start + pixel;
             }
-            else
-            {
-                var usable = Math.Max(1, track_bounds.Height - thumb_size.Height);
-                return track_bounds.Top + (thumb_size.Height / 2) + (int)Math.Round((1d - percent) * usable);
-            }
+
+            // A partial final interval can round onto this same pixel.
+            if (last == usable)
+                yield return start + (horizontal ? usable : 0);
         }
     }
 }
