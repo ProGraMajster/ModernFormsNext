@@ -31,8 +31,13 @@ internal sealed class HyperlinkButtonRenderer : Renderer<HyperlinkButton>, IRend
             color = new SKColor(fore.R, fore.G, fore.B, fore.A);
 
         var fontStyle = style.GetFontStyle() & ~FontStyle.Underline;
-        if (contrast || control.LinkBehavior is LinkBehavior.SystemDefault or LinkBehavior.AlwaysUnderline
-            || (control.LinkBehavior == LinkBehavior.HoverUnderline && control.IsHovering))
+        bool underline = control.LinkBehavior switch
+        {
+            LinkBehavior.NeverUnderline => false,
+            LinkBehavior.HoverUnderline => control.IsHovering,
+            _ => true // Match LinkLabel for SystemDefault and unknown values.
+        };
+        if (contrast || underline)
             fontStyle |= FontStyle.Underline;
 
         e.Canvas.DrawTextCore(control.Text, style.GetFont(), control.LogicalToDeviceUnits(style.GetFontSize()),

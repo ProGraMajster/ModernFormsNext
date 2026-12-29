@@ -58,7 +58,7 @@ preview.PerformClick(); // Vetoed. The caption still shows /docs and LinkVisited
 | `NavigationOpener` | `Func<Uri, bool>?` | null | Synchronous application callback. Return false on expected failure. |
 | `LinkVisited` | `bool` | false | Visited appearance and accessible Traversed state. Clear when reusing for another command. |
 | `VisitedLinkColor` | `SKColor` | Empty | Empty uses purple. Choose a color readable against the active background. |
-| `LinkBehavior` | `LinkBehavior` | SystemDefault | Always underline by default. HoverUnderline and NeverUnderline are available. |
+| `LinkBehavior` | `LinkBehavior` | SystemDefault | Default and unknown values always underline. HoverUnderline and NeverUnderline are available. |
 | `FocusInset` | `int` | 1 | Nonnegative logical pixels, clamped to keep the cue visible. |
 
 ## Methods and behavior
@@ -85,6 +85,12 @@ For combined activation put that policy in Navigating so a veto also prevents th
 4. After normal return, or successful AsyncCommand completion on the UI dispatcher,
    the opener receives the same URI. Only success of every configured operation sets
    LinkVisited. An opener failure cannot roll back a command. An earlier visit is preserved.
+
+A command that disables the source prevents a pending opener from starting, so a combined
+action stays incomplete. This protects the application from launching a second operation
+after it has withdrawn availability. A successful command-only action or a successful
+opener still records a visit if it disables its own link. Replacing the action or moving
+the control invalidates that result.
 
 Synchronous exceptions propagate. AsyncCommand keeps its normal fault reporting.
 A canceled or failed task never opens the destination. Other ICommand implementations

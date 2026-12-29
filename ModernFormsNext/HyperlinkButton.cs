@@ -11,8 +11,10 @@ namespace ModernFormsNext;
 /// <see cref="Button.Image"/>. Use <see cref="LinkLabel"/> for independent text ranges.
 /// Left click, touch, Space, Enter, accessibility Invoke and <see cref="Button.PerformClick"/>
 /// share one action. An enabled link (visible when hosted, locally visible when detached)
-/// checks availability and destination, raises Click, requests navigation, rechecks and executes the command, then calls the opener. Cancellation
-/// skips both operations. Only success marks the current action visited. DialogResult is ignored.
+/// checks availability and destination, raises Click, requests navigation, rechecks and executes
+/// the command, then calls the opener. Cancellation skips both operations. A disabled source
+/// cannot start a pending opener. Disabling the link during the final successful operation
+/// still records the visit for the same action. DialogResult is ignored.
 /// Synchronous application exceptions propagate. For <see cref="AsyncCommand"/> the opener and
 /// visited update wait for successful completion on the UI dispatcher. Other commands signal
 /// success by returning normally. Navigation failure cannot undo an executed command.
@@ -82,7 +84,7 @@ public sealed class HyperlinkButton : Button
     [Browsable(false)]
     public event EventHandler<HyperlinkNavigatingEventArgs>? Navigating;
 
-    /// <summary>Gets or sets the underline policy. SystemDefault always underlines. Changes repaint.</summary>
+    /// <summary>Gets or sets the underline policy. SystemDefault and unknown values always underline. Changes repaint.</summary>
     [DefaultValue(LinkBehavior.SystemDefault)]
     public LinkBehavior LinkBehavior
     {
@@ -176,8 +178,10 @@ public sealed class HyperlinkButton : Button
 
         bool Finish()
         {
-            if (!Current()) return false;
-            if (uri is not null && (!NavigationOpener!(uri) || !Current())) return false;
+            // Availability gates the next side effect. A one-shot command or opener may
+            // disable its source as a consequence of successfully completing the last one.
+            if (uri is not null && (!Current() || !NavigationOpener!(uri))) return false;
+            if (!SameAction()) return false;
             LinkVisited = true;
             return true;
         }
@@ -205,7 +209,7 @@ public sealed class HyperlinkButton : Button
             {
                 if (action != revision) return;
                 pending = null;
-                if (!succeeded || !Current() || activating) return;
+                if (!succeeded || activating) return;
                 activating = true;
                 try { Finish(); }
                 finally { activating = false; }

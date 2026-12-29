@@ -89,6 +89,57 @@ public sealed class HyperlinkButtonTests
         Assert.False(link.LinkVisited);
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void CommandAtItsLimitRecordsSuccessButCannotStartAnotherOperation(bool combined)
+    {
+        using var host = ModernFormsTestHost.Create();
+        var root = new Panel();
+        int remaining = 1, opens = 0;
+        DelegateCommand? command = null;
+        command = new DelegateCommand(() =>
+        {
+            remaining--;
+            command!.RaiseCanExecuteChanged();
+        }, () => remaining > 0);
+        var link = root.Controls.Add(new HyperlinkButton
+        {
+            Command = command, Destination = combined ? Address : null,
+            NavigationOpener = _ => { opens++; return true; }
+        });
+        host.Show(root);
+        host.Input.Click(link);
+        Assert.Equal(0, remaining);
+        Assert.False(link.Enabled);
+        Assert.Equal(0, opens);
+        Assert.Equal(!combined, link.LinkVisited);
+        Assert.Equal(!combined, link.AccessibilityObject.State.HasFlag(AccessibleStates.Traversed));
+        link.PerformClick();
+        Assert.Equal(0, remaining);
+    }
+
+    [Fact]
+    public void SuccessfulOpenerThatDisablesItsSourceStillRecordsVisit()
+    {
+        using var host = ModernFormsTestHost.Create();
+        var root = new Panel();
+        var link = root.Controls.Add(new HyperlinkButton { Destination = Address });
+        int calls = 0;
+        link.NavigationOpener = _ =>
+        {
+            calls++;
+            link.Enabled = false;
+            return true;
+        };
+        host.Show(root);
+        Assert.True(link.AccessibilityObject.PerformAction(AccessibleActions.Invoke));
+        Assert.False(link.Enabled);
+        Assert.True(link.LinkVisited);
+        Assert.False(link.AccessibilityObject.PerformAction(AccessibleActions.Invoke));
+        Assert.Equal(1, calls);
+    }
+
     [Fact]
     public void CombinedActionCanVetoRechecksAvailabilityAndIgnoresNestedActivation()
     {
@@ -267,6 +318,9 @@ public sealed class HyperlinkButtonTests
         link.FocusInset = 5;
         using var inset = window.CaptureRenderedSnapshot();
         Assert.False(baseline.CopyPixels().SequenceEqual(inset.CopyPixels()));
+        link.LinkBehavior = (LinkBehavior)999;
+        using var unknown = window.CaptureRenderedSnapshot();
+        Assert.True(inset.CopyPixels().SequenceEqual(unknown.CopyPixels()));
         link.LinkBehavior = LinkBehavior.NeverUnderline;
         using var plain = window.CaptureRenderedSnapshot();
         Assert.False(plain.CopyPixels().SequenceEqual(inset.CopyPixels()));
