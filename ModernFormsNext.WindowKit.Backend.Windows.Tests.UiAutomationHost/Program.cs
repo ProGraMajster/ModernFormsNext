@@ -1,5 +1,12 @@
 using System.Drawing;
 using ModernFormsNext;
+
+if (Array.IndexOf(args, "--storage-picker") is int pickerIndex && pickerIndex >= 0)
+{
+    Environment.ExitCode = StoragePickerScenario.Run(args[pickerIndex + 1], args[pickerIndex + 2]);
+    return;
+}
+
 if (args.Contains("--presentation-small", StringComparer.Ordinal)) { Environment.ExitCode = PresentationLifetimeScenario.Run(8); return; }
 if (args.Contains("--presentation-large", StringComparer.Ordinal)) { Environment.ExitCode = PresentationLifetimeScenario.Run(800); return; }
 

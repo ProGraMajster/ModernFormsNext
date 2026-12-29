@@ -39,3 +39,52 @@ contracts. Models such as `MenuItem`, `ListViewItem`, `TabStripItem`, font and
 printer settings, resources and geometry are documented in the associated
 guide and API reference. Designer tray support is determined by metadata; keep
 runtime services and callbacks in code.
+
+## Canceling file and folder pickers
+
+Call `ShowDialog` on the owner's UI thread. The default token never cancels.
+On Windows an already canceled token prevents the picker from opening.
+For an open picker, canceling the wait can leave the native window visible
+and the owner disabled until the user closes the picker. Let the user finish
+with that window before opening another one.
+
+For example, this method gives the user 30 seconds to choose a file. It
+reports dismissal separately from timeout and disposes the selected items.
+Pass the current form as `owner` from an asynchronous event handler.
+
+```csharp
+using System;
+using System.Threading;
+using System.Threading.Tasks;
+using ModernFormsNext;
+
+public static class FileSelection
+{
+    public static async Task<string> ChooseAsync(Form owner)
+    {
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(30));
+        var dialog = new OpenFileDialog { CancellationToken = timeout.Token };
+        try
+        {
+            if (await dialog.ShowDialog(owner) == DialogResult.Cancel)
+                return "Dismissed";
+            return dialog.FileName ?? "No local path";
+        }
+        catch (OperationCanceledException error) when (error.CancellationToken == timeout.Token)
+        {
+            return "Timed out";
+        }
+        finally
+        {
+            foreach (var file in dialog.SelectedFiles)
+                file.Dispose();
+        }
+    }
+}
+```
+
+The same rule applies to `FolderBrowserDialog` and `SaveFileDialog`. If
+cancellation wins, a later native choice is ignored and any previous selection
+on the dialog instance remains unchanged. A completed selection survives
+subsequent cancellation. Dispose `SelectedFolder` or each item in
+`SelectedFiles` when finished. Saving still requires writing the file.

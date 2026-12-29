@@ -19,7 +19,15 @@ namespace ModernFormsNext
         /// <summary>
         /// Shows the dialog to the user.
         /// </summary>
-        /// <param name="owner">The window that owns this dialog.</param>
+        /// <param name="owner">The window that owns this dialog. Call on its UI thread.</param>
+        /// <returns><see cref="DialogResult.OK"/> for a selection or <see cref="DialogResult.Cancel"/> for dismissal.</returns>
+        /// <exception cref="ArgumentException">The owner has no storage provider.</exception>
+        /// <exception cref="OperationCanceledException">The caller canceled the pending picker.</exception>
+        /// <remarks>
+        /// Dispose the items returned through <see cref="FileDialog.SelectedFiles"/> after use.
+        /// On Windows, <see cref="FileSystemDialog.CancellationToken"/> can cancel the wait
+        /// while the native dialog is still open. A later choice does not update this instance.
+        /// </remarks>
         public async Task<DialogResult> ShowDialog (Form owner)
         {
             if (owner.window.TryGetFeature (typeof (IStorageProvider)) is IStorageProvider parent) {

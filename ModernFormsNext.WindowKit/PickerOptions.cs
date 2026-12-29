@@ -5,8 +5,14 @@
 /// </summary>
 public class PickerOptions
 {
-    /// <summary>Gets or sets caller cancellation. Android cancels waiting; Windows checks before opening.</summary>
-    /// <remarks>Native UI may remain visible after cancellation. User dismissal returns empty/null.</remarks>
+    /// <summary>Gets or sets the token that cancels waiting for the picker.</summary>
+    /// <value>Defaults to <see cref="System.Threading.CancellationToken.None"/>.</value>
+    /// <remarks>
+    /// On Windows and Android, the native UI may remain visible after the task is canceled.
+    /// On Windows, pre-cancellation prevents launch. If cancellation wins while the picker is pending,
+    /// the provider discards late selections. Cancellation cannot undo a completed operation.
+    /// User dismissal returns an empty collection or <see langword="null"/> for save.
+    /// </remarks>
     public System.Threading.CancellationToken CancellationToken { get; set; }
 
     /// <summary>

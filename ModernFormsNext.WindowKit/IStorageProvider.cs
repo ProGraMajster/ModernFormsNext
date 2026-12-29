@@ -12,7 +12,9 @@ namespace ModernFormsNext.WindowKit.Platform.Storage;
 /// <remarks>
 /// Implementations are backend-specific. Check <see cref="CanOpen"/>, <see cref="CanSave"/>,
 /// and <see cref="CanPickFolder"/> before showing picker UI, and expect individual calls to
-/// return <see langword="null"/> or an empty collection when the user cancels the operation.
+/// return <see langword="null"/> or an empty collection when the user dismisses the picker.
+/// The caller owns returned storage items and should dispose them when finished.
+/// See <see cref="PickerOptions.CancellationToken"/> for cancellation while waiting.
 /// </remarks>
 [NotClientImplementable]
 public interface IStorageProvider
@@ -26,7 +28,8 @@ public interface IStorageProvider
     /// Opens file picker dialog.
     /// </summary>
     /// <param name="options">The picker title, starting folder, and file-type filters.</param>
-    /// <returns>Array of selected <see cref="IStorageFile"/> or empty collection if user canceled the dialog.</returns>
+    /// <returns>Array of selected <see cref="IStorageFile"/> or empty collection if the user dismissed the picker.</returns>
+    /// <exception cref="OperationCanceledException">The caller canceled the pending picker.</exception>
     Task<IReadOnlyList<IStorageFile>> OpenFilePickerAsync(FilePickerOpenOptions options);
 
     /// <summary>
@@ -38,7 +41,8 @@ public interface IStorageProvider
     /// Opens save file picker dialog.
     /// </summary>
     /// <param name="options">The suggested file name, starting folder, and file-type choices.</param>
-    /// <returns>Saved <see cref="IStorageFile"/> or null if user canceled the dialog.</returns>
+    /// <returns>Selected destination or <see langword="null"/> if the user dismissed the picker.</returns>
+    /// <exception cref="OperationCanceledException">The caller canceled the pending picker.</exception>
     Task<IStorageFile?> SaveFilePickerAsync(FilePickerSaveOptions options);
 
     /// <summary>
@@ -50,7 +54,8 @@ public interface IStorageProvider
     /// Opens folder picker dialog.
     /// </summary>
     /// <param name="options">The picker title, starting folder, and multi-selection options.</param>
-    /// <returns>Array of selected <see cref="IStorageFolder"/> or empty collection if user canceled the dialog.</returns>
+    /// <returns>Array of selected <see cref="IStorageFolder"/> or empty collection if the user dismissed the picker.</returns>
+    /// <exception cref="OperationCanceledException">The caller canceled the pending picker.</exception>
     Task<IReadOnlyList<IStorageFolder>> OpenFolderPickerAsync(FolderPickerOpenOptions options);
 
     /// <summary>
