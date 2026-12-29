@@ -39,7 +39,7 @@ public sealed class Expander : Control
         TabStop = false;
         SetControlBehavior(ControlBehaviors.Selectable, false);
         SetAutoSizeMode(AutoSizeMode.GrowAndShrink);
-        ToggleButton = new Button { TabIndex = 0, AccessibleName = "Expand or collapse" };
+        ToggleButton = new Button { TabIndex = 0, TextAlign = ContentAlignment.MiddleCenter, AccessibleName = "Expand or collapse" };
         ToggleButton.Click += (_, e) =>
         {
             if (e.Button == MouseButtons.Left && Enabled && Visible) IsExpanded = !expanded;

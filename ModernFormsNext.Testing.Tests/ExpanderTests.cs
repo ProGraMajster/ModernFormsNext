@@ -120,6 +120,9 @@ public sealed class ExpanderTests
         bool veto = true;
         editor.Validating += (_, e) => e.Cancel = veto;
         var peer = section.AccessibilityObject;
+        window.Input.Click(section.ToggleButton);
+        Assert.Same(editor, window.FocusedControl);
+        Assert.True(section.IsExpanded);
         Assert.False(peer.PerformAction(AccessibleActions.Collapse));
         Assert.Same(editor, window.FocusedControl);
         Assert.True(editor.Visible);
@@ -134,6 +137,10 @@ public sealed class ExpanderTests
         Assert.Same(next, window.FocusedControl);
         Assert.True(peer.PerformAction(AccessibleActions.Expand));
         Assert.True(model.Open);
+        window.Input.Click(section.ToggleButton);
+        Assert.False(section.IsExpanded);
+        window.Input.PressKey(Keys.Enter);
+        Assert.True(section.IsExpanded);
         Assert.Equal("after", editor.Text);
         Assert.True(editor.Visible);
     }
