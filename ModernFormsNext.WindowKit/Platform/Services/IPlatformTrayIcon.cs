@@ -52,8 +52,14 @@ namespace ModernFormsNext.WindowKit.Platform.Services
         string Text { get; set; }
 
         /// <summary>
-        /// Gets or sets a value indicating whether the tray icon is visible.
+        /// Gets or sets the requested visibility of the tray icon.
         /// </summary>
+        /// <value>Initially false. A successful show request remains active until hidden or disposed.</value>
+        /// <remarks>
+        /// On Windows, temporary loss of shell registration during an Explorer restart
+        /// leaves this request intact. Updating <see cref="Text"/> or <see cref="Icon"/>
+        /// while registration is absent retries the operation and reports errors to the caller.
+        /// </remarks>
         bool Visible { get; set; }
 
         /// <summary>

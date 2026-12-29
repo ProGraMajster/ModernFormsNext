@@ -27,8 +27,8 @@ namespace ModernFormsNext
     /// </para>
     /// <para>
     /// Assign <see cref="Icon"/> before setting <see cref="Visible"/> to <see langword="true"/>.
-    /// The bitmap is copied into a native icon handle by the backend; the caller retains
-    /// ownership of the <see cref="SKBitmap"/>.
+    /// Create, update and dispose the component on the UI thread. The backend copies the
+    /// bitmap into a native icon handle. The caller retains ownership of the <see cref="SKBitmap"/>.
     /// </para>
     /// <para>
     /// Assign <see cref="ContextMenu"/> to show a native tray menu when the user right-clicks
@@ -188,7 +188,15 @@ namespace ModernFormsNext
         /// Set this property before making the component visible. The Windows backend copies
         /// the bitmap into an icon handle, so changing or disposing the original bitmap later
         /// does not update the displayed icon.
+        /// While <see cref="Visible"/> is true, assigning this property attempts registration
+        /// again if Windows could not restore the icon after Explorer restarted.
         /// </remarks>
+        /// <value>The caller-owned bitmap, or <see langword="null"/> by default. Hide the icon before clearing it.</value>
+        /// <exception cref="Win32Exception">Windows reports an error adding or updating the icon.</exception>
+        /// <exception cref="InvalidOperationException">
+        /// No native icon is available for registration or the shell fails without an error code.
+        /// </exception>
+        /// <exception cref="ObjectDisposedException">The component has been disposed.</exception>
         public SKBitmap? Icon {
             get => icon;
             set {
@@ -205,7 +213,15 @@ namespace ModernFormsNext
         /// <remarks>
         /// Windows limits tray tooltip text to a short native buffer. Longer values are
         /// truncated by the backend before they are passed to the operating system.
+        /// While <see cref="Visible"/> is true, assigning this property attempts registration
+        /// again if Windows could not restore the icon after Explorer restarted.
         /// </remarks>
+        /// <value>The tooltip, initially empty. A null assignment becomes an empty string.</value>
+        /// <exception cref="Win32Exception">Windows reports an error adding or updating the icon.</exception>
+        /// <exception cref="InvalidOperationException">
+        /// No native icon is available for registration or the shell fails without an error code.
+        /// </exception>
+        /// <exception cref="ObjectDisposedException">The component has been disposed.</exception>
         public string Text {
             get => text;
             set {
@@ -217,11 +233,22 @@ namespace ModernFormsNext
         }
 
         /// <summary>
-        /// Gets or sets a value indicating whether the notification area icon is visible.
+        /// Gets or sets the requested visibility of the notification area icon.
         /// </summary>
+        /// <value><see langword="true"/> to request display. The default is <see langword="false"/>.</value>
+        /// <remarks>
+        /// Initial registration must succeed before this becomes true. After an Explorer restart,
+        /// Windows may temporarily lack the icon even though this remains true. Each taskbar
+        /// recreation attempts registration once. A failed attempt leaves the request active
+        /// without scheduling retries. Update <see cref="Text"/> or <see cref="Icon"/> to retry
+        /// explicitly. Reassigning the same visibility has no effect. Hiding or disposing the
+        /// component prevents further recovery.
+        /// </remarks>
         /// <exception cref="InvalidOperationException">
-        /// Thrown when setting the value to <see langword="true"/> before assigning <see cref="Icon"/>.
+        /// No <see cref="Icon"/> was assigned or the shell rejected registration without an error code.
         /// </exception>
+        /// <exception cref="Win32Exception">Windows reports an error during explicit registration.</exception>
+        /// <exception cref="ObjectDisposedException">The component has been disposed.</exception>
         public bool Visible {
             get => visible;
             set {
@@ -247,15 +274,18 @@ namespace ModernFormsNext
         /// <param name="tipIcon">The icon kind shown by the platform notification.</param>
         /// <remarks>
         /// Modern Windows versions may ignore <paramref name="timeout"/> and apply system
-        /// notification timing instead. The component must be visible before a balloon can
-        /// be shown.
+        /// notification timing instead. If <see cref="Visible"/> remains true after an unsuccessful
+        /// taskbar recovery, Windows receives no balloon until registration succeeds. Balloons
+        /// are not queued or replayed.
         /// </remarks>
         /// <exception cref="ArgumentOutOfRangeException">
         /// Thrown when <paramref name="timeout"/> is less than zero.
         /// </exception>
         /// <exception cref="InvalidOperationException">
-        /// Thrown when the icon is not currently visible.
+        /// Visibility was not requested or the shell rejected the balloon without an error code.
         /// </exception>
+        /// <exception cref="Win32Exception">Windows reports an error submitting the balloon.</exception>
+        /// <exception cref="ObjectDisposedException">The component has been disposed.</exception>
         public void ShowBalloonTip (int timeout, string tipTitle, string tipText, NotifyIconBalloonIcon tipIcon)
         {
             ThrowIfDisposed ();

@@ -26,6 +26,7 @@ namespace ModernFormsNext.WindowKit.Backend.Windows
         private static readonly uint s_taskbarCreatedMessage = RegisterWindowMessage ("TaskbarCreated");
 
         private readonly WndProc wnd_proc_delegate;
+        private readonly Func<NIM, NOTIFYICONDATA, int> notify_icon;
         private readonly IntPtr hinstance;
         private readonly string class_name;
         private readonly IntPtr hwnd;
@@ -39,8 +40,14 @@ namespace ModernFormsNext.WindowKit.Backend.Windows
         /// <summary>
         /// Initializes a new instance of the <see cref="WindowsTrayIcon"/> class.
         /// </summary>
-        public WindowsTrayIcon ()
+        public WindowsTrayIcon () : this (Shell_NotifyIcon)
         {
+        }
+
+        // Keep the native window and icon lifetime intact when testing shell failures.
+        internal WindowsTrayIcon (Func<NIM, NOTIFYICONDATA, int> notifyIcon)
+        {
+            notify_icon = notifyIcon;
             wnd_proc_delegate = WndProc;
             hinstance = GetModuleHandle (null);
             class_name = "ModernFormsNextNotifyIcon-" + Guid.NewGuid ();
@@ -333,13 +340,14 @@ namespace ModernFormsNext.WindowKit.Backend.Windows
             return new PlatformTrayIconMouseEventArgs (button, clicks, location);
         }
 
-        private static void InvokeShellNotifyIcon (NIM message, NOTIFYICONDATA data, string operation)
+        private void InvokeShellNotifyIcon (NIM message, NOTIFYICONDATA data, string operation)
         {
-            if (Shell_NotifyIcon (message, data) != 0)
-                return;
+            if (notify_icon (message, data) == 0)
+                ThrowShellError (operation, Marshal.GetLastWin32Error ());
+        }
 
-            var error = Marshal.GetLastWin32Error ();
-
+        private static void ThrowShellError (string operation, int error)
+        {
             if (error != 0)
                 throw new Win32Exception (error, $"Could not {operation}.");
 
@@ -370,8 +378,15 @@ namespace ModernFormsNext.WindowKit.Backend.Windows
             if (hicon == IntPtr.Zero)
                 throw new InvalidOperationException ("Assign an icon before making a Windows tray icon visible.");
 
-            InvokeShellNotifyIcon (NIM.ADD, CreateNotifyIconData (NIF.MESSAGE | NIF.ICON | NIF.TIP), "add the Windows tray icon");
-            added = true;
+            if (!TryAddShellIcon ())
+                ThrowShellError ("add the Windows tray icon", Marshal.GetLastWin32Error ());
+        }
+
+        private bool TryAddShellIcon ()
+        {
+            var data = CreateNotifyIconData (NIF.MESSAGE | NIF.ICON | NIF.TIP);
+            added = notify_icon (NIM.ADD, data) != 0;
+            return added;
         }
 
         private NOTIFYICONDATA CreateNotifyIconData (NIF flags)
@@ -389,7 +404,7 @@ namespace ModernFormsNext.WindowKit.Backend.Windows
             if (!added)
                 return;
 
-            Shell_NotifyIcon (NIM.DELETE, CreateNotifyIconData (0));
+            notify_icon (NIM.DELETE, CreateNotifyIconData (0));
             added = false;
         }
 
@@ -452,11 +467,14 @@ namespace ModernFormsNext.WindowKit.Backend.Windows
 
         private void RestoreShellIconAfterExplorerRestart ()
         {
-            if (!visible)
+            if (disposed || !visible)
                 return;
 
+            // Explorer discarded the registration. Keep the visibility request even if
+            // the shell is still starting. Only a new broadcast or managed update retries.
             added = false;
-            AddShellIcon ();
+            if (hicon != IntPtr.Zero)
+                TryAddShellIcon ();
         }
 
         private void ThrowIfDisposed ()
@@ -472,7 +490,7 @@ namespace ModernFormsNext.WindowKit.Backend.Windows
                 InvokeShellNotifyIcon (NIM.MODIFY, CreateNotifyIconData (NIF.MESSAGE | NIF.ICON | NIF.TIP), "update the Windows tray icon");
         }
 
-        private IntPtr WndProc (IntPtr hWnd, uint msg, IntPtr wParam, IntPtr lParam)
+        internal IntPtr WndProc (IntPtr hWnd, uint msg, IntPtr wParam, IntPtr lParam)
         {
             if (msg == s_notifyIconCallbackMessage) {
                 ProcessNotifyMessage (lParam.ToInt32 ());
