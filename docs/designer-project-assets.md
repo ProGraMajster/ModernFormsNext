@@ -1,7 +1,7 @@
 # Designer project assets
 
 Use **Image** in the Property Grid to browse project assets, import a file, or
-assign an image to a PictureBox, Button, CheckBox, Label, LinkLabel, RadioButton,
+assign an image to a PictureBox, Button, HyperlinkButton, CheckBox, Label, LinkLabel, RadioButton,
 or FormTitleBar. The browser lists files in the two asset folders. It previews
 raster images and icons. Fonts and other files are listed and can be imported
 for use by application code.

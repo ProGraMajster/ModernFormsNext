@@ -33,6 +33,32 @@ public sealed partial class WindowsUiaProviderTests
     private const int StateMultiSelectable = 0x1000000;
 
     [Fact]
+    public void HyperlinkExposesWindowsUiaHyperlinkAndGuardedInvoke()
+    {
+        using var root = new Panel();
+        int opened = 0;
+        var link = root.Controls.Add(new HyperlinkButton
+        {
+            Text = "Help", Destination = "https://example.org/",
+            NavigationOpener = _ => { opened++; return true; }
+        });
+        using var surface = new SkiaControlSurface(root);
+        surface.Resize(320, 200);
+        using var provider = WindowsUiaRootProvider.Create(new IntPtr(42),
+            ((IPlatformAccessibilityHost)surface).AccessibilityRoot!, new InlineDispatcher());
+        var action = Assert.IsType<WindowsUiaProvider>(provider.Navigate(NavigateDirection.FirstChild));
+        Assert.Equal(50005, action.GetPropertyValue(WindowsUiaIds.ControlTypeProperty));
+        Assert.Equal("Help", action.GetPropertyValue(WindowsUiaIds.NameProperty));
+        Assert.Same(action, action.GetPatternProvider(WindowsUiaIds.InvokePattern));
+        ((IInvokeProvider)action).Invoke();
+        Assert.Equal(1, opened);
+        Assert.True(link.LinkVisited);
+        link.Enabled = false;
+        Assert.Throws<WindowsUiaElementNotEnabledException>(() => ((IInvokeProvider)action).Invoke());
+        Assert.Equal(1, opened);
+    }
+
+    [Fact]
     public void RootProviderMapsCanonicalProperties()
     {
         TestAccessibleObject root = Root(

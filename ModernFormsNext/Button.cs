@@ -27,6 +27,11 @@ namespace ModernFormsNext
         private BitVector32 _buttonState;
         private CommandSource? commandSource;
 
+        // A hyperlink shares button input and binding ownership, but gates the entire action
+        // before raising Click and needs a positive dispatch result before visiting.
+        internal CommandSource? BoundCommand => commandSource;
+        internal void RaiseControlClick(MouseEventArgs e) => base.OnClick(e);
+
         /// <summary>
         /// Gets or sets the command executed after <see cref="Control.Click"/> on activation.
         /// </summary>
@@ -314,7 +319,9 @@ namespace ModernFormsNext
         /// current parameter. A Click exception prevents command execution; predicate and execute
         /// exceptions propagate unchanged. CanExecute is checked before Click as well, so a stale
         /// enabled snapshot cannot invoke an unavailable command. Visibility is not required for
-        /// programmatic activation. Keyboard and accessibility activation use this same path.
+        /// programmatic activation. <see cref="HyperlinkButton"/> uses its own guarded
+        /// activation contract, including visibility and navigation checks, and ignores DialogResult.
+        /// Keyboard and accessibility activation use this same path.
         /// </remarks>
         public void PerformClick ()
         {

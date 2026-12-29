@@ -120,7 +120,8 @@ public sealed class AsyncCommand : ICommand
 
     // Button/menu/input sources already queried and checked their current binding. Preserve those
     // predicate counts while still refusing a competing start of this shared command.
-    internal void ExecuteCore(object? parameter) => Start(parameter, reportFault: true, checkAvailability: false);
+    internal Task ExecuteCore(object? parameter, Func<bool>? isCurrent = null)
+        => Start(parameter, reportFault: true, checkAvailability: false, isCurrent);
 
     /// <summary>Requests cooperative cancellation on the creating UI thread.</summary>
     /// <remarks>
@@ -160,7 +161,7 @@ public sealed class AsyncCommand : ICommand
     /// </remarks>
     public void RaiseCanExecuteChanged() => CanExecuteChanged?.Invoke(this, EventArgs.Empty);
 
-    private Task Start(object? parameter, bool reportFault, bool checkAvailability)
+    private Task Start(object? parameter, bool reportFault, bool checkAvailability, Func<bool>? isCurrent = null)
     {
         VerifyAccess();
         if (IsExecuting || (checkAvailability && !CanExecute(parameter))) return Task.CompletedTask;
@@ -173,6 +174,13 @@ public sealed class AsyncCommand : ICommand
         {
             RaiseCanExecuteChanged();
             Report(AsyncCommandDiagnosticKind.Started, invocation.ParameterType);
+            // Starting the flight disables its sources synchronously. A hyperlink may have
+            // moved to another window or been rebound by those notifications.
+            if (isCurrent?.Invoke() == false)
+            {
+                Finish(invocation, null, cancelled: true);
+                return invocation.Completion.Task;
+            }
             invokingOperation = true;
             operation = execute(parameter, invocation.Cancellation?.Token ?? CancellationToken.None)
                 ?? throw new InvalidOperationException("An asynchronous command callback returned a null Task.");

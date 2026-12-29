@@ -20,7 +20,7 @@ internal static class ProjectAssetPath
         }
         if (name?.StartsWith("ModernFormsNext.", StringComparison.Ordinal) == true)
             name = name["ModernFormsNext.".Length..];
-        return name is "PictureBox" or "Button" or "CheckBox" or "Label" or "LinkLabel" or "RadioButton" or "FormTitleBar";
+        return name is "PictureBox" or "Button" or "HyperlinkButton" or "CheckBox" or "Label" or "LinkLabel" or "RadioButton" or "FormTitleBar";
     }
 
     internal static bool IsValidId(string? id)

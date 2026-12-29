@@ -137,12 +137,12 @@ internal static class CommandRouting
             return false;
         }
 
-        internal void Execute()
+        internal bool Execute(Func<bool>? isCurrent = null)
         {
             command.VerifyAccess();
             do
             {
-                if (selectedNode is not { } node || selectedBinding is not { } binding || !IsAlive(node)) return;
+                if (selectedNode is not { } node || selectedBinding is not { } binding || !IsAlive(node) || isCurrent?.Invoke() == false) return false;
                 var args = new ExecutedCommandEventArgs(command, parameter, target, source);
                 try { binding.Executed(node.Owner, args); }
                 catch { ReportHandlerFailure(node, binding); throw; }
@@ -151,9 +151,10 @@ internal static class CommandRouting
                 if (args.Handled)
                 {
                     Report(CommandRoutingDiagnosticKind.Handled, node, binding);
-                    return;
+                    return true;
                 }
-            } while (FindNextAvailable());
+            } while (isCurrent?.Invoke() != false && FindNextAvailable());
+            return executed;
         }
 
         private void Report(CommandRoutingDiagnosticKind kind, Node? node = null, CommandBinding? binding = null,

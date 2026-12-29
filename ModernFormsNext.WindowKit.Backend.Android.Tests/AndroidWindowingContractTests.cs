@@ -305,6 +305,55 @@ public sealed class AndroidWindowingContractTests
     }
 
     [Fact]
+    public void HyperlinkReceivesScaledTouchAndAndroidAccessibilityClickAcrossThemes()
+    {
+        using var f = new Fixture();
+        using var form = new Form();
+        int opened = 0;
+        var link = form.Controls.Add(new HyperlinkButton
+        {
+            Bounds = new(70, 50, 180, 56), Text = "Help", Destination = "https://example.org/help",
+            NavigationOpener = uri => { opened++; return uri.Host == "example.org"; }
+        });
+        form.Show();
+        var window = (AndroidWindowImpl)form.window;
+        f.Host.Geometry(window, new(320, 240), 2);
+        var manager = ThemeManager.Current;
+        var original = manager.ActiveTheme ?? BuiltInThemes.Light;
+        double scale = manager.ActiveSnapshot?.TextScale ?? 1;
+        try
+        {
+            Assert.True(manager.Apply(BuiltInThemes.Dark, new ThemeApplyOptions { TextScale = 1.5 }).Success);
+            int large = link.CurrentStyle.GetFontSize();
+            Assert.Equal(new System.Drawing.Point(140, 100), link.PointToScreen(System.Drawing.Point.Empty));
+            var input = (IWindowSurfaceInput)window.InputRoot!;
+            var x = Rendering.AndroidDensityConverter.ToLogical(300, 2);
+            var y = Rendering.AndroidDensityConverter.ToLogical(150, 2);
+            input.Pointer(7, WindowSurfacePointerAction.Down, new(x, y));
+            Assert.Equal(0, opened);
+            input.Pointer(7, WindowSurfacePointerAction.Up, new(x, y));
+            Assert.Equal(1, opened);
+            Assert.True(link.LinkVisited);
+            Assert.True(manager.Apply(BuiltInThemes.Light).Success);
+            Assert.True(link.CurrentStyle.GetFontSize() < large);
+            var host = (WindowKit.Platform.Accessibility.IPlatformAccessibilityHost)window.InputRoot!;
+            using var session = new Accessibility.AndroidAccessibilitySession(host);
+            session.Attach();
+            var peer = host.AccessibilityRoot!.GetChild(0)!;
+            var properties = Accessibility.AndroidAccessibilityMapper.Read(peer);
+            Assert.Equal("android.widget.TextView", properties.ClassName);
+            Assert.Equal("Help", properties.Label);
+            int id = session.Register(peer);
+            Assert.True(session.Perform(id, Accessibility.AndroidAccessibilityMapper.ActionClick, null, true));
+            Assert.Equal(2, opened);
+            link.Enabled = false;
+            Assert.False(session.Perform(id, Accessibility.AndroidAccessibilityMapper.ActionClick, null, true));
+            Assert.Equal(2, opened);
+        }
+        finally { manager.Apply(original, new ThemeApplyOptions { TextScale = scale }); }
+    }
+
+    [Fact]
     public void ControlScreenBoundsIncludeNativeSafeAreaExactlyOnce()
     {
         using var f = new Fixture();

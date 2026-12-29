@@ -30,6 +30,44 @@ public sealed class WindowsKeyboardInputTests
     }
 
     [Fact]
+    public void HyperlinkOnRealWindowReceivesOneActionPerSpaceReleaseAcrossThemes()
+    {
+        using var form = new Form();
+        int calls = 0;
+        var link = form.Controls.Add(new HyperlinkButton
+        {
+            Text = "Help", Width = 200, Height = 60, Command = new DelegateCommand(() => calls++)
+        });
+        var manager = ThemeManager.Current;
+        var original = manager.ActiveTheme ?? BuiltInThemes.Light;
+        double scale = manager.ActiveSnapshot?.TextScale ?? 1;
+        form.Show();
+        try
+        {
+            Assert.True(manager.Apply(BuiltInThemes.Dark, new ThemeApplyOptions { TextScale = 1.5 }).Success);
+            int large = link.CurrentStyle.GetFontSize();
+            link.Select();
+            var hwnd = form.PlatformHandle.Handle;
+            Assert.NotEqual(IntPtr.Zero, hwnd);
+            SendMessage(hwnd, 0x0100, 0x20, 1); // WM_KEYDOWN and an OS repeat
+            SendMessage(hwnd, 0x0100, 0x20, 0x40000001);
+            Assert.Equal(0, calls);
+            SendMessage(hwnd, 0x0101, 0x20, unchecked((nint)0xC0000001));
+            Assert.Equal(1, calls);
+            Assert.True(link.LinkVisited);
+            Assert.True(manager.Apply(BuiltInThemes.Light).Success);
+            Assert.True(link.CurrentStyle.GetFontSize() < large);
+            Assert.True(link.AccessibilityObject.PerformAction(ModernFormsNext.Accessibility.AccessibleActions.Invoke));
+            Assert.Equal(2, calls);
+        }
+        finally
+        {
+            form.Close();
+            manager.Apply(original, new ThemeApplyOptions { TextScale = scale });
+        }
+    }
+
+    [Fact]
     public void ConsumedTabKeyDownSuppressesItsTranslatedNavigation()
     {
         using var form = new Form();
