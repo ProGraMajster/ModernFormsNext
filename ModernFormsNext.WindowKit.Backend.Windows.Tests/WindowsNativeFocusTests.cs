@@ -19,6 +19,7 @@ public sealed class WindowsNativeFocusTests(ITestOutputHelper output)
     [InlineData("--pages", "PAGE_NAVIGATION:PASS:")]
     [InlineData("--page-composition", "PAGE_COMPOSITION:PASS:")]
     [InlineData("--app-shell", "APP_SHELL:PASS:")]
+    [InlineData("--expander", "EXPANDER:PASS:HWND")]
     [InlineData("--shadow-typography", "SHADOW_TYPOGRAPHY:PASS:")]
     [InlineData("--vector-geometry", "VECTOR_GEOMETRY:PASS:HWND")]
     [InlineData("--animation-recipe", "ANIMATION_RECIPE:PASS:HWND")]

@@ -67,6 +67,7 @@ type.
 | --- | --- | --- | --- |
 | `ModernFormsNext.Control` | `Component` | Windows / experimental Android | [Control](control.md) |
 | `ModernFormsNext.FlowLayoutPanel` | `Panel` | Windows / experimental Android | [FlowLayoutPanel](flow-layout-panel.md) |
+| `ModernFormsNext.Expander` | `Control` | Windows / experimental Android | [Expander](expander.md) |
 | `ModernFormsNext.GroupBox` | `Control` | Windows / experimental Android | [GroupBox](group-box.md) |
 | `ModernFormsNext.HorizontalScrollBar` | `ScrollBar` | Windows / experimental Android | [HorizontalScrollBar](horizontal-scroll-bar.md) |
 | `ModernFormsNext.Panel` | `ScrollableControl` | Windows / experimental Android | [Panel](panel.md) |
