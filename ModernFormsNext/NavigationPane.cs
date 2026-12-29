@@ -1,25 +1,32 @@
 using System;
 using System.Drawing;
-using System.Linq;
 using ModernFormsNext.Renderers;
 
 namespace ModernFormsNext;
 
-/// <summary>
-/// Represents a NavigationPane control.
-/// </summary>
+/// <summary>Displays a vertical list of choices with a single optional selection.</summary>
+/// <remarks>Change items and selection on the UI thread. The host manages the associated content.</remarks>
+/// <example>
+/// <code>
+/// var pane = new NavigationPane();
+/// pane.SelectedItemChanged += (_, _) => form.Text = pane.SelectedItem?.Text ?? "Home";
+/// pane.Items.Add(new NavigationPaneItem(icon, "Reports"));
+/// pane.Items.RemoveAt(0); // The form title returns to Home.
+/// </code>
+/// </example>
 public class NavigationPane : Control
 {
-    /// <summary>
-    /// Initializes a new instance of the NavigationPane class.
-    /// </summary>
+    private Rectangle layout_bounds;
+    private int layout_dpi;
+
+    /// <summary>Creates an empty, left-docked pane with no selection.</summary>
     public NavigationPane ()
     {
         Items = new NavigationPaneItemCollection (this);
         Dock = DockStyle.Left;
     }
 
-    /// <inheritdoc/>
+    /// <summary>Gets the default size of 49 by 600 logical pixels.</summary>
     protected override Size DefaultSize => new Size (49, 600);
 
     /// <inheritdoc/>
@@ -30,18 +37,48 @@ public class NavigationPane : Control
             style.Border.Right.Color = Theme.BorderLowColor;
         });
 
-    // Returns the item at the specified location.
-    private NavigationPaneItem? GetItemAtLocation (Point location) => Items.FirstOrDefault (tp => tp.Bounds.Contains (location));
+    private int GetItemIndexAtLocation (Point location)
+    {
+        // Input can arrive after an edit but before the next paint.
+        LayoutItems ();
 
-    /// <summary>
-    /// Gets the collection of items contained by this NavigationPane.
-    /// </summary>
+        for (var i = 0; i < Items.Count; i++)
+            if (Items[i].Bounds.Contains (location))
+                return i;
+
+        return -1;
+    }
+
+    /// <summary>Gets the choices displayed by this pane.</summary>
+    /// <value>A live collection, initially empty. Its first insertion selects the new item.</value>
     public NavigationPaneItemCollection Items { get; }
 
-    // Layout the items.
     private void LayoutItems ()
     {
-        StackLayoutEngine.VerticalExpand.Layout (ClientRectangle, Items.Cast<ILayoutable> ());
+        var bounds = ClientRectangle;
+        var dpi = DeviceDpi;
+        if (layout_bounds == bounds && layout_dpi == dpi)
+            return;
+
+        StackLayoutEngine.VerticalExpand.Layout (bounds, Items);
+        layout_bounds = bounds;
+        layout_dpi = dpi;
+    }
+
+    internal void ItemsChanged (bool selectionChanged)
+    {
+        // Force fresh bounds even when an edit preserves count and client size.
+        layout_dpi = -1;
+        RefreshSelection (selectionChanged);
+    }
+
+    private void RefreshSelection (bool selectionChanged)
+    {
+        // Handlers can edit the collection again. Never restore an index after notification.
+        if (selectionChanged)
+            OnSelectedItemChanged (EventArgs.Empty);
+
+        Invalidate ();
     }
 
     /// <inheritdoc/>
@@ -49,18 +86,15 @@ public class NavigationPane : Control
     {
         base.OnClick (e);
 
-        var clicked_item = GetItemAtLocation (e.Location);
-
-        // This does a null check
-        if (clicked_item?.Enabled == true)
-            SelectedItem = clicked_item;
+        var index = GetItemIndexAtLocation (e.Location);
+        if (index >= 0 && Items[index].Enabled)
+            SelectedIndex = index;
     }
 
     /// <inheritdoc/>
     protected override void OnMouseLeave (EventArgs e)
     {
         base.OnMouseLeave (e);
-
         Items.HoveredIndex = -1;
     }
 
@@ -68,53 +102,57 @@ public class NavigationPane : Control
     protected override void OnMouseMove (MouseEventArgs e)
     {
         base.OnMouseMove (e);
-
-        var hover_item = GetItemAtLocation (e.Location);
-        Items.HoveredIndex = hover_item is null ? -1 : Items.IndexOf (hover_item);
+        Items.HoveredIndex = GetItemIndexAtLocation (e.Location);
     }
 
     /// <inheritdoc/>
     protected override void OnPaint (PaintEventArgs e)
     {
         base.OnPaint (e);
-
-        // TODO: This should only be done when items are added or removed, or the NavigationPane is resized.
         LayoutItems ();
-
         RenderManager.Render (this, e);
     }
 
-    /// <summary>
-    /// Raises the SelectedItemChanged event.
-    /// </summary>
+    /// <summary>Raises <see cref="SelectedItemChanged"/> after updating selection and before requesting repaint.</summary>
+    /// <param name="e">The event data.</param>
+    /// <remarks>Call the base implementation to notify subscribers. They may make further edits synchronously.</remarks>
     protected virtual void OnSelectedItemChanged (EventArgs e) => SelectedItemChanged?.Invoke (this, e);
 
-    /// <summary>
-    /// Raised on the UI thread when pointer input or a programmatic selection changes the pane's selection.
-    /// </summary>
+    /// <summary>Occurs once per change of selected item identity, including transitions to or from no selection.</summary>
+    /// <remarks>
+    /// Pointer clicks, assignments and collection edits notify synchronously on the UI thread.
+    /// Ownership and indexes are current during notification. Moving the same choice to another
+    /// index by editing earlier items does not raise this event.
+    /// </remarks>
     public event EventHandler? SelectedItemChanged;
 
     /// <inheritdoc/>
     public override ControlStyle Style { get; } = new ControlStyle (DefaultStyle);
 
-    /// <summary>
-    /// Gets or sets the index of the currently selected item.
-    /// </summary>
+    /// <summary>Gets or sets the zero-based index of the selected choice.</summary>
+    /// <value>A valid item index, or -1 for no selection (the default).</value>
+    /// <exception cref="ArgumentOutOfRangeException">The value is below -1 or at least the item count.</exception>
+    /// <remarks>Selection also positions the focus cue without transferring keyboard focus.</remarks>
     public int SelectedIndex {
         get => Items.SelectedIndex;
         set {
+            if (value < -1 || value >= Items.Count)
+                throw new ArgumentOutOfRangeException (nameof (value));
+
             if (Items.SelectedIndex != value) {
                 Items.SelectedIndex = value;
-                OnSelectedItemChanged (EventArgs.Empty);
-
-                Invalidate ();
+                RefreshSelection (selectionChanged: true);
             }
         }
     }
 
-    /// <summary>
-    /// Gets or sets the currently selected item.
-    /// </summary>
+    /// <summary>Gets or sets the selected choice by reference.</summary>
+    /// <value>An item owned by this pane, or null to clear selection. Initially null.</value>
+    /// <exception cref="ArgumentException">The non-null item does not belong to this pane.</exception>
+    /// <remarks>
+    /// Replacing the selected item selects its replacement. Removing it selects the previous
+    /// item, or the new first item if available. An empty pane has no selection.
+    /// </remarks>
     public NavigationPaneItem? SelectedItem {
         get => SelectedIndex >= 0 ? Items[SelectedIndex] : null;
         set {
@@ -123,12 +161,14 @@ public class NavigationPane : Control
                 return;
             }
 
-            var index = Items.IndexOf (value);
+            for (var i = 0; i < Items.Count; i++) {
+                if (ReferenceEquals (Items[i], value)) {
+                    SelectedIndex = i;
+                    return;
+                }
+            }
 
-            if (index == -1)
-                throw new ArgumentException ("Item is not part of this list");
-
-            SelectedIndex = index;
+            throw new ArgumentException ("Item is not part of this pane.", nameof (value));
         }
     }
 }
