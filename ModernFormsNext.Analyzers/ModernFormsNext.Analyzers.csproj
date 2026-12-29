@@ -1,0 +1,27 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>netstandard2.0</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <!-- The release solution has a fixed package inventory. Pack this tool explicitly. -->
+    <IsPackable Condition="'$(PackLayoutAnalyzer)' == 'true'">true</IsPackable>
+    <IsPackable Condition="'$(PackLayoutAnalyzer)' != 'true'">false</IsPackable>
+    <IncludeBuildOutput>false</IncludeBuildOutput>
+    <IncludeSymbols>false</IncludeSymbols>
+    <SuppressDependenciesWhenPacking>true</SuppressDependenciesWhenPacking>
+    <Version>$(ModernFormsNextPackageVersion)</Version>
+    <Description>Optional C# layout pairing diagnostic and code fix for ModernFormsNext applications.</Description>
+    <PackageTags>ModernFormsNext;roslyn;analyzer;layout</PackageTags>
+    <EnforceExtendedAnalyzerRules>true</EnforceExtendedAnalyzerRules>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.CodeAnalysis.CSharp" Version="4.14.0" PrivateAssets="all" />
+    <ProjectReference Include="../ModernFormsNext.Analyzers.CodeFixes/ModernFormsNext.Analyzers.CodeFixes.csproj" ReferenceOutputAssembly="false" PrivateAssets="all" />
+    <None Include="../ModernFormsNext.Analyzers.CodeFixes/bin/$(Configuration)/$(TargetFramework)/ModernFormsNext.Analyzers.CodeFixes.dll" Pack="true" PackagePath="analyzers/dotnet/cs" />
+    <None Include="$(OutputPath)$(AssemblyName).dll" Pack="true" PackagePath="analyzers/dotnet/cs" />
+    <None Include="../icon.png" Pack="true" PackagePath="/" />
+    <None Update="README.md" Pack="true" PackagePath="/" />
+    <AdditionalFiles Include="AnalyzerReleases.*.md" />
+  </ItemGroup>
+</Project>

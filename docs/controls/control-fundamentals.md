@@ -54,6 +54,9 @@ that wires it often returns before the component is used.
 - Use `SuspendLayout()` and `ResumeLayout()` around a batch of structural
   changes. `PerformLayout()` requests layout. `Invalidate()` schedules
   rendering of changed visual content.
+  Use a `finally` block so early exits release the suspension. The optional
+  [MFN0001 analyzer](https://github.com/ProGraMajster/ModernFormsNext/tree/develop/2.0.0/ModernFormsNext.Analyzers)
+  checks direct pairs in C# applications.
 - Specify geometry in logical units unless the relevant API asks for device
   pixels. Use [high DPI](../high-dpi.md) and
   [right-to-left layout](../right-to-left-layout.md) when interacting with native
