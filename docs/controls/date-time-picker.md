@@ -12,7 +12,9 @@ for imports, ownership and startup.
 ## Quick start
 
 ```csharp
-var control = form.Controls.Add(new DateTimePicker());
+// Set the scheduling application's culture on the UI thread before showing the form.
+System.Globalization.CultureInfo.CurrentCulture = System.Globalization.CultureInfo.GetCultureInfo("en-US");
+var control = form.Controls.Add(new DateTimePicker { Value = DateTime.Today.AddDays(7).AddHours(9) });
 ```
 
 ## Configuration example
@@ -39,6 +41,23 @@ control.ValueChanged += (_, _) => form.Text = control.Value.ToShortDateString();
 ## Methods and behavior
 
 Assign a valid range before restoring the selected value. Read Checked independently when your model permits an empty date.
+
+### Calendar language and Today
+
+For an appointment initially set for next week at 09:00, focus the picker and
+press F4. The day view shows **Today** in an English calendar. Clicking it moves
+focus to the local date (or the nearest allowed date) and leaves the popup open.
+Press Enter to commit the focused date, retaining 09:00 within the time limits,
+or Escape to keep the original appointment. Navigation alone raises no
+`ValueChanged` event.
+
+The footer and its accessible name follow `CultureInfo.CurrentCulture`, like
+the month and weekday headings. Polish (`pl`, including `pl-PL`) uses **Dzisiaj**
+and German (`de`, including `de-AT`) uses **Heute**. English **Today** is the
+fallback for every other language and the invariant culture. Changing
+`CurrentUICulture` alone has no effect. The example changes the culture for
+other formatting on the same thread too. After a language change, reopen
+the popup to refresh the display.
 
 ## Events
 

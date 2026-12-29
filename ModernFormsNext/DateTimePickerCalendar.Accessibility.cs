@@ -144,7 +144,7 @@ internal partial class DateTimePickerCalendar
                 };
                 if (IsHeader) return culture.DateTimeFormat.GetDayName((DayOfWeek)(((int)owner.FirstDayOfWeek + kind - 5) % 7));
                 return kind switch { 0 => "Previous", 1 => "Next", 2 => culture.DateTimeFormat.GetMonthName(owner.DisplayMonth.Month),
-                    3 => owner.DisplayMonth.Year.ToString(culture), _ => "Today" };
+                    3 => owner.DisplayMonth.Year.ToString(culture), _ => TodayButtonText };
             }
             set { }
         }
