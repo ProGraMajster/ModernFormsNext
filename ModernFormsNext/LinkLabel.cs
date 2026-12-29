@@ -218,6 +218,8 @@ namespace ModernFormsNext
         /// <summary>
         /// Occurs when a link is clicked.
         /// </summary>
+        /// <remarks>Activation sets the range visited before assigning link focus and raising this
+        /// event. For a whole-link command that records success, see <see cref="HyperlinkButton"/>.</remarks>
         public event EventHandler<LinkLabelLinkClickedEventArgs>? LinkClicked;
 
         /// <summary>

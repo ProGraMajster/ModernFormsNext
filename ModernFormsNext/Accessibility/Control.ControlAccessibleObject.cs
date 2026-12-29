@@ -469,6 +469,9 @@ public partial class Control
 
             switch (action)
             {
+                case AccessibleActions.Invoke when owner is HyperlinkButton hyperlink:
+                    return hyperlink.Activate();
+
                 case AccessibleActions.Invoke when owner is Button button:
                     button.PerformClick();
                     return true;
@@ -579,6 +582,7 @@ public partial class Control
         private static string? GetDefaultAction(Control owner)
             => owner switch
             {
+                HyperlinkButton => "Open",
                 Button => "Press",
                 CheckBox checkBox => checkBox.Checked ? "Uncheck" : "Check",
                 ComboBox comboBox => comboBox.DroppedDown ? "Close" : "Open",
@@ -610,6 +614,7 @@ public partial class Control
             {
                 ControlAdapter { ParentForm: Form { IsAccessibilityDialog: true } } => AccessibleRole.Dialog,
                 ControlAdapter => AccessibleRole.Window,
+                HyperlinkButton => AccessibleRole.Link,
                 Button => AccessibleRole.PushButton,
                 CheckBox => AccessibleRole.CheckButton,
                 ComboBox => AccessibleRole.ComboBox,
@@ -644,6 +649,7 @@ public partial class Control
             {
                 ControlAdapter { ParentForm: Form { IsAccessibilityDialog: true } } => AccessibleControlType.Dialog,
                 ControlAdapter => AccessibleControlType.Window,
+                HyperlinkButton => AccessibleControlType.Hyperlink,
                 Button => AccessibleControlType.Button,
                 CheckBox => AccessibleControlType.CheckBox,
                 RadioButton => AccessibleControlType.RadioButton,
@@ -729,6 +735,11 @@ public partial class Control
 
                 if (dataGridView.ReadOnly)
                     state |= AccessibleStates.ReadOnly;
+            }
+            else if (owner is HyperlinkButton hyperlink)
+            {
+                state |= AccessibleStates.Linked;
+                if (hyperlink.LinkVisited) state |= AccessibleStates.Traversed;
             }
             else if (owner is LinkLabel linkLabel)
             {

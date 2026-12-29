@@ -3,6 +3,7 @@ using ModernFormsNext.CodeGeneration.CSharp;
 using ModernFormsNext.CodeGeneration.Reverse;
 using ModernFormsNext.Designer.Properties;
 using ModernFormsNext.Designer.Services;
+using ModernFormsNext.Designer.Surface;
 using ModernFormsNext.Designing;
 using Xunit;
 
@@ -11,6 +12,8 @@ namespace ModernFormsNext.Designer.Tests;
 public sealed class CommandDesignerTests
 {
     [Theory]
+    [InlineData(typeof(HyperlinkButton), "Destination")]
+    [InlineData(typeof(HyperlinkButton), "NavigationOpener")]
     [InlineData(typeof(Button), "Command")]
     [InlineData(typeof(Button), "CommandParameter")]
     [InlineData(typeof(Button), "CommandTarget")]
@@ -32,6 +35,49 @@ public sealed class CommandDesignerTests
         var metadata = new DesignMetadataReader().ReadProperty(type.GetProperty(name)!);
         Assert.True(metadata.IsHidden);
         Assert.False(metadata.Serialize);
+    }
+
+    [Fact]
+    public void HyperlinkButtonRoundTripsPresentationWithoutAnExecutableAction()
+    {
+        using var session = new DesignerSession();
+        var document = CreateDocument("HyperlinkButton");
+        session.OpenDocument(document, "Links.mfdesign");
+        session.SelectNode(Assert.Single(document.Controls));
+        AssertRuntimePropertiesHidden(session);
+        var properties = new DesignerPropertyGridState(session).Properties;
+        Assert.DoesNotContain(properties, p => p.Name is "Destination" or "NavigationOpener");
+        foreach (var (name, value) in new[] { ("LinkBehavior", "HoverUnderline"), ("FocusInset", "3"), ("LinkVisited", "True") })
+        {
+            var property = Assert.Single(new DesignerPropertyGridState(session).Properties, p => p.Name == name);
+            Assert.True(property.TryCommit(value, out var error), error);
+        }
+
+        string json = DesignDocumentSerializer.Default.Serialize(session.Document);
+        var reopened = DesignDocumentSerializer.Default.Deserialize(json);
+        var generator = new CSharpDesignerGenerator();
+        var generated = generator.Generate(reopened);
+        Assert.True(generated.Succeeded, string.Join(Environment.NewLine, generated.Validation.Errors));
+        Assert.Contains("LinkBehavior.HoverUnderline", generated.Code);
+        foreach (string name in new[] { "Destination", "NavigationOpener", "Command" })
+        {
+            Assert.DoesNotContain(name, json);
+            Assert.DoesNotContain(name, generated.Code);
+        }
+        var parsed = new CSharpDesignerParser().Parse(generated.Code);
+        Assert.True(parsed.Success, string.Join(Environment.NewLine, parsed.Diagnostics.Select(d => d.Message)));
+        Assert.Equal(generated.Code, generator.Generate(Assert.IsType<DesignDocument>(parsed.Document)).Code);
+        using var preview = new HyperlinkButton();
+        var errors = new List<string>();
+        DesignerSurfaceRenderer.ApplyPreviewProperties(preview, Assert.Single(parsed.Document!.Controls), errors, includeLayout: false);
+        Assert.Empty(errors);
+        Assert.Equal("Action", preview.Text);
+        Assert.Equal(LinkBehavior.HoverUnderline, preview.LinkBehavior);
+        Assert.Equal(3, preview.FocusInset);
+        Assert.True(preview.LinkVisited);
+        Assert.Null(preview.Destination);
+        Assert.Null(preview.NavigationOpener);
+        Assert.Null(preview.Command);
     }
 
     [Theory]

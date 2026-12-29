@@ -5,7 +5,7 @@ using System.Text;
 namespace ModernFormsNext
 {
     /// <summary>
-    /// Specifies how link text should be underlined in a <see cref="LinkLabel"/>.
+    /// Specifies how link text should be underlined in a <see cref="LinkLabel"/> or <see cref="HyperlinkButton"/>.
     /// </summary>
     public enum LinkBehavior
     {

@@ -38,6 +38,7 @@ type.
 | --- | --- | --- | --- |
 | `ModernFormsNext.DateTimePicker` | `Control` | Windows / experimental Android host | [DateTimePicker](date-time-picker.md) |
 | `ModernFormsNext.Label` | `Control` | Windows / experimental Android | [Label](label.md) |
+| `ModernFormsNext.HyperlinkButton` | `Button` | Windows / experimental Android | [HyperlinkButton](hyperlink-button.md) |
 | `ModernFormsNext.LinkLabel` | `Label` | Windows / experimental Android | [LinkLabel](link-label.md) |
 | `ModernFormsNext.MarkdownEditor` | `Panel` | Windows / experimental Android | [MarkdownEditor](markdown-editor.md) |
 | `ModernFormsNext.MaskedTextBox` | `TextBox` | Windows / experimental Android | [MaskedTextBox](masked-text-box.md) |

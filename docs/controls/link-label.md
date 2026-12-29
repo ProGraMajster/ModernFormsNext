@@ -41,7 +41,7 @@ Configure Links for several ranges or LinkArea for one. Interpret the link data 
 
 ## Events
 
-LinkClicked identifies the activated link. Updating visited styling does not itself activate a link.
+Activation marks the range visited before setting link focus and raising LinkClicked. For a single command or cancelable HTTPS action that records visits after success, use [HyperlinkButton](hyperlink-button.md). Updating visited styling does not itself activate a link.
 
 ## Platform support
 

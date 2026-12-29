@@ -52,6 +52,8 @@
       href: content/docs/controls/date-time-picker.md
     - name: Label
       href: content/docs/controls/label.md
+    - name: HyperlinkButton
+      href: content/docs/controls/hyperlink-button.md
     - name: LinkLabel
       href: content/docs/controls/link-label.md
     - name: MarkdownEditor

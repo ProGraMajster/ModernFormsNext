@@ -92,31 +92,40 @@ internal sealed class CommandSource(ICommandBindingTargetProvider owner) : IDisp
         return Refresh() && owner.Enabled;
     }
 
-    internal void Execute()
+    internal int Version => version;
+
+    internal void Execute() => TryExecute(null, out _);
+
+    // Check an optional action lifetime *after* CanExecute/EnabledChanged and immediately
+    // before dispatch. Ordinary button/menu sources retain their existing policy.
+    internal bool TryExecute(Func<bool>? isCurrent, out Task? completion)
     {
+        completion = null;
         VerifyAccess();
         if (!owner.Enabled)
-            return;
+            return false;
 
         // Click handlers can replace the command or parameter. Snapshot only after Click, then
         // reject the snapshot if predicate/EnabledChanged callbacks mutate the binding again.
         ICommand? current = command;
         object? currentParameter = parameter;
         int currentVersion = version;
-        if (current is not null && Refresh(out var invocation) && currentVersion == version && owner.Enabled)
+        if (current is not null && Refresh(out var invocation) && currentVersion == version && owner.Enabled && isCurrent?.Invoke() != false)
         {
             // The sealed framework helper can consume this fresh guarded evaluation. Calling
             // its public Execute would evaluate again outside our fail-closed/version guard.
             // Arbitrary ICommand implementations retain their own normal Execute contract.
             if (invocation is not null)
-                invocation.Execute();
-            else if (current is DelegateCommand delegateCommand)
+                return invocation.Execute(isCurrent);
+            if (current is DelegateCommand delegateCommand)
                 delegateCommand.ExecuteCore(currentParameter);
             else if (current is AsyncCommand asyncCommand)
-                asyncCommand.ExecuteCore(currentParameter);
+                completion = asyncCommand.ExecuteCore(currentParameter, isCurrent);
             else
                 current.Execute(currentParameter);
+            return true;
         }
+        return false;
     }
 
     private bool Refresh() => Refresh(out _);
