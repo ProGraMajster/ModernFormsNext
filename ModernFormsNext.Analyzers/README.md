@@ -7,7 +7,7 @@ MFN0001 warns at a ModernFormsNext `Control.SuspendLayout()` call when a method 
 Use a C# compiler host with Roslyn 4.14 or later. From the repository root, create the local package with:
 
 ```shell
-dotnet pack ModernFormsNext.Analyzers -c Release -p:PackLayoutAnalyzer=true -o artifacts/layout-feed
+dotnet pack ModernFormsNext.Analyzers -c Release -p:IsPackable=true -o artifacts/layout-feed
 ```
 
 Add that directory as a local NuGet source. Reference the package in the application using the version printed by pack (the repository package version). For example:

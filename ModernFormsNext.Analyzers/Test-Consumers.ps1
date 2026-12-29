@@ -4,7 +4,7 @@ $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot
 $work = Join-Path $root "artifacts/layout-analyzer/$([guid]::NewGuid().ToString('N'))"
 $feed = New-Item -ItemType Directory -Path "$work/feed" -Force
-dotnet pack $PSScriptRoot -c Release -p:PackLayoutAnalyzer=true -o $feed.FullName
+dotnet pack $PSScriptRoot -c Release -p:IsPackable=true -o $feed.FullName
 if ($LASTEXITCODE) { throw 'Could not pack the layout analyzer.' }
 $package = Get-ChildItem $feed.FullName -Filter '*.nupkg'
 $version = $package.BaseName.Substring('ModernFormsNext.Analyzers.'.Length)
