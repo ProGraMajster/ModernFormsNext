@@ -225,7 +225,7 @@ namespace ModernFormsNext.Renderers
 
             canvas.DrawRect (ToSKRect (control.TodayButtonRectangle), borderPaint);
 
-            const string text = "Dzisiaj";
+            string text = DateTimePickerCalendar.TodayButtonText;
             using var paint = CreateTextPaintFrom (textPaint, text);
             DrawCenteredText (canvas, text, control.TodayButtonRectangle, paint);
         }

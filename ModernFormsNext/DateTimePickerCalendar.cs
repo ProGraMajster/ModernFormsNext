@@ -102,6 +102,13 @@ namespace ModernFormsNext
 
         internal Rectangle HoveredRectangle => hoveredRect;
 
+        // Resolve on each paint and accessibility query so an open calendar follows its date headings.
+        internal static string TodayButtonText => CultureInfo.CurrentCulture.TwoLetterISOLanguageName switch {
+            "pl" => "Dzisiaj",
+            "de" => "Heute",
+            _ => "Today"
+        };
+
         internal DayOfWeek FirstDayOfWeek => CultureInfo.CurrentCulture.DateTimeFormat.FirstDayOfWeek;
 
         protected override void OnResize (EventArgs e)

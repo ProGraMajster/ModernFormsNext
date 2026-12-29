@@ -15,7 +15,23 @@ namespace ModernFormsNext
     /// Win32 DateTimePicker control. The class contains the control state, input handling,
     /// layout calculations, and public API, while all drawing logic is delegated to
     /// <see cref="DateTimePickerRenderer"/>.
+    /// <para>
+    /// The calendar uses <see cref="CultureInfo.CurrentCulture"/> on the UI thread for date headings
+    /// and the Today button's caption and accessible name. Polish and German use localized captions.
+    /// English is the fallback for all other languages and the invariant culture.
+    /// </para>
+    /// <para>
+    /// Today moves focus to the local date within <see cref="MinDate"/> and <see cref="MaxDate"/>.
+    /// Press Enter to commit the focused date or Escape to dismiss the day view without changing
+    /// <see cref="Value"/>. The time of day is preserved within the allowed range.
+    /// </para>
     /// </remarks>
+    /// <example>
+    /// <code>
+    /// CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo("en-US");
+    /// var appointment = form.Controls.Add(new DateTimePicker { Value = DateTime.Today.AddDays(7).AddHours(9) });
+    /// </code>
+    /// </example>
     [DefaultProperty (nameof (Value))]
     [DefaultEvent (nameof (ValueChanged))]
     public partial class DateTimePicker : Control
@@ -338,12 +354,12 @@ namespace ModernFormsNext
         public event EventHandler? ValueChanged;
 
         /// <summary>
-        /// Occurs when the drop-down part of the control is opened.
+        /// Occurs after the calendar is created and before the popup is shown.
         /// </summary>
         public event EventHandler? DropDown;
 
         /// <summary>
-        /// Occurs when the drop-down part of the control is closed.
+        /// Occurs when the calendar session ends, including dismissal without a selection.
         /// </summary>
         public event EventHandler? CloseUp;
 
