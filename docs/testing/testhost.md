@@ -45,6 +45,68 @@ normal chrome configuration. `host.Input`, `host.FocusedControl`, `Resize` and `
 the first hosted window; use each `TestWindowHost` explicitly for multi-window tests.
 For a complete serialized xUnit fixture, see the [application test template](testhost-template.md).
 
+## Stress localized labels
+
+Keep the normal catalog lookup, culture selection and fallback chain in the app.
+In a test build, opt in **after** finding a translated display template and **before**
+calling `string.Format`. Pass paths, identifiers and user text as arguments. The helper
+cannot identify sensitive content inside a literal. Leave keys, missing translations,
+fallbacks and non-display entries outside the transform.
+
+```csharp
+using System;
+using System.Collections.Generic;
+using ModernFormsNext;
+using ModernFormsNext.Testing;
+
+var catalog = new Dictionary<string, string> { ["save"] = "Save changes" };
+string Lookup(string key, bool stress = false)
+{
+    if (!catalog.TryGetValue(key, out var template))
+        return key; // Substitute the app's normal fallback here.
+    return stress ? PseudoLocalization.Expand(template) : template;
+}
+
+using var host = ModernFormsTestHost.Create();
+var form = new Form { UseSystemDecorations = true };
+var label = form.Controls.Add(new Label {
+    Bounds = new(0, 0, 300, 48), Text = Lookup("save"),
+    Multiline = false, AutoEllipsis = false
+});
+using var window = host.Show(form, new TestViewport(320, 120, 1.5));
+int Fit() => (int)Math.Ceiling(TextMeasurer.MeasureText(label.Text, label).Width / label.Scaling) + 4;
+
+label.Width = Fit();
+using var normal = window.CaptureRenderedSnapshot();
+label.Text = Lookup("save", stress: true);
+using var clipped = window.CaptureRenderedSnapshot();
+label.Width = Fit();
+using var repaired = window.CaptureRenderedSnapshot();
+```
+
+The sample reserves four logical pixels beyond the measured text. Account for any
+additional padding, border or image in your own layout. At the old width the closing
+bracket disappears. The [executable regression](../../ModernFormsNext.Testing.Tests/PseudoLocalizationTests.cs)
+compares the original and repaired frames against wider renders on the same host,
+including the closing bracket, at 100%, 150% and 200% in light and dark themes.
+
+`Expand("Save")` returns `[Sávë~~]`. Empty input stays empty. Each entry gets one pair
+of brackets. Each line earns one trailing `~` per three literal graphemes, rounded up,
+with 64 tildes shared across lines in order (at most 66 extra UTF-16 units).
+CR, LF, tabs and other controls are preserved and earn no padding. Only standalone
+ASCII vowels are accented. A single `&` protects the next hotkey, and `&&`, `{{` and
+`}}` each count as one literal. A dangling mnemonic at a line end leaves the entry unchanged.
+
+.NET composite items such as `{0,-12:C2}` stay verbatim and earn no padding.
+For example, `{{{0:000}}}` surrounds a formatted number with literal braces.
+If `CompositeFormat.Parse` rejects the template (including nested items or named
+placeholders), the original is returned. Formatting can still throw for invalid
+arguments or syntax. Use a catalog-specific adapter for other grammars.
+
+Unmarked labels can reveal missed lookups. Check real translations, font coverage,
+RTL and native platform behavior separately. This headless exercise changes no culture
+or controls outside the explicit assignments above.
+
 ## Architecture
 
 The host scopes the existing window factory, UI dispatcher, application runtime, default animation
