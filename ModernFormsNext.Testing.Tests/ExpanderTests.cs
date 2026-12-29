@@ -252,10 +252,18 @@ public sealed class ExpanderTests
         Assert.True(editor.Top > down.ToggleButton.Bottom);
         Assert.True(up.Content!.Bottom < up.ToggleButton.Top);
         Assert.True(ThemeManager.Current.Apply(BuiltInThemes.Light, new ThemeApplyOptions { TextScale = 1 }).Success);
+        // The fixed-width checkbox can dominate the expanded width on narrower system fonts.
+        // Measure the header alone, and check its actual arranged label as well.
+        up.IsExpanded = false;
+        var caption = Assert.Single(up.Controls.OfType<Label>());
+        int labelWidth = caption.Width;
         int before = up.PreferredSize.Width;
         using var light = window.CaptureRenderedSnapshot();
         Assert.True(ThemeManager.Current.Apply(BuiltInThemes.Dark, new ThemeApplyOptions { TextScale = 2 }).Success);
         Assert.True(up.PreferredSize.Width > before);
+        Assert.True(caption.Width > labelWidth);
+        up.IsExpanded = true;
+        Assert.True(up.Content.Visible);
         window.Input.Click(gallery.Controls[2]);
         Assert.Equal(352, editor.Right);
         Assert.Equal(162, editor.Bottom);
