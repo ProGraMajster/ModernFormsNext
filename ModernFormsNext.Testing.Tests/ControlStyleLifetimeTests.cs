@@ -7,6 +7,19 @@ namespace ModernFormsNext.Testing.Tests;
 public sealed class ControlStyleLifetimeTests
 {
     [Fact]
+    public void InvalidOrThrowingInitializerDoesNotRegisterAHandler()
+    {
+        using var host = ModernFormsTestHost.Create();
+        Collect();
+        int baseline = HandlerCount();
+        var error = new InvalidOperationException();
+        Assert.Throws<ArgumentNullException>("setDefaults", () => new ControlStyle(null, null!));
+        Assert.Same(error, Assert.Throws<InvalidOperationException>(() =>
+            new ControlStyle(null, _ => throw error)));
+        Assert.Equal(baseline, HandlerCount());
+    }
+
+    [Fact]
     public void DroppedStyleAndCapturedStateAreCollectible()
     {
         using var host = ModernFormsTestHost.Create();

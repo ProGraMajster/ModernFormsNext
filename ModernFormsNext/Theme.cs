@@ -417,9 +417,17 @@ namespace ModernFormsNext
         internal static void NotifyChanged() => InvokeThemeChanged();
 
         /// <summary>
-        /// Raised when a theme color is changed. Controls listen
-        /// for this event to know when to repaint themselves.
+        /// Raised synchronously when theme values change, before the application notifies controls.
         /// </summary>
+        /// <remarks>
+        /// Change the theme on the UI thread. Static property writes between <see cref="BeginUpdate"/>
+        /// and the outermost <see cref="EndUpdate"/> produce a single notification. The sender is
+        /// <see langword="null"/> and the argument is <see cref="EventArgs.Empty"/>.
+        /// Handlers and live <see cref="ControlStyle"/> defaults run in subscription order.
+        /// Changes to subscriptions during dispatch affect subsequent notifications. Exceptions
+        /// interrupt dispatch. Direct event subscriptions are strong and must be removed by
+        /// their owners. Style defaults are subscribed automatically for the style's lifetime.
+        /// </remarks>
         public static event EventHandler? ThemeChanged;
 
         /// <summary>
