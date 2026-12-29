@@ -24,7 +24,12 @@ control.ThreeState = true;
 ## Interaction example
 
 ```csharp
+control.CheckedChanged += (_, _) => Console.WriteLine($"Checked = {control.Checked}");
 control.CheckStateChanged += (_, _) => form.Text = control.CheckState.ToString();
+
+control.Checked = true;                       // Prints True and updates the title.
+control.CheckState = CheckState.Indeterminate; // Only the title changes.
+control.CheckState = CheckState.Indeterminate; // Neither handler runs.
 ```
 
 ## Properties
@@ -33,15 +38,32 @@ control.CheckStateChanged += (_, _) => form.Text = control.CheckState.ToString()
 | --- | --- | --- | --- |
 | `ThreeState` | `bool` | false | Allows the indeterminate state during user cycling. |
 | `AutoCheck` | `bool` | true | Updates state on activation. |
-| `Checked` | `bool` | false | Projects the current check state to a Boolean. |
+| `Checked` | `bool` | false | True for both Checked and Indeterminate. |
+| `CheckState` | `CheckState` | Unchecked | The exact state, including Indeterminate. |
 
 ## Methods and behavior
 
-Assign CheckState when restoring a mixed value. Assign Checked when the underlying setting is strictly Boolean.
+Set `CheckState` on the UI thread to restore a mixed value, even in two-state mode.
+Assigning `Checked = true` selects `CheckState.Checked`, so it clears a mixed
+state while keeping the Boolean value true. Assigning false selects Unchecked.
+A state change requests a repaint without requesting layout.
 
 ## Events
 
-CheckedChanged tracks the Boolean projection. CheckStateChanged tracks transitions between all supported states, including programmatic assignments.
+With `AutoCheck` enabled, a click or release of Space or Enter updates the
+state before `Click`. In three-state mode the cycle is as follows.
+
+| Transition | Events before `Click`, in order |
+| --- | --- |
+| Unchecked → Checked | `CheckedChanged`, `CheckStateChanged` |
+| Checked → Indeterminate | `CheckStateChanged` |
+| Indeterminate → Unchecked | `CheckedChanged`, `CheckStateChanged` |
+
+Two-state activation toggles between Unchecked and Checked. It raises
+`CheckedChanged` followed by `CheckStateChanged`. With `AutoCheck` disabled, activation still raises
+`Click` and leaves the state alone. Programmatic changes follow the same
+property event rules without raising `Click`. Assigning the current enum
+value raises neither event.
 
 ## Platform support
 
@@ -55,7 +77,9 @@ See the [Visual Studio host guide](../visual-studio-designer-host.md).
 
 ## Accessibility and practical considerations
 
-Keyboard activation changes the state when the control has focus. Give the option a text label.
+Give the option a text label. After each `CheckStateChanged`, accessibility
+clients receive `StateChange` then `ValueChange`. Indeterminate is exposed
+as Mixed even though `Checked` is true.
 
 ## Related guides and API
 
