@@ -326,6 +326,7 @@ public sealed class AndroidWindowingContractTests
         Assert.DoesNotContain(AndroidAccessibilityMapper.ActionClick, AndroidAccessibilityMapper.Actions(peer));
         Assert.True(AndroidAccessibilityMapper.PerformAction(peer, AndroidAccessibilityMapper.ActionExpand, null));
         Assert.True(button.IsDropDownOpen);
+        Assert.Equal(200, Assert.IsType<AndroidPopupImpl>(f.Host.Presented.Last()).RequestedSize.Width);
         Assert.True(AndroidAccessibilityMapper.PerformAction(peer, AndroidAccessibilityMapper.ActionCollapse, null));
         var previous = ThemeManager.Current.ActiveTheme!;
         try
@@ -337,10 +338,12 @@ public sealed class AndroidWindowingContractTests
                 Assert.True(button.IsDropDownOpen);
                 Theme.SetBuiltInTheme(x == 40 ? BuiltInTheme.Dark : BuiltInTheme.Light);
                 var popup = Assert.IsType<AndroidPopupImpl>(f.Host.Presented.Last());
-                f.Host.Geometry(popup, new(200, 60), 2);
+                Assert.Equal(200, popup.RequestedSize.Width);
+                Assert.Equal(new PixelPoint(40, 192), popup.RequestedPosition);
+                f.Host.Geometry(popup, popup.RequestedSize, 2);
                 var popupInput = (IWindowSurfaceInput)popup.InputRoot!;
-                popupInput.Pointer(2, WindowSurfacePointerAction.Down, new(12, 12));
-                popupInput.Pointer(2, WindowSurfacePointerAction.Up, new(12, 12));
+                popupInput.Pointer(2, WindowSurfacePointerAction.Down, new(188, 12));
+                popupInput.Pointer(2, WindowSurfacePointerAction.Up, new(188, 12));
                 Assert.False(button.IsDropDownOpen);
                 Assert.Equal(x == 40 ? 1 : 2, calls);
             }

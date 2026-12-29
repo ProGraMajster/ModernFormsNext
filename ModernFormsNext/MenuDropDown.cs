@@ -11,7 +11,7 @@ namespace ModernFormsNext
     {
         private Form? parent_form;
         private PopupWindow? popup;
-        private int minimumWidth;
+        private int minimumLogicalWidth;
         private bool retiring;
         private bool showing;
         internal DropDownButton? AnchorButton { get; private set; }
@@ -122,12 +122,23 @@ namespace ModernFormsNext
 
             var sizes = Items.Select (i => i.GetPreferredSize (Size.Empty));
 
-            width = Math.Max(minimumWidth, sizes.Max(s => s.Width));
+            // The popup may acquire its actual density only after presentation (Android).
+            // Convert the logical anchor width in this surface's current layout scale.
+            width = sizes.Max(s => s.Width);
+            int layoutWidth = Math.Max(LogicalToDeviceUnits(minimumLogicalWidth), width);
             height = sizes.Select (s => s.Height).Sum () + 2;
 
-            var client_rect = new Rectangle (1, 1, width - 2, height - 2);
+            var client_rect = new Rectangle (1, 1, layoutWidth - 2, height - 2);
 
             StackLayoutEngine.VerticalExpand.Layout (client_rect, Items.Cast<ILayoutable> ());
+        }
+
+        /// <inheritdoc/>
+        protected override void OnDpiChanged(EventArgs e)
+        {
+            // Hit testing can precede the first paint after the host confirms popup density.
+            if (IsButtonMenu) LayoutItems();
+            base.OnDpiChanged(e);
         }
 
         /// <inheritdoc/>
@@ -237,13 +248,13 @@ namespace ModernFormsNext
                 CommandContext = form == parent_form ? parent : null;
                 releaseCommandContext = false;
                 RefreshRoutedCommandSource();
-                minimumWidth = anchor?.MatchButtonWidth == true ? anchor.ScaledWidth : 0;
+                minimumLogicalWidth = anchor?.MatchButtonWidth == true ? anchor.Width : 0;
                 LayoutItems();
                 if (popup is null || retiring || parent.FindForm() != form ||
                     (anchor is not null && !anchor.CanFinishOpening(this, form))) return;
 
                 popup.Size = anchored
-                    ? new Size((int)Math.Ceiling(width / Scaling), (int)Math.Ceiling(height / Scaling))
+                    ? new Size(Math.Max(minimumLogicalWidth, (int)Math.Ceiling(width / Scaling)), (int)Math.Ceiling(height / Scaling))
                     : ScaleSize(new Size(width, height), 1 / (float)Scaling, 1 / (float)Scaling);
                 Invalidate();
                 popup.Show(anchor?.GetPopupLocation(form, popup.Size) ?? location);
@@ -263,7 +274,7 @@ namespace ModernFormsNext
             var anchor = AnchorButton;
             AnchorButton = null;
             IsButtonMenu = false;
-            minimumWidth = 0;
+            minimumLogicalWidth = 0;
             try {
                 if (ReferenceEquals(Application.ActiveMenu, this)) base.Deactivate();
                 foreach (var item in Items) item.Hovered = false;

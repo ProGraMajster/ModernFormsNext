@@ -134,7 +134,8 @@ public sealed class DropDownButton : Control
     [Browsable(false), DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
     public bool IsDropDownOpen { get; private set; }
 
-    /// <summary>Occurs before focus moves or a popup is created. Set <see cref="CancelEventArgs.Cancel"/> to veto this attempt.</summary>
+    /// <summary>Occurs before presentation. Set <see cref="CancelEventArgs.Cancel"/> to veto this attempt.</summary>
+    /// <remarks>Normal pointer-down focus handling may already have selected the button.</remarks>
     public event EventHandler<CancelEventArgs>? DropDownOpening;
 
     /// <summary>Occurs after a successful show with <see cref="IsDropDownOpen"/> true.</summary>

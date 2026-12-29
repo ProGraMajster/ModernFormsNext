@@ -209,6 +209,10 @@ public sealed class DropDownButtonTests
         Assert.True(popup.Size.Width < 220);
         Assert.InRange(popup.Location.X + (int)(popup.Size.Width * scale), (int)(264 * scale) - 1, (int)(264 * scale) + 1);
         Assert.Equal((int)(106 * scale), popup.Location.Y);
+        button.HideDropDown();
+        button.OpenAbove = true;
+        Assert.True(button.ShowDropDown());
+        Assert.InRange(popup.Location.Y + (int)(popup.Size.Height * scale), (int)(66 * scale) - 1, (int)(66 * scale) + 1);
     }
 
     [Theory]
@@ -277,6 +281,13 @@ public sealed class DropDownButtonTests
         using var mirrored = window.CaptureRenderedSnapshot();
         Assert.Equal(SKColors.Magenta, mirrored.GetPixel((int)(248 * scale), (int)(28 * scale)));
         Assert.NotEqual(SKColors.Magenta, mirrored.GetPixel((int)(12 * scale), (int)(28 * scale)));
+        button.ChevronAtStart = true;
+        using var leading = window.CaptureRenderedSnapshot();
+        Assert.Equal(SKColors.Magenta, leading.GetPixel((int)(230 * scale), (int)(28 * scale)));
+        Assert.NotEqual(SKColors.Magenta, leading.GetPixel((int)(248 * scale), (int)(28 * scale)));
+        button.ShowChevron = false;
+        using var hidden = window.CaptureRenderedSnapshot();
+        Assert.Equal(SKColors.Magenta, hidden.GetPixel((int)(248 * scale), (int)(28 * scale)));
         Assert.True(button.ShowDropDown());
         Assert.Equal(260, window.ActivePopup!.Window.Size.Width);
     }
