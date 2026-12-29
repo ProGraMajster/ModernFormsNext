@@ -144,9 +144,8 @@ Validate the package as an isolated consumer after packing:
 
 The script checks both TFMs, exact internal versions, manifest contributions, and standalone
 Debug APK / Release APK and AAB with AOT/trimming, using only local/public feeds and fresh caches.
-Inspect the packaged portable PDB SourceLink records as well as the nuspec. Existing API checks
-do not configure a general release-to-release ApiCompat baseline; compare both Android TFMs
-against the release base separately when qualifying packaging changes. DocFX selects the native
+Inspect the packaged portable PDB SourceLink records as well as the nuspec.
+Use the [offline comparison](#compare-packed-api-surfaces-offline) for both Android TFMs. DocFX selects the native
 Android surface once to avoid duplicate pages.
 
 Before first publication, the maintainer must confirm that the nuget.org Trusted Publishing policy
@@ -180,6 +179,91 @@ For a prerelease dry-run before its matching release-notes file exists, use the 
 [`docs/releasing/versioned-documentation-artifacts.md`](docs/releasing/versioned-documentation-artifacts.md).
 The tag workflow never uses that override: it requires `docs/<version>-release-notes.md`, confirms
 the tag resolves to `github.sha`, and validates every archive before publication.
+
+### Compare packed API surfaces offline
+
+For each compatible release branch, have the maintainer select the last published
+version whose binary contract the branch promises to preserve **per package**.
+Retain the exact version, trusted package source and archive checksum with the
+reviewed release plan. Keep that baseline fixed through candidate rebuilds.
+Review an advance explicitly after publication. Never resolve a floating version,
+use candidate output as the baseline or infer first publication from a missing file.
+
+The opt-in [comparison plan](scripts/PackageApiCompat/example.json) illustrates
+1.12.0 to 1.12.1. From the repository root, supply the two published archives
+under `artifacts/api/baseline/` and both newly packed archives under
+`artifacts/api/candidate/`. Copy the plan once, then edit its exact versions and
+file names for the branch. Paths are relative to the plan. The tool checks each
+nuspec ID and version. Verify provenance and checksums before running it.
+
+```powershell
+Copy-Item scripts/PackageApiCompat/example.json artifacts/api/plan.json
+```
+
+The comparison needs no feed, device or Android workload. The repository's
+`global.json` allows roll-forward. The tool accepts stable SDKs 10.0.401 through
+10.0.499, uses their copies of NuGet and ApiCompat with a local restore source
+and records the build SDK in `sdkVersion`. Pin the selected SDK in the release
+environment alongside the archives and check `dotnet --version` before repeating
+a run. Recheck the API and fixtures before expanding the supported range.
+
+```powershell
+$env:DOTNET_CLI_TELEMETRY_OPTOUT = '1'
+$env:DOTNET_CLI_WORKLOAD_UPDATE_NOTIFY_DISABLE = 'true'
+dotnet run -c Release --project scripts/PackageApiCompat -- artifacts/api/plan.json artifacts/api/report.json
+if ($LASTEXITCODE -ne 0) { throw "Review the package API result (exit $LASTEXITCODE)." }
+```
+
+Read the console summary and retain the JSON with the [release handoff](https://github.com/ProGraMajster/ModernFormsNext/issues/82).
+Inspect `packages`, `checks` (selected paths), `findings` and `unusedExceptions`.
+Only accept a fresh report whose `exitCode` agrees with the process. Treat a missing
+report or failed SDK invocation as incomplete.
+
+| Exit | Status | Action |
+| --- | --- | --- |
+| 0 | compatible | Review any accepted findings and continue other checks. |
+| 2 | breaking | Restore the missing group, assembly or API, or review a major change. |
+| 3 | incomplete | Fix inputs, unused exceptions, tool errors or output paths and rerun. |
+| 4 | firstRelease | Record the absence of a predecessor and review the initial surface manually. |
+
+For a genuinely new package only, set `"firstRelease": true, "baseline": null`
+on its entry. Its candidate still needs both target families. The other package
+is still checked. Incomplete comparisons and breaks take precedence.
+
+For an intentional major change, review the break, migration path and reason
+with the maintainer. Copy one exact finding key into `exceptions` for each
+approved surface. For example, a fixture removal might require this entry:
+
+```json
+{
+  "package": "ModernFormsNext", "tfm": "net10.0-windows7.0",
+  "surface": "compile", "assembly": "ModernFormsNext.dll",
+  "rule": "CP0002", "member": "M:Widget.Open(System.Int32)",
+  "reason": "Major redesign replaces Open(int) with Open(Options)."
+}
+```
+
+Matching is case-sensitive and consumes one finding. Each accepted finding
+retains its reason. A runtime break needs separate approval even for the same
+DLL. Remove stale entries when advancing the baseline. Duplicate, unused or
+blank approvals fail validation. No wildcard, asset-loss or tool-error bypass exists.
+
+Both package IDs are required. The core baseline needs portable and Windows
+.NET 10 assets, and the Android backend needs portable and Android .NET 10 assets.
+Every baseline lib TFM and explicit ref group must remain present. A distinct
+new TFM cannot replace one. For each baseline TFM, NuGet selects compile
+assets (compatible ref before lib, including empty `_._` groups) and runtime
+lib assets independently. Each selected assembly gets a directional SDK
+ApiCompat check for public and protected binary API differences. Additions
+are allowed subject to those rules. RID groups, unmatched ref targets, custom
+nuspec references and type forwarders are unsupported and fail closed.
+
+The comparison reads assembly metadata without resolving external dependencies
+or running code. It excludes Android AAR contents, templates and VSIX. It does
+not prove behavior, runtime loading or source compatibility. For example, a
+parameter rename can break a named C# argument while retaining the binary
+signature. The optional parameter-name rule is disabled. Keep package layout
+checks and isolated consumer builds.
 
 ## Publication workflow
 

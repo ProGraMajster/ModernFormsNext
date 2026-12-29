@@ -1,0 +1,28 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <IsPackable>false</IsPackable>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <RestoreSources>$(MSBuildProjectDirectory)</RestoreSources>
+    <NuGetAudit>false</NuGetAudit>
+    <ApiTools>$(MSBuildSDKsPath)/Microsoft.NET.Sdk/tools/net10.0</ApiTools>
+  </PropertyGroup>
+
+  <!-- Consume the SDK's own comparer and NuGet selection rules, including offline. -->
+  <Target Name="CheckApiCompatSdk" BeforeTargets="PrepareForBuild">
+    <Error Condition="!$([System.Text.RegularExpressions.Regex]::IsMatch('$(NETCoreSdkVersion)', '^10[.]0[.]4(0[1-9]|[1-9][0-9])$'))"
+           Text="PackageApiCompat requires a stable SDK in the 10.0.401–10.0.499 range." />
+  </Target>
+  <ItemGroup>
+    <AssemblyMetadata Include="ApiCompatSdk" Value="$(NETCoreSdkVersion)" />
+    <Reference Include="$(ApiTools)/Microsoft.DotNet.ApiCompatibility.dll" />
+    <Reference Include="$(ApiTools)/Microsoft.DotNet.ApiSymbolExtensions.dll" />
+    <Reference Include="$(MSBuildBinPath)/Roslyn/bincore/Microsoft.CodeAnalysis.dll" />
+    <Reference Include="$(MSBuildBinPath)/Roslyn/bincore/Microsoft.CodeAnalysis.CSharp.dll" />
+    <Reference Include="$(MSBuildBinPath)/NuGet.Packaging.dll" />
+    <Reference Include="$(MSBuildBinPath)/NuGet.Frameworks.dll" />
+    <Reference Include="$(MSBuildBinPath)/NuGet.Versioning.dll" />
+  </ItemGroup>
+</Project>
