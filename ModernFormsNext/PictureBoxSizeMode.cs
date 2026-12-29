@@ -9,38 +9,19 @@ namespace ModernFormsNext
     /// </summary>
     public enum PictureBoxSizeMode
     {
-        /// <summary>
-        ///  The image is placed in the top-left corner of the
-        /// <see cref='PictureBox'/>. The image is clipped
-        ///  if the <see cref='PictureBox'/> is to small.
-        /// </summary>
+        /// <summary>Draw at the control origin in device pixels and clip any overflow.</summary>
         Normal = 0,
 
-        /// <summary>
-        ///  The image within the <see cref='PictureBox'/> is stretched or shrunk to fit the
-        ///  current size of the <see cref='PictureBox'/>.
-        /// </summary>
+        /// <summary>Fill the padded client rectangle, allowing the aspect ratio to change.</summary>
         StretchImage = 1,
 
-        /// <summary>
-        ///  The <see cref='PictureBox'/> is sized to fit the
-        ///  size of the image that is displayed.
-        /// </summary>
+        /// <summary>Reserved for automatic sizing. The default renderer does not draw an image in this mode.</summary>
         AutoSize = 2,
 
-        /// <summary>
-        ///  The image is displayed in the center if the
-        /// <see cref='PictureBox'/> is larger than the
-        ///  image. If the image is larger than the <see cref='PictureBox'/>,
-        ///  the center of the picture is placed in the center of the
-        /// <see cref='PictureBox'/> and the outside edges are
-        ///  clipped.
-        /// </summary>
+        /// <summary>Center the unscaled bitmap in the padded client rectangle. The control edges clip overflow.</summary>
         CenterImage = 3,
 
-        /// <summary>
-        ///  The size of image is increased or decresed maintaining the aspect ratio.
-        /// </summary>
+        /// <summary>Scale the bitmap proportionally to fit and center it in the padded client rectangle.</summary>
         Zoom = 4
     }
 }
