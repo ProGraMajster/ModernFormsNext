@@ -59,17 +59,15 @@ public abstract partial class WindowBase
     {
         if (backendClosed) return;
         backendClosed = true;
-        visibilityVersion++;
         IsActive = false;
         bool visibilityChanged = SetVisibleCore(false);
-        if (this is Form closedForm && ReferenceEquals(applicationRuntimeIdentity, Application.RuntimeIdentity))
-            Application.OpenForms.Remove(closedForm);
         var failures = new List<Exception>();
         void Cleanup(Action action)
         {
             try { action(); }
             catch (Exception exception) { failures.Add(exception); }
         }
+        if (!closeAccepted) Cleanup(CommitWindowClose);
         Cleanup(ReleaseFramePacer);
         Cleanup(DetachInsetsProvider);
         Cleanup(renderSurface.Dispose);

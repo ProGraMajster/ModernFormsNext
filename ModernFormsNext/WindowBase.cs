@@ -32,6 +32,7 @@ namespace ModernFormsNext
         private Cursor? current_cursor;
         internal bool shown;
         private bool hiding;
+        private bool closeAccepted;
         private bool preparingShow;
         private bool notifyingVisibility;
         private long visibilityVersion;
@@ -155,6 +156,8 @@ namespace ModernFormsNext
         /// <summary>
         /// Closes and destroys the window.
         /// </summary>
+        /// <remarks>Call on the UI thread. Accepted form closure removes membership before
+        /// backend disposal. A membership observer failure is reported after cleanup.</remarks>
         public virtual void Close () => TryCloseWindow();
 
         // Report acceptance separately from the backend's Closed callback. In particular,
@@ -162,24 +165,49 @@ namespace ModernFormsNext
         internal bool TryCloseWindow()
         {
             if (backendClosed) return true;
-            // If we just Dispose the window, WM_CLOSE will never get called so OnClosing will not get called
+            if (closeAccepted) return false;
             if (this is Form f) {
-                var args = new CancelEventArgs ();
-
-                f.OnClosing (args);
-
-                if (args.Cancel)
-                    return false;
-
-                Application.OpenForms.Remove (f);
+                WindowKit.Threading.Dispatcher.UIThread.VerifyAccess();
+                var args = new CancelEventArgs();
+                f.OnClosing(args);
+                if (args.Cancel || closeAccepted || backendClosed) return false;
             }
-            
-            // An accepted close also cancels preparation if Closed is delivered later.
-            visibilityVersion++;
-            adapter.CancelOwnedControlAnimationsForSubtree ();
-            ReleaseInputBindings();
-            window.Dispose ();
+
+            RetireWindow();
             return true;
+        }
+
+        private void RetireWindow()
+        {
+            List<Exception>? failures = null;
+            void Cleanup(Action action)
+            {
+                try { action(); }
+                catch (Exception error) { (failures ??= []).Add(error); }
+            }
+            Cleanup(CommitWindowClose);
+            Cleanup(adapter.CancelOwnedControlAnimationsForSubtree);
+            Cleanup(ReleaseInputBindings);
+            Cleanup(window.Dispose);
+            if (failures is not null) {
+                // A delayed backend callback must not leave the modal task pending when
+                // Form.Close cannot reach its normal completion path.
+                if (this is Form dialog) Cleanup(dialog.CompleteDialogClose);
+                if (failures.Count == 1)
+                    System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(failures[0]).Throw();
+                throw new AggregateException("Window closure failed.", failures);
+            }
+        }
+
+        // Forced test-host retirement also passes here after a canceled Close. Commit
+        // terminal state before publication, even when the native Closed callback is delayed.
+        internal void CommitWindowClose()
+        {
+            if (closeAccepted) return;
+            closeAccepted = true;
+            visibilityVersion++;
+            if (this is Form form && ReferenceEquals(applicationRuntimeIdentity, Application.RuntimeIdentity))
+                Application.OpenForms.Remove(form);
         }
 
         /// <summary>
@@ -838,6 +866,11 @@ namespace ModernFormsNext
         /// <summary>
         /// Displays the window to the user.
         /// </summary>
+        /// <remarks>Call on the UI thread. A successful first native display registers a form
+        /// before Shown. A membership observer may close it synchronously, suppressing Shown.
+        /// A failed notification does not undo a committed modeless display.</remarks>
+        /// <exception cref="ObjectDisposedException">Closure has been accepted or the backend has closed.</exception>
+        /// <exception cref="InvalidOperationException">A form is shown off the UI thread.</exception>
         public void Show ()
         {
             if (!TryPrepareShow(null, out long version)) return;
@@ -855,14 +888,7 @@ namespace ModernFormsNext
 
             if (backendClosed || !Visible || version != visibilityVersion) return;
 
-            if (this is Form f)
-                Application.OpenForms.Add (f);
-            Application.NotifyLifecycleWindowStateChanged();
-
-            if (!shown) {
-                shown = true;
-                OnShown (EventArgs.Empty);
-            }
+            FinishShow(version, dialog: false);
         }
 
         internal bool ShowDialog (IWindowImpl parent, Action acquireOwnerInput)
@@ -880,22 +906,45 @@ namespace ModernFormsNext
             // Tell Form to retire this modal attempt and restore its owner's input.
             if (!IsCurrentShowRequest(version) || !Visible) return false;
 
-            if (this is Form f)
-                Application.OpenForms.Add (f);
-            Application.NotifyLifecycleWindowStateChanged();
+            return FinishShow(version, dialog: true);
+        }
 
-            if (!shown) {
-                shown = true;
-                OnShown (EventArgs.Empty);
+        private bool FinishShow(long version, bool dialog)
+        {
+            Exception? notificationFailure = null;
+            if (this is Form form) {
+                try { Application.OpenForms.Add(form); }
+                catch (Exception error) { notificationFailure = error; }
             }
-            return true;
+
+            try {
+                // A failed modal call cannot return the task for a live dialog. Retire
+                // its backend before Form.ShowDialog restores the owner's input.
+                if (dialog && notificationFailure is not null && !IsClosingOrClosed)
+                    RetireWindow();
+                if (!IsClosingOrClosed)
+                    Application.NotifyLifecycleWindowStateChanged();
+                if (IsCurrentShowRequest(version) && Visible && !shown) {
+                    shown = true;
+                    OnShown(EventArgs.Empty);
+                }
+            }
+            catch (Exception error) when (notificationFailure is not null) {
+                throw new AggregateException("Form registration and display callbacks failed.", notificationFailure, error);
+            }
+            if (notificationFailure is not null)
+                System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(notificationFailure).Throw();
+            // A registered dialog keeps its original modal session across Hide.
+            // Only closure completes it, including synchronous closure from Shown.
+            return !IsClosingOrClosed;
         }
 
         // Both modeless and modal showing use this boundary. Suppress nested Show before
         // advancing the request version: a Load handler's Show must not cancel its outer Show.
         private bool TryPrepareShow(IWindowBaseImpl? owner, out long version)
         {
-            ObjectDisposedException.ThrowIf(backendClosed, this);
+            if (this is Form) WindowKit.Threading.Dispatcher.UIThread.VerifyAccess();
+            ObjectDisposedException.ThrowIf(IsClosingOrClosed, this);
             version = visibilityVersion;
             // Show from a true visibility callback is already satisfied. In particular, it
             // must not turn an in-progress modal show into a nested modeless native Show.
@@ -914,8 +963,9 @@ namespace ModernFormsNext
 
         internal bool IsPreparingShow => preparingShow || (notifyingVisibility && Visible);
         internal bool IsBackendClosed => backendClosed;
+        internal bool IsClosingOrClosed => backendClosed || closeAccepted;
         internal long VisibilityOperationVersion => visibilityVersion;
-        internal bool IsCurrentShowRequest(long version) => !backendClosed && version == visibilityVersion;
+        internal bool IsCurrentShowRequest(long version) => !IsClosingOrClosed && version == visibilityVersion;
 
         private void ShowBackendWindow(bool dialog, long version)
         {

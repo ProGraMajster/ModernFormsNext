@@ -345,8 +345,12 @@ namespace ModernFormsNext
         /// Gets the collection of forms currently known to the application.
         /// </summary>
         /// <remarks>
-        /// The collection is created lazily on first access.
+        /// The collection is created lazily on first access. Observe
+        /// <see cref="FormCollection.MembershipChanged"/> on the UI thread. A hidden form stays
+        /// registered until closure. Use <see cref="Form.Close"/> to request removal, as disposing
+        /// managed resources alone does not close the backend window.
         /// </remarks>
+        /// <value>The current application's read-only collection, including registered dialogs.</value>
         public static FormCollection OpenForms => open_forms ??= new FormCollection();
 
         /// <summary>
