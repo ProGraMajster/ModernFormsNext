@@ -15,13 +15,20 @@ namespace ModernFormsNext
     /// such as updating UI state, animations, or scheduling lightweight tasks.
     ///
     /// This timer uses <see cref="DispatcherTimer"/> internally and is therefore
-    /// integrated with the current UI dispatcher.
+    /// integrated with the current UI dispatcher. Configure it on the UI thread and dispose it
+    /// with its owner. A synchronous handler failure stops the current schedule.
     /// </remarks>
+    /// <example>
+    /// <code>
+    /// var timer = new ModernFormsNext.Timer { Interval = 500 };
+    /// timer.Tick += (_, _) => timer.Dispose();
+    /// timer.Start();
+    /// </code>
+    /// </example>
     public class Timer : Component
     {
         private DispatcherTimer? dispatcherTimer;
         private int interval = 100;
-        private bool enabled;
         private EventHandler? onTimer;
 
         /// <summary>
@@ -46,6 +53,11 @@ namespace ModernFormsNext
         /// <summary>
         /// Occurs when the specified timer interval has elapsed and the timer is enabled.
         /// </summary>
+        /// <remarks>
+        /// Handlers run synchronously in subscription order. An exception skips later handlers and
+        /// propagates to the dispatcher operation. The timer stops unless the handler explicitly
+        /// called <see cref="Stop"/> then <see cref="Start"/>. The operation task is not exposed.
+        /// </remarks>
         public event EventHandler Tick
         {
             add => onTimer += value;
@@ -55,18 +67,18 @@ namespace ModernFormsNext
         /// <summary>
         /// Gets or sets a value indicating whether the timer is running.
         /// </summary>
+        /// <value>False initially. True while scheduled or delivering a tick.</value>
         [DefaultValue(false)]
         public bool Enabled
         {
-            get => enabled;
+            // A failed tick can stop the dispatcher timer after OnTick unwinds.
+            get => dispatcherTimer?.IsEnabled ?? false;
             set
             {
-                if (enabled == value)
+                if (Enabled == value)
                     return;
 
-                enabled = value;
-
-                if (enabled)
+                if (value)
                     StartTimer();
                 else
                     StopTimer();
@@ -76,6 +88,8 @@ namespace ModernFormsNext
         /// <summary>
         /// Gets or sets the time, in milliseconds, between timer ticks.
         /// </summary>
+        /// <value>1 through <see cref="int.MaxValue"/> milliseconds. Defaults to 100.</value>
+        /// <remarks>Changing this value updates a waiting deadline.</remarks>
         /// <exception cref="ArgumentOutOfRangeException">
         /// Thrown when the value is less than 1.
         /// </exception>
@@ -98,12 +112,12 @@ namespace ModernFormsNext
         }
 
         /// <summary>
-        /// Starts the timer.
+        /// Starts the timer, including after a failed tick. Does nothing while enabled.
         /// </summary>
         public void Start() => Enabled = true;
 
         /// <summary>
-        /// Stops the timer.
+        /// Cancels pending ticks without interrupting an executing handler.
         /// </summary>
         public void Stop() => Enabled = false;
 
@@ -111,6 +125,10 @@ namespace ModernFormsNext
         /// Raises the <see cref="Tick"/> event.
         /// </summary>
         /// <param name="e">An <see cref="EventArgs"/> that contains the event data.</param>
+        /// <remarks>
+        /// Call the base implementation to notify subscribers. During dispatcher delivery, exceptions
+        /// escaping an override follow the same stop policy as <see cref="Tick"/> handler failures.
+        /// </remarks>
         protected virtual void OnTick(EventArgs e)
         {
             onTimer?.Invoke(this, e);
@@ -139,7 +157,7 @@ namespace ModernFormsNext
         }
 
         /// <summary>
-        /// Releases the resources used by the <see cref="Timer"/>.
+        /// Stops the timer and detaches its handlers when disposing managed resources.
         /// </summary>
         /// <param name="disposing">
         /// <see langword="true"/> to release managed resources; otherwise, <see langword="false"/>.
@@ -148,7 +166,6 @@ namespace ModernFormsNext
         {
             if (disposing)
             {
-                enabled = false;
                 StopTimer();
 
                 if (dispatcherTimer is not null)

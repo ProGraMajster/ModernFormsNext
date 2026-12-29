@@ -3,60 +3,47 @@ using ModernFormsNext.WindowKit.Reactive;
 
 namespace ModernFormsNext.WindowKit.Threading;
 
-/// <summary>
-///     A timer that is integrated into the Dispatcher queues, and will
-///     be processed after a given amount of time at a specified priority.
-/// </summary>
+/// <summary>Raises synchronous ticks on the UI dispatcher at a specified priority.</summary>
+/// <remarks>
+/// A successful tick schedules the next interval unless the handler stopped or restarted the timer.
+/// A synchronous exception stops the current schedule and propagates to the dispatcher operation.
+/// Call <see cref="Start"/> after failure to try again. Stop timers when their owner no longer needs them.
+/// </remarks>
+/// <example>
+/// <code>
+/// var timer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
+/// timer.Tick += (_, _) => timer.Stop();
+/// timer.Start();
+/// </code>
+/// </example>
 public partial class DispatcherTimer
 {
-    /// <summary>
-    ///     Creates a timer that uses theUI thread's Dispatcher2 to
-    ///     process the timer event at background priority.
-    /// </summary>
+    /// <summary>Creates a stopped timer with a zero interval and background priority.</summary>
     public DispatcherTimer() : this(DispatcherPriority.Background)
     {
     }
 
-    /// <summary>
-    ///     Creates a timer that uses the UI thread's Dispatcher2 to
-    ///     process the timer event at the specified priority.
-    /// </summary>
-    /// <param name="priority">
-    ///     The priority to process the timer at.
-    /// </param>
+    /// <summary>Creates a stopped UI timer with a zero interval.</summary>
+    /// <param name="priority">The priority for dispatching ticks.</param>
+    /// <exception cref="ArgumentException">The priority is inactive or outside the supported range.</exception>
     public DispatcherTimer(DispatcherPriority priority) : this(Threading.Dispatcher.UIThread, priority,
         TimeSpan.FromMilliseconds(0))
     {
     }
 
-    /// <summary>
-    ///     Creates a timer that uses the specified Dispatcher2 to
-    ///     process the timer event at the specified priority.
-    /// </summary>
-    /// <param name="priority">
-    ///     The priority to process the timer at.
-    /// </param>
-    /// <param name="dispatcher">
-    ///     The dispatcher to use to process the timer.
-    /// </param>
+    /// <summary>Creates a stopped timer on the supplied dispatcher.</summary>
     internal DispatcherTimer(DispatcherPriority priority, Dispatcher dispatcher) : this(dispatcher, priority,
         TimeSpan.FromMilliseconds(0))
     {
     }
 
-    /// <summary>
-    ///     Creates a timer that uses the UI thread's Dispatcher2 to
-    ///     process the timer event at the specified priority after the specified timeout.
-    /// </summary>
-    /// <param name="interval">
-    ///     The interval to tick the timer after.
-    /// </param>
-    /// <param name="priority">
-    ///     The priority to process the timer at.
-    /// </param>
-    /// <param name="callback">
-    ///     The callback to call when the timer ticks.
-    /// </param>
+    /// <summary>Subscribes a handler and starts the UI timer immediately.</summary>
+    /// <param name="interval">The delay before each tick, including the first.</param>
+    /// <param name="priority">The priority for dispatching ticks.</param>
+    /// <param name="callback">The synchronous <see cref="Tick"/> handler.</param>
+    /// <exception cref="ArgumentNullException"><paramref name="callback"/> is null.</exception>
+    /// <exception cref="ArgumentException">The priority is inactive or outside the supported range.</exception>
+    /// <exception cref="ArgumentOutOfRangeException">The delay is outside the <see cref="Interval"/> range.</exception>
     public DispatcherTimer(TimeSpan interval, DispatcherPriority priority, EventHandler callback)
         : this(Threading.Dispatcher.UIThread, priority, interval)
     {
@@ -72,6 +59,7 @@ public partial class DispatcherTimer
     /// <summary>
     ///     Gets the dispatcher this timer is associated with.
     /// </summary>
+    /// <value>The dispatcher that invokes the handlers.</value>
     public Dispatcher Dispatcher
     {
         get { return _dispatcher; }
@@ -80,6 +68,7 @@ public partial class DispatcherTimer
     /// <summary>
     ///     Gets or sets whether the timer is running.
     /// </summary>
+    /// <value>True while running, including during a tick. False after a failed tick unless explicitly restarted.</value>
     public bool IsEnabled
     {
         get { return _isEnabled; }
@@ -103,6 +92,9 @@ public partial class DispatcherTimer
     /// <summary>
     ///     Gets or sets the time between timer ticks.
     /// </summary>
+    /// <value>Zero through <see cref="int.MaxValue"/> milliseconds. The default is zero.</value>
+    /// <remarks>Delays use whole milliseconds. Zero can queue work immediately. Changes update a waiting deadline.</remarks>
+    /// <exception cref="ArgumentOutOfRangeException">The delay is negative or exceeds the maximum.</exception>
     public TimeSpan Interval
     {
         get { return _interval; }
@@ -138,7 +130,7 @@ public partial class DispatcherTimer
     }
 
     /// <summary>
-    ///     Starts the timer.
+    ///     Starts a stopped timer, including after failure. Does nothing while enabled.
     /// </summary>
     public void Start()
     {
@@ -154,7 +146,7 @@ public partial class DispatcherTimer
     }
 
     /// <summary>
-    ///     Stops the timer.
+    ///     Cancels a pending tick without interrupting an executing handler.
     /// </summary>
     public void Stop()
     {
@@ -182,15 +174,13 @@ public partial class DispatcherTimer
         }
     }
     
-    /// <summary>
-    /// Starts a new timer.
-    /// </summary>
-    /// <param name="action">
-    /// The method to call on timer tick. If the method returns false, the timer will stop.
-    /// </param>
-    /// <param name="interval">The interval at which to tick.</param>
-    /// <param name="priority">The priority to use.</param>
-    /// <returns>An <see cref="IDisposable"/> used to cancel the timer.</returns>
+    /// <summary>Repeats an action on the UI dispatcher until it returns false or throws.</summary>
+    /// <param name="action">The non-null synchronous callback. Exceptions propagate to the dispatcher operation.</param>
+    /// <param name="interval">The requested delay before invocation.</param>
+    /// <param name="priority">The dispatch priority, normally <see cref="DispatcherPriority.Default"/>.</param>
+    /// <returns>A handle to dispose to cancel pending work.</returns>
+    /// <exception cref="ArgumentException">The priority is inactive or outside the supported range.</exception>
+    /// <exception cref="ArgumentOutOfRangeException">The delay is outside the <see cref="Interval"/> range.</exception>
     public static IDisposable Run(Func<bool> action, TimeSpan interval, DispatcherPriority priority = default)
     {
         var timer = new DispatcherTimer(priority) { Interval = interval };
@@ -208,15 +198,13 @@ public partial class DispatcherTimer
         return Disposable.Create(() => timer.Stop());
     }
     
-    /// <summary>
-    /// Runs a method once, after the specified interval.
-    /// </summary>
-    /// <param name="action">
-    /// The method to call after the interval has elapsed.
-    /// </param>
-    /// <param name="interval">The interval after which to call the method.</param>
-    /// <param name="priority">The priority to use.</param>
-    /// <returns>An <see cref="IDisposable"/> used to cancel the timer.</returns>
+    /// <summary>Invokes an action at most once on the UI dispatcher, even if it throws.</summary>
+    /// <param name="action">The non-null synchronous callback. Exceptions propagate to the dispatcher operation.</param>
+    /// <param name="interval">The requested delay before invocation.</param>
+    /// <param name="priority">The dispatch priority, normally <see cref="DispatcherPriority.Default"/>.</param>
+    /// <returns>A handle to dispose to cancel pending work.</returns>
+    /// <exception cref="ArgumentException">The priority is inactive or outside the supported range.</exception>
+    /// <exception cref="ArgumentOutOfRangeException">The delay is outside the <see cref="Interval"/> range.</exception>
     public static IDisposable RunOnce(
         Action action,
         TimeSpan interval,
@@ -241,11 +229,17 @@ public partial class DispatcherTimer
     ///     Occurs when the specified timer interval has elapsed and the
     ///     timer is enabled.
     /// </summary>
+    /// <remarks>
+    /// Handlers run in subscription order. A synchronous exception skips remaining handlers and stops
+    /// the timer unless the handler already called <see cref="Stop"/> then <see cref="Start"/>.
+    /// The timer does not expose the dispatcher operation task.
+    /// </remarks>
     public event EventHandler? Tick;
 
     /// <summary>
     ///     Any data that the caller wants to pass along with the timer.
     /// </summary>
+    /// <value>Application data, initially null.</value>
     public object? Tag { get; set; }
 
 
@@ -279,9 +273,9 @@ public partial class DispatcherTimer
     {
         lock (_instanceLock)
         {
-            if (_operation != null)
+            if (!_isEnabled || _operation != null)
             {
-                // Timer has already been restarted, e.g. Start was called form the Tick handler.
+                // Honor a stop or a replacement already scheduled by the handler.
                 return;
             }
 
@@ -319,18 +313,24 @@ public partial class DispatcherTimer
         // The operation has been invoked, so forget about it.
         _operation = null;
 
-        // The dispatcher thread is calling us because item's priority
-        // was changed from inactive to something else.
-        if (Tick != null)
+        try
         {
-            Tick(this, EventArgs.Empty);
+            Tick?.Invoke(this, EventArgs.Empty);
+        }
+        catch
+        {
+            lock (_instanceLock)
+            {
+                // Promotion already removed this tick from the timer list. Stop only this
+                // schedule, leaving any replacement created by Stop followed by Start intact.
+                if (_operation == null)
+                    _isEnabled = false;
+            }
+
+            throw;
         }
 
-        // If we are still enabled, start the timer again.
-        if (_isEnabled)
-        {
-            Restart();
-        }
+        Restart();
     }
 
     // This is the object we use to synchronize access.
