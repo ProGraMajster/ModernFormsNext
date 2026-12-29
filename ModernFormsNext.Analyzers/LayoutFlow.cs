@@ -20,12 +20,12 @@ internal sealed class LayoutFlow (ControlFlowGraph graph, INamedTypeSymbol contr
     }
 
     private readonly HashSet<int> reported = new ();
-    private readonly Queue<(Step Step, ImmutableStack<Location> Open, ImmutableDictionary<ISymbol, Fact> Facts)> pending = new ();
+    private readonly Queue<(Step Step, ImmutableStack<Location> Open, BranchFacts Facts)> pending = new ();
 
     internal void Analyze (Action<Location> report)
     {
         pending.Enqueue ((new Step (graph.Blocks[0]), ImmutableStack<Location>.Empty,
-            ImmutableDictionary.Create<ISymbol, Fact> (SymbolEqualityComparer.Default)));
+            BranchFacts.Empty));
 
         var visits = new int[graph.Blocks.Length];
         // Bound work on cyclic graphs and branch-heavy methods. Exhaustion discards
@@ -45,7 +45,7 @@ internal sealed class LayoutFlow (ControlFlowGraph graph, INamedTypeSymbol contr
 
             foreach (var operation in block.Operations) {
                 token.ThrowIfCancellationRequested ();
-                ForgetWrites (operation);
+                facts = facts.ForgetIncrements (operation);
                 if (operation is IExpressionStatementOperation expression)
                     Apply (expression.Operation);
                 else
@@ -54,27 +54,16 @@ internal sealed class LayoutFlow (ControlFlowGraph graph, INamedTypeSymbol contr
 
             // An increment may be embedded in a loop condition rather than a statement.
             if (block.BranchValue != null)
-                ForgetWrites (block.BranchValue);
-
-            void ForgetWrites (IOperation operation)
-            {
-                if (facts.IsEmpty)
-                    return;
-                foreach (var node in operation.DescendantsAndSelf ()) {
-                    if (node is IIncrementOrDecrementOperation change && Symbol (change.Target) is { } key)
-                        facts = facts.Remove (key);
-                }
-            }
+                facts = facts.ForgetIncrements (block.BranchValue);
 
             void Apply (IOperation operation)
             {
-                if (operation is ISimpleAssignmentOperation assignment && Symbol (assignment.Target) is { } target) {
-                    if (assignment.Value.ConstantValue is { HasValue: true, Value: int number })
-                        facts = facts.SetItem (target, new Fact (BinaryOperatorKind.Equals, number, true));
-                    else if (Value (assignment.Value, facts) is bool value)
-                        facts = facts.SetItem (target, new Fact (BinaryOperatorKind.None, 0, value));
-                    else
-                        facts = facts.Remove (target);
+                if (operation is ISimpleAssignmentOperation assignment)
+                    facts = facts.Assign (assignment.Target, assignment.Value);
+                if (operation is IDeconstructionAssignmentOperation { Target: ITupleOperation targets, Value: ITupleOperation values }) {
+                    // Stable accepts only flat constant tuples, so assignment order is immaterial.
+                    for (int i = 0; i < targets.Elements.Length; i++)
+                        facts = facts.Assign (targets.Elements[i], values.Elements[i]);
                 }
                 if (operation is not IInvocationOperation call ||
                     !SymbolEqualityComparer.Default.Equals (Receiver (call.Instance, control), receiver))
@@ -92,10 +81,9 @@ internal sealed class LayoutFlow (ControlFlowGraph graph, INamedTypeSymbol contr
                     return;
                 var path = facts;
                 if (block.ConditionKind != ControlFlowConditionKind.None && block.BranchValue is { } test) {
-                    if (Value (test, facts) is bool known && condition != known)
+                    path = facts.Assume (test, condition);
+                    if (path == null)
                         return;
-                    if (Predicate (test, condition) is { } predicate)
-                        path = facts.SetItem (predicate.Symbol, predicate.Fact);
                 }
 
                 Step? destination = edge.Semantics switch {
@@ -116,75 +104,6 @@ internal sealed class LayoutFlow (ControlFlowGraph graph, INamedTypeSymbol contr
             Follow (block.ConditionalSuccessor, whenTrue);
             Follow (block.FallThroughSuccessor, !whenTrue);
         }
-    }
-
-    // Store the last supported predicate on a symbol, including its polarity.
-    // Normalizing complementary comparisons prevents infeasible combinations
-    // such as taking both "count > 0" and "count <= 0" without an intervening write.
-    private readonly struct Fact (BinaryOperatorKind kind, int constant, bool value)
-    {
-        internal readonly BinaryOperatorKind Kind = kind;
-        internal readonly int Constant = constant;
-        internal readonly bool Value = value;
-    }
-
-    private static ISymbol? Symbol (IOperation operation) => operation switch {
-        ILocalReferenceOperation local => local.Local,
-        IParameterReferenceOperation parameter => parameter.Parameter,
-        _ => null
-    };
-
-    private static (ISymbol Symbol, Fact Fact)? Predicate (IOperation test, bool condition)
-    {
-        if (test.Type?.SpecialType != SpecialType.System_Boolean)
-            return null;
-        if (Symbol (test) is { } flag)
-            return (flag, new Fact (BinaryOperatorKind.None, 0, condition));
-        if (test is IUnaryOperation { OperatorKind: UnaryOperatorKind.Not } unary)
-            return Predicate (unary.Operand, !condition);
-        if (test is IIsPatternOperation { Pattern: IConstantPatternOperation pattern } match &&
-            pattern.Value.ConstantValue is { HasValue: true, Value: bool expected })
-            return Predicate (match.Value, condition == expected);
-
-        if (test is not IBinaryOperation binary || binary.OperatorMethod != null ||
-            binary.RightOperand.ConstantValue is not { HasValue: true } literal)
-            return null;
-        var kind = binary.OperatorKind;
-        if (literal.Value is bool check && kind is BinaryOperatorKind.Equals or BinaryOperatorKind.NotEquals)
-            return Predicate (binary.LeftOperand, condition == (check == (kind == BinaryOperatorKind.Equals)));
-
-        if (literal.Value is not int number || binary.LeftOperand.Type?.SpecialType != SpecialType.System_Int32 ||
-            Symbol (binary.LeftOperand) is not { } input)
-            return null;
-        return kind switch {
-            BinaryOperatorKind.Equals => (input, new Fact (kind, number, condition)),
-            BinaryOperatorKind.NotEquals => (input, new Fact (BinaryOperatorKind.Equals, number, !condition)),
-            BinaryOperatorKind.GreaterThan => (input, new Fact (kind, number, condition)),
-            BinaryOperatorKind.LessThanOrEqual => (input, new Fact (BinaryOperatorKind.GreaterThan, number, !condition)),
-            BinaryOperatorKind.LessThan => (input, new Fact (kind, number, condition)),
-            BinaryOperatorKind.GreaterThanOrEqual => (input, new Fact (BinaryOperatorKind.LessThan, number, !condition)),
-            _ => null
-        };
-    }
-
-    private static bool? Value (IOperation operation, ImmutableDictionary<ISymbol, Fact> facts)
-    {
-        if (operation.ConstantValue is { HasValue: true, Value: bool constant })
-            return constant;
-        if (Predicate (operation, true) is not { } predicate ||
-            !facts.TryGetValue (predicate.Symbol, out var known))
-            return null;
-        var test = predicate.Fact;
-        if (known.Kind == test.Kind && known.Constant == test.Constant)
-            return known.Value == test.Value;
-        if (known.Kind != BinaryOperatorKind.Equals || !known.Value)
-            return null;
-        return test.Kind switch {
-            BinaryOperatorKind.Equals => (known.Constant == test.Constant) == test.Value,
-            BinaryOperatorKind.GreaterThan => (known.Constant > test.Constant) == test.Value,
-            BinaryOperatorKind.LessThan => (known.Constant < test.Constant) == test.Value,
-            _ => null
-        };
     }
 
     private Step? ThrowTarget (BasicBlock block, Step? continuation)

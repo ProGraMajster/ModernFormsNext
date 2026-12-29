@@ -3,7 +3,7 @@ using System.Collections.Immutable;
 using System.Threading;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.Diagnostics;
-using Microsoft.CodeAnalysis.FlowAnalysis;
+using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.CodeAnalysis.Operations;
 
 namespace ModernFormsNext.Analyzers;
@@ -84,6 +84,16 @@ public sealed class LayoutPairAnalyzer : DiagnosticAnalyzer
                 declaration.Initializer?.Value is not IObjectCreationOperation)
                 return false;
 
+            if (node is IDeconstructionAssignmentOperation tuple) {
+                if (tuple.Parent is not IExpressionStatementOperation || tuple.Target is not ITupleOperation targets ||
+                    tuple.Value is not ITupleOperation values || targets.Elements.Length != values.Elements.Length)
+                    return false;
+                for (int i = 0; i < targets.Elements.Length; i++)
+                    if (targets.Elements[i] is not (ILocalReferenceOperation or IParameterReferenceOperation) ||
+                        values.Elements[i].ConstantValue is not { HasValue: true, Value: bool or int })
+                        return false;
+            }
+
             // Branch facts cannot survive indirect writes or writes nested inside
             // another expression. Leave these bodies to a more general analysis.
             if (node.Type?.SpecialType is SpecialType.System_Boolean or SpecialType.System_Int32 &&
@@ -91,7 +101,8 @@ public sealed class LayoutPairAnalyzer : DiagnosticAnalyzer
                 for (var parent = node.Parent; parent != null; parent = parent.Parent)
                     if (parent is IAnonymousFunctionOperation or ILocalFunctionOperation)
                         return false;
-                if (node.Parent is IArgumentOperation { Parameter.RefKind: RefKind.Ref or RefKind.Out } ||
+                if (node.Syntax.Parent is RefExpressionSyntax || node.Parent is IAddressOfOperation ||
+                    node.Parent is IArgumentOperation { Parameter.RefKind: RefKind.Ref or RefKind.Out } ||
                     node.Parent is IAssignmentOperation write && write.Target == node &&
                     (write is not ISimpleAssignmentOperation || write.Parent is not IExpressionStatementOperation))
                     return false;

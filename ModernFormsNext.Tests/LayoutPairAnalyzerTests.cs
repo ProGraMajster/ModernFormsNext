@@ -37,7 +37,7 @@ public sealed class LayoutPairAnalyzerTests
             }
             """;
         var project = workspace.AddProject ("Application", LanguageNames.CSharp)
-            .WithCompilationOptions (new CSharpCompilationOptions (OutputKind.DynamicallyLinkedLibrary))
+            .WithCompilationOptions (new CSharpCompilationOptions (OutputKind.DynamicallyLinkedLibrary, allowUnsafe: true))
             .AddMetadataReferences (References);
         return project.AddDocument (file, SourceText.From (source), filePath: file);
     }
@@ -69,6 +69,10 @@ public sealed class LayoutPairAnalyzerTests
     [InlineData ("try { c.SuspendLayout(); throw new Exception(); } catch { if (skip) return; c.ResumeLayout(); }")]
     [InlineData ("c.SuspendLayout(); try { throw new Exception(); } catch (ArgumentException) { c.ResumeLayout(); }")]
     [InlineData ("if (count > 0) c.SuspendLayout(); count--; if (count > 0) c.ResumeLayout();")]
+    [InlineData ("if (count > 0) c.SuspendLayout(); if (count > 1) c.ResumeLayout();")]
+    [InlineData ("if (0 < count) c.SuspendLayout(); if (1 < count) c.ResumeLayout();")]
+    [InlineData ("if (!skip) c.SuspendLayout(); (skip, count) = (false, 0); if (skip) c.ResumeLayout();")]
+    [InlineData ("if (count > 0) { c.SuspendLayout(); while (count < 0) { c.ResumeLayout(); break; } }")]
     public async Task ReportsOutstandingSuspension (string body)
     {
         using var workspace = new AdhocWorkspace ();
@@ -112,6 +116,19 @@ public sealed class LayoutPairAnalyzerTests
     [InlineData ("if (count > 0) c.SuspendLayout(); if (count > 0) c.ResumeLayout();")]
     [InlineData ("if (count > 0) c.SuspendLayout(); if (count <= 0) return; c.ResumeLayout();")]
     [InlineData ("if (count > 0) c.SuspendLayout(); count = 1; if (count > 0) c.ResumeLayout();")]
+    [InlineData ("if (count > 1) c.SuspendLayout(); if (count > 0) c.ResumeLayout();")]
+    [InlineData ("if (1 < count) c.SuspendLayout(); if (0 < count) c.ResumeLayout();")]
+    [InlineData ("if (!skip) c.SuspendLayout(); (skip, count) = (true, 0); if (skip) c.ResumeLayout();")]
+    [InlineData ("if (count <= 0) { while (count > 1) { c.SuspendLayout(); break; } }")]
+    [InlineData ("if (count > int.MaxValue) c.SuspendLayout();")]
+    [InlineData ("if (count < int.MinValue) c.SuspendLayout();")]
+    [InlineData ("if (count != 0) { if (count >= 0) c.SuspendLayout(); if (count > 0) c.ResumeLayout(); }")]
+    [InlineData ("if (count > 1) { if (count < 4) c.SuspendLayout(); if (count >= 2 && count <= 3) c.ResumeLayout(); }")]
+    [InlineData ("if (!skip) c.SuspendLayout(); (skip, count) = (Evaluate(), 0); if (skip) c.ResumeLayout();")]
+    [InlineData ("if (!skip) c.SuspendLayout(); ref bool flag = ref skip; flag = true; if (skip) c.ResumeLayout();")]
+    [InlineData ("if (!skip) c.SuspendLayout(); unsafe { bool* address = &skip; *address = true; } if (skip) c.ResumeLayout();")]
+    [InlineData ("if (!skip) c.SuspendLayout(); bool.TryParse(\"true\", out skip); if (skip) c.ResumeLayout();")]
+    [InlineData ("if (count <= -2) c.SuspendLayout(); if (-1 >= count) c.ResumeLayout();")]
     public async Task SkipsBalancedOrUncertainPaths (string body)
     {
         using var workspace = new AdhocWorkspace ();
