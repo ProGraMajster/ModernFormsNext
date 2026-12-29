@@ -18,13 +18,17 @@ public class NavigationPaneRenderer : Renderer<NavigationPane>
     /// <summary>
     /// Renders a NavigationPaneItem.
     /// </summary>
+    /// <param name="control">The pane being painted.</param>
+    /// <param name="item">An attached item with current layout bounds.</param>
+    /// <param name="e">The paint context for this frame.</param>
+    /// <remarks>Call the base implementation to draw the standard hover, focus, content and selection visuals.</remarks>
     protected virtual void RenderItem (NavigationPane control, NavigationPaneItem item, PaintEventArgs e)
     {
         if (item.Hovered && item.Enabled)
             e.Canvas.FillRectangle (item.Bounds, Theme.ControlLowColor);
 
         // Draw focus rectangle
-        if (control.Selected && control.ShowFocusCues && control.Items.FocusedIndex == control.Items.IndexOf (item))
+        if (control.Selected && control.ShowFocusCues && item.Selected)
             e.Canvas.DrawFocusRectangle (item.Bounds, e.LogicalToDeviceUnits (1));
 
         var font_color = !item.Enabled ? Theme.ForegroundDisabledColor : Theme.ForegroundColor;

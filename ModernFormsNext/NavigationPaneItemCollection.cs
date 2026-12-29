@@ -4,50 +4,42 @@ using SkiaSharp;
 
 namespace ModernFormsNext;
 
-/// <summary>
-/// Represents a collection of NavigationPaneItem.
-/// </summary>
+/// <summary>Contains the ordered choices of one <see cref="NavigationPane"/>.</summary>
+/// <remarks>
+/// Edit on the UI thread. An item can occupy only one slot in one pane. Removing,
+/// replacing or clearing an item releases its parent without disposing its image.
+/// The first insertion into an empty pane selects the inserted item.
+/// </remarks>
 public class NavigationPaneItemCollection : Collection<NavigationPaneItem>
 {
     private readonly NavigationPane owner;
-    private int focused_index = 0;
     private int hovered_index = -1;
-    private int selected_index = -1;
 
     internal NavigationPaneItemCollection (NavigationPane owner)
     {
         this.owner = owner;
     }
 
-    /// <summary>
-    /// Adds the NavigationPaneItem to the collection.
-    /// </summary>
+    /// <summary>Appends an unowned choice to the pane.</summary>
+    /// <param name="item">The item to attach.</param>
+    /// <returns>The supplied item.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="item"/> is null.</exception>
+    /// <exception cref="ArgumentException">The item already belongs to a pane.</exception>
     public new NavigationPaneItem Add (NavigationPaneItem item)
     {
-        item.Parent = owner;
         base.Add (item);
-
         return item;
     }
 
-    /// <summary>
-    /// Adds a new NavigationPaneItem to the collection with the specified text.
-    /// </summary>
+    /// <summary>Appends a new choice with an empty label.</summary>
+    /// <param name="image">The caller-owned bitmap to display.</param>
+    /// <returns>The newly created item.</returns>
     public NavigationPaneItem Add (SKBitmap image) => Add (new NavigationPaneItem (image));
 
-    internal int FocusedIndex {
-        get => focused_index;
-        set {
-            if (focused_index != value) {
-                focused_index = value;
-                owner.Invalidate ();
-            }
-        }
-    }
+    // The focus cue always follows selection, including explicit deselection.
+    internal int FocusedIndex => SelectedIndex;
+    internal int SelectedIndex { get; set; } = -1;
 
-    /// <summary>
-    /// Gets or sets the index of the item the mouse is currently hovered over.
-    /// </summary>
     internal int HoveredIndex {
         get => hovered_index;
         set {
@@ -58,65 +50,92 @@ public class NavigationPaneItemCollection : Collection<NavigationPaneItem>
         }
     }
 
-    /// <inheritdoc/>
-    protected override void InsertItem (int index, NavigationPaneItem item)
+    private static void ValidateItem (NavigationPaneItem item)
     {
-        item.Parent = owner;
-
-        base.InsertItem (index, item);
-
-        if (Count == 1)
-            owner.SelectedItem = item;
-        else
-            owner.Invalidate ();
+        ArgumentNullException.ThrowIfNull (item);
+        if (item.Parent is not null)
+            throw new ArgumentException ("Remove the item from its pane before attaching it again.", nameof (item));
     }
 
-    /// <inheritdoc/>
+    /// <summary>Attaches a choice and preserves the identities of shifted items.</summary>
+    /// <param name="index">Insertion position from zero through the current count.</param>
+    /// <param name="item">The new choice.</param>
+    /// <exception cref="ArgumentNullException"><paramref name="item"/> is null.</exception>
+    /// <exception cref="ArgumentException">The item already belongs to a pane.</exception>
+    /// <exception cref="ArgumentOutOfRangeException">The insertion position is invalid.</exception>
+    protected override void InsertItem (int index, NavigationPaneItem item)
+    {
+        ValidateItem (item);
+        base.InsertItem (index, item);
+        item.Parent = owner;
+
+        if (hovered_index >= index)
+            hovered_index++;
+        if (Count == 1)
+            SelectedIndex = 0;
+        else if (SelectedIndex >= index)
+            SelectedIndex++;
+
+        owner.ItemsChanged (selectionChanged: Count == 1);
+    }
+
+    /// <summary>Detaches a choice. Removing the selection selects its predecessor, or the new first item if any.</summary>
+    /// <param name="index">Zero-based position to remove.</param>
+    /// <exception cref="ArgumentOutOfRangeException">The position is outside the collection.</exception>
     protected override void RemoveItem (int index)
     {
         var item = this[index];
-
+        base.RemoveItem (index);
         item.Parent = null;
 
-        var selected_item = owner.SelectedItem;
+        if (hovered_index == index)
+            hovered_index = -1;
+        else if (hovered_index > index)
+            hovered_index--;
 
-        base.RemoveItem (index);
+        var selectionChanged = SelectedIndex == index;
+        if (selectionChanged)
+            SelectedIndex = Count == 0 ? -1 : Math.Max (index - 1, 0);
+        else if (SelectedIndex > index)
+            SelectedIndex--;
 
-        if (selected_item == item && Count > 0) {
-            // Need to temporarily set this to nothing in case the index doesn't change,
-            // we still want to force it to be treated like a new selection.
-            selected_index = -1;
-            owner.SelectedIndex = Math.Max (index - 1, 0);
-        } 
-
-        if (selected_item is null && Count > 0)
-            owner.SelectedIndex = 0;
-        else
-            owner.Invalidate ();
+        owner.ItemsChanged (selectionChanged);
     }
 
-    /// <summary>
-    /// Gets or sets the index of the currently selected item.
-    /// </summary>
-    internal int SelectedIndex {
-        get => selected_index;
-        set {
-            if (value < -1 || value >= Count)
-                throw new ArgumentOutOfRangeException (nameof (value));
-
-            if (selected_index != value) {
-                selected_index = value;
-                focused_index = value;
-            }
-        }
-    }
-
-    /// <inheritdoc/>
+    /// <summary>Replaces a choice, selecting the replacement if its slot was selected.</summary>
+    /// <param name="index">Zero-based position to replace.</param>
+    /// <param name="item">An unowned choice, or the current item for a no-op.</param>
+    /// <exception cref="ArgumentNullException"><paramref name="item"/> is null.</exception>
+    /// <exception cref="ArgumentException">The item already occupies another slot or belongs to another pane.</exception>
+    /// <exception cref="ArgumentOutOfRangeException">The position is outside the collection.</exception>
     protected override void SetItem (int index, NavigationPaneItem item)
     {
-        this[index].Parent = null;
-        item.Parent = owner;
+        var previous = this[index];
+        if (ReferenceEquals (previous, item))
+            return;
 
+        ValidateItem (item);
         base.SetItem (index, item);
+        previous.Parent = null;
+        item.Parent = owner;
+        if (hovered_index == index)
+            hovered_index = -1;
+
+        owner.ItemsChanged (selectionChanged: SelectedIndex == index);
+    }
+
+    /// <summary>Detaches every choice and clears selection, focus cues and hover.</summary>
+    protected override void ClearItems ()
+    {
+        if (Count == 0)
+            return;
+
+        var selectionChanged = SelectedIndex != -1;
+        foreach (var item in this)
+            item.Parent = null;
+
+        base.ClearItems ();
+        SelectedIndex = hovered_index = -1;
+        owner.ItemsChanged (selectionChanged);
     }
 }
