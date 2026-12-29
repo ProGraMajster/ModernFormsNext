@@ -17,7 +17,9 @@ namespace ModernFormsNext
     /// </para>
     /// <para>
     /// The control uses <see cref="TrackBarRenderer"/> for layout calculations
-    /// and painting.
+    /// and painting. Use the control on its UI thread. The full signed
+    /// <see cref="int"/> range is supported. Values increase to the right
+    /// or upward. Multiple values can share a thumb pixel.
     /// </para>
     /// </remarks>
     /// <example>
@@ -113,6 +115,7 @@ namespace ModernFormsNext
         /// <summary>
         /// Gets or sets the amount by which the value changes when Page Up or Page Down is used.
         /// </summary>
+        /// <value>Nonnegative value units, initially 5. Zero disables page steps.</value>
         /// <exception cref="ArgumentOutOfRangeException">
         /// Thrown when the value is less than zero.
         /// </exception>
@@ -135,6 +138,7 @@ namespace ModernFormsNext
         /// <summary>
         /// Gets or sets the maximum value of the control range.
         /// </summary>
+        /// <value>Inclusive upper bound, initially 10. Lowering it past the value moves the value to this bound.</value>
         /// <exception cref="ArgumentOutOfRangeException">
         /// Thrown when the assigned value is less than <see cref="Minimum"/>.
         /// </exception>
@@ -161,6 +165,7 @@ namespace ModernFormsNext
         /// <summary>
         /// Gets or sets the minimum value of the control range.
         /// </summary>
+        /// <value>Inclusive lower bound, initially 0. Raising it past the value moves the value to this bound.</value>
         /// <exception cref="ArgumentOutOfRangeException">
         /// Thrown when the assigned value is greater than <see cref="Maximum"/>.
         /// </exception>
@@ -187,6 +192,7 @@ namespace ModernFormsNext
         /// <summary>
         /// Gets or sets the orientation of the control.
         /// </summary>
+        /// <value>Initially horizontal. Changing orientation adjusts the thickness when automatic sizing is enabled.</value>
         public Orientation Orientation
         {
             get => orientation;
@@ -205,6 +211,7 @@ namespace ModernFormsNext
         /// Gets or sets the amount by which the value changes when arrow keys are used
         /// or when the mouse wheel is rotated.
         /// </summary>
+        /// <value>Nonnegative value units, initially 1. Zero disables arrow and wheel steps.</value>
         /// <exception cref="ArgumentOutOfRangeException">
         /// Thrown when the value is less than zero.
         /// </exception>
@@ -228,6 +235,13 @@ namespace ModernFormsNext
         /// Gets or sets a value indicating whether the current value should be rounded
         /// to the nearest tick position whenever it changes.
         /// </summary>
+        /// <value><see langword="true"/> to snap, otherwise <see langword="false"/> (the default).</value>
+        /// <remarks>
+        /// Enabling snapping re-evaluates the current value. Interior positions round to
+        /// multiples of <see cref="TickFrequency"/> from <see cref="Minimum"/> with
+        /// ties to the even tick index. Both bounds remain selectable. Nonzero arrow,
+        /// page and wheel steps move one tick, including across a short final interval.
+        /// </remarks>
         public bool SnapToTicks
         {
             get => snap_to_ticks;
@@ -248,9 +262,12 @@ namespace ModernFormsNext
         /// <summary>
         /// Gets or sets the spacing between tick marks, expressed in value units.
         /// </summary>
+        /// <value>Positive value units, initially 1. The last interval may be shorter.</value>
         /// <exception cref="ArgumentOutOfRangeException">
         /// Thrown when the value is less than or equal to zero.
         /// </exception>
+        /// <remarks>Changing the frequency re-evaluates the value when snapping is enabled.
+        /// Ticks sharing a pixel are drawn once per side.</remarks>
         public int TickFrequency
         {
             get => tick_frequency;
@@ -274,6 +291,7 @@ namespace ModernFormsNext
         /// <summary>
         /// Gets or sets where tick marks are drawn relative to the track.
         /// </summary>
+        /// <value>Initially <see cref="TickStyle.BottomRight"/>. Hiding ticks leaves snapping active.</value>
         public TickStyle TickStyle
         {
             get => tick_style;
@@ -290,9 +308,13 @@ namespace ModernFormsNext
         /// <summary>
         /// Gets or sets the current value of the control.
         /// </summary>
+        /// <value>An integer between the inclusive bounds, initially 0.</value>
         /// <exception cref="ArgumentOutOfRangeException">
         /// Thrown when the value is outside the <see cref="Minimum"/> and <see cref="Maximum"/> range.
         /// </exception>
+        /// <remarks>Input stops at the bounds. A changed assignment or input raises
+        /// <see cref="Scroll"/> followed by <see cref="ValueChanged"/> and invalidates
+        /// the control. An unchanged effective value raises neither event.</remarks>
         public int Value
         {
             get => current_value;
@@ -306,13 +328,14 @@ namespace ModernFormsNext
         }
 
         /// <summary>
-        /// Occurs when the control is scrolled by the user or programmatically through value changes
-        /// that should be treated as scroll interactions.
+        /// Occurs after input or a direct assignment changes <see cref="Value"/>,
+        /// before <see cref="ValueChanged"/>. Read the new value from the control.
         /// </summary>
         public event EventHandler? Scroll;
 
         /// <summary>
-        /// Occurs when the <see cref="Value"/> property changes.
+        /// Occurs after the effective <see cref="Value"/> changes. Range corrections and
+        /// configuration changes that re-snap the value raise this event without <see cref="Scroll"/>.
         /// </summary>
         public event EventHandler? ValueChanged;
 
@@ -343,7 +366,7 @@ namespace ModernFormsNext
                 Width = DEFAULT_PREFERRED_THICKNESS;
         }
 
-        private int Clamp(int value) => Math.Max(minimum, Math.Min(maximum, value));
+        private int Clamp(long value) => (int)Math.Clamp(value, minimum, maximum);
 
         private void ChangeValueBy(int delta)
         {
@@ -358,7 +381,7 @@ namespace ModernFormsNext
                 return;
             }
 
-            var newValue = Clamp(current_value + delta);
+            var newValue = Clamp((long)current_value + delta);
             SetValueCore(newValue, raiseScroll: true);
         }
 
@@ -367,33 +390,13 @@ namespace ModernFormsNext
 
         private int GetNextTickValue(int value, int direction)
         {
-            if (tick_frequency <= 0 || maximum <= minimum || direction == 0)
-                return Clamp(value);
-
+            // The final interval may be shorter. Moving back from Maximum must
+            // land on the last regular tick anchored at Minimum.
+            long remainder = ((long)value - minimum) % tick_frequency;
             if (direction > 0)
-            {
-                if (value >= maximum)
-                    return maximum;
-
-                var relative = value - minimum;
-                var remainder = relative % tick_frequency;
-
-                if (remainder == 0)
-                    return Clamp(value + tick_frequency);
-
                 return Clamp(value + (tick_frequency - remainder));
-            }
 
-            if (value <= minimum)
-                return minimum;
-
-            var relativeDown = value - minimum;
-            var remainderDown = relativeDown % tick_frequency;
-
-            if (remainderDown == 0)
-                return Clamp(value - tick_frequency);
-
-            return Clamp(value - remainderDown);
+            return Clamp(value - (remainder == 0 ? tick_frequency : remainder));
         }
 
         private int PositionToValue(Point location)
@@ -410,8 +413,8 @@ namespace ModernFormsNext
             if (value >= maximum)
                 return maximum;
 
-            var relative = value - minimum;
-            var snapped_relative = (int)Math.Round(relative / (double)tick_frequency) * tick_frequency;
+            long relative = (long)value - minimum;
+            var snapped_relative = (long)Math.Round(relative / (double)tick_frequency) * tick_frequency;
             var snapped = minimum + snapped_relative;
 
             return Clamp(snapped);
@@ -626,12 +629,14 @@ namespace ModernFormsNext
         /// Raises the <see cref="Scroll"/> event.
         /// </summary>
         /// <param name="e">The event data.</param>
+        /// <remarks>Call the base implementation to notify subscribers before the value change event.</remarks>
         protected virtual void OnScroll(EventArgs e) => Scroll?.Invoke(this, e);
 
         /// <summary>
         /// Raises the <see cref="ValueChanged"/> event.
         /// </summary>
         /// <param name="e">The event data.</param>
+        /// <remarks>Call the base implementation to notify subscribers and then accessibility clients.</remarks>
         protected virtual void OnValueChanged(EventArgs e)
         {
             ValueChanged?.Invoke(this, e);
