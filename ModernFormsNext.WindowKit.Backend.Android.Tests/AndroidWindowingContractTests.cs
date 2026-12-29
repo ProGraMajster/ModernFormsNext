@@ -44,6 +44,38 @@ public sealed class AndroidWindowingContractTests
     }
 
     [Fact]
+    public void OpenFormsTracksLogicalFormAcrossActivityRecreationAndBack()
+    {
+        using var f = new Fixture();
+        using var form = new Form();
+        List<FormMembershipChange> changes = [];
+        Application.OpenForms.MembershipChanged += (_, e) => {
+            Assert.True(Dispatcher.UIThread.CheckAccess());
+            Assert.Same(form, e.Form);
+            changes.Add(e.Change);
+        };
+        Application.Run(form);
+        var window = (AndroidWindowImpl)form.window;
+        f.Platform.Detach(f.Host, f.Generation);
+        Assert.False(window.Attached);
+        var replacement = new Host();
+        long current = f.Platform.Attach(replacement);
+        f.Platform.Detach(f.Host, f.Generation);
+        Assert.True(f.Platform.IsCurrent(replacement, current));
+        Assert.True(window.Attached);
+        replacement.Activate(window);
+        bool cancel = true;
+        form.Closing += (_, args) => args.Cancel = cancel;
+        Assert.True(f.Platform.Back());
+        Assert.Same(form, Assert.Single(Application.OpenForms));
+        Assert.Equal([FormMembershipChange.Added], changes);
+        cancel = false;
+        Assert.True(f.Platform.Back());
+        Assert.Empty(Application.OpenForms);
+        Assert.Equal([FormMembershipChange.Added, FormMembershipChange.Removed], changes);
+    }
+
+    [Fact]
     public void RecreationPreservesFormFocusAndRejectsOldHostDetach()
     {
         using var f = new Fixture();

@@ -617,13 +617,22 @@ namespace ModernFormsNext
         /// Load runs before disabling the owner. Hide during Load cancels this display attempt and
         /// completes the task with the current result; the initialized form may be shown later.
         /// A Load exception is propagated synchronously and is not retried by later display attempts.
+        /// A new registration commits before Shown. Reentrant delivery of
+        /// <see cref="FormCollection.MembershipChanged"/> waits for earlier notifications.
+        /// If its synchronous delivery fails, the failed modal display is retired and the owner
+        /// restored before the error propagates.
         /// </remarks>
+        /// <exception cref="ArgumentNullException"><paramref name="parent"/> is null.</exception>
+        /// <exception cref="InvalidOperationException">Called off the UI thread, during preparation,
+        /// or while another modal operation is active for this form.</exception>
+        /// <exception cref="ObjectDisposedException">The owner or window to display is closing or closed.</exception>
         public Task<DialogResult> ShowDialog (Form parent)
         {
             ArgumentNullException.ThrowIfNull (parent);
+            WindowKit.Threading.Dispatcher.UIThread.VerifyAccess();
             if (IsPreparingShow)
                 throw new InvalidOperationException ("A modal operation cannot start while this form is preparing for display.");
-            ObjectDisposedException.ThrowIf(parent.IsBackendClosed, parent);
+            ObjectDisposedException.ThrowIf(parent.IsClosingOrClosed, parent);
             if (dialog_task is not null)
                 throw new InvalidOperationException ("This form already has an active modal operation.");
             var task = new TaskCompletionSource<DialogResult> ();
@@ -640,7 +649,7 @@ namespace ModernFormsNext
             dialog_owner = parent;
             try {
                 if (!ShowDialog (parent.Window, () => {
-                    ObjectDisposedException.ThrowIf(parent.IsBackendClosed, parent);
+                    ObjectDisposedException.ThrowIf(parent.IsClosingOrClosed, parent);
                     Window.SetParent (parent.Window);
                     // Mark before retirement: a failing text callback still needs restoration.
                     dialog_owner_input_suspended = true;

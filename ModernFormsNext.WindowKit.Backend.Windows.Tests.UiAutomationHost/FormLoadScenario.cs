@@ -47,6 +47,7 @@ internal static class FormLoadScenario
                         main.Show();
                         Require(loads == 1, "Hide/Show repeated Load.");
                         Require(order[^1] == "Visible:True", "A second display did not publish true visibility.");
+                        OpenForms(main);
                         Dialog(main);
                         NativeClose(main);
                         CanceledDisplay(main);
@@ -66,6 +67,53 @@ internal static class FormLoadScenario
             Console.Error.WriteLine(error);
             return 1;
         }
+    }
+
+    private static void OpenForms(Form main)
+    {
+        using var owner = new Form { Name = "owner" };
+        using var other = new Form { Name = "other" };
+        using var dialog = new Form { Name = "dialog" };
+        var forms = Application.OpenForms;
+        List<string> changes = [];
+        uint thread = GetCurrentThreadId();
+        void Observe(object? sender, FormMembershipChangedEventArgs e)
+        {
+            Require(GetCurrentThreadId() == thread, "Membership changed off the owning thread.");
+            bool added = e.Change == FormMembershipChange.Added;
+            Require(forms.Contains(e.Form) == added, "Membership was not committed.");
+            if (added) Require(IsWindowVisible(e.Form.PlatformHandle.Handle), "No visible HWND at registration.");
+            changes.Add($"{e.Change} {e.Form.Name}");
+        }
+
+        forms.MembershipChanged += Observe;
+        try
+        {
+            owner.Show();
+            other.Show();
+            other.Hide();
+            other.Show();
+            using var popup = new PopupWindow(owner) { Size = new Size(120, 80) };
+            popup.Show(0, 0);
+            popup.Close();
+            bool cancel = true;
+            dialog.Closing += (_, args) => args.Cancel = cancel;
+            var result = dialog.ShowDialog(owner);
+            dialog.Close();
+            Require(!result.IsCompleted && !IsWindowEnabled(owner.PlatformHandle.Handle), "Canceled modal lost ownership.");
+            cancel = false;
+            nint handle = dialog.PlatformHandle.Handle;
+            _ = SendMessage(handle, 0x0010, 0, 0);
+            Require(!IsWindow(handle) && result.IsCompletedSuccessfully && IsWindowEnabled(owner.PlatformHandle.Handle),
+                "Native modal close did not release ownership.");
+            other.Close();
+            owner.Close();
+            Require(forms.Count == 1 && forms[0] == main, "Unexpected surviving forms.");
+            Require(changes.SequenceEqual(["Added owner", "Added other", "Added dialog",
+                "Removed dialog", "Removed other", "Removed owner"]), string.Join(", ", changes));
+            Console.WriteLine("OPEN_FORMS:PASS");
+        }
+        finally { forms.MembershipChanged -= Observe; }
     }
 
     private static void Dialog(Form owner)

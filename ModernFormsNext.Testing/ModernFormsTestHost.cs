@@ -492,7 +492,7 @@ public sealed class ModernFormsTestHost : IDisposable
             if (baselineForms.Contains(form) || form.window is not HeadlessWindowImpl backend || !createdBackends.Contains(backend))
                 continue;
 
-            TryCleanup(() => Application.OpenForms.Remove(form), failures);
+            TryCleanup(form.CommitWindowClose, failures);
             TryCleanup(form.adapter.CancelOwnedControlAnimationsForSubtree, failures);
             TryCleanup(() =>
             {

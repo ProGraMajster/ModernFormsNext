@@ -303,7 +303,7 @@ public sealed partial class TestWindowHost : IDisposable
 
             // Normal Close may be canceled or a Closing handler may fail. Test-host ownership
             // remains authoritative, and a reentrant host Dispose waits for this cleanup boundary.
-            TryCleanup(() => Application.OpenForms.Remove(hostedForm), failures);
+            TryCleanup(hostedForm.CommitWindowClose, failures);
             TryCleanup(hostedForm.adapter.CancelOwnedControlAnimationsForSubtree, failures);
             TryCleanup(() =>
             {
