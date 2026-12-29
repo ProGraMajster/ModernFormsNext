@@ -42,7 +42,7 @@ namespace ControlGallery.Panels
             Controls.Add (incrementNumericUpDown);
 
             var typographyNumber = Controls.Add(new NumericUpDown {
-                Location = new Point(10, 150), Width = 300, Maximum = 10000,
+                Location = new Point(10, 150), Width = 300, Minimum = -10000, Maximum = 10000,
                 DecimalPlaces = 2, ThousandsSeparator = true, Value = 1234.5m
             });
             var readOnlyNumber = Controls.Add(new NumericUpDown {
@@ -63,7 +63,7 @@ namespace ControlGallery.Panels
             };
             Controls.Add(new Label {
                 Location = new Point(10, 280), Size = new Size(650, 50),
-                Text = "Editable decimal / read-only. Both keep active spinner buttons."
+                Text = "Editable decimal: try Ctrl+A, -5, Enter. The right field is read-only."
             });
         }
     }
