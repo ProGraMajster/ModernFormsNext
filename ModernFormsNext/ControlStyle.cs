@@ -7,6 +7,10 @@ namespace ModernFormsNext
     /// <summary>
     /// Defines the style of a control.
     /// </summary>
+    /// <remarks>
+    /// A style inherits unset values from its parent. Keep a reference to a theme-aware
+    /// style, directly or through a child, for as long as its defaults should update.
+    /// </remarks>
     public class ControlStyle
     {
         private SKTypeface? font;
@@ -74,13 +78,57 @@ namespace ModernFormsNext
         /// <summary>Gets inherited additional character spacing in logical pixels.</summary>
         public double GetLetterSpacing() => ResolveNullableValue(static style => style.LetterSpacing) ?? Theme.LetterSpacing;
 
-        /// <summary>
-        /// Initializes a new instance of the ControlStyle class.  This constructor is
-        /// generally used by the static DefaultStyle property.
-        /// </summary>
+        // Only styles with a defaults callback need a subscription. Keep the callback on
+        // the style side of the weak reference, even when it closes over the style itself.
+        private readonly ThemeDefaults? themeDefaults;
+
+        private sealed class ThemeDefaults(Action<ControlStyle> apply)
+        {
+            private readonly Action<ControlStyle> setDefaults = apply;
+            private Subscription? subscription;
+
+            internal void Subscribe(ControlStyle style)
+            {
+                var target = new WeakReference<ControlStyle>(style);
+                EventHandler handler = (_, _) =>
+                {
+                    if (target.TryGetTarget(out var current))
+                        current.themeDefaults!.setDefaults(current);
+                };
+
+                Theme.ThemeChanged += handler;
+                subscription = new Subscription(handler);
+            }
+
+            // Only the weak forwarder reaches the finalizer. It cannot keep user state
+            // alive or invoke UI code. Remove the exact delegate even if no more styles
+            // are constructed and the theme never changes again.
+            private sealed class Subscription(EventHandler handler)
+            {
+                ~Subscription() => Theme.ThemeChanged -= handler;
+            }
+        }
+
+        /// <summary>Creates a style with defaults that follow <see cref="Theme.ThemeChanged"/>.</summary>
         /// <param name="parent">The style from which unset values are inherited, or <see langword="null"/> for a root style.</param>
-        /// <param name="setDefaults">The callback that assigns this style's defaults.</param>
+        /// <param name="setDefaults">Assigns defaults to this style on construction and on each subsequent theme notification.</param>
         /// <exception cref="ArgumentNullException">Thrown when <paramref name="setDefaults"/> is <see langword="null"/>.</exception>
+        /// <remarks>
+        /// Construct and update styles on the UI thread. The callback runs synchronously after
+        /// the parent and border are set. If it throws, construction fails before subscription.
+        /// Further calls run in event subscription order and overwrite the values they assign.
+        /// The style retains the callback and its captured state. The theme alone keeps neither
+        /// alive. No manual unsubscription is required for this callback. The caller retains
+        /// ownership of any resources it uses.
+        /// </remarks>
+        /// <example>
+        /// <code>
+        /// var header = new ControlStyle(Control.DefaultStyle, style =>
+        /// {
+        ///     style.BackgroundColor = Theme.AccentColor;
+        /// });
+        /// </code>
+        /// </example>
         public ControlStyle (ControlStyle? parent, Action<ControlStyle> setDefaults)
         {
             ArgumentNullException.ThrowIfNull(setDefaults);
@@ -91,12 +139,12 @@ namespace ModernFormsNext
 
             setDefaults (this);
 
-            Theme.ThemeChanged += (o, e) => setDefaults (this);
+            themeDefaults = new ThemeDefaults(setDefaults);
+            themeDefaults.Subscribe(this);
         }
 
         /// <summary>
-        /// Initializes a new instance of the ControlStyle class.  This constructor is
-        /// generally used by the instance Style property.
+        /// Creates a style that inherits unset values without installing a theme callback.
         /// </summary>
         /// <param name="parent">The style from which unset values are inherited, or <see langword="null"/> for a detached root style.</param>
         public ControlStyle (ControlStyle? parent)

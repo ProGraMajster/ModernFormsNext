@@ -53,6 +53,41 @@ Theme.SetBuiltInTheme(BuiltInTheme.Dark);
 
 It performs an immediate ThemeManager apply and updates the legacy static Theme projection.
 
+## Keep a style in sync with the theme
+
+Create a style on the UI thread with a callback for values that should follow the theme.
+The callback runs immediately, then once per `Theme.ThemeChanged` notification while the
+style remains reachable. Each run replaces any local values it writes. Put per-control
+overrides on a child style so they survive a theme switch.
+
+```csharp
+using ModernFormsNext;
+
+Theme.SetBuiltInTheme(BuiltInTheme.Light);
+var header = new ControlStyle(Control.DefaultStyle, style =>
+{
+    style.BackgroundColor = Theme.AccentColor;
+});
+var child = new ControlStyle(header);
+Theme.SetBuiltInTheme(BuiltInTheme.Dark);
+System.Diagnostics.Debug.Assert(child.GetBackgroundColor() == Theme.AccentColor);
+```
+
+The child keeps its parent alive, just as a button keeps its default style in the
+inheritance chain. Static defaults such as `Button.DefaultStyleHover` continue to update.
+When the entire chain becomes unreachable, the theme does not keep the styles or their
+captured callback state alive. Collection is nondeterministic. Avoid capturing short-lived
+views in long-lived defaults. A style does not dispose resources used by its callback.
+
+Initialization completes before the style subscribes. A failed initialization propagates
+the exception and installs no handler. A theme notification calls styles and ordinary
+handlers synchronously in subscription order before the framework notifies controls.
+An earlier handler can therefore still see the previous defaults. Direct subscriptions
+with `Theme.ThemeChanged +=` remain strong and require a matching `-=` when finished.
+Use `Theme.BeginUpdate()` and `Theme.EndUpdate()` in a `try`/`finally` pair to batch
+individual static property writes. Assigning a style property alone does not request
+layout or repaint.
+
 ## Define a theme in code
 
 ```csharp
