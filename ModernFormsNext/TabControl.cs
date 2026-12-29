@@ -36,6 +36,7 @@ namespace ModernFormsNext
     public class TabControl : Control
     {
         private readonly TabStrip tab_strip;
+        private TabPage? selectedPage;
 
         /// <summary>
         /// Initializes a new instance of the <see cref="TabControl"/> class.
@@ -188,7 +189,8 @@ namespace ModernFormsNext
         /// <remarks>
         /// Call on the UI thread. A pinned, non-closable or foreign page returns false.
         /// <see cref="TabClosing"/> can cancel removal. <see cref="TabClosed"/> follows
-        /// successful removal from <see cref="TabPages"/>.
+        /// successful removal and any selection notification. If a closing handler removes
+        /// the page itself, this call returns false and does not raise a second notification.
         /// </remarks>
         /// <exception cref="ArgumentNullException"><paramref name="page"/> is null.</exception>
         public bool CloseTab(TabPage page)
@@ -205,10 +207,9 @@ namespace ModernFormsNext
             var closingArgs = new TabPageCancelEventArgs(page);
             TabClosing?.Invoke(this, closingArgs);
 
-            if (closingArgs.Cancel)
+            if (closingArgs.Cancel || !TabPages.Remove(page))
                 return false;
 
-            TabPages.Remove(page);
             TabClosed?.Invoke(this, new TabPageEventArgs(page));
             return true;
         }
@@ -216,20 +217,21 @@ namespace ModernFormsNext
         /// <summary>
         /// Creates and adds a new tab.
         /// </summary>
+        /// <param name="text">The page caption.</param>
+        /// <param name="select">Select the page if still attached. The first page is always selected on insertion.</param>
+        /// <returns>The newly created page.</returns>
         public TabPage AddTab(string text, bool select = true)
         {
             var page = new TabPage(text);
-            TabPages.Add(page);
-
-            if (select)
-                SelectedTabPage = page;
-
-            return page;
+            return AppendPage(page, select);
         }
 
         /// <summary>
         /// Creates and adds a new closable tab.
         /// </summary>
+        /// <param name="text">The page caption.</param>
+        /// <param name="select">Select the page if still attached. The first page is always selected on insertion.</param>
+        /// <returns>The newly created page.</returns>
         public TabPage AddClosableTab(string text, bool select = true)
         {
             var page = new TabPage(text)
@@ -237,17 +239,15 @@ namespace ModernFormsNext
                 Closable = true
             };
 
-            TabPages.Add(page);
-
-            if (select)
-                SelectedTabPage = page;
-
-            return page;
+            return AppendPage(page, select);
         }
 
         /// <summary>
         /// Creates and adds a new pinned (non-closable) tab.
         /// </summary>
+        /// <param name="text">The page caption.</param>
+        /// <param name="select">Select the page if still attached. The first page is always selected on insertion.</param>
+        /// <returns>The newly created page.</returns>
         public TabPage AddPinnedTab(string text, bool select = true)
         {
             var page = new TabPage(text)
@@ -256,30 +256,37 @@ namespace ModernFormsNext
                 Closable = false
             };
 
+            return AppendPage(page, select);
+        }
+
+        private TabPage AppendPage(TabPage page, bool select)
+        {
+            // The first insertion already selects the page. Honor any newer choice
+            // made by that notification, including removal of the new page.
+            bool selectAfterInsert = select && TabPages.Count != 0;
             TabPages.Add(page);
-
-            if (select)
+            if (selectAfterInsert && TabPages.Contains(page))
                 SelectedTabPage = page;
-
             return page;
         }
 
         /// <summary>
-        /// Closes all tabs except the specified one.
+        /// Requests closing eligible pages in reverse order, excluding the specified page
+        /// and pages added during callbacks.
         /// </summary>
         /// <param name="page">The tab to keep open.</param>
         public void CloseAllTabsExcept(TabPage page)
         {
-            for (int i = TabPages.Count - 1; i >= 0; i--)
+            // A closing handler can clear or reorder the remaining pages.
+            foreach (var current in TabPages.Reverse().ToArray())
             {
-                var current = TabPages[i];
                 if (!ReferenceEquals(current, page) && !current.Pinned && current.Closable)
                     CloseTab(current);
             }
         }
 
         /// <summary>
-        /// Gets the collection of tabs contained by this control.
+        /// Gets the initially empty collection. See <see cref="TabPageCollection"/> for mutation rules.
         /// </summary>
         public TabPageCollection TabPages { get; }
 
@@ -289,6 +296,7 @@ namespace ModernFormsNext
         /// <summary>
         /// Raises the <see cref="SelectedIndexChanged"/> event.
         /// </summary>
+        /// <param name="e">The event data. Selection and visibility have already been updated.</param>
         protected virtual void OnSelectedIndexChanged(EventArgs e)
         {
             SelectedIndexChanged?.Invoke(this, e);
@@ -309,6 +317,7 @@ namespace ModernFormsNext
         /// <value>
         /// The selected tab index, or -1 if no tab is selected.
         /// </value>
+        /// <exception cref="ArgumentOutOfRangeException">The index is below -1 or at least the page count.</exception>
         public int SelectedIndex
         {
             get => tab_strip.SelectedIndex;
@@ -316,13 +325,15 @@ namespace ModernFormsNext
         }
 
         /// <summary>
-        /// Occurs when the selected tab index changes.
+        /// Occurs once when the selected page changes identity, including replacement at the
+        /// same index or clearing the selection. Index shifts alone are silent.
         /// </summary>
         public event EventHandler? SelectedIndexChanged;
 
         /// <summary>
         /// Gets or sets the currently selected tab page.
         /// </summary>
+        /// <value>The active page, or null to read or request no selection.</value>
         /// <exception cref="ArgumentException">
         /// Thrown when the specified tab page is not part of this control.
         /// </exception>
@@ -351,19 +362,33 @@ namespace ModernFormsNext
         /// </summary>
         private void TabStrip_SelectedTabChanged(object? sender, EventArgs e)
         {
-            var old_selected = Controls.OfType<TabPage>().FirstOrDefault(tp => tp.Visible);
-            var new_selected = GetPageFromTab(tab_strip.SelectedTab);
+            if (!TabPages.IsEditing)
+                SynchronizeSelection();
+        }
 
-            if (old_selected == new_selected)
+        internal void SynchronizeSelection()
+        {
+            // Effective visibility is false for every page when an ancestor is hidden.
+            // Remember identity independently, including when the old child has been removed.
+            var previous = selectedPage;
+            var current = SelectedTabPage;
+            if (ReferenceEquals(previous, current))
+            {
+                // A ControlRemoved handler may already have reinserted the same page.
+                if (current != null)
+                    current.Visible = true;
                 return;
+            }
 
-            if (old_selected != null)
-                old_selected.Visible = false;
+            selectedPage = current;
+            if (previous?.Parent == this)
+                previous.Visible = false;
 
-            if (new_selected != null)
-                new_selected.Visible = true;
-
-            OnSelectedIndexChanged(EventArgs.Empty);
+            // VisibleChanged can synchronously select or remove another page.
+            if (current != null && ReferenceEquals(selectedPage, current))
+                current.Visible = true;
+            if (ReferenceEquals(selectedPage, current))
+                OnSelectedIndexChanged(EventArgs.Empty);
         }
     }
 }

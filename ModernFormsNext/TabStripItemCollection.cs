@@ -4,14 +4,20 @@ using System.Collections.ObjectModel;
 namespace ModernFormsNext
 {
     /// <summary>
-    /// Represents a collection of TabStripItems.
+    /// Owns the headers of one <see cref="TabStrip"/> on the UI thread.
     /// </summary>
+    /// <remarks>
+    /// The first insertion selects its item. Edits preserve a surviving selection, including
+    /// an explicit empty selection. Removing the selected item selects its predecessor or
+    /// the new first item if there is no predecessor. Replacing it selects the replacement.
+    /// Clear detaches every item without disposing icons. Structural edits reset hover,
+    /// align keyboard focus with selection and request layout and repaint.
+    /// </remarks>
     public class TabStripItemCollection : Collection<TabStripItem>
     {
         private readonly TabStrip owner;
-        private int focused_index = 0;
         private int hovered_index = -1;
-        private int selected_index = -1;
+        private int close_button_hovered_index = -1;
 
         internal TabStripItemCollection (TabStrip owner)
         {
@@ -21,9 +27,12 @@ namespace ModernFormsNext
         /// <summary>
         /// Adds the TabStripItem to the collection.
         /// </summary>
+        /// <param name="item">The detached item to append.</param>
+        /// <returns>The same item, which selection handlers may have removed.</returns>
+        /// <exception cref="ArgumentNullException"><paramref name="item"/> is null.</exception>
+        /// <exception cref="ArgumentException">The item already has an owner.</exception>
         public new TabStripItem Add (TabStripItem item)
         {
-            item.Parent = owner;
             base.Add (item);
 
             return item;
@@ -32,20 +41,11 @@ namespace ModernFormsNext
         /// <summary>
         /// Adds a new TabStripItem to the collection with the specified text.
         /// </summary>
+        /// <param name="text">The caption for the new item.</param>
+        /// <returns>The newly created item.</returns>
         public TabStripItem Add (string text) => Add (new TabStripItem { Text = text });
 
-        internal int FocusedIndex {
-            get => focused_index;
-            set {
-                if (focused_index != value) {
-                    focused_index = value;
-                    owner.Invalidate ();
-                }
-            }
-        }
-
-
-        private int close_button_hovered_index = -1;
+        internal int FocusedIndex => SelectedIndex;
 
         internal int CloseButtonHoveredIndex {
             get => close_button_hovered_index;
@@ -70,66 +70,79 @@ namespace ModernFormsNext
             }
         }
 
+        internal int SelectedIndex { get; set; } = -1;
+
+        private static void ValidateItem (TabStripItem item)
+        {
+            ArgumentNullException.ThrowIfNull (item);
+            if (item.Parent is not null)
+                throw new ArgumentException ("The item already belongs to a tab strip.", nameof (item));
+        }
+
+        // Commit all indices before invoking user code. A handler can mutate the collection
+        // again, so the outer operation must never restore a saved index after notification.
+        private void CommitEdit (int index, bool selectionChanged)
+        {
+            hovered_index = close_button_hovered_index = -1;
+            SelectedIndex = index;
+            if (selectionChanged)
+                owner.NotifySelectionChanged ();
+            else
+                owner.RefreshHeaderTypography ();
+        }
+
         /// <inheritdoc/>
+        /// <exception cref="ArgumentNullException"><paramref name="item"/> is null.</exception>
+        /// <exception cref="ArgumentException">The new item already has an owner.</exception>
         protected override void InsertItem (int index, TabStripItem item)
         {
+            ValidateItem (item);
+            base.InsertItem (index, item);
             item.Parent = owner;
 
-            base.InsertItem (index, item);
-
-            if (Count == 1)
-                owner.SelectedTab = item;
-            else
-                owner.Invalidate ();
+            int shifted = SelectedIndex >= index ? SelectedIndex + 1 : SelectedIndex;
+            CommitEdit (Count == 1 ? 0 : shifted, Count == 1);
         }
 
         /// <inheritdoc/>
         protected override void RemoveItem (int index)
         {
             var item = this[index];
-
-            item.Parent = null;
-
-            var selected_tab = owner.SelectedTab;
-
             base.RemoveItem (index);
+            item.Detach ();
 
-            if (selected_tab == item && Count > 0) {
-                // Need to temporarily set this to nothing in case the index doesn't change,
-                // we still want to force it to be treated like a new selection.
-                selected_index = -1;
-                owner.SelectedIndex = Math.Max (index - 1, 0);
-            } 
-
-            if (selected_tab is null && Count > 0)
-                owner.SelectedIndex = 0;
+            if (SelectedIndex == index)
+                CommitEdit (Count == 0 ? -1 : Math.Max (0, index - 1), true);
             else
-                owner.Invalidate ();
-        }
-
-        /// <summary>
-        /// Gets or sets the index of the currently selected tab.
-        /// </summary>
-        internal int SelectedIndex {
-            get => selected_index;
-            set {
-                if (value < -1 || value >= Count)
-                    throw new ArgumentOutOfRangeException ("Index out of range");
-
-                if (selected_index != value) {
-                    selected_index = value;
-                    focused_index = value;
-                }
-            }
+                CommitEdit (SelectedIndex > index ? SelectedIndex - 1 : SelectedIndex, false);
         }
 
         /// <inheritdoc/>
+        /// <exception cref="ArgumentNullException"><paramref name="item"/> is null.</exception>
+        /// <exception cref="ArgumentException">The new item already has an owner.</exception>
         protected override void SetItem (int index, TabStripItem item)
         {
-            this[index].Parent = null;
-            item.Parent = owner;
+            var previous = this[index];
+            if (ReferenceEquals (previous, item))
+                return;
 
+            ValidateItem (item);
             base.SetItem (index, item);
+            previous.Detach ();
+            item.Parent = owner;
+            CommitEdit (SelectedIndex, SelectedIndex == index);
+        }
+
+        /// <inheritdoc/>
+        protected override void ClearItems ()
+        {
+            if (Count == 0)
+                return;
+
+            foreach (var item in this)
+                item.Detach ();
+            base.ClearItems ();
+            CommitEdit (-1, SelectedIndex != -1);
         }
     }
 }

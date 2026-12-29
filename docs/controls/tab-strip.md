@@ -41,9 +41,31 @@ control.SelectedTabChanged += (_, _) => form.Text = control.SelectedTab?.Text ??
 
 Add TabStripItem entries and update the associated content when SelectedTab changes. Apply close requests to the model you own.
 
+The first insertion selects its header. Inserting or removing earlier headers
+changes the index silently. Removing the active header selects its predecessor,
+or the new first header when removing index zero. Replacement selects the new
+header in that slot. These positional rules include disabled headers. Keyboard
+navigation skips disabled headers. Clearing or removing the last header leaves
+`SelectedIndex == -1` and `SelectedTab == null`. Setting either empty value
+explicitly keeps selection empty across edits to a nonempty strip.
+
+```csharp
+var output = control.SelectedTab!;
+control.Tabs.Insert(0, new TabStripItem("Log")); // Output moves to index 1.
+control.Tabs.Remove(output); // Log becomes active.
+control.Tabs.Clear(); // No selection.
+control.Tabs.Add(output); // Output is active again.
+```
+
+Make edits on the UI thread. Structural edits align the focus index with
+selection, clear header and close hover, and request layout and repaint.
+Remove an item before moving it to another strip. Null items and items already
+owned by a strip are rejected. Assigning the same item to its slot does nothing.
+Detached items lose their parent and hit targets. Icons remain caller-owned.
+
 ## Events
 
-SelectedTabChanged reports the active header. TabCloseButtonClicked requests a close; the application owns the corresponding content.
+SelectedTabChanged fires once per change of header identity, including replacement at the same index and deselection. Handlers see the updated collection and can change it again. TabCloseButtonClicked requests a close; the application owns the corresponding content.
 
 ## Platform support
 
