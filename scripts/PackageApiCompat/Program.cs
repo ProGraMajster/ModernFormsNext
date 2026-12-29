@@ -1,14 +1,18 @@
+using System.Reflection;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 
 internal sealed record Plan(List<Selection> Packages, List<ExceptionKey> Exceptions);
 internal sealed record Selection(string Id, Input Candidate, Input? Baseline, bool FirstRelease = false);
 internal sealed record Result(string Package, string? Baseline, string Candidate, string Status, string? Error);
-internal sealed record Report(string Status, int ExitCode, List<Result> Packages, List<Check> Checks,
+internal sealed record Report(string Status, int ExitCode, string SdkVersion, List<Result> Packages, List<Check> Checks,
     List<Finding> Findings, List<ExceptionKey> UnusedExceptions, string? Error);
 
 internal static class Program
 {
+    private static readonly string Sdk = typeof(Program).Assembly.GetCustomAttributes<AssemblyMetadataAttribute>()
+        .Single(a => a.Key == "ApiCompatSdk").Value!;
+
     private static readonly JsonSerializerOptions Json = new()
     {
         PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
@@ -29,7 +33,7 @@ internal static class Program
         }
 
         var report = Run(Path.GetFullPath(args[0]));
-        Console.WriteLine($"Package API comparison: {report.Status} ({report.Checks.Count} checks)");
+        Console.WriteLine($"Package API comparison: {report.Status} ({report.Checks.Count} checks, SDK {report.SdkVersion})");
         if (report.Error != null)
             Console.WriteLine(report.Error);
         foreach (var result in report.Packages)
@@ -58,7 +62,7 @@ internal static class Program
         List<ExceptionKey> unused = [];
         Comparison comparison = new(unused);
         Report Finish(string status, int code, string? error = null) =>
-            new(status, code, results, comparison.Checks, comparison.Findings, unused, error);
+            new(status, code, Sdk, results, comparison.Checks, comparison.Findings, unused, error);
 
         try
         {

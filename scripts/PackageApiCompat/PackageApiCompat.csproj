@@ -12,9 +12,11 @@
 
   <!-- Consume the SDK's own comparer and NuGet selection rules, including offline. -->
   <Target Name="CheckApiCompatSdk" BeforeTargets="PrepareForBuild">
-    <Error Condition="'$(NETCoreSdkVersion)' != '10.0.401'" Text="PackageApiCompat requires SDK 10.0.401." />
+    <Error Condition="!$([System.Text.RegularExpressions.Regex]::IsMatch('$(NETCoreSdkVersion)', '^10[.]0[.]4(0[1-9]|[1-9][0-9])$'))"
+           Text="PackageApiCompat requires a stable SDK in the 10.0.401–10.0.499 range." />
   </Target>
   <ItemGroup>
+    <AssemblyMetadata Include="ApiCompatSdk" Value="$(NETCoreSdkVersion)" />
     <Reference Include="$(ApiTools)/Microsoft.DotNet.ApiCompatibility.dll" />
     <Reference Include="$(ApiTools)/Microsoft.DotNet.ApiSymbolExtensions.dll" />
     <Reference Include="$(MSBuildBinPath)/Roslyn/bincore/Microsoft.CodeAnalysis.dll" />

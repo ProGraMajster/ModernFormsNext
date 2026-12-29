@@ -200,9 +200,12 @@ nuspec ID and version. Verify provenance and checksums before running it.
 Copy-Item scripts/PackageApiCompat/example.json artifacts/api/plan.json
 ```
 
-With SDK 10.0.401 installed, the comparison needs no feed, device or Android
-workload. The project uses the SDK copies of NuGet and ApiCompat with a local
-restore source. Recheck their API and fixtures when updating the pinned SDK.
+The comparison needs no feed, device or Android workload. The repository's
+`global.json` allows roll-forward. The tool accepts stable SDKs 10.0.401 through
+10.0.499, uses their copies of NuGet and ApiCompat with a local restore source
+and records the build SDK in `sdkVersion`. Pin the selected SDK in the release
+environment alongside the archives and check `dotnet --version` before repeating
+a run. Recheck the API and fixtures before expanding the supported range.
 
 ```powershell
 $env:DOTNET_CLI_TELEMETRY_OPTOUT = '1'

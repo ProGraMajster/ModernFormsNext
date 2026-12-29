@@ -168,12 +168,15 @@ public sealed class PackageApiCompatTests(PackageApiCompatTests.Fixtures fixture
         private readonly string temp = Directory.CreateTempSubdirectory("PackageApiCompat").FullName;
         private readonly Dictionary<(string, string), byte[]> binaries = [];
         private string compiler = "";
+        private string sdkVersion = "";
 
         public async Task InitializeAsync()
         {
             await Dotnet(root, 0, "build", "scripts/PackageApiCompat", "-c", "Release");
-            string sdk = (await Dotnet(root, 0, "--list-sdks")).Split('\n').Single(l => l.StartsWith("10.0.401 ["));
-            compiler = IOPath.Combine(sdk.Split('[')[1].Trim().TrimEnd(']'), "10.0.401", "Roslyn", "bincore", "csc.dll");
+            // The repository allows SDK patch roll-forward. Use the same SDK as the tool build.
+            string sdk = (await Dotnet(root, 0, "msbuild", "scripts/PackageApiCompat", "-getProperty:MSBuildBinPath")).Trim();
+            sdkVersion = IOPath.GetFileName(sdk);
+            compiler = IOPath.Combine(sdk, "Roslyn", "bincore", "csc.dll");
         }
 
         public Task DisposeAsync()
@@ -253,6 +256,7 @@ public sealed class PackageApiCompatTests(PackageApiCompatTests.Fixtures fixture
             File.WriteAllText(input, plan.ToJsonString());
             await Dotnet(root, expected, "scripts/PackageApiCompat/bin/Release/net10.0/PackageApiCompat.dll", input, output);
             var result = JsonNode.Parse(File.ReadAllText(output))!;
+            Assert.Equal(sdkVersion, result["sdkVersion"]!.ToString());
             Assert.Equal(expected, result["exitCode"]!.GetValue<int>());
             return result;
         }
@@ -270,7 +274,18 @@ public sealed class PackageApiCompatTests(PackageApiCompatTests.Fixtures fixture
             using var process = Process.Start(start)!;
             var output = process.StandardOutput.ReadToEndAsync();
             var errors = process.StandardError.ReadToEndAsync();
-            await process.WaitForExitAsync();
+            using var timeout = new CancellationTokenSource(TimeSpan.FromMinutes(2));
+            try
+            {
+                await process.WaitForExitAsync(timeout.Token);
+                await Task.WhenAll(output, errors).WaitAsync(timeout.Token);
+            }
+            catch (OperationCanceledException) when (timeout.IsCancellationRequested)
+            {
+                if (!process.HasExited)
+                    process.Kill(entireProcessTree: true);
+                throw new TimeoutException($"dotnet {args[0]} exceeded two minutes.");
+            }
             string text = await output + await errors;
             Assert.True(process.ExitCode == expected, text);
             return text;
