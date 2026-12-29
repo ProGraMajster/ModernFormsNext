@@ -20,7 +20,7 @@ internal static class DesignerTextBaseline
             || bounds.Width <= 0 || bounds.Height <= 0 || bounds.Width > int.MaxValue || bounds.Height > int.MaxValue) return null;
         var type = DesignerSurfaceRenderer.ResolveFrameworkControlType(node.TypeName);
         // These are exact trusted framework types, not subclasses or project constructors.
-        using Control? control = type == typeof(Label) ? new Label() : type == typeof(Button) ? new Button() : null;
+        using Control? control = type == typeof(Label) ? new Label() : (type == typeof(Button) || type == typeof(RepeatButton)) ? new Button() : null;
         if (control is null) return null;
         try
         {

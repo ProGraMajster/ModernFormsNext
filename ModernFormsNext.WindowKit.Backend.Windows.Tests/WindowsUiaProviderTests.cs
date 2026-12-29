@@ -583,6 +583,7 @@ public sealed partial class WindowsUiaProviderTests
             JsonElement root = result.RootElement;
             Assert.Equal("ModernFormsNext UIA integration window", root.GetProperty("RootNameBeforeInvoke").GetString());
             Assert.Equal("ModernFormsNext UIA action invoked", root.GetProperty("RootNameAfterInvoke").GetString());
+            Assert.Equal("Zoom actions 1", root.GetProperty("RepeatResult").GetString());
             Assert.Equal("Invoke integration action", root.GetProperty("ButtonName").GetString());
             Assert.Equal("uia.integration.invoke", root.GetProperty("AutomationId").GetString());
             Assert.Equal(50032, root.GetProperty("RootControlType").GetInt32());

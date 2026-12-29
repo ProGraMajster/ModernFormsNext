@@ -72,6 +72,22 @@ internal sealed partial class DesignerPropertyGridState
         if (type is null) return true;
         if (!DesignerTypographyPropertyValidator.TryValidate(node?.Properties ?? playgroundState.Document.Properties, type, out error)) return false;
         if (node is null) return true;
+        if (type == typeof(RepeatButton) && node.Properties.TryGetValue(identity, out var timing)
+            && timing.Value is int milliseconds)
+        {
+            int minimum = identity switch
+            {
+                nameof(RepeatButton.InitialDelay) or nameof(RepeatButton.RepeatInterval)
+                    or nameof(RepeatButton.MinimumInterval) => 1,
+                nameof(RepeatButton.Acceleration) => 0,
+                _ => int.MinValue
+            };
+            if (milliseconds < minimum)
+            {
+                error = $"{identity} must be at least {minimum} ms.";
+                return false;
+            }
+        }
         if ((type == typeof(ListView) || type == typeof(CollectionView) || type == typeof(CarouselView) || type == typeof(RefreshView))
             && !DesignerVirtualizationPropertyValidator.TryValidate(node, identity, type, out error)) return false;
         if ((type == typeof(SearchBar) || type == typeof(TimePicker))

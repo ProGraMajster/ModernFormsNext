@@ -240,6 +240,8 @@ public sealed class UiTestDispatcher
         }
     }
 
+    internal int ScheduledTimerCount => Dispatcher.SnapshotTimersForUnitTests().Count;
+
     private static void StopTimers()
     {
         // Future timer ticks belong to this host's dispatcher and must not remain armed on a

@@ -36,6 +36,8 @@
     items:
     - name: Button
       href: content/docs/controls/button.md
+    - name: RepeatButton
+      href: content/docs/controls/repeat-button.md
     - name: CheckBox
       href: content/docs/controls/check-box.md
     - name: ComboBox

@@ -554,6 +554,9 @@ namespace ModernFormsNext
                             OnKeyUp (ku_e);
                             if (!consumedRelease && !ku_e.Handled && !InputBindingsClosed)
                                 adapter.RaiseKeyUp (ku_e);
+                            else if (!InputBindingsClosed && ku_e.KeyCode == Keys.Space)
+                                // A consumed release must still retire a held activation.
+                                adapter.SelectedControl?.CancelKeyboardInteraction();
                         }
                         finally {
                             ke.Handled = consumedRelease || ku_e.Handled;

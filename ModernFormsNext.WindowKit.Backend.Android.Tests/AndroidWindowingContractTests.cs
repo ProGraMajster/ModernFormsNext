@@ -324,6 +324,53 @@ public sealed class AndroidWindowingContractTests
     }
 
     [Fact]
+    public void RepeatButtonUsesAndroidTouchAndSingleAccessibleClickAtScaledText()
+    {
+        using var f = new Fixture();
+        using var form = new Form();
+        int calls = 0;
+        var button = form.Controls.Add(new RepeatButton
+        {
+            Text = "Zoom in", Bounds = new(5, 5, 180, 56), InitialDelay = 2,
+            Command = new DelegateCommand(() => calls++)
+        });
+        form.Show();
+        var window = (AndroidWindowImpl)form.window;
+        f.Host.Geometry(window, new(320, 240), 2);
+        var manager = ThemeManager.Current;
+        var previous = manager.ActiveTheme ?? BuiltInThemes.Light;
+        double scale = manager.ActiveSnapshot?.TextScale ?? 1;
+        try
+        {
+            Assert.True(manager.Apply(BuiltInThemes.Light).Success);
+            var input = (IWindowSurfaceInput)window.InputRoot!;
+            input.Pointer(1, WindowSurfacePointerAction.Down, new(40, 30));
+            f.Loop.Advance();
+            Assert.Equal(0, calls);
+            var preferences = AndroidAccessibilityPreferences.Create(true, 1.5f, null, false);
+            Assert.True(manager.Apply(BuiltInThemes.Dark,
+                new ThemeApplyOptions { TextScale = preferences.TextScale!.Value }).Success);
+            Assert.Equal(21, button.CurrentStyle.GetFontSize());
+            f.Loop.Advance();
+            // The external loop promotes a due timer, then services background priority one ms later.
+            f.Loop.Advance();
+            Assert.Equal(1, calls);
+            input.Pointer(1, WindowSurfacePointerAction.Up, new(40, 30));
+            Assert.Equal(1, calls);
+            var host = (WindowKit.Platform.Accessibility.IPlatformAccessibilityHost)window.InputRoot!;
+            using var session = new Accessibility.AndroidAccessibilitySession(host);
+            session.Attach();
+            int id = Assert.Single(session.Children(host.AccessibilityRoot!));
+            Assert.True(session.Perform(id, Accessibility.AndroidAccessibilityMapper.ActionClick, null, true));
+            Assert.Equal(2, calls);
+        }
+        finally
+        {
+            Assert.True(manager.Apply(previous, new ThemeApplyOptions { TextScale = scale }).Success);
+        }
+    }
+
+    [Fact]
     public void CanonicalValidationCancelsNativeTouchAndRetiresOldTextSession()
     {
         using var f = new Fixture();
