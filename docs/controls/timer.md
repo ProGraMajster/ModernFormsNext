@@ -25,7 +25,21 @@ control.Interval = 1000;
 ## Interaction example
 
 ```csharp
-control.Tick += (_, _) => form.Text = DateTime.Now.ToShortTimeString();
+bool failFirstTick = true;
+control.Tick += (_, _) =>
+{
+    if (failFirstTick)
+    {
+        failFirstTick = false;
+        form.Text = "Refresh failed. Click Retry.";
+        throw new InvalidOperationException("Simulated refresh failure");
+    }
+
+    form.Text = DateTime.Now.ToShortTimeString();
+};
+var retry = new Button { Text = "Retry", Width = 100, Height = 32 };
+form.Controls.Add(retry);
+retry.Click += (_, _) => control.Start();
 control.Start();
 ```
 
@@ -38,11 +52,26 @@ control.Start();
 
 ## Methods and behavior
 
-Start() enables ticking. Stop() stops it. Keep it owned by the form or component container for the duration of its use.
+Use `Start()` on the UI thread to request the first tick. Calling it while enabled does nothing.
+`Stop()` cancels a pending tick without interrupting the current handler. Dispose the timer with
+its form or component container. Changing the interval (1 through `int.MaxValue` milliseconds)
+updates a waiting deadline. A successful tick schedules the next interval after handlers return.
 
 ## Events
 
-Tick runs through the UI timer. It is unsuitable for exact scheduling and delayed ticks should not block the dispatcher.
+The dispatcher calls `Tick` handlers synchronously in subscription order on the UI thread.
+Keep them short. A busy dispatcher can delay a tick. The timer itself does no layout or painting.
+
+In the example, the first exception skips later handlers and stops the timer (`Enabled == false`).
+Click Retry to restart it. After one second the title begins showing the time. The exception
+goes to the dispatcher operation, whose task the timer does not expose. Catch recoverable errors
+inside the handler to report them or keep ticking. This policy covers synchronous exceptions only.
+
+The underlying `ModernFormsNext.WindowKit.Threading.DispatcherTimer` follows the same rule
+(`IsEnabled == false` after failure). Calling `Start()` alone inside a tick is still a no-op.
+Calling `Stop()` then `Start()` explicitly schedules a replacement that survives the old tick's
+failure. `DispatcherTimer.Run` ends on failure or a false result. `RunOnce` runs at most once,
+even on failure. Dispose either helper's return value to cancel pending work.
 
 ## Platform support
 
@@ -60,6 +89,5 @@ Use measured elapsed time when needed. Do not flash or overwrite important acces
 
 ## Related guides and API
 
-- [Control fundamentals](control-fundamentals.md)
 - [Control fundamentals](control-fundamentals.md) and [shared accessibility](../accessibility/semantic-model.md)
 - [API reference](<xref:ModernFormsNext.Timer>)
