@@ -302,6 +302,38 @@ public sealed partial class WindowsUiaProviderTests
         Assert.Throws<InvalidOperationException>(() => ((IRangeValueProvider)provider).SetValue(60));
     }
 
+    [Fact]
+    public void ExpanderProviderReflectsActionsAndValidationVeto()
+    {
+        using var root = new Panel();
+        var editor = new TextBox { Text = "retained" };
+        var section = root.Controls.Add(new Expander { Text = "Profile", Content = editor });
+        using var surface = new SkiaControlSurface(root);
+        surface.Resize(320, 200);
+        using var provider = WindowsUiaRootProvider.Create(new IntPtr(42),
+            ((IPlatformAccessibilityHost)surface).AccessibilityRoot!, new InlineDispatcher());
+        var child = Assert.IsType<WindowsUiaProvider>(provider.Navigate(NavigateDirection.FirstChild));
+        var pattern = Assert.IsAssignableFrom<IExpandCollapseProvider>(child.GetPatternProvider(WindowsUiaIds.ExpandCollapsePattern));
+        Assert.Equal(ExpandCollapseState.Collapsed, pattern.ExpandCollapseState);
+        pattern.Expand();
+        Assert.Equal(ExpandCollapseState.Expanded, pattern.ExpandCollapseState);
+        Assert.True(editor.Visible);
+        editor.Select();
+        bool veto = true;
+        editor.Validating += (_, e) => e.Cancel = veto;
+        Assert.Throws<InvalidOperationException>(pattern.Collapse);
+        Assert.True(editor.Focused);
+        Assert.Equal(ExpandCollapseState.Expanded, pattern.ExpandCollapseState);
+        veto = false;
+        pattern.Collapse();
+        Assert.Equal(ExpandCollapseState.Collapsed, pattern.ExpandCollapseState);
+        Assert.False(editor.Visible);
+        Assert.True(section.ToggleButton.Focused);
+        pattern.Expand();
+        Assert.Equal("retained", editor.Text);
+        Assert.True(editor.Visible);
+    }
+
     [Theory]
     [InlineData(StateExpanded, 1)]
     [InlineData(StateCollapsed, 0)]

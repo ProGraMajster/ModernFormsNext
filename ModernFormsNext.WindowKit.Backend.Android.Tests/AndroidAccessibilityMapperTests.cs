@@ -10,6 +10,30 @@ namespace ModernFormsNext.WindowKit.Backend.Android.Tests;
 
 public class AndroidAccessibilityMapperTests
 {
+    [Fact]
+    public void ExpanderUsesOnlyTheAvailableAndroidAction()
+    {
+        using var section = new Expander { Text = "Settings", Content = new TextBox() };
+        using var surface = new SkiaControlSurface(section);
+        surface.Resize(320, 180);
+        var preferences = AndroidAccessibilityPreferences.Create(true, 2f, 1f, true);
+        section.ToggleButton.Style.FontSize = (int)(24 * preferences.TextScale!.Value);
+        section.PerformLayout();
+        Assert.True(section.ToggleButton.Height >= 48);
+        using var bitmap = new SkiaSharp.SKBitmap(480, 270);
+        using var canvas = new SkiaSharp.SKCanvas(bitmap);
+        surface.Render(canvas, 1.5);
+        var node = Adapt(section.AccessibilityObject);
+        Assert.Contains(ActionExpand, Actions(node));
+        Assert.True(AndroidAccessibilityMapper.PerformAction(node, ActionExpand, null));
+        Assert.True(section.Content.Visible);
+        Assert.Contains(ActionCollapse, Actions(node));
+        Assert.True(AndroidAccessibilityMapper.PerformAction(node, ActionCollapse, null));
+        Assert.False(section.Content.Visible);
+        section.Enabled = false;
+        Assert.DoesNotContain(ActionExpand, Actions(node));
+    }
+
     [Theory]
     [InlineData(AccessibleControlType.Default, "android.view.View")]
     [InlineData(AccessibleControlType.Custom, "android.view.View")]

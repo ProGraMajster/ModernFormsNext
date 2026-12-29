@@ -691,6 +691,81 @@ public sealed class AndroidWindowingContractTests
         Assert.False(main.Visible);
     }
 
+    [Fact]
+    public void ExpanderUsesWindowTouchAndAccessibilityAcrossDensityAndThemeChanges()
+    {
+        using var f = new Fixture();
+        using var form = new Form();
+        int commands = 0;
+        var action = new Button { Text = "Reset", Width = 160, Height = 50, Command = new DelegateCommand(() => commands++) };
+        var editor = new TextBox { Text = "retained" };
+        var section = form.Controls.Add(new Expander { Text = "Profile", Header = action, Content = editor, Width = 300 });
+        form.Show();
+        var window = (AndroidWindowImpl)form.window;
+        var input = (IWindowSurfaceInput)window.InputRoot!;
+        using var session = new Accessibility.AndroidAccessibilitySession((WindowKit.Platform.Accessibility.IPlatformAccessibilityHost)input);
+        session.Attach();
+        int id = Assert.Single(session.Children(session.Root!));
+        var manager = ThemeManager.Current;
+        var previous = manager.ActiveTheme ?? BuiltInThemes.Light;
+        double scale = manager.ActiveSnapshot?.TextScale ?? 1;
+        try
+        {
+            Apply(1, false);
+            int initialHeight = section.ToggleButton.Height;
+            Tap(110, 25);
+            Assert.Equal(1, commands);
+            Assert.False(section.IsExpanded);
+            Tap(20, 25);
+            Assert.True(editor.Visible);
+            f.Host.Geometry(window, new(320, 240), 2);
+            Apply(2.5f, true);
+            Assert.Equal(2, form.Scaling);
+            Assert.Equal(BuiltInThemes.DarkThemeId, manager.ActiveSnapshot!.Id);
+            Assert.True(section.ToggleButton.Height > initialHeight);
+            Tap(110, 25);
+            Assert.Equal(2, commands);
+            Assert.True(section.IsExpanded);
+            Tap(20, 25);
+            Assert.False(section.IsExpanded);
+            Assert.True(session.Perform(id, Accessibility.AndroidAccessibilityMapper.ActionExpand, null, true));
+            Assert.True(editor.Visible);
+            editor.Select();
+            bool veto = true;
+            editor.Validating += (_, e) => e.Cancel = veto;
+            Assert.False(session.Perform(id, Accessibility.AndroidAccessibilityMapper.ActionCollapse, null, true));
+            Assert.True(editor.Focused);
+            veto = false;
+            Assert.True(session.Perform(id, Accessibility.AndroidAccessibilityMapper.ActionCollapse, null, true));
+            Assert.True(section.ToggleButton.Focused);
+            Assert.False(editor.Visible);
+            Assert.Equal("retained", editor.Text);
+        }
+        finally
+        {
+            Assert.True(manager.Apply(previous, Options(scale)).Success);
+        }
+
+        void Tap(int x, int y)
+        {
+            input.Pointer(2, WindowSurfacePointerAction.Down, new(x, y));
+            input.Pointer(2, WindowSurfacePointerAction.Up, new(x, y));
+        }
+
+        void Apply(float textScale, bool dark)
+        {
+            var preferences = AndroidAccessibilityPreferences.Create(true, textScale, 0, dark);
+            var theme = preferences.ColorValues!.ThemeVariant == PlatformThemeVariant.Dark ? BuiltInThemes.Dark : BuiltInThemes.Light;
+            Assert.True(manager.Apply(theme, Options(preferences.TextScale!.Value)).Success);
+        }
+
+        static ThemeApplyOptions Options(double multiplier) => new()
+        {
+            TextScale = multiplier,
+            Transition = new ThemeTransitionOptions { Enabled = false }
+        };
+    }
+
     private static T Completed<T>(Task<T> task)
     {
         Assert.True(task.IsCompleted);

@@ -94,6 +94,8 @@
       href: content/docs/controls/control.md
     - name: FlowLayoutPanel
       href: content/docs/controls/flow-layout-panel.md
+    - name: Expander
+      href: content/docs/controls/expander.md
     - name: GroupBox
       href: content/docs/controls/group-box.md
     - name: HorizontalScrollBar
