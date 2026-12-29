@@ -342,11 +342,12 @@ namespace ModernFormsNext.WindowKit.Backend.Windows
 
         private void InvokeShellNotifyIcon (NIM message, NOTIFYICONDATA data, string operation)
         {
-            if (notify_icon (message, data) != 0)
-                return;
+            if (notify_icon (message, data) == 0)
+                ThrowShellError (operation, Marshal.GetLastWin32Error ());
+        }
 
-            var error = Marshal.GetLastWin32Error ();
-
+        private static void ThrowShellError (string operation, int error)
+        {
             if (error != 0)
                 throw new Win32Exception (error, $"Could not {operation}.");
 
@@ -377,8 +378,15 @@ namespace ModernFormsNext.WindowKit.Backend.Windows
             if (hicon == IntPtr.Zero)
                 throw new InvalidOperationException ("Assign an icon before making a Windows tray icon visible.");
 
-            InvokeShellNotifyIcon (NIM.ADD, CreateNotifyIconData (NIF.MESSAGE | NIF.ICON | NIF.TIP), "add the Windows tray icon");
-            added = true;
+            if (!TryAddShellIcon ())
+                ThrowShellError ("add the Windows tray icon", Marshal.GetLastWin32Error ());
+        }
+
+        private bool TryAddShellIcon ()
+        {
+            var data = CreateNotifyIconData (NIF.MESSAGE | NIF.ICON | NIF.TIP);
+            added = notify_icon (NIM.ADD, data) != 0;
+            return added;
         }
 
         private NOTIFYICONDATA CreateNotifyIconData (NIF flags)
@@ -459,11 +467,14 @@ namespace ModernFormsNext.WindowKit.Backend.Windows
 
         private void RestoreShellIconAfterExplorerRestart ()
         {
-            if (!visible)
+            if (disposed || !visible)
                 return;
 
+            // Explorer discarded the registration. Keep the visibility request even if
+            // the shell is still starting. Only a new broadcast or managed update retries.
             added = false;
-            AddShellIcon ();
+            if (hicon != IntPtr.Zero)
+                TryAddShellIcon ();
         }
 
         private void ThrowIfDisposed ()

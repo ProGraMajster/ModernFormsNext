@@ -33,11 +33,12 @@ public sealed class WindowsTrayIconRecoveryTests
         Assert.True(shell.Tray.Visible);
         Assert.Equal(new[] { NIM.ADD, NIM.ADD }, shell.Calls);
 
-        shell.BroadcastToIcon();
+        shell.SendTaskbarCreated();
+        icon.ShowBalloonTip(1000, "Status", "Offline", NotifyIconBalloonIcon.Info);
         Assert.True(icon.Visible);
         Assert.Equal(new[] { NIM.ADD, NIM.ADD, NIM.ADD }, shell.Calls);
         shell.Error = null;
-        shell.BroadcastToIcon();
+        shell.SendTaskbarCreated();
         Assert.Equal(window, shell.Window);
         Assert.Equal(handle, shell.Handle);
         icon.Text = "Ready";
@@ -60,7 +61,7 @@ public sealed class WindowsTrayIconRecoveryTests
         if (hide)
         {
             icon.Visible = false;
-            shell.BroadcastToIcon();
+            shell.SendTaskbarCreated();
             Assert.False(shell.Tray.Visible);
         }
 
@@ -90,6 +91,47 @@ public sealed class WindowsTrayIconRecoveryTests
         Assert.Equal(new[] { NIM.ADD, NIM.ADD, NIM.ADD, NIM.ADD, NIM.ADD, NIM.MODIFY }, shell.Calls);
     }
 
+    [Fact]
+    public void RestartWithoutAnIconWaitsForAValidManagedReplacement()
+    {
+        var shell = new Shell();
+        using var scope = AvaloniaGlobals.PushServiceForTesting<IPlatformTrayManager>(shell);
+        using var bitmap = new SKBitmap(16, 16);
+        using var icon = new NotifyIcon { Icon = bitmap, Visible = true };
+        icon.Icon = null;
+        shell.Tray.WndProc(shell.Window, shell.Restart, 0, 0);
+        shell.SendTaskbarCreated();
+        Assert.True(icon.Visible);
+        Assert.Throws<InvalidOperationException>(() => icon.Text = "Missing icon");
+        Assert.Equal(new[] { NIM.ADD, NIM.MODIFY }, shell.Calls);
+        icon.Icon = bitmap;
+        Assert.NotEqual(0, shell.Handle);
+        Assert.Equal(new[] { NIM.ADD, NIM.MODIFY, NIM.ADD }, shell.Calls);
+    }
+
+    [Fact]
+    public void SuccessfulRestartUsesTheOwnedNotificationHandleAndPreservesBalloonUpdates()
+    {
+        var shell = new Shell();
+        using var tray = new WindowsTrayIcon(shell.Notify);
+        var handle = CopyIcon(LoadIconW(0, 32512)); // IDI_APPLICATION is shared.
+        Assert.NotEqual(0, handle);
+        tray.AdoptNotificationIcon(handle);
+        tray.Visible = true;
+        shell.SendTaskbarCreated();
+        Assert.Equal(handle, shell.Handle);
+        tray.ShowSystemBalloon("Title", "Body", NIIF.INFO, 0, false);
+        tray.Dispose();
+        Assert.Equal(new[] { NIM.ADD, NIM.ADD, NIM.MODIFY, NIM.DELETE }, shell.Calls);
+        Assert.False(UnmanagedMethods.IsWindow(shell.Window));
+    }
+
+    [DllImport("user32.dll", ExactSpelling = true)]
+    private static extern nint LoadIconW(nint instance, nint resource);
+
+    [DllImport("user32.dll", ExactSpelling = true)]
+    private static extern nint CopyIcon(nint icon);
+
     private sealed class Shell : IPlatformTrayManager
     {
         internal readonly uint Restart = UnmanagedMethods.RegisterWindowMessage("TaskbarCreated");
@@ -100,7 +142,7 @@ public sealed class WindowsTrayIconRecoveryTests
 
         public IPlatformTrayIcon CreateTrayIcon() => Tray = new WindowsTrayIcon(Notify);
 
-        private int Notify(NIM operation, NOTIFYICONDATA data)
+        internal int Notify(NIM operation, NOTIFYICONDATA data)
         {
             Calls.Add(operation);
             Window = data.hWnd;
@@ -109,7 +151,7 @@ public sealed class WindowsTrayIconRecoveryTests
             return Error.HasValue ? 0 : 1;
         }
 
-        internal void BroadcastToIcon() => SendMessageW(Window, Restart, 0, 0);
+        internal void SendTaskbarCreated() => SendMessageW(Window, Restart, 0, 0);
 
         [DllImport("user32.dll", ExactSpelling = true)]
         private static extern nint SendMessageW(nint hwnd, uint message, nint wParam, nint lParam);

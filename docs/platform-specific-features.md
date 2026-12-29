@@ -62,24 +62,51 @@ implementation is provided by the Windows backend.
 Use `NotifyIcon` when an application should remain available from the Windows notification
 area while no normal form is visible, or when it needs to show small status notifications.
 
+Create and dispose the icon on the UI thread. This Windows example keeps the component
+and its caller-owned bitmap alive until the main form closes. Supply a PNG in the
+working directory.
+
 ```csharp
+using System;
 using ModernFormsNext;
 using SkiaSharp;
 
-using var trayIcon = new NotifyIcon
+internal static class Program
 {
-    Icon = SKBitmap.Decode("app-icon.png"),
-    Text = "ModernFormsNext app",
-    Visible = true
-};
+    [STAThread]
+    private static void Main()
+    {
+        using var mainForm = new Form { Text = "Tray example" };
+        using var bitmap = SKBitmap.Decode("app-icon.png")
+            ?? throw new InvalidOperationException("Cannot load app-icon.png.");
+        using var trayIcon = new NotifyIcon
+        {
+            Icon = bitmap,
+            Text = "ModernFormsNext app",
+            Visible = true
+        };
 
-trayIcon.Click += (_, _) => mainForm.Show();
-trayIcon.ShowBalloonTip(
-    3000,
-    "ModernFormsNext",
-    "The application is still running.",
-    NotifyIconBalloonIcon.Info);
+        trayIcon.Click += (_, _) => mainForm.Show();
+        trayIcon.ShowBalloonTip(3000, "ModernFormsNext", "Ready", NotifyIconBalloonIcon.Info);
+        Application.Run(mainForm);
+    }
+}
 ```
+
+### Explorer restarts
+
+`Visible` defaults to `false`. After the initial registration succeeds it reflects the
+application's request. Explorer can temporarily lose the icon while that value stays
+`true`. On each `TaskbarCreated` message the Windows backend attempts to restore a
+requested icon once. If Windows rejects the request, the callback returns normally.
+There is no retry timer. Balloon tips sent while registration is absent are skipped.
+
+A later taskbar notification or an explicit update such as `trayIcon.Text = "Ready";`
+can restore the missing icon. Assigning a valid `Icon` also retries. Setting `Visible`
+to its current value does nothing. Explicit registration and updates still throw
+`System.ComponentModel.Win32Exception` when Windows supplies an error code or
+`InvalidOperationException` when the shell fails without one. Hiding or disposing the
+icon stops recovery. The application retains ownership of the bitmap.
 
 ### Activation Window
 
