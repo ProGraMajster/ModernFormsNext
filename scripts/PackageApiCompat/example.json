@@ -1,0 +1,15 @@
+{
+  "packages": [
+    {
+      "id": "ModernFormsNext",
+      "baseline": { "version": "1.12.0", "file": "baseline/ModernFormsNext.1.12.0.nupkg" },
+      "candidate": { "version": "1.12.1", "file": "candidate/ModernFormsNext.1.12.1.nupkg" }
+    },
+    {
+      "id": "ModernFormsNext.WindowKit.Backend.Android",
+      "baseline": { "version": "1.12.0", "file": "baseline/ModernFormsNext.WindowKit.Backend.Android.1.12.0.nupkg" },
+      "candidate": { "version": "1.12.1", "file": "candidate/ModernFormsNext.WindowKit.Backend.Android.1.12.1.nupkg" }
+    }
+  ],
+  "exceptions": []
+}
