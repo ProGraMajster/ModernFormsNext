@@ -51,6 +51,8 @@ public sealed class Divider : Control
     private int inset, gap = 6, desiredLength = 120;
     private double thickness, offset = -1;
     private bool wrap;
+    private bool hadVisibleContent;
+    internal bool SlotCollapsed { get; private set; }
     private Brush? brush;
     private SKBitmap? image;
     private SKPaint? solidPaint;
@@ -193,7 +195,9 @@ public sealed class Divider : Control
     /// <summary>Gets or sets the sole hosted control. Null (default) or hidden content shows the caption instead.</summary>
     /// <remarks>
     /// Replacement removes the previous child without disposing it, then adds the new child through
-    /// Controls. Normal parent and focus events run synchronously. Observer exceptions propagate
+    /// Controls. A slot with zero width or height temporarily hides its child and retires focus.
+    /// Expanding the slot preserves authored visibility and does not reclaim focus.
+    /// Normal parent and focus events run synchronously. Observer exceptions propagate
     /// without rollback. The collection always determines the current value. Disposal owns the attached child.
     /// </remarks>
     /// <exception cref="ObjectDisposedException">The divider or new child is disposed.</exception>
@@ -322,8 +326,7 @@ public sealed class Divider : Control
 
     // Effective Visible is false for every unmounted control. Measure the local visibility
     // selection so a parent can query the right preferred size before it attaches the tree.
-    internal Control? VisibleContent => Content is { IsDisposed: false } child &&
-        ((IArrangedElement)child).ParticipatesInLayout ? child : null;
+    internal Control? VisibleContent => Content is { IsDisposed: false, DesiredVisibility: true } child ? child : null;
     internal AccessibilityView DefaultView =>
         VisibleContent is { } child && child.AccessibilityObject.View != AccessibilityView.Hidden
             ? AccessibilityView.Control
@@ -341,11 +344,25 @@ public sealed class Divider : Control
         {
             var owner = (Divider)container;
             var child = owner.VisibleContent;
-            owner.SetControlBehavior(ControlBehaviors.ReceivesMouseEvents, child != null);
+            var bounds = child == null ? Rectangle.Empty :
+                owner.Place(owner.LogicalPaddedClientRectangle, ChildSize(child), owner.inset);
+            bool collapsed = child != null && (bounds.Width == 0 || bounds.Height == 0);
+            bool slotChanged = owner.SlotCollapsed != collapsed;
+            bool projectionChanged = owner.hadVisibleContent != (child != null) || slotChanged;
+            owner.hadVisibleContent = child != null;
+            owner.SlotCollapsed = collapsed;
+            owner.SetControlBehavior(ControlBehaviors.ReceivesMouseEvents, child != null && !collapsed);
             if (child != null)
             {
-                var bounds = owner.Place(owner.LogicalPaddedClientRectangle, ChildSize(child), owner.inset);
                 ((IArrangedElement)child).SetBounds(bounds, BoundsSpecified.None);
+                // Do not write Visible or TabStop. Either may be edited while the slot is
+                // collapsed. Retire the complete subtree through the existing focus scope.
+                if (slotChanged && child.Parent == owner) child.OnDividerSlotVisibilityChanged();
+            }
+            if (projectionChanged)
+            {
+                owner.NotifyAccessibilityClients(AccessibleEvents.Reorder);
+                owner.Parent?.NotifyAccessibilityClients(AccessibleEvents.Reorder);
             }
             owner.Invalidate();
             return owner.AutoSize && layoutEventArgs.AffectedControl != owner;

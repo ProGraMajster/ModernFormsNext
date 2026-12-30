@@ -3,6 +3,8 @@ using System.Drawing;
 using System.Runtime.CompilerServices;
 using ModernFormsNext.Accessibility;
 using ModernFormsNext.Drawing;
+using ModernFormsNext.Diagnostics;
+using ModernFormsNext.Rendering.Skia;
 using SkiaSharp;
 using Xunit;
 
@@ -237,6 +239,182 @@ public sealed class DividerTests
         Assert.Equal(new Point(mirrored, 40), button.Location);
         divider.Orientation = Orientation.Vertical;
         Assert.Equal(new Point(40, start), button.Location);
+    }
+
+    [Fact]
+    public void GradientSpansBothSegmentsAndReleasesShadersOnEveryPaint()
+    {
+        using var host = ModernFormsTestHost.Create();
+        using var image = new SKBitmap(10, 8);
+        image.Erase(SKColors.Lime);
+        var brush = new LinearGradientBrush { End = new(1, 0) };
+        brush.GradientStops.Add(new GradientStop(SKColors.Red, 0));
+        brush.GradientStops.Add(new GradientStop(SKColors.Blue, 1));
+        var divider = new Divider { Image = image, RuleBrush = brush, Offset = .25, Gap = 4, Inset = 5 };
+        var window = host.Show(divider, new TestViewport(100, 20));
+        using var profiler = PerformanceProfiler.Start();
+        for (int frame = 0; frame < 12; frame++)
+        {
+            bool rtl = frame % 2 != 0;
+            divider.RightToLeft = rtl ? RightToLeft.Yes : RightToLeft.No;
+            divider.Invalidate();
+            using var shot = window.CaptureRenderedSnapshot();
+            int icon = rtl ? 65 : 25;
+            for (int x = 5; x < 95; x++)
+            {
+                var pixel = shot.GetPixel(x, 9);
+                if (x >= icon - 4 && x < icon + 14)
+                {
+                    if (x >= icon && x < icon + 10) Assert.Equal(SKColors.Lime, pixel);
+                    else Assert.Equal(shot.GetPixel(x, 1), pixel);
+                    continue;
+                }
+                // One red-to-blue ramp over 100 pixels, sampled at pixel centers.
+                int blue = (int)Math.Round(255 * (x + .5) / 100);
+                Assert.InRange(Math.Abs(pixel.Red - (255 - blue)), 0, 1);
+                Assert.InRange(Math.Abs(pixel.Blue - blue), 0, 1);
+                Assert.Equal(0, pixel.Green);
+                Assert.Equal(255, pixel.Alpha);
+            }
+        }
+        var snapshot = profiler.Capture();
+        var created = snapshot.UnframedWork.ShadersCreated + snapshot.Frames.Sum(frame => frame.Work.ShadersCreated);
+        var disposed = snapshot.UnframedWork.ShadersDisposed + snapshot.Frames.Sum(frame => frame.Work.ShadersDisposed);
+        Assert.True(created >= 12);
+        Assert.Equal(created, disposed);
+
+        // Inspect the native paint handle as well as the recorder’s shader leases.
+        var owned = SkiaBrushPaintFactory.Create(brush, new SKRect(0, 0, 100, 20), SKPaintStyle.Fill);
+        Assert.NotNull(owned);
+        using (owned) Assert.NotEqual(IntPtr.Zero, owned.Paint.Handle);
+        Assert.Equal(IntPtr.Zero, owned.Paint.Handle);
+    }
+
+    [Fact]
+    public void SharedBrushInvalidatesOnlyLiveSubscribersAndCannotRootAbandonedDivider()
+    {
+        using var host = ModernFormsTestHost.Create();
+        var root = new Panel();
+        var shared = new SolidColorBrush(SKColors.Red);
+        var a = root.Controls.Add(new Divider { RuleBrush = shared });
+        var b = root.Controls.Add(new Divider { Top = 30, RuleBrush = shared });
+        var window = host.Show(root, new TestViewport(160, 80));
+        int first = 0, second = 0;
+        a.Invalidated += (_, _) => first++;
+        b.Invalidated += (_, _) => second++;
+        shared.Color = SKColors.Blue;
+        Assert.True(first > 0 && second > 0);
+        a.RuleBrush = null;
+        first = second = 0;
+        shared.Color = SKColors.Lime;
+        Assert.Equal(0, first);
+        Assert.True(second > 0);
+        a.RuleBrush = shared;
+        root.Controls.Remove(a);
+        a.Dispose();
+        var weak = Abandon(shared);
+        GC.Collect();
+        GC.WaitForPendingFinalizers();
+        GC.Collect();
+        Assert.False(weak.IsAlive);
+        first = second = 0;
+        shared.Color = SKColors.Purple;
+        Assert.Equal(0, first);
+        Assert.True(second > 0);
+        using var shot = window.CaptureRenderedSnapshot();
+        Assert.Equal(SKColors.Purple, shot.GetPixel(20, 41));
+    }
+
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static WeakReference Abandon(SolidColorBrush brush) => new(new Divider { RuleBrush = brush });
+
+    [Theory]
+    [InlineData(Orientation.Horizontal)]
+    [InlineData(Orientation.Vertical)]
+    public void ExhaustedSlotRetiresFocusAndRestoresOnlyAuthoredVisibility(Orientation axis)
+    {
+        using var host = ModernFormsTestHost.Create();
+        var root = new Panel();
+        var action = new Button { Size = new(60, 28), Text = "Apply" };
+        var divider = root.Controls.Add(new Divider { Orientation = axis, Size = new(120, 80), Inset = 6, Content = action });
+        var window = host.Show(root, new TestViewport(160, 100));
+        Assert.True(window.Input.Focus(action));
+        divider.Size = axis == Orientation.Horizontal ? new(12, 80) : new(120, 12);
+        Assert.False(action.Selected);
+        Assert.False(action.CanSelect);
+        Assert.False(window.Input.Focus(action));
+        Assert.Equal(0, root.AccessibilityObject.GetChildCount());
+        divider.Size = new(120, 80);
+        Assert.True(action.CanSelect);
+        Assert.False(action.Selected);
+        Assert.True(window.Input.Focus(action));
+        Assert.Same(action.AccessibilityObject, root.AccessibilityObject.GetChild(0)!.GetChild(0));
+        divider.Size = new(1, 1);
+        action.Visible = false;
+        divider.Size = new(120, 80);
+        Assert.False(action.Visible);
+        Assert.False(action.CanSelect);
+        Assert.Equal(0, root.AccessibilityObject.GetChildCount());
+    }
+
+    [Fact]
+    public void TabSkipsOnlyTheCollapsedSubtreeAndReturnsAfterExpansion()
+    {
+        using var host = ModernFormsTestHost.Create();
+        var root = new Panel();
+        var before = root.Controls.Add(new Button { Text = "Previous", TabIndex = 0 });
+        var middle = new Button { Text = "Middle" };
+        var divider = root.Controls.Add(new Divider { Top = 32, Inset = 8, TabIndex = 1, Content = middle });
+        var after = root.Controls.Add(new Button { Text = "Next", Top = 66, TabIndex = 2 });
+        var window = host.Show(root, new TestViewport(180, 120));
+        Assert.True(window.Input.Focus(before));
+        window.Input.Tab();
+        Assert.True(middle.Selected);
+        divider.Width = 16;
+        Assert.True(window.Input.Focus(before));
+        window.Input.Tab();
+        Assert.True(after.Selected);
+        divider.Width = 120;
+        window.Input.Tab(backwards: true);
+        Assert.True(middle.Selected);
+    }
+
+    [Fact]
+    public void ParentReorderPublishesCommittedCaptionAndChildProjection()
+    {
+        using var host = ModernFormsTestHost.Create();
+        var root = new Panel();
+        var divider = root.Controls.Add(new Divider());
+        host.Show(root, new TestViewport(180, 90));
+        var tree = root.AccessibilityObject;
+        var states = new List<string>();
+        tree.ClientNotification += (_, e) =>
+        {
+            if (e.EventId != AccessibleEvents.Reorder) return;
+            Assert.InRange(tree.GetChildCount(), 0, 1);
+            var peer = tree.GetChild(0);
+            if (peer != null) Assert.InRange(peer.GetChildCount(), 0, 1);
+            states.Add(peer?.GetChild(0)?.Name ?? peer?.Name ?? "empty");
+        };
+        void Change(Action mutation, string expected)
+        {
+            states.Clear();
+            mutation();
+            Assert.NotEmpty(states);
+            Assert.Equal(expected, states[^1]);
+        }
+        Change(() => divider.AccessibleName = "Named", "Named");
+        Change(() => divider.AccessibleName = null, "empty");
+        Change(() => divider.Text = "Caption", "Caption");
+        using var action = new Button { Text = "First" };
+        Change(() => divider.Content = action, "First");
+        Change(() => action.Visible = false, "Caption");
+        Change(() => action.Visible = true, "First");
+        Change(() => divider.Content = new Button { Text = "Second" }, "Second");
+        var second = divider.Content!;
+        Change(() => divider.Content = null, "Caption");
+        second.Dispose();
+        Change(() => divider.Text = "", "empty");
     }
 
     [Fact]

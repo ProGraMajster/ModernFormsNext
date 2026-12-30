@@ -120,7 +120,8 @@ public partial class Control
     /// A <see langword="null"/> value lets the control derive its name from its text or name.
     /// An empty string is preserved as an explicit accessible name, matching WinForms semantics.
     /// Changing the value raises a platform-neutral <see cref="AccessibleEvents.NameChange"/>
-    /// notification.
+    /// notification. A <see cref="Divider"/> using the default view first requests a parent
+    /// reorder because a bare rule may become a named caption or vice versa.
     /// </remarks>
     /// <example>
     /// <code>
@@ -143,6 +144,9 @@ public partial class Control
                 return;
 
             SetNullableAccessibilityString(s_accessibleNameProperty, value);
+            // A divider can enter or leave the active tree solely through its name.
+            if (this is Divider && AccessibilityView == AccessibilityView.Default)
+                Parent?.NotifyAccessibilityClients(AccessibleEvents.Reorder);
             NotifyAccessibilityClients(AccessibleEvents.NameChange);
         }
     }

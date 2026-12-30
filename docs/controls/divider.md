@@ -69,7 +69,9 @@ The initial size is 120 by 24. Fixed bounds use the available length. In AutoSiz
 `GetPreferredSize` reserves the larger of the desired length and the content plus gaps and
 insets. For wrapping, constrain the width. A narrow host clips oversized content, keeps
 the caption inside its padded bounds and omits exhausted segments. A fixed child recovers
-its authored size when space returns. Each dash pattern starts at its segment's low coordinate.
+its authored size when space returns. A slot with no width or height hides the child from
+input and accessibility and retires its focus. Expanding preserves the child’s local visibility
+and tab selection without reclaiming focus. Each dash pattern starts at its segment's low coordinate.
 Horizontal Near and fractional offsets mirror in right-to-left layouts. Vertical Near is always top.
 
 ## Events
@@ -81,6 +83,10 @@ ordinary Control events. Reassigning the same child does nothing. A second direc
 nested collection mutation throws `InvalidOperationException`. Observer exceptions propagate
 without rollback. Inspect `Content` for the resulting assignment. A cycle or disposed candidate
 is rejected before detaching the existing child.
+
+A change to the default accessible projection through AccessibleName, caption, child visibility,
+replacement or slot collapse requests a parent accessibility reorder. Listeners should read
+the current tree on notification. A replacement can publish the intermediate empty slot.
 
 The divider disposes an attached child. Detached controls belong to their new owner or caller.
 Brush and image lifetimes remain with the caller. Brush changes invalidate painting. Invalidate

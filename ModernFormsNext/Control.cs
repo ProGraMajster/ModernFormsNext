@@ -2769,6 +2769,12 @@ namespace ModernFormsNext
             }
         }
 
+        internal void OnDividerSlotVisibilityChanged()
+        {
+            if (!Visible) RetireUnavailableFocus();
+            if (Parent is Divider) OnParentVisibleChanged(EventArgs.Empty);
+        }
+
         // Local visibility remains meaningful while an ancestor is hidden. Layout and
         // scrollbar geometry must not change just because effective visibility changes.
         internal bool DesiredVisibility => GetState (States.Visible);
@@ -2776,12 +2782,14 @@ namespace ModernFormsNext
         /// <summary>
         /// Gets or sets whether the control is displayed to the user.
         /// </summary>
+        /// <remarks>A child of a <see cref="Divider"/> with an exhausted slot is effectively
+        /// hidden until it fits again. Its local visibility selection is preserved.</remarks>
         public virtual bool Visible {
             get {
                 if (!GetState (States.Visible))
                     return false;
 
-                return parent?.Visible ?? false;
+                return parent is not Divider { SlotCollapsed: true } && (parent?.Visible ?? false);
             }
             set => SetVisibleCore (value);
         }
