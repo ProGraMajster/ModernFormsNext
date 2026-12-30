@@ -1018,7 +1018,14 @@ public partial class Control
                     if (!IsAttached || !IsOwnerAvailable || Item is not { Enabled: true } item)
                         return AccessibleActions.None;
 
-                    if (item is MenuSeparatorItem || (item.Toolbar is { AllowOverflow: true } && item.Bounds.IsEmpty))
+                    if (item is MenuSeparatorItem) return AccessibleActions.None;
+                    if (item.AccessibilityOwnerControl is MenuDropDown { CanPage: true }) {
+                        var action = item.HasItems
+                            ? item.IsDropDownOpened ? AccessibleActions.Collapse : AccessibleActions.Expand
+                            : AccessibleActions.Invoke;
+                        return AccessibleActions.ScrollIntoView | action;
+                    }
+                    if (item.Toolbar is { AllowOverflow: true } && item.Bounds.IsEmpty)
                         return AccessibleActions.None;
 
                     if (!item.HasItems)
@@ -1055,6 +1062,10 @@ public partial class Control
                     return false;
                 }
 
+                if (item.AccessibilityOwnerControl is MenuDropDown { CanPage: true } popup) {
+                    if (!popup.Reveal(item)) return false;
+                    if (action == AccessibleActions.ScrollIntoView) return true;
+                }
                 switch (action)
                 {
                     case AccessibleActions.Invoke when !item.HasItems:

@@ -11,8 +11,10 @@ namespace ModernFormsNext.Renderers
         /// <inheritdoc/>
         protected override void Render (MenuDropDown control, PaintEventArgs e)
         {
+            control.DrawPageButtons(e);
             foreach (var item in control.Items)
-                if (item is MenuSeparatorItem msi)
+                if (item.Bounds.IsEmpty) continue;
+                else if (item is MenuSeparatorItem msi)
                     RenderMenuSeparatorItem (control, msi, e);
                 else
                     RenderItem (control, item, e);

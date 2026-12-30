@@ -22,6 +22,7 @@ control.Items.Add(refresh);
 ```csharp
 control.Dock = DockStyle.Top;
 control.AllowOverflow = true;
+control.OverflowText = "More commands"; // Use a localized resource in the application.
 refresh.OverflowPriority = int.MaxValue;
 control.Items.Add(new MenuSeparatorItem());
 for (int i = 1; i <= 10; i++)
@@ -41,6 +42,7 @@ refresh.Click += (_, _) => form.Text = "Refresh requested";
 | Property | C# type | Initial value | Description |
 | --- | --- | --- | --- |
 | `AllowOverflow` | `bool` | `false` | Move commands into More when their measured widths exceed the client width. |
+| `OverflowText` | `string` | `"More"` | Localized caption, tooltip and accessible name. Null or whitespace resets the default. |
 | `Items` | `MenuItemCollection` | Empty | Commands and optional drop-down entries. |
 | `Style` | `ControlStyle` | Per-instance | Controls bar presentation. |
 
@@ -61,7 +63,8 @@ pointer target.
 
 Set properties and change collections on the UI thread. Font, DPI, icons,
 padding, labels and submenu indicators affect the measured device width.
-Provide enough toolbar height for the selected font. Layout changes dismiss
+A default-height bar grows with its font. Explicit heights and vertically
+stretched layouts remain under application control. Layout changes dismiss
 the popup. The next paint or hit test uses the new layout. In right-to-left
 layouts the strip starts at the right edge.
 
@@ -72,6 +75,18 @@ bounds until its menu opens. The popup borrows the same objects, so checked
 state, enabled state, parameters, explicit targets and tooltips follow them.
 Removing an item leaves it reusable. Disposing the bar releases the remaining
 items and popup windows. Shared commands and images remain caller-owned.
+
+### Short displays
+
+When the platform constrains popup height, the overflow menu and nested
+submenus display one page of complete rows at a time. Use the arrows at
+the top and bottom or the mouse wheel to change pages. Keyboard navigation
+reveals the selected command automatically. Accessibility clients can call
+`ScrollIntoView` for an offscreen command while its menu is open. Commands
+on other pages have empty bounds. Page changes dismiss child menus and
+cancel pending pointer presses. At 320 × 240 with enlarged text, use the
+bottom arrow repeatedly to reach Export. Horizontal margins shrink if
+needed to preserve a usable row.
 
 ## Events
 

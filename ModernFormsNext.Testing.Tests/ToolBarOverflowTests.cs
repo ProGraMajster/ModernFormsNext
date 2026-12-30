@@ -383,4 +383,127 @@ public sealed class ToolBarOverflowTests
         Assert.True(popup.IsClosed);
         Assert.False(bar.IsActivated);
     }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ConstrainedPopupPagesEveryCommandAndNestedGroupAtDoubleTextSize(bool keyboard)
+    {
+        using var host = ModernFormsTestHost.Create();
+        var root = new Panel();
+        var bar = root.Controls.Add(new ToolBar {
+            AllowOverflow = true, OverflowText = "More commands", Font = new Font(Theme.UIFont.FamilyName, 28)
+        });
+        var calls = new List<MenuItem>();
+        MenuItem[] AddGroup(MenuItemCollection items, string prefix)
+        {
+            var actions = new List<MenuItem>();
+            for (int i = 0; i < 12; i++) {
+                if (i == 5 || i == 9) items.Add(new MenuSeparatorItem());
+                var action = items.Add($"{prefix} command {i:00}");
+                action.Click += (_, _) => calls.Add(action);
+                actions.Add(action);
+            }
+            actions[0].Margin = new Padding(500, 0, 500, 0);
+            return actions.ToArray();
+        }
+        var direct = AddGroup(bar.Items, "Primary");
+        var branch = bar.Items.Add("Submenu");
+        var nested = AddGroup(branch.Items, "Nested");
+        var window = host.Show(root, 320, 240);
+        using var pixels = window.CaptureRenderedSnapshot();
+        Assert.True(bar.Height > 34);
+        var button = Assert.IsType<MenuItem>(bar.GetItemAtLocation(new Point(12, 12)));
+        Assert.Equal("More commands", button.Text);
+        Assert.True(window.Input.Focus(bar));
+        int contact = 0;
+        void Tap(TestPopupHost popup, Point location)
+        {
+            Assert.InRange(location.X, 0, popup.Viewport.Width - 1);
+            Assert.InRange(location.Y, 0, popup.Viewport.Height - 1);
+            popup.Input.Touch(++contact, ControlSurfacePointerAction.Down, location);
+            popup.Input.Touch(contact, ControlSurfacePointerAction.Up, location);
+        }
+        void Choose(MenuItem item, int index)
+        {
+            var popup = Assert.IsType<TestPopupHost>(window.ActivePopup);
+            using var initial = popup.CaptureRenderedSnapshot();
+            Assert.InRange(popup.Viewport.Height, 1, 240);
+            var menu = Assert.IsType<MenuDropDown>(popup.Window.Controls[0]);
+            if (keyboard) {
+                window.Input.PressKey(Keys.Home);
+                for (int step = 0; step < index; step++) window.Input.PressKey(Keys.Down);
+                Assert.Equal(item.Text, bar.AccessibilityObject.GetSelected()!.Name);
+            } else {
+                for (int page = 0; item.Bounds.IsEmpty && page < 12; page++)
+                    Tap(popup, new Point(popup.Viewport.Width / 2, popup.Viewport.Height - 8));
+            }
+            using var visible = popup.CaptureRenderedSnapshot();
+            Assert.True(item.Bounds.Width > 0 && item.Bounds.Height > 0, item.Text);
+            var viewport = new Rectangle(0, 0, visible.PixelWidth, visible.PixelHeight);
+            foreach (var row in menu.Items.Where(i => !i.Bounds.IsEmpty)) {
+                Assert.True(viewport.Contains(row.Bounds));
+                Assert.Same(row, menu.GetItemAtLocation(Center(row)));
+            }
+            Assert.True(menu.ClientRectangle.Contains(item.Bounds));
+            Assert.Same(item, menu.GetItemAtLocation(Center(item)));
+            if (keyboard) window.Input.PressKey(Keys.Enter);
+            else Tap(popup, Center(item));
+        }
+        foreach (var item in direct.Concat(nested)) {
+            if (keyboard) {
+                window.Input.PressKey(Keys.End);
+                window.Input.PressKey(Keys.Enter);
+            } else window.Input.Click(Center(button));
+            if (nested.Contains(item)) {
+                Choose(branch, 12);
+                Choose(item, Array.IndexOf(nested, item));
+            } else Choose(item, Array.IndexOf(direct, item));
+            Assert.Null(window.ActivePopup);
+            Assert.True(item.Bounds.IsEmpty);
+        }
+        Assert.Equal(direct.Concat(nested), calls);
+    }
+
+    [Fact]
+    public void AccessibleScrollAndLocalizedLabelFollowTheVisiblePage()
+    {
+        using var host = ModernFormsTestHost.Create();
+        var root = new Panel();
+        var bar = Create(root);
+        var window = host.Show(root, 320, 160);
+        using var pixels = window.CaptureRenderedSnapshot();
+        var tree = bar.AccessibilityObject;
+        int previousCount = tree.GetChildCount();
+        bar.OverflowText = "Additional available commands";
+        Assert.True(tree.GetChildCount() < previousCount);
+        var more = tree.GetChild(tree.GetChildCount() - 1)!;
+        Assert.Equal(bar.OverflowText, more.Name);
+        Assert.True(more.PerformAction(AccessibleActions.Expand));
+        var popup = Assert.IsType<TestPopupHost>(window.ActivePopup);
+        using var first = popup.CaptureRenderedSnapshot();
+        var menu = Assert.IsType<MenuDropDown>(popup.Window.Controls[0]);
+        var peer = more.GetChild(more.GetChildCount() - 1)!;
+        Assert.True(peer.State.HasFlag(AccessibleStates.Offscreen));
+        Assert.True(peer.PerformAction(AccessibleActions.ScrollIntoView));
+        Assert.False(peer.State.HasFlag(AccessibleStates.Offscreen));
+        Assert.True(menu.ClientRectangle.Contains(bar.Items.Last().Bounds));
+        popup.Input.Wheel(new Point(12, 60), new Point(0, 1));
+        Assert.True(peer.State.HasFlag(AccessibleStates.Offscreen));
+        popup.Hide();
+        Assert.Throws<NotSupportedException>(() => menu.Items.Clear());
+        Assert.Equal(12, bar.Items.Count);
+        bar.OverflowText = "Więcej";
+        Assert.Equal("Więcej", more.Name);
+        Assert.True(tree.GetChildCount() > 1);
+        Assert.Equal("Więcej", bar.GetItemAtLocation(new Point(
+            bar.Items.Last(i => !i.Bounds.IsEmpty).Bounds.Right + 2, 10))!.ToolTipText);
+        bar.OverflowText = " ";
+        Assert.Equal("More", more.Name);
+        bar.OverflowText = null;
+        Assert.Equal("More", bar.OverflowText);
+        bar.Height = 65;
+        bar.Font = new Font(Theme.UIFont.FamilyName, 42);
+        Assert.Equal(65, bar.Height);
+    }
 }

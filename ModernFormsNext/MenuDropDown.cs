@@ -7,7 +7,7 @@ namespace ModernFormsNext
     /// <summary>
     /// Represents a MenuDropDown control.
     /// </summary>
-    public class MenuDropDown : MenuBase
+    public partial class MenuDropDown : MenuBase
     {
         private Form? parent_form;
         private PopupWindow? popup;
@@ -47,6 +47,7 @@ namespace ModernFormsNext
             if (popup is { Visible: false }) {
                 ReleaseCommandContext();
                 if (RootItem.Toolbar is { AllowOverflow: true } bar) {
+                    pressedPage = 0;
                     CancelMenuPress();
                     SetHover(null);
                     RootItem.PopupHidden();
@@ -124,18 +125,17 @@ namespace ModernFormsNext
             if (Items.Count == 0)
                 return;
 
+            if (RootItem.Toolbar is { AllowOverflow: true }) {
+                LayoutToolbarRows();
+                return;
+            }
+
             var sizes = Items.Select (i => i.GetPreferredSize (Size.Empty));
 
             width = sizes.Select (s => s.Width).Max ();
             height = sizes.Select (s => s.Height).Sum () + 2;
-            if (RootItem.Toolbar is { AllowOverflow: true })
-                height += Items.Sum(item => Math.Max(0, item.Margin.Vertical));
 
-            // A constrained popup can be narrower than its requested window size.
-            // Paint, hit testing and accessibility must agree on the actual row width.
-            int rowWidth = RootItem.Toolbar is { AllowOverflow: true } && Visible
-                ? Math.Min(width, ScaledWidth) : width;
-            var client_rect = new Rectangle (1, 1, Math.Max(0, rowWidth - 2), height - 2);
+            var client_rect = new Rectangle (1, 1, width - 2, height - 2);
 
             StackLayoutEngine.VerticalExpand.Layout (client_rect, Items.Cast<ILayoutable> ());
         }
@@ -145,7 +145,7 @@ namespace ModernFormsNext
         {
             var clicked_item = GetItemAtLocation (e.Location);
 
-            if (!AcceptPress(clicked_item)) return;
+            if (HandlePageClick(e.Location) || !AcceptPress(clicked_item)) return;
             if (RootItem.Toolbar is { AllowOverflow: true }) {
                 if (clicked_item is not { Enabled: true } || clicked_item is MenuSeparatorItem) return;
                 if (clicked_item.HasItems) {
@@ -198,8 +198,13 @@ namespace ModernFormsNext
         }
 
         /// <summary>
-        /// Shows the drop down at the specified location.
+        /// Shows the drop down at the specified location. Adaptive toolbar menus use the
+        /// actual popup client area and page rows that do not fit vertically.
         /// </summary>
+        /// <param name="parent">The UI-thread control that opens the menu.</param>
+        /// <param name="location">The anchor in physical screen pixels.</param>
+        /// <exception cref="ArgumentNullException">The parent is null.</exception>
+        /// <exception cref="InvalidOperationException">The first parent does not belong to a form.</exception>
         public virtual void Show (Control parent, Point location)
         {
             ArgumentNullException.ThrowIfNull(parent);
@@ -220,8 +225,11 @@ namespace ModernFormsNext
             releaseCommandContext = false;
             RefreshRoutedCommandSource();
 
+            currentPage = 0;
             LayoutItems ();
-            popup.Size = ScaleSize (new Size (width, height), 1 / (float)Scaling, 1 / (float)Scaling);
+            popup.Size = RootItem.Toolbar is { AllowOverflow: true }
+                ? new Size((int)Math.Ceiling(width / Scaling), (int)Math.Ceiling(height / Scaling))
+                : ScaleSize (new Size (width, height), 1 / (float)Scaling, 1 / (float)Scaling);
 
             Invalidate ();
             if (RootItem.Toolbar is { AllowOverflow: true, RightToLeft: RightToLeft.Yes })

@@ -12,12 +12,70 @@ public partial class ToolBar
     private readonly List<MenuItem> strip = [];
     private readonly List<MenuItem> overflow = [];
     private MenuItem? more;
+    private string overflowText = "More";
+    private bool authoredHeight;
+    private bool sizingHeight;
     private MenuItem? keyboardItem;
     private bool arranging;
     private bool dirty = true;
     private Rectangle measuredBounds;
     private (SkiaSharp.SKTypeface Font, int Size, FontStyle Style, double Height, double Spacing, double Scale) typography;
     private readonly Dictionary<MenuItem, MenuSeparatorItem> popupSeparators = new();
+
+    /// <summary>Gets or sets the localized overflow button label, tooltip and accessible name.</summary>
+    /// <value>Defaults to <c>More</c>. Null, empty or whitespace restores that default.</value>
+    /// <remarks>Set on the UI thread. Changing the label dismisses the menu and remeasures the button.</remarks>
+    [DefaultValue("More")]
+    [Localizable(true)]
+    [Category("Appearance")]
+    [System.Diagnostics.CodeAnalysis.AllowNull]
+    public string OverflowText {
+        get => overflowText;
+        set {
+            var caption = string.IsNullOrWhiteSpace(value) ? "More" : value;
+            if (overflowText == caption) return;
+            overflowText = caption;
+            if (more != null) more.Text = more.ToolTipText = caption;
+        }
+    }
+
+    /// <inheritdoc/>
+    protected override void SetBoundsCore(int x, int y, int width, int height, BoundsSpecified specified)
+    {
+        if (!sizingHeight && height != Height && (specified & BoundsSpecified.Height) != 0)
+            authoredHeight = true;
+        base.SetBoundsCore(x, y, width, height, specified);
+    }
+
+    // Respect explicit heights and vertical stretching. A natural height is applied
+    // outside paint so parent docking can settle without a render/layout cycle.
+    private void RefreshHeight()
+    {
+        if (sizingHeight || authoredHeight || IsDisposed || Disposing ||
+            Dock is DockStyle.Fill or DockStyle.Left or DockStyle.Right ||
+            (Dock == DockStyle.None && (Anchor & (AnchorStyles.Top | AnchorStyles.Bottom)) == (AnchorStyles.Top | AnchorStyles.Bottom)))
+            return;
+        int height = DefaultSize.Height;
+        if (more != null) {
+            int pixels = ToolBarItemPresentation.Measure(this, more).Height;
+            height = Math.Max(height, (int)Math.Ceiling(pixels / Scaling) +
+                CurrentStyle.Border.Top.GetWidth() + CurrentStyle.Border.Bottom.GetWidth());
+        }
+        height = ApplySizeConstraints(Width, height).Height;
+        if (height == Height) return;
+        sizingHeight = true;
+        try { SetBounds(Left, Top, Width, height, BoundsSpecified.Height); }
+        finally { sizingHeight = false; }
+    }
+
+    internal override void OnPresentationContentMetricsChanged()
+    {
+        base.OnPresentationContentMetricsChanged();
+        if (AllowOverflow) {
+            ItemsChanged();
+            RefreshHeight();
+        }
+    }
 
     internal bool IsMore(MenuItem item) => item == more;
 
@@ -34,6 +92,9 @@ public partial class ToolBar
     /// Each surface preserves declaration order and omits empty groups. When even the button
     /// does not fit it occupies the available width. The toolbar retains ownership of all items.
     /// Changing the layout dismisses open menus without invoking their commands.
+    /// The natural toolbar height follows font metrics unless the application sets a height
+    /// or stretches the bar vertically. Set <see cref="OverflowText"/> to localize More.
+    /// Short popup work areas use pages navigable by pointer, wheel and keyboard.
     /// </remarks>
     /// <example><code>
     /// var bar = form.Controls.Add(new ToolBar { AllowOverflow = true });
@@ -49,10 +110,11 @@ public partial class ToolBar
             dirty = true;
             if (value) {
                 if (IsActivated) Deactivate();
-                more = new MenuItem(this, overflow) { Text = "More", ToolTipText = "More" };
+                more = new MenuItem(this, overflow) { Text = OverflowText, ToolTipText = OverflowText };
             } else {
                 ReleaseOverflow();
             }
+            RefreshHeight();
             LayoutItems();
             Invalidate();
             NotifyAccessibilityClients(Accessibility.AccessibleEvents.Reorder);
@@ -123,6 +185,7 @@ public partial class ToolBar
     {
         ItemsChanged();
         base.OnDpiChanged(e);
+        if (AllowOverflow) RefreshHeight();
     }
 
     /// <inheritdoc/>
@@ -151,6 +214,7 @@ public partial class ToolBar
     {
         ItemsChanged();
         base.OnFontChanged(e);
+        if (AllowOverflow) RefreshHeight();
     }
 
     /// <inheritdoc/>
@@ -158,6 +222,7 @@ public partial class ToolBar
     {
         ItemsChanged();
         base.OnThemeChanged(e);
+        if (AllowOverflow) RefreshHeight();
     }
 
     /// <inheritdoc/>
@@ -176,6 +241,7 @@ public partial class ToolBar
             foreach (var item in Items) item.ReleasePopup();
         }
         base.OnParentChanged(e);
+        if (AllowOverflow) RefreshHeight();
     }
 
     /// <inheritdoc/>
@@ -306,6 +372,13 @@ public partial class ToolBar
         HandleMenuKey(e);
     }
 
+    internal void PageChanged(MenuDropDown menu)
+    {
+        if (keyboardItem?.AccessibilityOwnerControl == menu && keyboardItem.Bounds.IsEmpty)
+            keyboardItem = menu.Items.FirstOrDefault(i => !i.Bounds.IsEmpty && IsAction(i));
+        NotifyAccessibilityClients(Accessibility.AccessibleEvents.LocationChange);
+    }
+
     internal void HandleMenuKey(KeyEventArgs e)
     {
         if (!AllowOverflow || IsDisposed || Disposing || e.Handled || e.Modifiers != Keys.None || !Enabled) return;
@@ -342,6 +415,8 @@ public partial class ToolBar
         e.Handled = true;
         if (!IsDisposed) {
             Invalidate();
+            if (keyboardItem?.AccessibilityOwnerControl is MenuDropDown menu)
+                menu.Reveal(keyboardItem);
             keyboardItem?.AccessibilityOwnerControl?.Invalidate();
             NotifyAccessibilityClients(Accessibility.AccessibleEvents.Selection);
         }
