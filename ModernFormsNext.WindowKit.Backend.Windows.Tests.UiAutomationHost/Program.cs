@@ -1,5 +1,6 @@
 using System.Drawing;
 using ModernFormsNext;
+if (args is ["--matrix100" or "--matrix225"]) { HighDpiScenario.RunMatrix(args[0] == "--matrix100" ? 1 : 2.25); return; }
 if (args.Contains("--presentation-small", StringComparer.Ordinal)) { Environment.ExitCode = PresentationLifetimeScenario.Run(8); return; }
 if (args.Contains("--presentation-large", StringComparer.Ordinal)) { Environment.ExitCode = PresentationLifetimeScenario.Run(800); return; }
 

@@ -282,6 +282,7 @@ public partial class Control
             }
             set
             {
+                if (Owner is DotMatrixDisplay) return;
                 if (Owner is { } owner)
                     owner.Text = value ?? string.Empty;
                 else
@@ -599,7 +600,7 @@ public partial class Control
             if (owner is TextBox or NumericUpDown)
                 return owner.Name;
 
-            if (!string.IsNullOrEmpty(owner.Text))
+            if (owner is DotMatrixDisplay || !string.IsNullOrEmpty(owner.Text))
                 return owner.Text;
 
             return owner.Name;
@@ -617,7 +618,7 @@ public partial class Control
                 DateTimePicker => AccessibleRole.ComboBox,
                 FlowLayoutPanel => AccessibleRole.Pane,
                 LinkLabel => AccessibleRole.Link,
-                Label => AccessibleRole.StaticText,
+                Label or DotMatrixDisplay => AccessibleRole.StaticText,
                 ListBox => AccessibleRole.List,
                 ListView or CollectionView => AccessibleRole.List,
                 NumericUpDown => AccessibleRole.SpinButton,
@@ -659,7 +660,7 @@ public partial class Control
                 NumericUpDown => AccessibleControlType.Spinner,
                 Menu or MenuDropDown => AccessibleControlType.Menu,
                 ToolBar => AccessibleControlType.ToolBar,
-                Label => AccessibleControlType.Text,
+                Label or DotMatrixDisplay => AccessibleControlType.Text,
                 PictureBox or Shape => AccessibleControlType.Image,
                 GroupBox => AccessibleControlType.Group,
                 Panel or FlowLayoutPanel or TableLayoutPanel => AccessibleControlType.Pane,
@@ -669,7 +670,7 @@ public partial class Control
         private static AccessibilityView GetDefaultAccessibilityView(Control owner)
             => owner switch
             {
-                Label or PictureBox or Shape or ProgressBar => AccessibilityView.Content,
+                Label or DotMatrixDisplay or PictureBox or Shape or ProgressBar => AccessibilityView.Content,
                 _ => AccessibilityView.Control
             };
 
@@ -764,7 +765,7 @@ public partial class Control
                 if (trackBar.ThumbPressed)
                     state |= AccessibleStates.Pressed;
             }
-            else if (owner is ProgressBar)
+            else if (owner is ProgressBar or DotMatrixDisplay)
             {
                 state |= AccessibleStates.ReadOnly;
             }

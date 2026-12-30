@@ -1,0 +1,289 @@
+using System.Drawing;
+using System.Globalization;
+using ControlGallery.Panels;
+using ModernFormsNext.Accessibility;
+using ModernFormsNext.Animations;
+using SkiaSharp;
+using Xunit;
+
+namespace ModernFormsNext.Testing.Tests;
+
+public sealed class DotMatrixTests
+{
+    private sealed class Provider(Func<string, string?> lookup) : IDotMatrixGlyphProvider, IDisposable
+    {
+        public List<string> Calls { get; } = [];
+        public bool Disposed { get; private set; }
+        public void Dispose() => Disposed = true;
+        public string? GetGlyph(string element, DotMatrixResolution resolution)
+        {
+            Calls.Add(element);
+            return lookup(element);
+        }
+    }
+
+    private static void Paint(DotMatrixDisplay display, SKBitmap bitmap, Rectangle? damage = null)
+    {
+        using var canvas = new SKCanvas(bitmap);
+        if (damage is { } r) canvas.ClipRect(new(r.Left, r.Top, r.Right, r.Bottom));
+        display.RaisePaint(new PaintEventArgs(bitmap.Info, canvas, display.Scaling), includeBackground: true);
+        canvas.Flush();
+    }
+
+    [Fact]
+    public void SignedDecimalAndMissingGlyphMasksMatchHandDrawnRows()
+    {
+        var font = new DotMatrixFont();
+        string Rows(string element) => font.GetGlyph(element, new());
+        Assert.Equal("00000" + "00000" + "00100" + "11111" + "00100" + "00000" + "00000", Rows("+"));
+        Assert.Equal("00000" + "00000" + "00000" + "11111" + "00000" + "00000" + "00000", Rows("−"));
+        Assert.Equal(Rows("−"), Rows("-"));
+        Assert.Equal("01110" + "10001" + "00001" + "00010" + "00100" + "00000" + "00100", Rows("😀"));
+        Assert.Equal("000000011000110", Rows(".")[20..]);
+        Assert.Equal("001100011000100", Rows(",")[20..]);
+        Assert.Equal(Rows(","), Rows("٫"));
+        Assert.Equal(10, "0123456789".Select(c => Rows(c.ToString())).Distinct().Count());
+        Assert.Equal(new string('0', 35), Rows(" "));
+    }
+
+    [Fact]
+    public void UniqueGraphemesEvictOldEntriesAndResolutionReplacementRebuildsGeometry()
+    {
+        using var provider = new Provider(_ => null);
+        using var display = new DotMatrixDisplay { GlyphProvider = provider,
+            BackColor = SKColors.Black, TextAlign = ContentAlignment.TopLeft, OnColor = SKColors.White };
+        using var bitmap = new SKBitmap(220, 40);
+        for (int i = 0; i <= 128; i++) {
+            display.Text = char.ConvertFromUtf32(0x4e00 + i);
+            Paint(display, bitmap);
+        }
+        display.Text = "一";
+        Paint(display, bitmap);
+        Assert.Equal(2, provider.Calls.Count(c => c == "一"));
+        display.Resolution = new(1, 1);
+        display.Text = "+";
+        Paint(display, bitmap);
+        Assert.Equal(SKColors.White, bitmap.GetPixel(1, 1));
+        Assert.Equal(SKColors.Black, bitmap.GetPixel(9, 25));
+        Assert.Equal(new RectangleF(0, 0, 3, 3), display.MatrixBounds);
+        display.Resolution = new();
+        Paint(display, bitmap);
+        Assert.Equal(2, provider.Calls.Count(c => c == "+"));
+        Assert.Equal(SKColors.White, bitmap.GetPixel(9, 13));
+    }
+
+    [Fact]
+    public void GalleryRendersRealPanelAndIncrementsOnlyTheCustomCounter()
+    {
+        using var host = ModernFormsTestHost.Create();
+        var panel = new DotMatrixPanel();
+        var window = host.Show(panel, 400, 250);
+        using var before = window.CaptureRenderedSnapshot();
+        var displays = panel.Controls.OfType<DotMatrixDisplay>().ToArray();
+        var counter = Assert.Single(displays, d => d.GlyphProvider != null);
+        Assert.Equal(SKColors.Cyan, before.GetPixel(144, 104));
+        window.Input.Click(Assert.Single(panel.Controls.OfType<Button>()));
+        using var after = window.CaptureRenderedSnapshot();
+        Assert.Equal("★ 0001", counter.Text);
+        Assert.Equal("-12.5 °C", Assert.Single(displays, d => d.GlyphProvider == null).Text);
+        Assert.False(before.CopyPixels().SequenceEqual(after.CopyPixels()));
+    }
+
+    [Fact]
+    public void LiveDpiAndTextPolicyUseIndependentBoundsAndDotSamples()
+    {
+        using var host = ModernFormsTestHost.Create();
+        var display = new DotMatrixDisplay { Text = "8", TextAlign = ContentAlignment.TopLeft,
+            BackColor = SKColors.Black, OnColor = SKColors.White, OffColor = SKColors.Red, DotShape = DotMatrixShape.Square };
+        var window = host.Show(display, 100, 80);
+        foreach (double factor in new[] { 1, 1.25, 2.25, 1 }) {
+            window.SetRenderScale(factor);
+            using var image = window.CaptureRenderedSnapshot();
+            Assert.Equal(new RectangleF(0, 0, (float)(19 * factor), (float)(27 * factor)), display.MatrixBounds);
+            Assert.Equal(SKColors.Red, image.GetPixel(1, 1));
+            Assert.Equal(SKColors.White, image.GetPixel((int)(5 * factor), 1));
+            display.ScalePolicy = DotMatrixScaling.Device;
+            Assert.Equal(19, display.MatrixBounds.Width);
+            display.ScalePolicy = DotMatrixScaling.Text;
+            display.Style.FontSize = 28;
+            Assert.Equal(38 * factor, display.MatrixBounds.Width);
+            display.ScalePolicy = DotMatrixScaling.Logical;
+        }
+        display.TextAlign = ContentAlignment.BottomRight;
+        display.FixedCells = 3;
+        Assert.Equal(new RectangleF(33, 53, 67, 27), display.MatrixBounds);
+        window.Resize(40, 30);
+        using var narrow = window.CaptureRenderedSnapshot();
+        Assert.True(display.IsClipped);
+        Assert.Equal(-27, display.MatrixBounds.Left);
+        Assert.Equal(SKColors.White, narrow.GetPixel(26, 4));
+        display.Text = "";
+        Assert.Equal(67, display.MatrixBounds.Width);
+        display.FixedCells = 0;
+        Assert.Equal(RectangleF.Empty, display.MatrixBounds);
+        Assert.False(display.IsClipped);
+    }
+
+    [Fact]
+    public void DirtyRepaintMatchesFullAfterReplacementRemovalAlignmentClippingAndScale()
+    {
+        using var host = ModernFormsTestHost.Create();
+        var display = new DotMatrixDisplay { Text = "12345", BackColor = SKColors.Black, ForeColor = SKColors.White };
+        var window = host.Show(display, 160, 60);
+        window.SetRenderScale(1.25);
+        using var frame = window.CaptureRenderedSnapshot();
+        using var retained = new SKBitmap(200, 75);
+        Paint(display, retained);
+        Rectangle damage = default;
+        display.Invalidated += (_, e) => damage = damage.IsEmpty ? e.Value : Rectangle.Union(damage, e.Value);
+        void Compare(Action update, bool partial = false)
+        {
+            damage = default;
+            update();
+            Assert.False(damage.IsEmpty);
+            if (partial) Assert.InRange(damage.Width, 1, 34);
+            Paint(display, retained, damage);
+            using var full = new SKBitmap(200, 75);
+            Paint(display, full);
+            Assert.True(full.GetPixelSpan().SequenceEqual(retained.GetPixelSpan()));
+        }
+        Compare(() => display.Text = "12346", true);
+        Compare(() => display.Text = "12");
+        Compare(() => display.TextAlign = ContentAlignment.MiddleRight);
+        Compare(() => display.Resolution = new(8, 10));
+        Compare(() => display.DotScale = 2);
+        Compare(() => display.ForeColor = SKColors.Yellow);
+        Compare(() => display.FixedCells = 1);
+        Compare(() => display.Text = "");
+        Compare(() => display.FixedCells = 0);
+    }
+
+    [Fact]
+    public void CompleteGraphemesAndOriginalPassiveValueSurviveFallbackAndClipping()
+    {
+        using var provider = new Provider(_ => null);
+        using var display = new DotMatrixDisplay { GlyphProvider = provider, TextAlign = ContentAlignment.TopLeft,
+            DotShape = DotMatrixShape.Square, OnColor = SKColors.White, OffColor = SKColors.Black };
+        using var surface = new SkiaControlSurface(display);
+        surface.Resize(320, 40);
+        var events = new List<int>();
+        display.TextChanged += (_, _) => events.Add(-1);
+        display.AccessibilityObject.ClientNotification += (_, e) => events.Add((int)e.EventId);
+        const string original = "−1.2,٣٫שعa\u0301👩‍💻\ud800";
+        display.Text = original;
+        display.Text = original;
+        Assert.Equal(new[] { -1, (int)AccessibleEvents.NameChange, (int)AccessibleEvents.ValueChange }, events);
+        using var bitmap = new SKBitmap(320, 40);
+        Paint(display, bitmap);
+        Assert.Equal(new[] { "−", "1", ".", "2", ",", "٣", "٫", "ש", "ع", "a\u0301", "👩‍💻", "?" }, provider.Calls);
+        foreach (int cell in new[] { 5, 7, 8, 9, 10, 11 }) {
+            Assert.Equal(SKColors.White, bitmap.GetPixel(cell * 24 + 9, 25));
+            Assert.Equal(SKColors.Black, bitmap.GetPixel(cell * 24 + 9, 21));
+        }
+        display.FixedCells = 1;
+        Assert.True(display.IsClipped);
+        var node = display.AccessibilityObject;
+        Assert.Equal(AccessibleControlType.Text, node.ControlType);
+        Assert.Equal(AccessibleActions.None, node.SupportedActions);
+        Assert.True(node.State.HasFlag(AccessibleStates.ReadOnly));
+        Assert.False(node.PerformAction(AccessibleActions.SetValue, "edited"));
+        node.Value = "edited";
+        Assert.Equal(original, node.Name);
+        Assert.Equal(original, node.Value);
+        Assert.Equal(original, display.Text);
+        Assert.Equal(3, events.Count);
+    }
+
+    [Fact]
+    public void CounterReusesGlyphsAndSchedulesNoStaticWork()
+    {
+        using var host = ModernFormsTestHost.Create();
+        using var provider = new Provider(_ => null);
+        var display = new DotMatrixDisplay { GlyphProvider = provider, FixedCells = 4 };
+        var window = host.Show(display, 100, 32);
+        using var initial = window.CaptureRenderedSnapshot();
+        int pending = host.GetDiagnostics().PendingDispatcherWorkCount;
+        using var image = new SKBitmap(100, 32);
+        for (int i = 0; i < 10000; i++) {
+            display.Text = i.ToString("D4", CultureInfo.InvariantCulture);
+            Paint(display, image);
+            Assert.Equal(91, display.MatrixBounds.Width);
+        }
+        using var final = window.CaptureRenderedSnapshot();
+        Assert.Equal(10, provider.Calls.Count);
+        Assert.Equal(0, host.GetDiagnostics().ActiveAnimationCount);
+        Assert.Equal(pending, host.GetDiagnostics().PendingDispatcherWorkCount);
+        display.FixedCells = 0;
+        display.Text = new string('x', 1000000);
+        Assert.True(display.IsClipped);
+        Assert.Equal(6139, display.MatrixBounds.Width);
+        display.Text = "a" + new string('\u0301', 100000);
+        Assert.True(display.IsClipped);
+        Assert.Equal(19, display.MatrixBounds.Width);
+        display.Resolution = new(16, 16);
+        display.DotScale = 8;
+        display.DotDiameter = display.DotSpacing = 64;
+        display.FixedCells = 256;
+        display.TextAlign = ContentAlignment.BottomRight;
+        Paint(display, image);
+        Assert.True(float.IsFinite(display.MatrixBounds.Left));
+        Assert.Throws<ArgumentOutOfRangeException>(() => display.DotScale = float.NaN);
+        Assert.Throws<ArgumentOutOfRangeException>(() => display.FixedCells = int.MaxValue);
+        Assert.Throws<ArgumentOutOfRangeException>(() => new DotMatrixResolution(0, 17));
+    }
+
+    [Fact]
+    public void InvalidAndThrowingProvidersFallBackAndRemainCallerOwned()
+    {
+        using var display = new DotMatrixDisplay { Text = "8", BackColor = SKColors.Black, ForeColor = SKColors.White };
+        using var reference = new SKBitmap(220, 40);
+        using var image = new SKBitmap(220, 40);
+        Paint(display, reference);
+        using var bad = new Provider(_ => new string('1', 1000000));
+        using var malformed = new Provider(_ => new string('x', 35));
+        using var failure = new Provider(_ => throw new InvalidOperationException());
+        using var good = new Provider(_ => new string('0', 35));
+        foreach (var item in new[] { bad, malformed, failure, good }) {
+            display.GlyphProvider = item;
+            Paint(display, image);
+            Assert.Single(item.Calls);
+            Assert.Equal(item != good, image.GetPixelSpan().SequenceEqual(reference.GetPixelSpan()));
+        }
+        display.Dispose();
+        Assert.False(good.Disposed);
+        Assert.Null(display.GlyphProvider);
+    }
+
+    [Fact]
+    public void PaletteOverridesAndMotionPreferenceRetainContrastWithoutHalos()
+    {
+        using var host = ModernFormsTestHost.Create();
+        var display = new DotMatrixDisplay { Text = "8", TextAlign = ContentAlignment.TopLeft, DotDiameter = 6,
+            DotSpacing = 4, DotShape = DotMatrixShape.Square, Palette = new(SKColors.Lime, SKColors.Gray),
+            BackColor = SKColors.Black, ForeColor = SKColors.White };
+        var window = host.Show(display, 100, 80);
+        using var plain = window.CaptureRenderedSnapshot();
+        Assert.Equal(SKColors.Lime, plain.GetPixel(12, 2));
+        Assert.Equal(SKColors.Gray, plain.GetPixel(2, 2));
+        display.Glow = true;
+        using var halo = window.CaptureRenderedSnapshot();
+        Assert.NotEqual(SKColors.Black, halo.GetPixel(8, 3));
+        var policy = AnimationScheduler.Default.Policy;
+        bool previous = policy.ApplicationReducedMotion;
+        try {
+            policy.ReducedMotion = true;
+            using var reduced = window.CaptureRenderedSnapshot();
+            Assert.True(plain.CopyPixels().SequenceEqual(reduced.CopyPixels()));
+        } finally { policy.ReducedMotion = previous; }
+        bool enabled = policy.AnimationsEnabled;
+        try {
+            policy.AnimationsEnabled = false;
+            using var disabled = window.CaptureRenderedSnapshot();
+            Assert.True(plain.CopyPixels().SequenceEqual(disabled.CopyPixels()));
+        } finally { policy.AnimationsEnabled = enabled; }
+        display.HighContrast = true;
+        using var contrast = window.CaptureRenderedSnapshot();
+        Assert.Equal(SKColors.Black, contrast.GetPixel(2, 2));
+        Assert.Equal(SKColors.White, contrast.GetPixel(12, 2));
+    }
+}

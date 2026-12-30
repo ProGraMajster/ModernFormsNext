@@ -40,6 +40,7 @@ namespace ControlGallery
             tree.Items.Add ("FormShortcuts", ImageLoader.Get ("button.png"));
             tree.Items.Add ("GroupBox", ImageLoader.Get ("button.png"));
             tree.Items.Add ("ImageList", ImageLoader.Get ("button.png"));
+            tree.Items.Add("DotMatrixDisplay", ImageLoader.Get("button.png"));
             tree.Items.Add ("Label", ImageLoader.Get ("button.png"));
             tree.Items.Add("LinkLabel", ImageLoader.Get("button.png"));
             tree.Items.Add ("ListBox", ImageLoader.Get ("button.png"));
@@ -173,6 +174,8 @@ namespace ControlGallery
                     return new GroupBoxPanel ();
                 case "ImageList":
                     return new ImageListPanel ();
+                case "DotMatrixDisplay":
+                    return new DotMatrixPanel();
                 case "Label":
                     return new LabelPanel ();
                 case "LinkLabel":
