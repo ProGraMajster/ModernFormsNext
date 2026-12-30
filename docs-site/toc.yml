@@ -36,6 +36,8 @@
     items:
     - name: Button
       href: content/docs/controls/button.md
+    - name: Card
+      href: content/docs/controls/card.md
     - name: CheckBox
       href: content/docs/controls/check-box.md
     - name: ComboBox

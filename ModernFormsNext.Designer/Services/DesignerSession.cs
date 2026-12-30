@@ -2519,6 +2519,7 @@ public sealed partial class DesignerSession : IDisposable
 
         return typeName switch
         {
+            "Card" => new DesignBounds(120 + offset, 95 + offset, 280, 160),
             "Panel" => new DesignBounds(120 + offset, 95 + offset, 240, 120),
             "FlowLayoutPanel" => new DesignBounds(120 + offset, 95 + offset, 260, 130),
             "TableLayoutPanel" => new DesignBounds(120 + offset, 95 + offset, 260, 130),

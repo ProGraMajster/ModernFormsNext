@@ -592,6 +592,8 @@ public sealed partial class WindowsUiaProviderTests
             Assert.True(root.GetProperty("NameEventReceived").GetBoolean());
 
             Assert.Equal("INVOKED", await ReadLineStartingWithAsync(host, "INVOKED", timeout.Token));
+            Assert.Equal("CARD-INVOKED", await ReadLineStartingWithAsync(host, "CARD-INVOKED", timeout.Token));
+            Assert.Equal("FOOTER-INVOKED", await ReadLineStartingWithAsync(host, "FOOTER-INVOKED", timeout.Token));
         }
         finally
         {

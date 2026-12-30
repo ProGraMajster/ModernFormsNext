@@ -14,6 +14,48 @@ namespace ModernFormsNext.Designer.Tests;
 public sealed class DesignerTransactionTests
 {
     [Fact]
+    public void CardToolboxGridPreviewAndNestedActionsRoundTrip()
+    {
+        using var session = CreateEmptySession();
+        var item = Assert.Single(new DesignerToolboxService().GetItems(), i => i.TypeName == "Card");
+        Assert.Equal("Containers", item.Category);
+        var card = session.AddControl(item.TypeName);
+        Assert.True(session.IsContainerNode(card));
+        session.SelectNode(card);
+        foreach (var (name, value) in new[] { ("Text", "Build"), ("Subtitle", "Details"), ("Variant", "Elevated"), ("Interactive", "True") })
+        {
+            var grid = new DesignerPropertyGridState(session);
+            grid.SelectRow(new DesignerPropertyGridRow(FindProperty(grid.Properties, name)));
+            Assert.True(grid.CommitSelectedValue(value));
+        }
+        var button = session.AddControl("Button");
+        session.SetPropertyValue(button, "Dock", DesignPropertyValue.FromEnum(typeof(DockStyle).FullName!, "Bottom"));
+        var serializer = DesignDocumentSerializer.Default;
+        var document = serializer.Deserialize(serializer.Serialize(session.Document));
+        Assert.Equal(button.Name, Assert.Single(Assert.Single(document.Controls).Children).Name);
+        var code = new CSharpDesignerGenerator().Generate(document).Code;
+        Assert.Contains("CardVariant.Elevated", code);
+        Assert.Contains("Details", code);
+        Assert.Contains("DockStyle.Bottom", code);
+        Assert.Contains(card.Name + ".Controls.Add(", code);
+        Assert.DoesNotContain(".Command =", code);
+        ShapeDesignerTests.AssertGeneratedCodeCompiles(code);
+        var parsed = new CSharpDesignerParser().Parse(code);
+        Assert.True(parsed.Success, string.Join(" ", parsed.Diagnostics.Select(item => item.Message)));
+        Assert.Equal(code, new CSharpDesignerGenerator().Generate(parsed.Document!).Code);
+        using var preview = new Card();
+        DesignerPreviewControl.Prepare(preview);
+        var errors = new List<string>();
+        DesignerSurfaceRenderer.ApplyPreviewProperties(preview, parsed.Document!.Controls.Single(), errors, includeLayout: false);
+        Assert.Empty(errors);
+        Assert.Equal("Details", preview.Subtitle);
+        Assert.True(preview.Interactive);
+        Assert.Equal(CardVariant.Elevated, preview.Variant);
+        preview.Command = new DelegateCommand(() => Assert.Fail("Ran command"), () => throw new InvalidOperationException());
+        preview.PerformClick();
+    }
+
+    [Fact]
     public void BeginCommitCreatesOneUndoUnit()
     {
         using var session = CreateSession(out var button);

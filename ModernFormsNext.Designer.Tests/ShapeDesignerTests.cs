@@ -592,7 +592,7 @@ public sealed class ShapeDesignerTests
         return geometry;
     }
 
-    private static void AssertGeneratedCodeCompiles(string generatedCode)
+    internal static void AssertGeneratedCodeCompiles(string generatedCode)
     {
         const string baseClass = """
             namespace Example;

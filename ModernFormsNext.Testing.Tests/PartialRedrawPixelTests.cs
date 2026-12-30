@@ -13,6 +13,45 @@ public sealed class PartialRedrawPixelTests
     public static TheoryData<double> Scales => HighDpiRegressionTests.Scales;
 
     [Theory]
+    [InlineData(1d)]
+    [InlineData(2.25d)]
+    public void CardArtworkFocusAndShadowMatchFullFramesAndReuseOneFilter(double scale)
+    {
+        using var host = ModernFormsTestHost.Create();
+        using var image = new SKBitmap(40, 40);
+        image.Erase(SKColors.Red);
+        var root = new ColorPanel(SKColors.White);
+        var card = root.Controls.Add(new Card { Variant = CardVariant.Elevated, Padding = Padding.Empty,
+            LeadingImage = image, Text = "Summary", Bounds = new(24, 24, 208, 152), Interactive = true });
+        card.Style.BackgroundColor = SKColors.White;
+        card.Style.Border.Radius = 18;
+        var child = card.Controls.Add(new Button { Dock = DockStyle.Bottom, Height = 38 });
+        var window = host.Show(root, new TestViewport(330, 235, scale));
+        using var surface = new PersistentSurface(window);
+        surface.PaintFull();
+        SKColor Pixel(int x, int y) => surface.Bitmap.GetPixel((int)(x * scale), (int)(y * scale));
+        Assert.NotEqual(SKColors.Red, Pixel(25, 25));
+        Assert.Equal(SKColors.Red, Pixel(44, 44));
+        Assert.NotEqual(SKColors.White, Pixel(125, 178));
+        var filter = typeof(Control).GetField("shadowMaskFilter", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)!;
+        var first = filter.GetValue(card);
+        Assert.NotNull(first);
+        CheckMutation(root, window, surface, () => card.RightToLeft = RightToLeft.Yes);
+        Assert.Equal(SKColors.Red, Pixel(212, 44));
+        CheckMutation(root, window, surface, () => window.Input.Click(child));
+        Assert.True(child.Focused);
+        CheckMutation(root, window, surface, () => card.IsSelected = true);
+        CheckMutation(root, window, surface, () => card.Width = 260);
+        Assert.Same(first, filter.GetValue(card));
+        CheckMutation(root, window, surface, () => card.Variant = CardVariant.Flat);
+        Assert.Null(filter.GetValue(card));
+        Assert.Equal(SKColors.White, Pixel(125, 178));
+        card.LeadingImage = null;
+        card.Dispose();
+        Assert.Equal(SKColors.Red, image.GetPixel(10, 10));
+    }
+
+    [Theory]
     [MemberData(nameof(Scales))]
     public void GeometryVisibilityRemovalAndReparentRestoreExposedPixels(double scale)
     {
