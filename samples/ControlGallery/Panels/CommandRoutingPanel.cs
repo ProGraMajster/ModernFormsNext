@@ -15,6 +15,9 @@ public sealed class CommandRoutingPanel : BasePanel
     private readonly Label asyncStatus;
     private readonly ContextMenu commandMenu = new();
     private volatile bool inactive;
+    private readonly ReviewCommand<MovePlan> move;
+    private TaskCompletionSource<bool>? decision;
+    private sealed record MovePlan(int Revision, string Destination);
 
     /// <summary>Creates a local override and a handler in the gallery's existing window scope.</summary>
     /// <param name="window">The gallery window; its sample registration is removed when this page unloads.</param>
@@ -86,10 +89,49 @@ public sealed class CommandRoutingPanel : BasePanel
         });
         var openMenu = Controls.Add(new Button { Text = "Open command menu", Left = 432, Top = 424, Width = 220 });
         openMenu.Click += (_, _) => commandMenu.Show(openMenu, openMenu.PointToScreen(new System.Drawing.Point(0, openMenu.Height)));
-        Controls.Add(new Label {
-            Text = "Toolbar Save targets the local handler. Async work disables all its sources.\nCancel requests the running operation to stop; the same command can run again.",
-            Left = 36, Top = 530, Width = 740, Height = 72, Multiline = true
+        var preview = Controls.Add(new Label {
+            Text = "Preview a simulated move of two rows.", Left = 36, Top = 574, Width = 740, Height = 40
         });
+        var confirm = Controls.Add(new Button { Text = "Confirm", Left = 226, Top = 526, Width = 120, Enabled = false });
+        var decline = Controls.Add(new Button { Text = "Decline", Left = 356, Top = 526, Width = 120, Enabled = false });
+        var change = Controls.Add(new Button { Text = "Change selection", Left = 486, Top = 526, Width = 200 });
+        int revision = 0;
+        string folder = "Inbox";
+        change.Click += (_, _) => {
+            revision++;
+            preview.Text = "Selection changed. Review the new selection before moving.";
+        };
+        void Decide(bool accepted)
+        {
+            var pending = decision;
+            decision = null;
+            confirm.Enabled = decline.Enabled = false;
+            if (!accepted) preview.Text = "Declined. No rows moved.";
+            pending?.TrySetResult(accepted);
+        }
+        confirm.Click += (_, _) => Decide(true);
+        decline.Click += (_, _) => Decide(false);
+        move = new ReviewCommand<MovePlan>(
+            _ => Task.FromResult(new MovePlan(revision, folder == "Inbox" ? "Archive" : "Inbox")),
+            (plan, _) => {
+                preview.Text = $"Move two rows (selection {plan.Revision}) to {plan.Destination}?";
+                decision = new TaskCompletionSource<bool>();
+                confirm.Enabled = decline.Enabled = true;
+                return decision.Task;
+            },
+            (plan, token) => {
+                token.ThrowIfCancellationRequested();
+                if (revision != plan.Revision)
+                {
+                    preview.Text = "Stale selection. No rows moved. Review again.";
+                    return Task.FromResult(ReviewOutcome.Stale);
+                }
+                folder = plan.Destination;
+                revision++;
+                preview.Text = $"Moved two simulated rows to {folder}.";
+                return Task.FromResult(ReviewOutcome.Applied);
+            });
+        Controls.Add(new Button { Text = "Review move", Left = 36, Top = 526, Width = 180, Command = move.Command });
     }
 
     /// <inheritdoc/>
@@ -133,6 +175,9 @@ public sealed class CommandRoutingPanel : BasePanel
         asyncWork.Diagnostic -= OnAsyncDiagnostic;
         // This page explicitly owns this demo operation. The framework's source disposal never
         // cancels shared commands; an application owner makes its own shutdown decision.
+        move.Dispose();
+        decision?.TrySetCanceled();
+        decision = null;
         asyncWork.Cancel();
         commandMenu.Hide();
         commandMenu.Dispose();

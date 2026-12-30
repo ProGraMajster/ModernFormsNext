@@ -219,6 +219,90 @@ replaced and closed-window sources ignore stale notifications. The application t
 decides its cancellation/shutdown policy. ExecutionTask intentionally retains the most recent result
 or exception until another invocation starts or the command becomes unreachable.
 
+### Review before applying a change
+
+Use `ReviewCommand<TPlan>` when a user must see the exact change an application
+will attempt. Bind its ordinary `Command` to any existing source. The application
+supplies all three callbacks, including the review UI. A routed handler can also
+start `move.Command.Execute(null)` and mark the route handled.
+
+The following UI-owned model moves a pair of simulated rows. The reviewer can
+await a decision from existing buttons. If the selection changes meanwhile,
+the revision check rejects the old plan without retrying.
+
+```csharp
+using System;
+using System.Threading;
+using System.Threading.Tasks;
+using ModernFormsNext;
+
+public sealed record MovePlan(int Revision, string First, string Second, string Destination);
+
+public sealed class MoveExample
+{
+    private int revision;
+    private string folder = "Inbox";
+
+    public void SelectionChanged() => revision++;
+
+    public ReviewCommand<MovePlan> Create(
+        Button start, Func<MovePlan, CancellationToken, Task<bool>> ask)
+    {
+        var move = new ReviewCommand<MovePlan>(
+            _ => Task.FromResult(new MovePlan(revision, "A", "B", "Archive")),
+            ask,
+            (plan, token) => {
+                token.ThrowIfCancellationRequested();
+                if (plan.Revision != revision) return Task.FromResult(ReviewOutcome.Stale);
+                if (folder == plan.Destination) return Task.FromResult(ReviewOutcome.Blocked);
+                folder = plan.Destination;
+                revision++;
+                return Task.FromResult(ReviewOutcome.Applied);
+            });
+        start.Command = move.Command;
+        return move;
+    }
+}
+```
+
+Keep the returned adapter for the lifetime of the operation owner. Dispose it
+on the creating UI thread when that scope ends. Disposing one borrowed button
+does not cancel shared work. Use `move.Command.Cancel()` for a reusable operation.
+Settle any pending reviewer on shutdown and keep the dispatcher alive while
+awaiting outstanding work. An uncooperative callback retains the single-flight
+slot until it finishes.
+
+- Create and invoke on the UI thread. Each stage starts there, including after
+  background completion. Callbacks manage their own continuations. Avoid blocking
+  the UI. The optional availability predicate must be fast and side-effect free.
+  Signal changes with `move.Command.RaiseCanExecuteChanged()`.
+- Capture immutable data, including the revision and any scope identity. Copy
+  mutable collections and their elements into immutable snapshots yourself.
+  The reviewer and final callback receive the same reference and invocation
+  token. The adapter ignores command parameters and never rebuilds a plan.
+- `await move.ExecuteAsync()` returns `Busy` for overlap, `Unavailable` for an
+  ineligible start and `Declined` for a negative answer. Loss of availability
+  before a subsequent stage gives `Blocked`. Cancellation or disposal before
+  handoff gives `Canceled`. A new review requires a new start.
+- Only confirmation permits one call to validate-and-commit. The example
+  serializes state on the UI thread with no intervening await or callback.
+  For shared state, the application must check revision, eligibility and
+  cancellation atomically with its own write. Return `Stale`, `Blocked` or
+  `Canceled` without effects. Once committed, return `Applied` even if canceled
+  or disposed during acknowledgment. The adapter cannot roll back a write or
+  infer its outcome from an exception.
+- `LastOutcome` reports the latest workflow result across sources. Await your
+  own invocation for a specific result. Workflow cancellation is a normal
+  result. Null plans, null tasks and unsupported final outcomes fault the
+  operation. Initial predicate errors propagate synchronously. Other failures
+  follow AsyncCommand supervision for UI sources and fault the caller's task
+  for explicit execution. An observer failure cannot undo a completed effect.
+
+In [CommandRoutingPanel](../samples/ControlGallery/Panels/CommandRoutingPanel.cs),
+choose **Review move**, **Change selection**, then **Confirm**. The stale preview
+moves nothing. Review again and confirm to change the simulated folder, or
+choose **Decline** to leave it unchanged. No files are touched.
+
 ### Composing routing with asynchronous work
 
 Routing remains synchronous; a routed handler starts a helper and marks the route handled.
