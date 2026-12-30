@@ -31,7 +31,13 @@ internal static class DesignTelemetryProperties
     }
 
     private static double Read(DesignControlNode node, string key, double fallback)
-        => !node.Properties.TryGetValue(key, out var value) ? fallback : value switch
+        => Read(node.Properties, key, fallback);
+
+    internal static double DeclaringMedium(DesignControlNode node)
+        => node.InheritanceState is { } state ? Read(state.Properties, Medium, 50) : 50;
+
+    private static double Read(IReadOnlyDictionary<string, DesignPropertyValue> properties, string key, double fallback)
+        => !properties.TryGetValue(key, out var value) ? fallback : value switch
         {
             { Kind: DesignPropertyValueKind.Double, Value: double number } => number,
             { Kind: DesignPropertyValueKind.Int32, Value: int number } => number,

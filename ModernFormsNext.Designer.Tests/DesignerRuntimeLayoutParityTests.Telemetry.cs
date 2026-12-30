@@ -51,6 +51,46 @@ public sealed partial class DesignerRuntimeLayoutParityTests
             Assert.Equal(expected[indicator.Name!], (indicator.LowThreshold, indicator.MediumThreshold));
     }
 
+    [Fact]
+    public void InheritedTelemetryUsesDeclaringLimitsDuringGeneratedInitialization()
+    {
+        var document = BasicDocument();
+        document.BaseTypeName = document.Namespace + ".MeterBase";
+        foreach (string type in new[] { nameof(BatteryIndicator), nameof(SignalIndicator) })
+        {
+            var node = Node("meter" + document.Controls.Count, type, 0, 0, 150, 40);
+            node.InheritedFrom = document.BaseTypeName;
+            node.MemberVisibility = DesignerMemberVisibility.Protected;
+            node.InheritanceState = new(document.BaseTypeName, node.Name, type, null, node.Bounds,
+                node.MemberVisibility, true, new Dictionary<string, DesignPropertyValue>
+                {
+                    ["LowThreshold"] = DesignPropertyValue.FromDouble(5),
+                    ["MediumThreshold"] = DesignPropertyValue.FromDouble(10)
+                }, new Dictionary<string, string?>(), []);
+            node.Properties["LowThreshold"] = DesignPropertyValue.FromDouble(30);
+            node.Properties["MediumThreshold"] = DesignPropertyValue.FromDouble(40);
+            document.Controls.Add(node);
+        }
+
+        using var generated = CompileAndCreateGeneratedRoot(document, $$"""
+            namespace {{document.Namespace}};
+            public class MeterBase : ModernFormsNext.UserControl
+            {
+                protected ModernFormsNext.BatteryIndicator meter0 = new() { LowThreshold = 5, MediumThreshold = 10 };
+                protected ModernFormsNext.SignalIndicator meter1 = new() { LowThreshold = 5, MediumThreshold = 10 };
+                public MeterBase() { Controls.Add(meter0); Controls.Add(meter1); }
+            }
+            public partial class {{document.ClassName}} : MeterBase
+            {
+                public {{document.ClassName}}() => InitializeComponent();
+            }
+            """);
+        var root = Assert.IsAssignableFrom<Control>(generated.Instance);
+        Assert.Equal(2, root.Controls.Count);
+        foreach (TelemetryIndicator meter in root.Controls)
+            Assert.Equal((30d, 40d), (meter.LowThreshold, meter.MediumThreshold));
+    }
+
     [Theory]
     [InlineData(nameof(BatteryIndicator))]
     [InlineData(nameof(SignalIndicator))]

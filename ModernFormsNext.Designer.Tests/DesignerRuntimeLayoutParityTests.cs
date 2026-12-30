@@ -595,14 +595,14 @@ public sealed partial class DesignerRuntimeLayoutParityTests
         Assert.True(propertyGrid.CommitSelectedValue(value));
     }
 
-    private static GeneratedRoot CompileAndCreateGeneratedRoot(DesignDocument document)
+    private static GeneratedRoot CompileAndCreateGeneratedRoot(DesignDocument document, string? customSource = null)
     {
         var generated = new CSharpDesignerGenerator().Generate(document);
         Assert.True(generated.Succeeded, string.Join(Environment.NewLine, generated.Validation.Errors));
         var baseType = document.RootKind == DesignRootKind.Form
             ? "ModernFormsNext.Form"
             : "ModernFormsNext.UserControl";
-        var userCode = $$"""
+        var userCode = customSource ?? $$"""
             namespace {{document.Namespace}};
             public partial class {{document.ClassName}} : {{baseType}}
             {
