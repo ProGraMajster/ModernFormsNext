@@ -59,7 +59,10 @@ zero through `Count - 1`. Hidden children and implicit scrollbars are excluded.
   All coordinates and dimensions must be nonnegative logical integers whose edges
   and padded totals fit in Int32. Dock, Anchor and margins do not position stack
   children. A strategy may explicitly consume margins or other child metadata.
-* Contexts expire on callback return. Invalid dimensions and ineligible children
+* Contexts expire on callback return and release child references after internal
+  placement. If a child measurement hides, moves or disposes a later sibling,
+  the panel discards that snapshot and retries with the current participants.
+  A control from another panel is still an invalid argument. Invalid dimensions and ineligible children
   throw argument exceptions. Overflow, duplicate or missing placements and
   recursive measurement fail before applying staged bounds. Do not mutate live
   bounds or retain contexts. Bounds events raised during application are ordinary
@@ -75,6 +78,8 @@ zero through `Count - 1`. Hidden children and implicit scrollbars are excluded.
 
 The normal Layout event precedes arrangement. Call protected `InvalidateLayout()`
 on the UI thread after changing a strategy setting. Layout may run synchronously.
+When multiple panels share a strategy, each receives the request in subscription
+order even if another fails. The first exception propagates after notification.
 Batch changes with SuspendLayout and ResumeLayout. A Tag change alone needs an
 explicit layout request.
 

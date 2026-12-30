@@ -217,4 +217,49 @@ public sealed class LayoutPanelTests
         Assert.Same(final, panel.Strategy);
         Assert.Equal(new Size(30, 30), item.Size);
     }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ExpiredContextsDoNotKeepDetachedTreeAlive(bool fail)
+    {
+        var (contexts, parent, child) = CaptureContexts(fail);
+        GC.Collect();
+        GC.WaitForPendingFinalizers();
+        GC.Collect();
+        Assert.False(parent.IsAlive);
+        Assert.False(child.IsAlive);
+        Assert.All(contexts, context => Assert.Throws<InvalidOperationException>(() => context.Count));
+        GC.KeepAlive(contexts);
+    }
+
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+    private static (List<PanelLayoutContext>, WeakReference, WeakReference) CaptureContexts(bool fail)
+    {
+        var contexts = new List<PanelLayoutContext>();
+        using var panel = new LayoutPanel();
+        var child = panel.Controls.Add(new Control());
+        var strategy = new Strategy();
+        panel.Strategy = strategy;
+        strategy.OnArrange = (c, _) => {
+            contexts.Add(c);
+            c.Arrange(c[0], new(0, 0, 20, 20));
+            if (fail) throw new ApplicationException();
+            if (contexts.Count == 1) strategy.Refresh();
+        };
+        strategy.OnMeasure = (c, _) => {
+            contexts.Add(c);
+            if (fail) throw new ApplicationException();
+            return new Size(20, 20);
+        };
+        if (fail) {
+            Assert.Throws<ApplicationException>(strategy.Refresh);
+            Assert.Throws<ApplicationException>(() => panel.GetPreferredSize(Size.Empty));
+        } else {
+            strategy.Refresh();
+            panel.GetPreferredSize(Size.Empty);
+        }
+        Assert.Equal(fail ? 2 : 3, contexts.Count);
+        return (contexts, new WeakReference(panel), new WeakReference(child));
+    }
 }

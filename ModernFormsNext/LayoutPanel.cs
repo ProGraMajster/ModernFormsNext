@@ -106,18 +106,21 @@ public sealed class LayoutPanel : Panel
             var available = new Size (Constraint (proposedSize.Width, padding.Width),
                                       Constraint (proposedSize.Height, padding.Height));
             var context = new PanelLayoutContext (this, false);
-            Size result;
             measuring = true;
             try {
-                result = (strategy ?? stack).Measure (context, available);
+                var result = (strategy ?? stack).Measure (context, available);
+                if (IsDisposed || Disposing)
+                    return Size.Empty;
+                if (!Restart && context.Current (this))
+                    return ApplySizeConstraints (WithPadding (PanelLayoutContext.Validate (result)));
+            } catch (PanelLayoutContext.RetiredChildException error) when (error.Context == context) {
+                if (IsDisposed || Disposing)
+                    return Size.Empty;
             } finally {
                 context.Close ();
+                context.ReleaseChildren ();
                 measuring = false;
             }
-            if (IsDisposed || Disposing)
-                return Size.Empty;
-            if (!Restart && context.Current (this))
-                return ApplySizeConstraints (WithPadding (PanelLayoutContext.Validate (result)));
 
             // Arrangement can itself replace the strategy. Drain the invalidation before
             // measuring again so the caller receives the size of the final strategy.
@@ -167,6 +170,9 @@ public sealed class LayoutPanel : Panel
             callback = true;
             try {
                 (strategy ?? stack).Arrange (context, new Size (Math.Max (0, viewport.Width), Math.Max (0, viewport.Height)));
+            } catch (PanelLayoutContext.RetiredChildException error) when (error.Context == context) {
+                Restart = true;
+                return false;
             } finally {
                 callback = false;
                 context.Close ();
@@ -184,6 +190,7 @@ public sealed class LayoutPanel : Panel
                 CommonProperties.SetLayoutBounds (this, extent);
             return !Restart && AutoSize;
         } finally {
+            context.ReleaseChildren ();
             arranging = false;
         }
     }

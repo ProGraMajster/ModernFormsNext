@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Drawing;
+using System.Runtime.ExceptionServices;
 
 namespace ModernFormsNext.Layout;
 
@@ -15,8 +16,21 @@ public abstract class PanelLayoutStrategy
     internal event EventHandler? Invalidated;
 
     /// <summary>Requests new measurement and arrangement on attached panels after a setting changes.</summary>
-    /// <remarks>Call on the UI thread. Outside layout suspension this can invoke callbacks synchronously.</remarks>
-    protected void InvalidateLayout () => Invalidated?.Invoke (this, EventArgs.Empty);
+    /// <remarks>Call on the UI thread. Outside layout suspension this can invoke callbacks synchronously.
+    /// All attached panels receive the request in subscription order before the first callback error is rethrown.</remarks>
+    protected void InvalidateLayout ()
+    {
+        ExceptionDispatchInfo? failure = null;
+        foreach (var notify in Delegate.EnumerateInvocationList (Invalidated)) {
+            try {
+                notify (this, EventArgs.Empty);
+            } catch (Exception error) {
+                // One panel's application code must not leave other users of the strategy stale.
+                failure ??= ExceptionDispatchInfo.Capture (error);
+            }
+        }
+        failure?.Throw ();
+    }
 
     /// <summary>Computes the desired content size without changing child bounds.</summary>
     /// <param name="context">A measurement-only view valid for this call.</param>
@@ -63,7 +77,15 @@ public sealed class PanelLayoutContext
     /// <summary>Gets a participating child with its existing metadata and bindings.</summary>
     /// <param name="index">Zero-based collection position among participating children.</param>
     /// <exception cref="ArgumentOutOfRangeException">The index is outside the snapshot.</exception>
-    public Control this[int index] { get { _ = Owner; return children[index]; } }
+    public Control this[int index] {
+        get {
+            var panel = Owner;
+            var child = children[index];
+            if (child.Parent != panel || !Participates (child))
+                throw new RetiredChildException (this);
+            return child;
+        }
+    }
 
     /// <summary>Gets the panel's effective physical padding, already excluded from callback sizes.</summary>
     public Padding Padding => Owner.PresentationPadding;
@@ -105,8 +127,15 @@ public sealed class PanelLayoutContext
     {
         var panel = Owner;
         ArgumentNullException.ThrowIfNull (child);
-        if (child.Parent != panel || !Participates (child))
-            throw new ArgumentException ("Expected a participating child.", nameof (child));
+        if (child.Parent == panel && Participates (child))
+            return;
+
+        // A strategy can cache a sibling before measuring another child. Only a member
+        // of this snapshot can retire. A foreign argument remains an application error.
+        foreach (var participant in children)
+            if (ReferenceEquals (participant, child))
+                throw new RetiredChildException (this);
+        throw new ArgumentException ("Expected a participating child.", nameof (child));
     }
 
     internal static Size Validate (Size size)
@@ -116,7 +145,21 @@ public sealed class PanelLayoutContext
         return size;
     }
 
+    // Catch only the marker for this particular pass, never a child or strategy exception.
+    internal sealed class RetiredChildException (PanelLayoutContext context) : Exception
+    {
+        internal PanelLayoutContext Context { get; } = context;
+    }
+
     internal void Close () => owner = null;
+
+    internal void ReleaseChildren ()
+    {
+        // A consumer may keep the expired context. Drop both the snapshot and dictionary
+        // keys after internal validation and placement, including failed or retried passes.
+        children.Clear ();
+        placements?.Clear ();
+    }
 
     internal bool Current (LayoutPanel panel)
     {
