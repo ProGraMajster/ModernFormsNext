@@ -72,9 +72,18 @@ The form or parent owns the button. Dispose a removed presenter or clear its tar
 when finished. Disposal retires the owned tooltip and subscriptions. Targets and
 commands remain application-owned. Use the UI thread throughout.
 
+Target is a strong, borrowed reference. Clear it before caching a presenter separately
+from its target, especially across forms. A target on a different window or surface
+cannot expose help through this presenter. Detaching the presenter subtree removes
+the description and retires the popup, including when the target travels with it.
+The presenter stops watching the target while detached. On reattachment it clears a
+target disposed in the meantime and restores help only for a live eligible target.
+
 ## Events
 
 Activation presents help, then follows the standard button Click and Command path.
+A callback that retargets, hides or disposes the presenter invalidates the pending
+activation. For example, enabling the target inside Click skips the stale help command.
 Escape or lost focus dismisses the explanation. Effective EnabledChanged, including
 command changes, updates the presenter synchronously. If the target becomes enabled
 while help has focus, a selectable visible target receives focus without activation.

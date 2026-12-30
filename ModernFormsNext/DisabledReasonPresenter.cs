@@ -42,6 +42,9 @@ public sealed class DisabledReasonPresenter : Button
 
     /// <summary>Gets or sets the borrowed control. Assign null to detach.</summary>
     /// <value>Initially null. Disposal of an observed target clears the reference.</value>
+    /// <remarks>The assignment holds a strong reference until cleared. When the presenter is
+    /// detached, disposal is detected on reconnection. Clear Target before storing a detached
+    /// presenter independently of its target. A different routing root cannot receive help.</remarks>
     /// <exception cref="ArgumentException">The target is this presenter or another presenter.</exception>
     /// <exception cref="ObjectDisposedException">The target has been disposed.</exception>
     [Browsable(false), DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
@@ -56,8 +59,12 @@ public sealed class DisabledReasonPresenter : Button
             if (target == value || retired) return;
             var previous = target;
             target = value;
-            previous?.SetDisabledReason(this, null);
-            Reconnect();
+            try { previous?.SetDisabledReason(this, null); }
+            finally
+            {
+                // An observer can dispose or replace the assignment while it is being removed.
+                if (!retired && target == value) Reconnect();
+            }
         }
     }
 
@@ -131,14 +138,17 @@ public sealed class DisabledReasonPresenter : Button
         UpdateHelp();
     }
 
-    private void TargetDisposed(object? sender, EventArgs e) => Target = null;
+    private void TargetDisposed(object? sender, EventArgs e)
+    {
+        // An earlier subscriber may have already selected a replacement.
+        if (ReferenceEquals(sender, target)) Target = null;
+    }
 
-    private void Disconnect()
+    private ToolTip? Disconnect()
     {
         // A hidden ToolTip can still own a cached popup for the previous form.
         var previous = tip;
         tip = null;
-        previous?.Dispose();
         if (owner != null) owner.VisibleChanged -= Changed;
         owner = null;
         foreach (var item in observed)
@@ -152,12 +162,16 @@ public sealed class DisabledReasonPresenter : Button
             if (item is ScrollableControl scroll) scroll.Scroll -= Changed;
         }
         observed.Clear();
+        return previous;
     }
 
     private void Reconnect()
     {
-        Disconnect();
         if (retired) return;
+        ++revision;
+        // Retire the old popup after wiring the current tree. A popup close callback
+        // may itself reparent us and must leave the newest subscriptions in place.
+        using var previous = Disconnect();
         if (target is { IsDisposed: true } or { Disposing: true })
         {
             target.SetDisabledReason(this, null);
@@ -201,7 +215,7 @@ public sealed class DisabledReasonPresenter : Button
         && !string.IsNullOrWhiteSpace(reason)
         && target is { Enabled: false, Visible: true, IsDisposed: false, Disposing: false }
         && (includeInherited || target.Parent?.Enabled == true)
-        && RootOf(this) == RootOf(target)
+        && RootOf(this) is { IsCommandRoutingRoot: true, IsFocusRootAvailable: true } root && root == RootOf(target)
         && target.HasVisibleClientArea() && HasVisibleClientArea();
 
     private void UpdateHelp()
@@ -245,7 +259,8 @@ public sealed class DisabledReasonPresenter : Button
             // Windowless surfaces have no native popup owner.
             Text = Text == Explanation ? Caption : Explanation;
         }
-        if (revision == current && Visible && Eligible()) base.OnClick(e);
+        bool StillCurrent() => revision == current && Visible && Eligible();
+        if (StillCurrent()) ActivateButton(e, StillCurrent);
     }
 
     /// <inheritdoc/>
@@ -262,15 +277,21 @@ public sealed class DisabledReasonPresenter : Button
     /// <inheritdoc/>
     protected override void Dispose(bool disposing)
     {
-        if (disposing && !retired)
+        if (!disposing || retired)
+        {
+            base.Dispose(disposing);
+            return;
+        }
+        try
         {
             retired = true;
             revision++;
-            Disconnect();
-            target?.SetDisabledReason(this, null);
+            using var previous = Disconnect();
+            var oldTarget = target;
             target = null;
-            SetDisabledReason(this, null);
+            try { oldTarget?.SetDisabledReason(this, null); }
+            finally { SetDisabledReason(this, null); }
         }
-        base.Dispose(disposing);
+        finally { base.Dispose(disposing); }
     }
 }

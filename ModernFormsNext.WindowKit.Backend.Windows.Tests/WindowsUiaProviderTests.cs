@@ -592,6 +592,7 @@ public sealed partial class WindowsUiaProviderTests
             Assert.True(root.GetProperty("NameEventReceived").GetBoolean());
 
             Assert.Equal("HELP_INVOKED", await ReadLineStartingWithAsync(host, "HELP_INVOKED", timeout.Token));
+            Assert.Equal("DATE_HELP_RETIRED", await ReadLineStartingWithAsync(host, "DATE_HELP_RETIRED", timeout.Token));
             Assert.Equal("INVOKED", await ReadLineStartingWithAsync(host, "INVOKED", timeout.Token));
         }
         finally

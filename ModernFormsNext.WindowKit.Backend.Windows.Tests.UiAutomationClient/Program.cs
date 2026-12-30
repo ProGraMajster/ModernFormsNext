@@ -46,8 +46,30 @@ if (reason is null || !reason.Current.IsEnabled || reason.Current.Name != "Why u
     Console.Error.WriteLine("Missing independent disabled-reason action or HelpText.");
     return 6;
 }
+if (disabledButton.Current.IsEnabled || disabledButton.TryGetCurrentPattern(InvokePattern.Pattern, out _))
+{
+    Console.Error.WriteLine("The disabled target exposes activation.");
+    return 7;
+}
 reason.SetFocus();
 help.Invoke();
+AutomationElement? Find(string id) => root.FindFirst(TreeScope.Descendants,
+    new PropertyCondition(AutomationElement.AutomationIdProperty, id));
+var due = Find("uia.integration.due");
+var dateHelp = Find("uia.integration.date-help");
+if (due is null || due.Current.IsEnabled || due.Current.HelpText != "Choose a project" ||
+    dateHelp is null || dateHelp.GetCurrentPattern(InvokePattern.Pattern) is not InvokePattern explainDate)
+{
+    Console.Error.WriteLine("Missing inherited disabled date or independent help action.");
+    return 8;
+}
+dateHelp.SetFocus();
+explainDate.Invoke();
+if (!due.Current.IsEnabled || !due.Current.HasKeyboardFocus || !string.IsNullOrEmpty(due.Current.HelpText))
+{
+    Console.Error.WriteLine("The enabled date retained stale help or did not receive focus.");
+    return 9;
+}
 string buttonName = button.Current.Name;
 string automationId = button.Current.AutomationId;
 int rootControlType = root.Current.ControlType.Id;
