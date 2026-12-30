@@ -154,6 +154,8 @@
       href: content/docs/controls/tool-bar.md
   - name: Media and geometry
     items:
+    - name: AudioLevelMeter
+      href: content/docs/controls/audio-level-meter.md
     - name: Circle
       href: content/docs/controls/circle.md
     - name: ColorBox

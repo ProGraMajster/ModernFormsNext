@@ -273,6 +273,23 @@ public sealed partial class WindowsUiaProviderTests
     }
 
     [Fact]
+    public void AudioLevelMeterValueIsReadOnlyAndIndependentOfHelpText()
+    {
+        using var meter = new AudioLevelMeter { AccessibleDescription = "Stereo input" };
+        using var surface = new SkiaControlSurface(meter);
+        surface.Resize(240, 48);
+        using var provider = WindowsUiaRootProvider.Create(new IntPtr(42),
+            ((IPlatformAccessibilityHost)surface).AccessibilityRoot!, new InlineDispatcher());
+        Assert.Equal("Stereo input", Property(provider, WindowsUiaIds.HelpTextProperty));
+        var value = Assert.IsAssignableFrom<IValueProvider>(provider.GetPatternProvider(WindowsUiaIds.ValuePattern));
+        Assert.True(value.IsReadOnly);
+        Assert.Equal("Level 0%", value.Value);
+        Assert.Equal("Level 0%", Property(provider, WindowsUiaIds.ValueProperty));
+        Assert.Throws<InvalidOperationException>(() => value.SetValue("Level 50%"));
+        Assert.Equal("Level 0%", meter.ValueText);
+    }
+
+    [Fact]
     public void RangeValueMapsMetadataAndRoutesSetValue()
     {
         TestAccessibleObject node = Root("Volume", controlType: 20, actions: ActionSetValue);
@@ -581,6 +598,11 @@ public sealed partial class WindowsUiaProviderTests
 
             using JsonDocument result = JsonDocument.Parse(clientOutput);
             JsonElement root = result.RootElement;
+            Assert.Equal("Stereo input", root.GetProperty("MeterDescription").GetString());
+            Assert.Equal("Left 100% CLIP, Right 25%", root.GetProperty("MeterValue").GetString());
+            Assert.Equal("Simulated levels", root.GetProperty("MeterName").GetString());
+            Assert.False(root.GetProperty("MeterFocusable").GetBoolean());
+            Assert.True(root.GetProperty("MeterReadOnly").GetBoolean());
             Assert.Equal("ModernFormsNext UIA integration window", root.GetProperty("RootNameBeforeInvoke").GetString());
             Assert.Equal("ModernFormsNext UIA action invoked", root.GetProperty("RootNameAfterInvoke").GetString());
             Assert.Equal("Invoke integration action", root.GetProperty("ButtonName").GetString());

@@ -109,6 +109,7 @@ type.
 
 | Public type | Base type | Runtime path | Guide |
 | --- | --- | --- | --- |
+| `ModernFormsNext.AudioLevelMeter` | `Control` | Windows / experimental Android | [AudioLevelMeter](audio-level-meter.md) |
 | `ModernFormsNext.Circle` | `Ellipse` | Windows / experimental Android | [Circle](circle.md) |
 | `ModernFormsNext.ColorBox` | `Control` | Windows / experimental Android | [ColorBox](color-box.md) |
 | `ModernFormsNext.DocumentViewer` | `ScrollControl` | Windows / experimental Android | [DocumentViewer](document-viewer.md) |

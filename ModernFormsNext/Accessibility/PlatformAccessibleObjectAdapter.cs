@@ -55,6 +55,10 @@ internal sealed partial class PlatformAccessibleObjectAdapter : IPlatformUiaAcce
     public int ControlType => (int)accessible_object.ControlType;
 
     /// <inheritdoc/>
+    public bool HasReadOnlyValue => accessible_object is Control.ControlAccessibleObject
+        { Owner: AudioLevelMeter { IsDisposed: false } };
+
+    /// <inheritdoc/>
     public int View => (int)accessible_object.View;
 
     /// <inheritdoc/>

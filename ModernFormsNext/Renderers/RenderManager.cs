@@ -29,6 +29,7 @@ namespace ModernFormsNext.Renderers
             SetRenderer<NavigationPane> (new NavigationPaneRenderer ());
             SetRenderer<Panel> (new PanelRenderer ());
             SetRenderer<PictureBox> (new PictureBoxRenderer ());
+            SetRenderer<AudioLevelMeter>(new AudioLevelMeterRenderer());
             SetRenderer<ProgressBar> (new ProgressBarRenderer ());
             SetRenderer<RadioButton> (new RadioButtonRenderer ());
             SetRenderer<Ribbon> (new RibbonRenderer ());

@@ -22,6 +22,10 @@ internal interface IPlatformUiaAccessibleObject : IPlatformAccessibleObject
     /// <remarks>Custom peers retain the complete state query unless their canonical adapter explicitly opts in.</remarks>
     bool VisibilityFollowsView => false;
 
+    /// <summary>Gets whether the peer exposes a read-only string value independently of its help text.</summary>
+    /// <remarks>This opt-in never grants a mutation action or overrides sensitive value protection.</remarks>
+    bool HasReadOnlyValue => false;
+
     PlatformAccessibleRangeValue? RangeValue { get; }
 
     int SupportedActions { get; }

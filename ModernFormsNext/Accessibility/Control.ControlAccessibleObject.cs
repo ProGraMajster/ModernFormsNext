@@ -95,7 +95,8 @@ public partial class Control
         }
 
         /// <inheritdoc/>
-        public override string? Description => Owner?.AccessibleDescription ?? base.Description;
+        public override string? Description => Owner?.AccessibleDescription
+            ?? (Owner as AudioLevelMeter)?.ValueText ?? base.Description;
 
         /// <inheritdoc/>
         public override string? Help
@@ -623,7 +624,7 @@ public partial class Control
                 NumericUpDown => AccessibleRole.SpinButton,
                 TableLayoutPanel => AccessibleRole.Pane,
                 Panel => AccessibleRole.Pane,
-                PictureBox => AccessibleRole.Graphic,
+                PictureBox or AudioLevelMeter => AccessibleRole.Graphic,
                 Shape => AccessibleRole.Graphic,
                 ProgressBar => AccessibleRole.ProgressBar,
                 RadioButton => AccessibleRole.RadioButton,
@@ -660,7 +661,7 @@ public partial class Control
                 Menu or MenuDropDown => AccessibleControlType.Menu,
                 ToolBar => AccessibleControlType.ToolBar,
                 Label => AccessibleControlType.Text,
-                PictureBox or Shape => AccessibleControlType.Image,
+                PictureBox or Shape or AudioLevelMeter => AccessibleControlType.Image,
                 GroupBox => AccessibleControlType.Group,
                 Panel or FlowLayoutPanel or TableLayoutPanel => AccessibleControlType.Pane,
                 _ => AccessibleControlType.Custom
@@ -669,7 +670,7 @@ public partial class Control
         private static AccessibilityView GetDefaultAccessibilityView(Control owner)
             => owner switch
             {
-                Label or PictureBox or Shape or ProgressBar => AccessibilityView.Content,
+                Label or AudioLevelMeter or PictureBox or Shape or ProgressBar => AccessibilityView.Content,
                 _ => AccessibilityView.Control
             };
 
@@ -764,7 +765,7 @@ public partial class Control
                 if (trackBar.ThumbPressed)
                     state |= AccessibleStates.Pressed;
             }
-            else if (owner is ProgressBar)
+            else if (owner is ProgressBar or AudioLevelMeter)
             {
                 state |= AccessibleStates.ReadOnly;
             }
@@ -779,6 +780,7 @@ public partial class Control
                 DateTimePicker dateTimePicker => dateTimePicker.DisplayText,
                 ListBox listBox => listBox.SelectedItem?.ToString(),
                 NumericUpDown numericUpDown => numericUpDown.Text,
+                AudioLevelMeter meter => meter.ValueText,
                 ProgressBar progressBar => progressBar.Value.ToString(CultureInfo.CurrentCulture),
                 TabControl tabControl => tabControl.SelectedTabPage?.Text,
                 TextBox textBox => textBox.IsAccessibilitySensitive ? string.Empty : textBox.Text,

@@ -16,6 +16,7 @@ internal static class DpiChangedScenario
             Exception? failure = null;
             owner.Shown += (_, _) => Dispatcher.UIThread.Post(() => {
                 try {
+                    MeterPixels();
                     foreach (bool systemChrome in new[] { false, true }) {
                         Transitions(systemChrome);
                         Reentrancy(systemChrome);
@@ -32,6 +33,34 @@ internal static class DpiChangedScenario
             return 0;
         }
         catch (Exception error) { Console.Error.WriteLine(error); return 1; }
+    }
+
+    private static void MeterPixels()
+    {
+        using var form = new Form { ClientSize = new Size(520, 240), StartPosition = FormStartPosition.Manual };
+        var meter = form.Controls.Add(new AudioLevelMeter
+        {
+            Size = new Size(160, 48), ShowLabels = false, SegmentSpacing = 0,
+            Gradient = false, LevelColor = SKColors.Blue, ClipColor = SKColors.Red
+        });
+        form.Show();
+        nint hwnd = form.PlatformHandle.Handle;
+        Require(meter.TrySubmit(0, TimeSpan.Zero, [1f]), "Meter rejected the initial observation.");
+        Dispatcher.UIThread.RunJobs(DispatcherPriority.Render);
+        foreach (int dpi in new[] { 96, 216 })
+        {
+            ApplyDpi(hwnd, dpi);
+            meter.Invalidate();
+            _ = UpdateWindow(hwnd);
+            var pixels = (SKBitmap?)typeof(Control).GetField("back_buffer", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(meter);
+            Require(pixels is not null && pixels.Width == 160 * dpi / 96 && pixels.Height == 48 * dpi / 96,
+                $"Unexpected meter raster dimensions at {dpi} DPI.");
+            Require(pixels!.GetPixel(pixels.Width / 4, pixels.Height / 2) == SKColors.Blue &&
+                pixels.GetPixel(pixels.Width - 1, pixels.Height / 2) == SKColors.Red,
+                $"Incorrect meter level or clipping marker at {dpi} DPI.");
+            Console.WriteLine($"DPI_CHANGED:METER:{dpi}");
+        }
+        form.Close();
     }
 
     private static void Transitions(bool systemChrome)
