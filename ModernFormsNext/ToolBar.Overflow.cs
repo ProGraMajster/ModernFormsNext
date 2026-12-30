@@ -84,6 +84,16 @@ public partial class ToolBar
         }
     }
 
+    // A backend can hide the popup independently of a menu click. Clear the
+    // activation without recursively asking the closing window to hide again.
+    internal void PopupDismissed(MenuItem owner)
+    {
+        if (!strip.Contains(owner)) return;
+        EndActivation();
+        if (keyboardItem != null && !strip.Contains(keyboardItem)) keyboardItem = owner;
+        if (!Disposing && !IsDisposed && FindWindow() is { InputBindingsClosed: false }) Invalidate();
+    }
+
     internal override void Deactivate()
     {
         if (keyboardItem != null && !strip.Contains(keyboardItem))

@@ -37,6 +37,11 @@ namespace ModernFormsNext
             items = new MenuItemCollection(this, borrowed);
         }
 
+        internal void PopupClosed(MenuDropDown host)
+        {
+            if (dropdown == host) dropdown = null;
+        }
+
         internal void PopupHidden()
         {
             selected = IsDropDownOpened = false;
@@ -52,8 +57,9 @@ namespace ModernFormsNext
         {
             if (dropdown is null) return;
             HideDropDown();
-            dropdown.ReleaseWindow();
+            var host = dropdown;
             dropdown = null;
+            host?.ReleaseWindow();
             if (items is null) return;
             foreach (var child in items) {
                 child.ParentControl = null;

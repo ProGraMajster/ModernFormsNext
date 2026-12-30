@@ -105,6 +105,29 @@ public sealed class CommandDesignerTests
         Assert.Null(work.ExecutionTask);
     }
 
+    [Fact]
+    public void ToolbarOverflowIsEditableAndRoundTripsWithoutRuntimeCommands()
+    {
+        var document = CreateDocument(nameof(ToolBar));
+        var node = Assert.Single(document.Controls);
+        node.Properties[nameof(ToolBar.Dock)] = DesignPropertyValue.FromEnum(typeof(DockStyle).FullName!, nameof(DockStyle.Top));
+        node.Properties[nameof(ToolBar.AllowOverflow)] = DesignPropertyValue.FromBoolean(true);
+        using var session = new DesignerSession();
+        session.OpenDocument(document, "Toolbar.mfdesign");
+        session.SelectNode(node);
+        Assert.Contains(new DesignerPropertyGridState(session).Properties, p => p.Name == nameof(ToolBar.AllowOverflow));
+        var priority = TypeDescriptor.GetProperties(typeof(MenuItem))[nameof(MenuItem.OverflowPriority)]!;
+        Assert.Equal("Layout", priority.Category);
+        Assert.Equal(0, ((DefaultValueAttribute)priority.Attributes[typeof(DefaultValueAttribute)]!).Value);
+        var generator = new CSharpDesignerGenerator();
+        var generated = generator.Generate(document);
+        Assert.True(generated.Succeeded);
+        Assert.Contains(".AllowOverflow = true", generated.Code, StringComparison.Ordinal);
+        var parsed = new CSharpDesignerParser().Parse(generated.Code);
+        Assert.True(parsed.Success);
+        Assert.Equal(generated.Code, generator.Generate(Assert.IsType<DesignDocument>(parsed.Document)).Code);
+    }
+
     private static void AssertRuntimePropertiesHidden(DesignerSession session)
     {
         var properties = new DesignerPropertyGridState(session).Properties;

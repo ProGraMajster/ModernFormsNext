@@ -75,16 +75,19 @@ namespace ModernFormsNext
                 Application.ActiveMenu = this;
         }
 
+        internal void EndActivation()
+        {
+            IsActivated = false;
+            if (ReferenceEquals(Application.ActiveMenu, this))
+                Application.ActiveMenu = null;
+        }
+
         // Hides the Menu.
         internal virtual void Deactivate ()
         {
-            IsActivated = false;
+            EndActivation();
             SelectedItem = null;
-
             root_item.HideDropDown ();
-
-            if (IsTopLevelMenu)
-                Application.ActiveMenu = null;
         }
 
         /// <summary>

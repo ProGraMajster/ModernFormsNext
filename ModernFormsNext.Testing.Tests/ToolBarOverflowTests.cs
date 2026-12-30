@@ -326,4 +326,61 @@ public sealed class ToolBarOverflowTests
             Theme.ForegroundColor = foreground;
         }
     }
+
+    [Theory]
+    [InlineData("toggle")]
+    [InlineData("hide")]
+    [InlineData("close")]
+    [InlineData("focus")]
+    public void DismissalReleasesSelectionAndAllowsNestedPointerReopen(string dismissal)
+    {
+        using var host = ModernFormsTestHost.Create();
+        var root = new Panel();
+        var bar = Create(root);
+        var other = root.Controls.Add(new Button { Top = 70 });
+        int calls = 0;
+        var branch = bar.Items[0];
+        var child = branch.Items.Add("Edit", onClick: (_, _) => calls++);
+        var window = host.Show(root, 120, 600);
+        using var pixels = window.CaptureRenderedSnapshot();
+        var point = new Point(12, 12);
+        window.Input.Click(point);
+        var initial = Assert.IsType<TestPopupHost>(window.ActivePopup);
+        switch (dismissal) {
+            case "toggle": window.Input.Click(point); break;
+            case "hide": initial.Hide(); break;
+            case "close": initial.Close(); break;
+            case "focus": Assert.True(window.Input.Focus(other)); break;
+        }
+        Assert.Null(window.ActivePopup);
+        Assert.False(bar.IsActivated);
+        Assert.Null(bar.SelectedItem);
+        Assert.True(branch.Bounds.IsEmpty);
+        window.Input.Click(point);
+        var reopened = Assert.IsType<TestPopupHost>(window.ActivePopup);
+        using var rows = reopened.CaptureRenderedSnapshot();
+        reopened.Input.Move(Center(branch));
+        var nested = Assert.IsType<TestPopupHost>(window.ActivePopup);
+        Assert.NotSame(reopened, nested);
+        using var submenu = nested.CaptureRenderedSnapshot();
+        nested.Input.Click(Center(child));
+        Assert.Equal(1, calls);
+        Assert.DoesNotContain(window.Popups, p => p.IsVisible);
+        Assert.True(child.Bounds.IsEmpty);
+    }
+
+    [Fact]
+    public void ClosingOwnerWithAMenuOpenRetiresThePopupWithoutRepaintingTheClosedWindow()
+    {
+        using var host = ModernFormsTestHost.Create();
+        var root = new Panel();
+        var bar = Create(root);
+        var window = host.Show(root, 120, 600);
+        using var pixels = window.CaptureRenderedSnapshot();
+        window.Input.Click(new Point(12, 12));
+        var popup = Assert.IsType<TestPopupHost>(window.ActivePopup);
+        window.Dispose();
+        Assert.True(popup.IsClosed);
+        Assert.False(bar.IsActivated);
+    }
 }

@@ -46,10 +46,11 @@ namespace ModernFormsNext
         {
             if (popup is { Visible: false }) {
                 ReleaseCommandContext();
-                if (RootItem.Toolbar is { AllowOverflow: true }) {
+                if (RootItem.Toolbar is { AllowOverflow: true } bar) {
                     CancelMenuPress();
                     SetHover(null);
                     RootItem.PopupHidden();
+                    bar.PopupDismissed(RootItem);
                 }
             }
             base.OnParentVisibleChanged(e);
@@ -208,6 +209,8 @@ namespace ModernFormsNext
 
                 this.parent_form = parent_form;
                 popup = new PopupWindow (parent_form);
+                if (RootItem.Toolbar is { AllowOverflow: true })
+                    popup.Closed += (_, _) => RootItem.PopupClosed(this);
                 popup.Controls.Add (this);
             }
 
