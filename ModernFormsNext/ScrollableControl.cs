@@ -157,7 +157,7 @@ namespace ModernFormsNext
             // content extent through CommonProperties. Reading individual child bounds is not
             // sufficient for flow/table layouts, especially on the same pass that adds or
             // removes children, because those bounds belong to the preceding arrangement.
-            if (!layout_bounds.IsEmpty) {
+            if (!layout_bounds.IsEmpty || this is LayoutPanel) {
                 // Group layout extents are sizes, independent of the viewport origin. Include
                 // both physical padding edges exactly once; omitting the leading edge leaves
                 // the last few pixels unreachable for asymmetric padding and mirrored content.

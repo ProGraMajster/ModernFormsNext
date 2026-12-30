@@ -108,6 +108,7 @@ public sealed class DesignerHost
 
     private static bool PreservesSequentialChildOrder(DesignControlNode node)
         => IsType(node.TypeName, "FlowLayoutPanel")
+        || IsType(node.TypeName, "LayoutPanel")
         || IsType(node.TypeName, "TableLayoutPanel")
         || IsType(node.TypeName, "TabControl");
 

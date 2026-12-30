@@ -1,5 +1,6 @@
 using System.Drawing;
 using ModernFormsNext;
+if (args.Contains("--layout-panel", StringComparer.Ordinal)) { LayoutPanelScenario.Run(); return; }
 if (args.Contains("--presentation-small", StringComparer.Ordinal)) { Environment.ExitCode = PresentationLifetimeScenario.Run(8); return; }
 if (args.Contains("--presentation-large", StringComparer.Ordinal)) { Environment.ExitCode = PresentationLifetimeScenario.Run(800); return; }
 

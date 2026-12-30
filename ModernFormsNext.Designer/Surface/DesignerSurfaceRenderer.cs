@@ -510,7 +510,7 @@ internal sealed class DesignerSurfaceRenderer : IDisposable
     private static bool ShouldUseSpecialDesignerRendering(DesignControlNode node)
         => DesignerSpecialContainers.IsSplitContainer(node)
         || DesignerSpecialContainers.IsTabControl(node)
-        || DesignerSpecialContainers.IsFlowLayoutPanel(node)
+        || DesignerSpecialContainers.IsSequentialPanel(node)
         || DesignerSpecialContainers.IsTableLayoutPanel(node)
         || DesignerSpecialContainers.IsTabPage(node)
         || DesignerSpecialContainers.IsSplitPanel(node);
@@ -552,7 +552,7 @@ internal sealed class DesignerSurfaceRenderer : IDisposable
             return;
         }
 
-        if (DesignerSpecialContainers.IsFlowLayoutPanel(node)
+        if (DesignerSpecialContainers.IsSequentialPanel(node)
             || DesignerSpecialContainers.IsSplitPanel(node)
             || DesignerSpecialContainers.IsTabPage(node))
         {
@@ -588,7 +588,7 @@ internal sealed class DesignerSurfaceRenderer : IDisposable
     }
 
     private static bool PreservesSequentialChildOrder(DesignControlNode node)
-        => DesignerSpecialContainers.IsFlowLayoutPanel(node)
+        => DesignerSpecialContainers.IsSequentialPanel(node)
         || DesignerSpecialContainers.IsTableLayoutPanel(node)
         || DesignerSpecialContainers.IsTabControl(node);
 
@@ -790,6 +790,11 @@ internal sealed class DesignerSurfaceRenderer : IDisposable
         foreach (var property in node.Properties)
         {
             var propertyPath = NormalizeRuntimePropertyPath(property.Key);
+
+            // Strategies are application callbacks. The inert surface always uses the built-in stack.
+            if (control is LayoutPanel && (propertyPath == nameof(LayoutPanel.Strategy)
+                || propertyPath.StartsWith("Strategy.", StringComparison.Ordinal)))
+                continue;
 
             // Keep the design context installed for the entire detached instance lifetime.
             if (propertyPath is nameof(Control.Site) || propertyPath.StartsWith("Site.", StringComparison.Ordinal))

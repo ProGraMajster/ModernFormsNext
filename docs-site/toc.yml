@@ -98,6 +98,8 @@
       href: content/docs/controls/group-box.md
     - name: HorizontalScrollBar
       href: content/docs/controls/horizontal-scroll-bar.md
+    - name: LayoutPanel
+      href: content/docs/controls/layout-panel.md
     - name: Panel
       href: content/docs/controls/panel.md
     - name: ScrollControl

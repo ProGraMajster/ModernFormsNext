@@ -305,6 +305,50 @@ public sealed class AndroidWindowingContractTests
     }
 
     [Fact]
+    public void LayoutPanelGalleryUsesLogicalTouchAtHighDensityAndScaledDarkTheme()
+    {
+        using var f = new Fixture();
+        using var form = new Form();
+        var sample = form.Controls.Add(new ControlGallery.Panels.LayoutPanelPanel { Dock = DockStyle.Fill });
+        form.Show();
+        var window = (AndroidWindowImpl)form.window;
+        f.Host.Geometry(window, new(600, 500), 2.25);
+        var input = (IWindowSurfaceInput)window.InputRoot!;
+        var tiles = Assert.IsType<LayoutPanel>(sample.Controls[0]);
+        var manager = ThemeManager.Current;
+        var previous = manager.ActiveTheme ?? BuiltInThemes.Light;
+        double scale = manager.ActiveSnapshot?.TextScale ?? 1;
+        try
+        {
+            var preferences = AndroidAccessibilityPreferences.Create(true, 1.5f, null, true);
+            Assert.True(manager.Apply(BuiltInThemes.Dark, new ThemeApplyOptions { TextScale = preferences.TextScale!.Value }).Success);
+            Assert.Equal(1.5, manager.ActiveSnapshot!.TextScale);
+            Assert.Equal(BuiltInThemes.DarkThemeId, manager.ActiveSnapshot.Id);
+            Assert.Equal(new System.Drawing.Point(27, 171), tiles.Controls[0].PointToScreen(System.Drawing.Point.Empty));
+            Tap(40, 30);
+            Assert.Equal(576, tiles.Controls[0].Width);
+            Assert.Equal(304, tiles.Controls[2].Left);
+            Tap(210, 30);
+            Assert.Equal(308, tiles.Controls[2].Left);
+            Tap(40, 90);
+            Assert.EndsWith("✓", tiles.Controls[0].Text);
+            Tap(40, 30);
+            Assert.Equal(160, tiles.Controls[0].Width);
+            Assert.Equal(84, tiles.Controls[1].Top);
+        }
+        finally
+        {
+            manager.Apply(previous, new ThemeApplyOptions { TextScale = scale });
+        }
+
+        void Tap(int x, int y)
+        {
+            input.Pointer(1, WindowSurfacePointerAction.Down, new(x, y));
+            input.Pointer(1, WindowSurfacePointerAction.Up, new(x, y));
+        }
+    }
+
+    [Fact]
     public void ControlScreenBoundsIncludeNativeSafeAreaExactlyOnce()
     {
         using var f = new Fixture();

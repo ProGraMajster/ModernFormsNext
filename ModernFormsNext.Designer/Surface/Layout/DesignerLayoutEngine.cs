@@ -408,7 +408,7 @@ internal sealed class DesignerLayoutEngine
         DesignerLayoutResult layout)
     {
         var parentOwnsChildPlacement = parentNode is null
-            || (!DesignerSpecialContainers.IsFlowLayoutPanel(parentNode)
+            || (!DesignerSpecialContainers.IsSequentialPanel(parentNode)
                 && !DesignerSpecialContainers.IsTableLayoutPanel(parentNode)
                 && !DesignerSpecialContainers.IsSplitContainer(parentNode)
                 && !DesignerSpecialContainers.IsTabControl(parentNode));
