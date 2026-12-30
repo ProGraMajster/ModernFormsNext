@@ -138,9 +138,14 @@ public sealed class AsyncCommand : ICommand
             if (invocation.Completed || invocation.CancellationRequested) return;
             invocation.CancellationRequested = true;
             invocation.Cancelling = true;
-            try { invocation.Cancellation!.Cancel(); }
-            catch (Exception error) { callbackError = error; }
-            finally
+        }
+        // Cancellation runs arbitrary application callbacks, including inline completion.
+        // Cancelling keeps the source alive without holding the state lock across user code.
+        try { invocation.Cancellation!.Cancel(); }
+        catch (Exception error) { callbackError = error; }
+        finally
+        {
+            lock (invocation)
             {
                 // A token callback may complete the operation inline inside Cancel. Defer CTS
                 // disposal until Cancel itself returns, including this same-thread reentrant case.
