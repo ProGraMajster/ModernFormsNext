@@ -16,6 +16,8 @@ namespace ModernFormsNext.Accessibility
         TextAttributesChanged = -5,
         /// <summary>Numeric range limits, steps or editability changed without implying a value change.</summary>
         RangeValueChanged = -6,
+        /// <summary>Numeric range metadata became available or unavailable. Requery the range before reading it.</summary>
+        RangeAvailabilityChanged = -7,
         /// <summary>
         ///  <c>EVENT_SYSTEM_SOUND</c>
         ///  Sent when a sound is played. Currently nothing is generating this, we

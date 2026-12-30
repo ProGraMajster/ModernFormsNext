@@ -88,7 +88,8 @@ internal static partial class AndroidAccessibilityMapper
         // Switch.Value is numeric; publishing "0"/"1" overrides TalkBack's native Off/On speech.
         // Keep an explicit Mixed description for the canonical third state above.
         if (stateDescription is null && !edit && type is not (5 or 7 or 8 or 9 or 13 or 15 or 17 or 19)
-            && !string.IsNullOrEmpty(value) && value != label && range is null)
+            && !string.IsNullOrEmpty(value) && value != label
+            && (range is null || node is IPlatformUiaAccessibleObject { HasValueDescription: true }))
             stateDescription = value;
         if (sensitive) stateDescription = null;
         return new(ClassName(type), label, edit ? value : type == 5 ? label : null,

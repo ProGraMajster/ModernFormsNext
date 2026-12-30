@@ -40,6 +40,14 @@ internal static partial class WindowsUiaEventMapper
             case -2:
                 RaiseScrollProperties(eventSink, provider, source);
                 break;
+            case -7:
+                RaisePropertyChanged(eventSink, provider, WindowsUiaIds.IsRangeValuePatternAvailableProperty,
+                    WindowsUiaProvider.ReadPayload(source, source.GetRangeValue, (PlatformAccessibleRangeValue?)null) is not null);
+                break;
+            case -6 when source is IPlatformUiaAccessibleObject { HasValueDescription: true }:
+                if (WindowsUiaProvider.ReadPayload(source, source.GetRangeValue, (PlatformAccessibleRangeValue?)null) is { } current)
+                    RaisePropertyChanged(eventSink, provider, WindowsUiaIds.RangeValueProperty, current.Value);
+                break;
             case -6:
                 RaiseRangeProperties(eventSink, provider, source);
                 break;
@@ -58,7 +66,8 @@ internal static partial class WindowsUiaEventMapper
                     WindowsUiaProvider.ReadHelpText(source));
                 break;
             case EventValueChange when !PlatformAccessibilityPrivacy.HasSensitiveAncestor(source):
-                if (WindowsUiaProvider.ReadPayload(source, source.GetRangeValue, (PlatformAccessibleRangeValue?)null) is { } range)
+                if (source is not IPlatformUiaAccessibleObject { HasValueDescription: true }
+                    && WindowsUiaProvider.ReadPayload(source, source.GetRangeValue, (PlatformAccessibleRangeValue?)null) is { } range)
                     RaisePropertyChanged(eventSink, provider, WindowsUiaIds.RangeValueProperty, range.Value);
                 else if (!PlatformAccessibilityPrivacy.HasSensitiveAncestor(source))
                 {

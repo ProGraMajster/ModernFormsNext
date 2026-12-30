@@ -150,6 +150,10 @@ internal partial class WindowsUiaProvider :
         {
             int state = node.State;
 
+            if (propertyId == WindowsUiaIds.IsRangeValuePatternAvailableProperty
+                && node is IPlatformUiaAccessibleObject { HasValueDescription: true })
+                return ReadPayload(node, node.GetRangeValue, (PlatformAccessibleRangeValue?)null) is not null;
+
             if (propertyId is 30040 or 30119)
                 return node.GetTextProvider() is not null;
 
@@ -370,7 +374,7 @@ internal partial class WindowsUiaProvider :
         Mutate(node =>
         {
             PlatformAccessibleRangeValue range = ReadPayload(node, node.GetRangeValue, (PlatformAccessibleRangeValue?)null, deny: true)
-                ?? throw new InvalidOperationException("The semantic object does not expose a numeric range.");
+                ?? throw MissingRange(node);
 
             if (HasState(node.State, StateUnavailable))
                 throw new WindowsUiaElementNotEnabledException();
@@ -502,7 +506,8 @@ internal partial class WindowsUiaProvider :
         // Password text keeps its write-only ValuePattern. Never inspect a protected numeric
         // range merely to decide whether the alternative string pattern is available.
         if (PlatformAccessibilityPrivacy.HasSensitiveAncestor(node)) return node.GetControlType() == 10;
-        return ReadPayload(node, () => node.GetRangeValue() is null
+        return ReadPayload(node, () => node is IPlatformUiaAccessibleObject { HasValueDescription: true }
+            || node.GetRangeValue() is null
             && (HasAction(actions, ActionSetValue) || node.GetControlType() == 10 || node.GetGridCell() is not null), false);
     }
 
@@ -599,9 +604,16 @@ internal partial class WindowsUiaProvider :
         return node.Navigate(offset > 0 ? PlatformAccessibleNavigation.Next : PlatformAccessibleNavigation.Previous);
     }
 
+    // A retained pattern can outlive the reading. Fail the ABI call rather than returning
+    // its default out parameter as a successful zero. Preserve existing non-telemetry errors.
+    private static Exception MissingRange(IPlatformAccessibleObject node)
+        => node is IPlatformUiaAccessibleObject { HasValueDescription: true }
+            ? new WindowsUiaElementNotAvailableException("The numeric range is no longer available.")
+            : new InvalidOperationException("The semantic object does not expose a numeric range.");
+
     private T ReadRange<T>(Func<PlatformAccessibleRangeValue, T> selector)
         => Read(node => ReadPayload(node, () => selector(node.GetRangeValue()
-            ?? throw new InvalidOperationException("The semantic object does not expose a numeric range.")), default(T)!, deny: true));
+            ?? throw MissingRange(node)), default(T)!, deny: true));
 
     private void PerformRequiredAction(int action)
     {

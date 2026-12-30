@@ -157,6 +157,30 @@ var button = new Button
     Text = "Invoke"
 };
 
+var battery = form.Controls.Add(new BatteryIndicator {
+    AccessibleAutomationId = "uia.telemetry.power", AccessibleName = "Peripheral battery",
+    Bounds = new Rectangle(24, 154, 160, 40), Value = 12
+});
+var signal = form.Controls.Add(new SignalIndicator {
+    AccessibleAutomationId = "uia.telemetry.link", State = TelemetryState.Unknown,
+    Bounds = new Rectangle(210, 154, 160, 40)
+});
+
+var connection = form.Controls.Add(new Button {
+    AccessibleAutomationId = "uia.telemetry.toggle", Text = "Connection",
+    Bounds = new Rectangle(24, 202, 160, 32)
+});
+connection.Click += (_, _) =>
+{
+    if (battery.State == TelemetryState.Available)
+    {
+        battery.State = TelemetryState.Disconnected;
+        battery.Value = 83;
+        battery.Charging = false;
+    }
+    else battery.State = TelemetryState.Available;
+};
+
 bool clicked = false;
 button.Click += (_, _) => clicked = true;
 button.CommandParameter = "uia-command";
@@ -165,6 +189,8 @@ button.Command = new DelegateCommand(parameter =>
     // The real cross-process UIA client must reach Click before the parameterized command.
     if (!clicked || !Equals(parameter, "uia-command"))
         throw new InvalidOperationException("UIA did not use the normal Button command path.");
+    battery.Charging = true;
+    signal.State = TelemetryState.Available;
     form.Text = "ModernFormsNext UIA action invoked";
     Console.WriteLine("INVOKED");
 });

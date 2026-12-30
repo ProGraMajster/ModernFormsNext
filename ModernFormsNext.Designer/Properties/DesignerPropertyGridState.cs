@@ -1231,8 +1231,21 @@ internal sealed partial class DesignerPropertyGridState
                     if (!editable)
                         return (false, "This property is not editable by the MVP property grid.");
 
+                    // Reset uses the same grid transaction as an edit. Pair validation runs
+                    // before commit so an incompatible default cannot erase the authored limit.
+                    if (!node.IsInherited && metadata.Name is ("LowThreshold" or "MediumThreshold")
+                        && DesignTelemetryProperties.IsIndicator(node) && string.IsNullOrWhiteSpace(text))
+                    {
+                        node.Properties.Remove(metadata.Name);
+                        return (true, null);
+                    }
+
                     if (!DesignerPropertyValueEditor.TryConvert(text, metadata.PropertyType, out var value, out var error))
                         return (false, error);
+
+                    if (value is Enum choice && metadata.Name is ("State" or "Presentation" or "Orientation")
+                        && DesignTelemetryProperties.IsIndicator(node) && !Enum.IsDefined(choice.GetType(), choice))
+                        return (false, "Choose a defined indicator setting.");
 
                     node.Properties[metadata.Name] = DesignerPropertyValueEditor.ToDesignPropertyValue(value, metadata.PropertyType);
                     return (true, null);

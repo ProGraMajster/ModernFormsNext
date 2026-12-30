@@ -64,6 +64,9 @@ internal sealed partial class PlatformAccessibleObjectAdapter : IPlatformUiaAcce
             : accessible_object.ControlType.ToString();
 
     /// <inheritdoc/>
+    public bool HasValueDescription => accessible_object is Control.ControlAccessibleObject { Owner: TelemetryIndicator };
+
+    /// <inheritdoc/>
     public Rect Bounds => ToRect(accessible_object.Bounds);
 
     /// <inheritdoc/>

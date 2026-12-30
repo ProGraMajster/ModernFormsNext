@@ -17,6 +17,9 @@ namespace ModernFormsNext.CodeGeneration.CSharp;
 /// layout. Child collections are mapped from persisted front-to-back order to the runtime
 /// collection's last-index-is-front representation. Sequential flow, table, and tab containers
 /// retain authored order because their collection order also defines their content sequence.
+/// Battery and signal threshold assignments preserve the ordered pair during initialization,
+/// even when both authored limits lie outside the default band. Resolved inherited controls
+/// use the declaring design's limits. Threshold overrides require resolved inheritance metadata.
 /// It does not depend on Visual Studio SDK services and is deterministic for a
 /// given document and option set.
 /// Authored type names are bounded C# named-type syntax, not executable source fragments.
@@ -70,6 +73,25 @@ public sealed class CSharpDesignerGenerator
             validation.AddError(inheritanceError);
         if (!validation.IsValid)
             return new CSharpDesignerGenerationResult(string.Empty, validation);
+        // Projection strips inherited baselines. Keep the upper limit that applies when
+        // the base initializer has run and the derived assignments have yet to execute.
+        Dictionary<string, double>? inheritedLimits = null;
+        if (document.BaseTypeName is not null)
+        {
+            foreach (var node in FlattenControls(document.Controls))
+            {
+                if (!node.IsInherited || !DesignTelemetryProperties.IsIndicator(node)
+                    || !(node.Properties.ContainsKey("LowThreshold") || node.Properties.ContainsKey("MediumThreshold")))
+                    continue;
+
+                if (node.InheritanceState is null)
+                    validation.AddError($"Resolve the declaring design before generating threshold overrides for '{node.Name}'.");
+                else
+                    (inheritedLimits ??= new(StringComparer.Ordinal))[node.Name] = DesignTelemetryProperties.DeclaringMedium(node);
+            }
+            if (!validation.IsValid)
+                return new CSharpDesignerGenerationResult(string.Empty, validation);
+        }
         try
         {
             document = DesignInheritanceProjection.Authored(document);
@@ -163,7 +185,8 @@ public sealed class CSharpDesignerGenerator
             writer.WriteLine();
 
         foreach (var control in controls)
-            WriteControlInitialization(writer, control, controlExpressions[control], className, validation, options);
+            WriteControlInitialization(writer, control, controlExpressions[control], className, validation, options,
+                inheritedLimits?.GetValueOrDefault(control.Name, 50d) ?? 50d);
 
         foreach (var control in controls)
             WriteControlEvents(writer, control, controlExpressions[control]);
@@ -363,7 +386,8 @@ public sealed class CSharpDesignerGenerator
         string controlExpression,
         string className,
         DesignDocumentValidationResult validation,
-        CSharpDesignerGenerationOptions options)
+        CSharpDesignerGenerationOptions options,
+        double currentMedium)
     {
         if (!control.IsInherited)
         {
@@ -376,7 +400,7 @@ public sealed class CSharpDesignerGenerator
         if (!control.IsInherited && !control.Properties.ContainsKey(DockPropertyName))
             writer.WriteLine($"        {controlExpression}.Dock = ModernFormsNext.DockStyle.None;");
 
-        foreach (var property in control.Properties)
+        foreach (var property in DesignTelemetryProperties.InitializationOrder(control, currentMedium))
         {
             if (property.Key == Drawing.ProjectAssetPath.ImageProperty)
             {
