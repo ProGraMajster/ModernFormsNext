@@ -13,7 +13,9 @@ public partial class Control
     /// <value>Null by default. Assign null to detach and release the local cache.</value>
     /// <remarks>Set on the UI thread. A different instance releases the old cache, observes the new
     /// brush and requests repaint without layout, input or accessibility changes. Code only.
-    /// Native child surfaces can cover the annotation. Visible annotations appear in rendered pixels.</remarks>
+    /// The layer draws on managed Skia content only. Same-window child HWNDs and Android native
+    /// Views occupy a separate band above Skia, including hosted browser and video surfaces.
+    /// A headless lease cannot verify native stacking. Visible annotations appear in rendered pixels.</remarks>
     /// <exception cref="ObjectDisposedException">The target is disposing or disposed.</exception>
     [Browsable(false), DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
     public WatermarkLayer? Watermark

@@ -101,7 +101,13 @@ offsets before the next repaint. Keep updates and disposal on the UI thread.
 
 ## Platform support
 
-Windows uses managed Skia composition. Native child windows can cover the annotation.
+The annotation covers managed Skia content only. Same-window child HWNDs on Windows and
+native Views on Android occupy a [native airspace band](../native-view-hosting.md#airspace-order-and-unsupported-composition)
+above all Skia content. A hosted native WebView, video surface or other native peer therefore
+remains unmarked, even inside the target subtree. Changing sibling order cannot change that.
+Headless test leases have no OS airspace and cannot establish native coverage. The HWND
+test checks input and external UI Automation on a managed button inside a real window.
+
 Experimental Android uses the embedded surface's existing density transform. Pass host
 text scaling through the theme, or adjust the font size when the theme does not supply it.
 A managed test cannot certify device fonts, hardware rendering or TalkBack.

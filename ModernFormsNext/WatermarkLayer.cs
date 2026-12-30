@@ -9,6 +9,8 @@ namespace ModernFormsNext;
 /// Configure on the UI thread. Use a <c>with</c> expression to replace this value. Each target
 /// owns its raster cache, never the supplied image, brush or delegate. This decoration does
 /// not prevent capture. Text is decorative and contributes no accessible name.
+/// Hosted native surfaces are excluded even when their host is a descendant of the target.
+/// See <see cref="Control.Watermark"/> for the native airspace limitation.
 /// </remarks>
 /// <example><code>
 /// panel.Watermark = new WatermarkLayer { Text = "DRAFT", Opacity = .2f };
