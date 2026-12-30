@@ -131,6 +131,12 @@ if (args.Contains("--text", StringComparer.Ordinal))
     return;
 }
 
+if (args.Contains("--justified", StringComparer.Ordinal))
+{
+    ScrollScenario.RunGallery();
+    return;
+}
+
 if (args.Contains("--scroll", StringComparer.Ordinal))
 {
     ScrollScenario.Run();

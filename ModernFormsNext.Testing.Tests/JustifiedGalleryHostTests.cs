@@ -7,6 +7,35 @@ namespace ModernFormsNext.Testing.Tests;
 
 public sealed class JustifiedGalleryHostTests
 {
+    [Theory]
+    [InlineData(320, 1d)]
+    [InlineData(320, 2.25d)]
+    [InlineData(1024, 1.5d)]
+    public void PaddedBorderedViewportReachesLastRowWithoutHorizontalOverflow(int width, double scale)
+    {
+        using var host = ModernFormsTestHost.Create();
+        using var panel = new JustifiedGalleryPanel();
+        var view = Assert.IsType<CollectionView>(panel.Controls[0]);
+        view.Style.Border.Width = 3;
+        view.Padding = new Padding(7, 11, 13, 17);
+        host.Show(panel, new TestViewport(width, 480, scale));
+        host.LayoutUntilStable();
+        foreach (int index in new[] { 0, 9990, 9999 })
+        {
+            view.ScrollToItem(index);
+            host.LayoutUntilStable();
+            var viewport = view.AccessibilityObject.ScrollInfo!.Value;
+            Assert.False(viewport.Horizontal.IsScrollable);
+            Assert.True(viewport.Vertical.IsScrollable);
+            Assert.Equal(width - 6 - 15, viewport.Horizontal.ViewportLength);
+            Assert.Equal(474, viewport.Vertical.ViewportLength);
+            var row = view.GetItemContainer(index)!.Bounds;
+            Assert.InRange(row.Left, 10, width - 31 - row.Width);
+            Assert.InRange(row.Top, 14, 460 - row.Height);
+            if (index == 9999) Assert.Equal(460, row.Bottom);
+        }
+    }
+
     [Fact]
     public void GalleryRendersMixedPrintsAndGapsAtChangingScaleAndWidth()
     {

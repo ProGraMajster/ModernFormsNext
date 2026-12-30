@@ -39,29 +39,8 @@ public sealed partial class WindowsUiaProviderTests
     public async Task RealHwndScrollPatternsRouteCanonicalActionsAndObserveClientFocusPolicy()
     {
         if (!OperatingSystem.IsWindows()) return;
-#if DEBUG
-        const string configuration = "Debug";
-#else
-        const string configuration = "Release";
-#endif
-        string rootPath = FindRepositoryRoot();
-        string Tool(string name) => System.IO.Path.Combine(rootPath, name, "bin", configuration, "net10.0-windows", name + ".dll");
-        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(30));
-        using Process host = StartScrollProcess(Tool("ModernFormsNext.WindowKit.Backend.Windows.Tests.UiAutomationHost"), "--scroll");
-        IntPtr hwnd = IntPtr.Zero;
-        try
+        await RunScrollClient("--scroll", output =>
         {
-            string? line = await ReadLineStartingWithAsync(host, "HWND:", timeout.Token);
-            Assert.NotNull(line);
-            Assert.True(long.TryParse(line.AsSpan(5), out long raw));
-            hwnd = new(raw);
-            using Process client = StartScrollProcess(Tool("ModernFormsNext.WindowKit.Backend.Windows.Tests.UiAutomationClient"), "--scroll", raw.ToString());
-            var outputTask = client.StandardOutput.ReadToEndAsync(timeout.Token);
-            var errorTask = client.StandardError.ReadToEndAsync(timeout.Token);
-            try { await client.WaitForExitAsync(timeout.Token); }
-            finally { if (!client.HasExited) client.Kill(entireProcessTree: true); }
-            string output = await outputTask, error = await errorTask;
-            Assert.True(client.ExitCode == 0, $"Native Scroll client failed: {error}\n{output}");
             using var result = JsonDocument.Parse(output);
             foreach (string property in new[] { "TargetInitiallyOffscreen", "Horizontal", "Vertical", "SmallMovedBack",
                 "TargetRevealed", "FocusBefore", "CanonicalFocusPreserved",
@@ -72,6 +51,47 @@ public sealed partial class WindowsUiaProviderTests
             Assert.InRange(result.RootElement.GetProperty("VerticalView").GetDouble(), 1, 99);
             Assert.InRange(result.RootElement.GetProperty("HorizontalAfter").GetDouble(), 49, 51);
             Assert.Equal(100, result.RootElement.GetProperty("VerticalAfter").GetDouble());
+        });
+    }
+
+    [Fact]
+    public async Task RealHwndJustifiedGalleryRevealsLastLogicalPrintThroughUia()
+    {
+        if (!OperatingSystem.IsWindows()) return;
+        await RunScrollClient("--justified", output =>
+        {
+            using var result = JsonDocument.Parse(output);
+            foreach (string property in new[] { "Navigated", "InitiallyOffscreen", "Revealed", "VerticalOnly" })
+                Assert.True(result.RootElement.GetProperty(property).GetBoolean(), $"{property}: {output}");
+        });
+    }
+
+    private static async Task RunScrollClient(string scenario, Action<string> verify)
+    {
+#if DEBUG
+        const string configuration = "Debug";
+#else
+        const string configuration = "Release";
+#endif
+        string rootPath = FindRepositoryRoot();
+        string Tool(string name) => System.IO.Path.Combine(rootPath, name, "bin", configuration, "net10.0-windows", name + ".dll");
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(30));
+        using Process host = StartScrollProcess(Tool("ModernFormsNext.WindowKit.Backend.Windows.Tests.UiAutomationHost"), scenario);
+        IntPtr hwnd = IntPtr.Zero;
+        try
+        {
+            string? line = await ReadLineStartingWithAsync(host, "HWND:", timeout.Token);
+            Assert.NotNull(line);
+            Assert.True(long.TryParse(line.AsSpan(5), out long raw));
+            hwnd = new(raw);
+            using Process client = StartScrollProcess(Tool("ModernFormsNext.WindowKit.Backend.Windows.Tests.UiAutomationClient"), scenario, raw.ToString());
+            var outputTask = client.StandardOutput.ReadToEndAsync(timeout.Token);
+            var errorTask = client.StandardError.ReadToEndAsync(timeout.Token);
+            try { await client.WaitForExitAsync(timeout.Token); }
+            finally { if (!client.HasExited) client.Kill(entireProcessTree: true); }
+            string output = await outputTask, error = await errorTask;
+            Assert.True(client.ExitCode == 0, $"Native Scroll client failed: {error}\n{output}");
+            verify(output);
         }
         finally
         {

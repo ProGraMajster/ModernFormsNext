@@ -14,7 +14,9 @@ internal sealed class JustifiedLayout : VirtualizingLayout
     internal long MetadataReads { get; private set; }
     internal long ItemsPacked { get; private set; }
     internal void Invalidate() => ratios = null;
-    internal bool Ready => ratios is not null && packedWidth >= 0;
+    // A collapsed viewport has no index to restore against. Keep the occurrence
+    // pending until a positive usable width returns, even if scrollbars reset.
+    internal bool Ready => ratios is not null && packedWidth > 0;
 
     internal bool Prepare(int count, Size available, int gutter, JustifiedLayoutOptions options,
         ItemsControl owner, long version)

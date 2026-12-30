@@ -7,6 +7,8 @@ if (args.Length == 2 && args[0] == "--grid-calendar") return GridCalendarScenari
 
 if (args.Length == 2 && args[0] == "--text") return TextScenario.Run(args[1]);
 
+if (args.Length == 2 && args[0] == "--justified") return ScrollScenario.RunGallery(args[1]);
+
 if (args.Length == 2 && args[0] == "--scroll") return ScrollScenario.Run(args[1]);
 
 if (args.Length != 1 || !long.TryParse(args[0], out long rawHandle) || rawHandle == 0)

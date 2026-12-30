@@ -143,6 +143,7 @@ public sealed class JustifiedLayoutTests(ITestOutputHelper output)
         int index = view.RealizedRange.StartIndex;
         view.SelectedIndex = index;
         int top = view.GetItemContainer(index)!.Top;
+        Assert.InRange(top, -90, -1);
         corrected = true;
         view.InvalidateAspectRatios();
         Assert.Equal(top, view.GetItemContainer(index)!.Top);
@@ -159,6 +160,23 @@ public sealed class JustifiedLayoutTests(ITestOutputHelper output)
         Assert.Equal(top, view.GetItemContainer(leader)!.Top);
         data.Clear();
         Assert.Empty(view.Controls.Cast<Control>());
+    }
+
+    [Fact]
+    public void ZeroWidthWhileScrolledRestoresTheSameOccurrenceOnRecovery()
+    {
+        using var view = Create(320, 300, Enumerable.Repeat<double?>(1, 500).ToArray());
+        view.CacheItemCount = 0;
+        view.ScrollToItem(250);
+        int leader = view.RealizedRange.StartIndex;
+        int top = view.GetItemContainer(leader)!.Top;
+        Assert.True(leader > 200);
+        view.Width = 0;
+        view.PerformLayout();
+        Assert.Equal(0, view.RealizedRange.Count);
+        view.Width = 320;
+        Assert.Equal(leader, view.RealizedRange.StartIndex);
+        Assert.Equal(top, view.GetItemContainer(leader)!.Top);
     }
 
     [Fact]
