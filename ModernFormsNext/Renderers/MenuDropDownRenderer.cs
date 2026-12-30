@@ -11,8 +11,10 @@ namespace ModernFormsNext.Renderers
         /// <inheritdoc/>
         protected override void Render (MenuDropDown control, PaintEventArgs e)
         {
+            control.DrawPageButtons(e);
             foreach (var item in control.Items)
-                if (item is MenuSeparatorItem msi)
+                if (item.Bounds.IsEmpty) continue;
+                else if (item is MenuSeparatorItem msi)
                     RenderMenuSeparatorItem (control, msi, e);
                 else
                     RenderItem (control, item, e);
@@ -23,6 +25,11 @@ namespace ModernFormsNext.Renderers
         /// </summary>
         protected virtual void RenderItem (MenuDropDown control, MenuItem item, PaintEventArgs e)
         {
+            if (item.Toolbar is { AllowOverflow: true }) {
+                ToolBarItemPresentation.Draw(control, item, e);
+                return;
+            }
+
             // Background
             var background_color = item.Hovered || item.IsDropDownOpened ? Theme.ControlHighlightLowColor : Theme.ControlLowColor;
             e.Canvas.FillRectangle (item.Bounds, background_color);
@@ -72,6 +79,8 @@ namespace ModernFormsNext.Renderers
         {
             if (item is MenuSeparatorItem msi)
                 return GetPreferredSeparatorItemSize (control, msi, proposedSize);
+            if (item.Toolbar is { AllowOverflow: true })
+                return ToolBarItemPresentation.Measure(control, item);
 
             var padding = control.LogicalToDeviceUnits (item.Padding);
             var font_size = control.LogicalToDeviceUnits (Theme.FontSize);

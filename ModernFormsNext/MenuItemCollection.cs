@@ -12,6 +12,9 @@ namespace ModernFormsNext
     {
         private readonly MenuItem owner;
 
+        internal MenuItemCollection(MenuItem owner, System.Collections.Generic.List<MenuItem> borrowed)
+            : base(borrowed.AsReadOnly()) => this.owner = owner;
+
         internal MenuItemCollection (MenuItem owner)
         {
             this.owner = owner;
@@ -41,6 +44,7 @@ namespace ModernFormsNext
                 item.Parent = null;
 
             base.ClearItems();
+            owner.Toolbar?.ItemsChanged();
             owner.AccessibilityOwnerControl?.NotifyAccessibilityClients(Accessibility.AccessibleEvents.Reorder);
         }
 
@@ -50,6 +54,7 @@ namespace ModernFormsNext
             base.InsertItem (index, item);
 
             item.Parent = owner;
+            owner.Toolbar?.ItemsChanged();
             owner.AccessibilityOwnerControl?.NotifyAccessibilityClients(Accessibility.AccessibleEvents.Reorder);
         }
 
@@ -61,6 +66,7 @@ namespace ModernFormsNext
             base.RemoveItem (index);
 
             item.Parent = null;
+            owner.Toolbar?.ItemsChanged();
             owner.AccessibilityOwnerControl?.NotifyAccessibilityClients(Accessibility.AccessibleEvents.Reorder);
         }
 
@@ -75,6 +81,7 @@ namespace ModernFormsNext
             base.SetItem (index, item);
 
             item.Parent = owner;
+            owner.Toolbar?.ItemsChanged();
             owner.AccessibilityOwnerControl?.NotifyAccessibilityClients(Accessibility.AccessibleEvents.Reorder);
         }
     }

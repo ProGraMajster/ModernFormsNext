@@ -7,10 +7,23 @@ namespace ModernFormsNext
     /// <summary>
     /// Represents a MenuDropDown control.
     /// </summary>
-    public class MenuDropDown : MenuBase
+    public partial class MenuDropDown : MenuBase
     {
         private Form? parent_form;
         private PopupWindow? popup;
+        internal void ReleaseWindow()
+        {
+            if (popup != null) popup.Close();
+            else Dispose();
+        }
+
+        /// <inheritdoc/>
+        protected override void OnKeyDown(KeyEventArgs e)
+        {
+            base.OnKeyDown(e);
+            RootItem.Toolbar?.HandleMenuKey(e);
+        }
+
         private int width = 400;
         private int height = 400;
         // Separate the Show origin from the popup's physical Control.Parent hierarchy.
@@ -31,7 +44,16 @@ namespace ModernFormsNext
         /// <inheritdoc/>
         protected override void OnParentVisibleChanged(EventArgs e)
         {
-            if (popup is { Visible: false }) ReleaseCommandContext();
+            if (popup is { Visible: false }) {
+                ReleaseCommandContext();
+                if (RootItem.Toolbar is { AllowOverflow: true } bar) {
+                    pressedPage = 0;
+                    CancelMenuPress();
+                    SetHover(null);
+                    RootItem.PopupHidden();
+                    bar.PopupDismissed(RootItem);
+                }
+            }
             base.OnParentVisibleChanged(e);
         }
 
@@ -103,6 +125,11 @@ namespace ModernFormsNext
             if (Items.Count == 0)
                 return;
 
+            if (RootItem.Toolbar is { AllowOverflow: true }) {
+                LayoutToolbarRows();
+                return;
+            }
+
             var sizes = Items.Select (i => i.GetPreferredSize (Size.Empty));
 
             width = sizes.Select (s => s.Width).Max ();
@@ -118,6 +145,14 @@ namespace ModernFormsNext
         {
             var clicked_item = GetItemAtLocation (e.Location);
 
+            if (HandlePageClick(e.Location) || !AcceptPress(clicked_item)) return;
+            if (RootItem.Toolbar is { AllowOverflow: true }) {
+                if (clicked_item is not { Enabled: true } || clicked_item is MenuSeparatorItem) return;
+                if (clicked_item.HasItems) {
+                    if (!clicked_item.IsDropDownOpened) clicked_item.ShowDropDown();
+                    return;
+                }
+            }
             if (clicked_item != null && !clicked_item.HasItems) {
 
                 if (!clicked_item.HasItems) {
@@ -138,6 +173,8 @@ namespace ModernFormsNext
         /// <inheritdoc/>
         protected override void OnHoverChanged (MenuItem? oldItem, MenuItem? newItem)
         {
+            if (RootItem.Toolbar is { AllowOverflow: true } bar)
+                bar.PopupHover(oldItem, newItem);
             if (newItem != null) {
                 oldItem?.HideDropDown ();
 
@@ -161,8 +198,13 @@ namespace ModernFormsNext
         }
 
         /// <summary>
-        /// Shows the drop down at the specified location.
+        /// Shows the drop down at the specified location. Adaptive toolbar menus use the
+        /// actual popup client area and page rows that do not fit vertically.
         /// </summary>
+        /// <param name="parent">The UI-thread control that opens the menu.</param>
+        /// <param name="location">The anchor in physical screen pixels.</param>
+        /// <exception cref="ArgumentNullException">The parent is null.</exception>
+        /// <exception cref="InvalidOperationException">The first parent does not belong to a form.</exception>
         public virtual void Show (Control parent, Point location)
         {
             ArgumentNullException.ThrowIfNull(parent);
@@ -172,6 +214,8 @@ namespace ModernFormsNext
 
                 this.parent_form = parent_form;
                 popup = new PopupWindow (parent_form);
+                if (RootItem.Toolbar is { AllowOverflow: true })
+                    popup.Closed += (_, _) => RootItem.PopupClosed(this);
                 popup.Controls.Add (this);
             }
 
@@ -181,11 +225,17 @@ namespace ModernFormsNext
             releaseCommandContext = false;
             RefreshRoutedCommandSource();
 
+            currentPage = 0;
             LayoutItems ();
-            popup.Size = ScaleSize (new Size (width, height), 1 / (float)Scaling, 1 / (float)Scaling);
+            popup.Size = RootItem.Toolbar is { AllowOverflow: true }
+                ? new Size((int)Math.Ceiling(width / Scaling), (int)Math.Ceiling(height / Scaling))
+                : ScaleSize (new Size (width, height), 1 / (float)Scaling, 1 / (float)Scaling);
 
             Invalidate ();
+            if (RootItem.Toolbar is { AllowOverflow: true, RightToLeft: RightToLeft.Yes })
+                location.X -= width;
             popup.Show (location);
+            if (RootItem.Toolbar is { AllowOverflow: true } && Visible) LayoutItems();
         }
 
         /// <inheritdoc/>

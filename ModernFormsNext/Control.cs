@@ -2111,9 +2111,11 @@ namespace ModernFormsNext
                 if ((this as MenuBase)?.GetTopLevelMenu () != Application.ActiveMenu || Application.ActiveMenu is null)
                     Application.ClosePopups (true, false);
 
-                // If we're clicking on a Control that isn't a child of the active PopupWindow, 
-                // we need to close the active popup (if any)
-                if (FindWindow () != Application.ActivePopupWindow)
+                // Keep an expanded toolbar button selected through its own press. Hiding
+                // it here would discard the toggle target before MenuBase receives Click.
+                if (FindWindow () != Application.ActivePopupWindow &&
+                    !(this is ToolBar { AllowOverflow: true, SelectedItem: { IsDropDownOpened: true } open } &&
+                      open.Bounds.Contains(e.Location)))
                     Application.ClosePopups (false, true);
 
                 if (Enabled) {

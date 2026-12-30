@@ -5,16 +5,17 @@ using System.Linq;
 namespace ModernFormsNext
 {
     /// <summary>
-    /// Represents a ToolBar control.
+    /// Presents commands and nested menus on a horizontal strip.
+    /// Enable <see cref="AllowOverflow"/> to keep commands reachable in a narrow container.
     /// </summary>
-    public class ToolBar : MenuBase
+    public partial class ToolBar : MenuBase
     {
         private ToolTip? itemToolTip;
         private Timer? itemToolTipTimer;
         private MenuItem? pendingToolTipItem;
 
         /// <summary>
-        /// Initializes a new instance of the ToolBar class.
+        /// Initializes a top-docked toolbar with overflow disabled.
         /// </summary>
         public ToolBar ()
         {
@@ -36,8 +37,11 @@ namespace ModernFormsNext
         /// <inheritdoc/>
         protected override void LayoutItems ()
         {
+            if (AllowOverflow) { LayoutOverflow(); return; }
             StackLayoutEngine.HorizontalExpand.Layout (ClientRectangle, Items.Cast<ILayoutable> ());
         }
+
+        internal void PopupHover(MenuItem? oldItem, MenuItem? newItem) => OnHoverChanged(oldItem, newItem);
 
         /// <inheritdoc/>
         protected override void OnHoverChanged (MenuItem? oldItem, MenuItem? newItem)
@@ -45,7 +49,7 @@ namespace ModernFormsNext
             base.OnHoverChanged (oldItem, newItem);
 
             itemToolTipTimer?.Stop ();
-            itemToolTip?.Hide (this);
+            itemToolTip?.Hide (pendingToolTipItem?.AccessibilityOwnerControl ?? this);
             pendingToolTipItem = string.IsNullOrWhiteSpace (newItem?.ToolTipText) ? null : newItem;
 
             if (pendingToolTipItem is not null) {
@@ -63,6 +67,7 @@ namespace ModernFormsNext
         protected override void Dispose (bool disposing)
         {
             if (disposing) {
+                ReleaseOverflow();
                 if (itemToolTipTimer is not null) {
                     itemToolTipTimer.Stop ();
                     itemToolTipTimer.Tick -= ItemToolTipTimer_Tick;
@@ -87,7 +92,7 @@ namespace ModernFormsNext
 
             itemToolTip.Show (
                 item.ToolTipText,
-                this,
+                item.AccessibilityOwnerControl ?? this,
                 new Point (item.Bounds.Left, item.Bounds.Bottom),
                 itemToolTip.AutoPopDelay);
         }

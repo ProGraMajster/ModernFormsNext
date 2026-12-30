@@ -39,6 +39,7 @@ public partial class Control
                     => GetTreeViewItemObject(treeView, treeView.SelectedItem),
                 TabControl { SelectedTabPage: { } page } tabControl
                     => GetTabItemObject(tabControl, page),
+                ToolBar { KeyboardItem: { } focus } bar => GetMenuItemObject(bar, focus),
                 MenuBase { SelectedItem: { } item } menu
                     => GetMenuItemObject(menu, item),
                 _ => base.GetSelected()
@@ -47,6 +48,7 @@ public partial class Control
 
         private IEnumerable<AccessibleObject> GetLogicalAccessibilityChildren(Control owner)
         {
+            if (owner is ToolBar toolbar) toolbar.EnsureLayout();
             return owner switch
             {
                 CollectionView collection when GetType() == typeof(ControlAccessibleObject) => GetCollectionLogicalChildren(collection),
@@ -57,7 +59,8 @@ public partial class Control
                 ListView listView => listView.Items.Select((item, index) => GetListViewItemObject(listView, item, index)),
                 TreeView treeView => treeView.Items.Select(item => GetTreeViewItemObject(treeView, item)),
                 TabControl tabControl => tabControl.TabPages.Select(page => GetTabItemObject(tabControl, page)),
-                MenuBase menu => menu.Items.Select(item => GetMenuItemObject(menu, item)),
+                MenuDropDown dropdown when dropdown.RootItem.Toolbar is { AllowOverflow: true } => [],
+                MenuBase menu => menu.DisplayItems.Select(item => GetMenuItemObject(menu, item)),
                 _ => []
             };
         }
@@ -960,7 +963,9 @@ public partial class Control
                     if (!IsAttached || Owner is not { } owner || Item is not { } item)
                         return null;
 
-                    return owner.Items.Contains(item) || item.Parent is null
+                    if (owner is ToolBar bar && bar.OverflowParent(item) is { } button)
+                        return Root.GetMenuItemObject(bar, button);
+                    return owner.DisplayItems.Contains(item) || item.Parent is null
                         ? Root
                         : Root.GetMenuItemObject(owner, item.Parent);
                 }
@@ -995,7 +1000,9 @@ public partial class Control
                         state |= AccessibleStates.Unavailable;
                     if (item.Checked)
                         state |= AccessibleStates.Checked;
-                    if (item.Selected)
+                    if (item.Toolbar is { Selected: true } toolbar && toolbar.KeyboardItem == item)
+                        state |= AccessibleStates.Focused;
+                    if (item.Selected || item.Toolbar?.KeyboardItem == item)
                         state |= AccessibleStates.Selected;
                     if (item.HasItems)
                         state |= item.IsDropDownOpened ? AccessibleStates.Expanded : AccessibleStates.Collapsed;
@@ -1011,7 +1018,14 @@ public partial class Control
                     if (!IsAttached || !IsOwnerAvailable || Item is not { Enabled: true } item)
                         return AccessibleActions.None;
 
-                    if (item is MenuSeparatorItem)
+                    if (item is MenuSeparatorItem) return AccessibleActions.None;
+                    if (item.AccessibilityOwnerControl is MenuDropDown { CanPage: true }) {
+                        var action = item.HasItems
+                            ? item.IsDropDownOpened ? AccessibleActions.Collapse : AccessibleActions.Expand
+                            : AccessibleActions.Invoke;
+                        return AccessibleActions.ScrollIntoView | action;
+                    }
+                    if (item.Toolbar is { AllowOverflow: true } && item.Bounds.IsEmpty)
                         return AccessibleActions.None;
 
                     if (!item.HasItems)
@@ -1048,16 +1062,23 @@ public partial class Control
                     return false;
                 }
 
+                if (item.AccessibilityOwnerControl is MenuDropDown { CanPage: true } popup) {
+                    if (!popup.Reveal(item)) return false;
+                    if (action == AccessibleActions.ScrollIntoView) return true;
+                }
                 switch (action)
                 {
                     case AccessibleActions.Invoke when !item.HasItems:
+                        if (item.Toolbar is { AllowOverflow: true, IsActivated: true } toolbar) toolbar.Deactivate();
                         item.OnClick(CreateAccessibilityClick());
                         return true;
                     case AccessibleActions.Expand when item.HasItems:
                         if (item.AccessibilityOwnerControl?.FindForm() is null)
                             return false;
 
-                        item.ShowDropDown();
+                        if (item.AccessibilityOwnerControl is ToolBar { AllowOverflow: true } bar)
+                            bar.SelectedItem = item;
+                        else item.ShowDropDown();
                         NotifyClients(AccessibleEvents.StateChange);
                         item.AccessibilityOwnerControl?.NotifyAccessibilityClients(AccessibleEvents.StateChange);
                         return true;

@@ -59,10 +59,24 @@ try
     nameEventReceived = nameChanged.Wait(TimeSpan.FromSeconds(5));
 }
 finally { Automation.RemoveAutomationPropertyChangedEventHandler(root, onNameChanged); }
+var toolbar = root.FindFirst(TreeScope.Descendants,
+    new PropertyCondition(AutomationElement.AutomationIdProperty, "uia.integration.toolbar"));
+var more = toolbar.FindFirst(TreeScope.Children, new PropertyCondition(AutomationElement.NameProperty, "More"));
+var expand = (ExpandCollapsePattern)more.GetCurrentPattern(ExpandCollapsePattern.Pattern);
+expand.Expand();
+var commands = toolbar.FindAll(TreeScope.Descendants,
+    new PropertyCondition(AutomationElement.NameProperty, "Overflow command 3"));
+bool popupVisible = expand.Current.ExpandCollapseState == ExpandCollapseState.Expanded &&
+    commands.Count == 1 && !commands[0].Current.BoundingRectangle.IsEmpty && !commands[0].Current.IsOffscreen;
+((InvokePattern)commands[0].GetCurrentPattern(InvokePattern.Pattern)).Invoke();
+bool overflowInvoked = toolbar.Current.Name == "Executed 1" &&
+    expand.Current.ExpandCollapseState == ExpandCollapseState.Collapsed;
 button.SetFocus();
 
 var result = new
 {
+    PopupVisible = popupVisible,
+    OverflowInvoked = overflowInvoked,
     RootNameBeforeInvoke = rootNameBeforeInvoke,
     RootNameAfterInvoke = root.Current.Name,
     ButtonName = buttonName,
