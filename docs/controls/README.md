@@ -27,6 +27,8 @@ type.
 | --- | --- | --- | --- |
 | `ModernFormsNext.Button` | `Control` | Windows / experimental Android | [Button](button.md) |
 | `ModernFormsNext.CheckBox` | `Control` | Windows / experimental Android | [CheckBox](check-box.md) |
+| `ModernFormsNext.Chip` | `Control` | Windows / experimental Android | [Chip](chip.md) |
+| `ModernFormsNext.ChipGroup` | `FlowLayoutPanel` | Windows / experimental Android | [ChipGroup](chip-group.md) |
 | `ModernFormsNext.ComboBox` | `Control` | Windows / experimental Android host | [ComboBox](combo-box.md) |
 | `ModernFormsNext.RadioButton` | `Control` | Windows / experimental Android | [RadioButton](radio-button.md) |
 | `ModernFormsNext.Switch` | `Control` | Windows / experimental Android | [Switch](switch.md) |

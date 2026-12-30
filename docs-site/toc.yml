@@ -38,6 +38,10 @@
       href: content/docs/controls/button.md
     - name: CheckBox
       href: content/docs/controls/check-box.md
+    - name: Chip
+      href: content/docs/controls/chip.md
+    - name: ChipGroup
+      href: content/docs/controls/chip-group.md
     - name: ComboBox
       href: content/docs/controls/combo-box.md
     - name: RadioButton

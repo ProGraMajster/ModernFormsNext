@@ -28,6 +28,7 @@ namespace ControlGallery
             tree.Items.Add ("Brush interpolation", ImageLoader.Get ("swatches.png"));
             tree.Items.Add ("Animations and Interaction Effects", ImageLoader.Get ("swatches.png"));
             tree.Items.Add ("CheckBox", ImageLoader.Get ("button.png"));
+            tree.Items.Add ("Chips", ImageLoader.Get ("button.png"));
             tree.Items.Add ("CheckedListBox", ImageLoader.Get ("button.png"));
             tree.Items.Add ("ComboBox", ImageLoader.Get ("button.png"));
             tree.Items.Add("BindingNavigator", ImageLoader.Get("button.png"));
@@ -151,6 +152,8 @@ namespace ControlGallery
                     return new ButtonPanel ();
                 case "Command routing":
                     return new CommandRoutingPanel(this);
+                case "Chips":
+                    return new ChipPanel ();
                 case "CheckBox":
                     return new CheckBoxPanel ();
                 case "CheckedListBox":

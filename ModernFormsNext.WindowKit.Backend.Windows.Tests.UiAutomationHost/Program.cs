@@ -1,5 +1,6 @@
 using System.Drawing;
 using ModernFormsNext;
+if (args.Contains("--chips", StringComparer.Ordinal)) { HighDpiScenario.RunChip(args.Contains("--225") ? 2.25 : 1); return; }
 if (args.Contains("--presentation-small", StringComparer.Ordinal)) { Environment.ExitCode = PresentationLifetimeScenario.Run(8); return; }
 if (args.Contains("--presentation-large", StringComparer.Ordinal)) { Environment.ExitCode = PresentationLifetimeScenario.Run(800); return; }
 

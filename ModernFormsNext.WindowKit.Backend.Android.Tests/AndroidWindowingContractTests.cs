@@ -12,6 +12,64 @@ namespace ModernFormsNext.WindowKit.Backend.Android.Tests;
 [Collection(AndroidTextInputUiCollection.Name)]
 public sealed class AndroidWindowingContractTests
 {
+    [Fact]
+    public void ChipAndroidWindowRoutesScaledTouchKeyboardAndAccessibleClose()
+    {
+        using var f = new Fixture();
+        var theme = ThemeManager.Current.ActiveTheme ?? BuiltInThemes.Light;
+        double textScale = ThemeManager.Current.ActiveSnapshot?.TextScale ?? 1;
+        void Apply(ThemeDefinition definition, double factor) =>
+            Assert.True(ThemeManager.Current.Apply(definition, new ThemeApplyOptions
+            {
+                TextScale = factor, Transition = new ThemeTransitionOptions { Enabled = false }
+            }).Success);
+        try
+        {
+            using var form = new Form();
+            var chip = form.Controls.Add(new Chip
+            {
+                Bounds = new(10, 10, 180, 60), Text = "Zadania przypisane do mnie",
+                Kind = ChipKind.Filter, Removable = true, RemoveText = "Usuń"
+            });
+            int changes = 0, requests = 0, commands = 0;
+            chip.CheckedChanged += (_, _) => changes++;
+            chip.RemovalRequested += (_, _) => requests++;
+            chip.Invoking += (_, _) => commands++;
+            form.Show();
+            var window = Assert.IsType<AndroidWindowImpl>(form.window);
+            f.Host.Geometry(window, new(320, 240), 2.25);
+            f.Host.Activate(window);
+            Assert.Equal(2.25, form.Scaling);
+            Apply(BuiltInThemes.Light, 1);
+            int original = chip.CurrentStyle.GetFontSize();
+            Apply(BuiltInThemes.Dark, 1.6);
+            f.Loop.Drain();
+            Assert.True(chip.CurrentStyle.GetFontSize() > original);
+            var input = (IWindowSurfaceInput)window.InputRoot!;
+            foreach (int x in new[] { 44, 170 })
+            {
+                input.Pointer(1, WindowSurfacePointerAction.Down, new(x, 36));
+                input.Pointer(1, WindowSurfacePointerAction.Up, new(x, 36));
+            }
+            Assert.Equal((1, 1, 0), (changes, requests, commands));
+            input.Key(Key.Space, WindowKit.Input.KeyModifiers.None, true, false, false, false);
+            input.Key(Key.Space, WindowKit.Input.KeyModifiers.None, false, false, false, false);
+            Assert.Equal((1, 2, 0), (changes, requests, commands));
+            var host = (WindowKit.Platform.Accessibility.IPlatformAccessibilityHost)window.InputRoot!;
+            using var session = new Accessibility.AndroidAccessibilitySession(host);
+            session.Attach();
+            var body = Assert.Single(session.Children(host.AccessibilityRoot!));
+            var close = Assert.Single(session.Children(session.Find(body)!));
+            Assert.NotEqual(Accessibility.AndroidAccessibilitySession.InvalidId, close);
+            Assert.Equal("Usuń " + chip.Text, session.Find(close)!.Name);
+            Assert.True(session.Perform(close, Accessibility.AndroidAccessibilityMapper.ActionClick, null, true));
+            Assert.Equal((1, 3, 0), (changes, requests, commands));
+            Assert.True(session.Perform(body, Accessibility.AndroidAccessibilityMapper.ActionClick, null, true));
+            Assert.Equal((2, 3, 0), (changes, requests, commands));
+        }
+        finally { Apply(theme, textScale); }
+    }
+
     [Theory]
     [InlineData(ApplicationLifetimeMode.MainWindowClosed)]
     [InlineData(ApplicationLifetimeMode.LastWindowClosed)]

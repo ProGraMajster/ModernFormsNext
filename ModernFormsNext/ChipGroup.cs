@@ -1,0 +1,343 @@
+using System.Collections.Specialized;
+using System.ComponentModel;
+
+namespace ModernFormsNext;
+
+/// <summary>Describes an entry in a borrowed, optionally observable chip source.</summary>
+/// <param name="Key">Nonblank ordinal identity, unique within one snapshot.</param>
+/// <param name="Create">UI-thread factory returning a fresh unparented chip whose ownership transfers to the group.</param>
+public sealed record ChipItem(string Key, Func<Chip> Create);
+
+/// <summary>Coordinates selection, keyboard navigation and wrapping or scrolling of chips.</summary>
+/// <remarks>Use on the UI thread. Add chips to Controls or set ItemsSource. With WrapContents
+/// true, labels compact to the available width. False keeps preferred widths on a scrollable row.
+/// The group manages size, margins and tab stops. Inherited AutoScroll defaults to true here.</remarks>
+/// <example><code>
+/// var filters = new ChipGroup { SelectionRequired = true };
+/// filters.Controls.Add(new Chip { Key = "all", Text = "All", Kind = ChipKind.Choice });
+/// </code></example>
+public sealed class ChipGroup : FlowLayoutPanel
+{
+    private bool multiple, required, roving, changing, repairing, dirty, replacing, retiring, arranging;
+    private int spacing = 6, generation;
+    private string? anchor;
+    private IReadOnlyList<ChipItem>? source;
+    private IEnumerable<Chip> Chips => Controls.Cast<Chip>();
+
+    /// <summary>Creates a wrapping, scrollable group with optional single selection.</summary>
+    public ChipGroup() => AutoScroll = true;
+
+    /// <summary>Gets or sets the gap on both axes in logical pixels. Defaults to six.</summary>
+    /// <exception cref="ArgumentOutOfRangeException">Outside 0 to 1024.</exception>
+    [DefaultValue(6)]
+    public int Spacing
+    {
+        get => spacing;
+        set
+        {
+            if (value is < 0 or > 1024) throw new ArgumentOutOfRangeException(nameof(value));
+            if (spacing != value) { spacing = value; PerformLayout(); }
+        }
+    }
+
+    /// <summary>Gets or sets whether filters can coexist. Choices remain mutually exclusive.</summary>
+    [DefaultValue(false)]
+    public bool Multiple { get => multiple; set { if (multiple != value) { multiple = value; Reconcile(); } } }
+
+    /// <summary>Gets or sets whether at least one eligible chip must remain checked, initially false.</summary>
+    /// <remarks>Required repairs select the first eligible entry and cannot be canceled.</remarks>
+    [DefaultValue(false)]
+    public bool SelectionRequired { get => required; set { if (required != value) { required = value; Reconcile(); } } }
+
+    /// <summary>Gets or sets whether only the active chip and its visible close target participate in Tab navigation.</summary>
+    [DefaultValue(false)]
+    public bool RovingFocus { get => roving; set { roving = value; UpdateTabs(); } }
+
+    /// <summary>Gets a detached snapshot of checked keys in display order.</summary>
+    [Browsable(false), DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
+    public IReadOnlyList<string> SelectedKeys => Chips.Where(c => c.Checked).Select(c => c.Key).ToArray();
+
+    /// <summary>Gets or sets the borrowed read-only source. Null retires the generated controls.</summary>
+    /// <remarks>Collection changes refresh the snapshot on the UI thread. Handle
+    /// <see cref="Chip.RemovalRequested"/> to edit the application's source. All generated
+    /// chips are disposed on replacement, even for retained keys. Manual children must be detached first.</remarks>
+    /// <exception cref="ArgumentException">A key is blank or duplicated.</exception>
+    /// <exception cref="InvalidOperationException">A manual child, recursive refresh or invalid factory prevents binding.</exception>
+    [Browsable(false), DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
+    public IReadOnlyList<ChipItem>? ItemsSource
+    {
+        get => source;
+        set { if (!ReferenceEquals(source, value)) Replace(value); }
+    }
+
+    /// <summary>Rebuilds the current source after a nonobservable change, preserving surviving selections and focus by key.</summary>
+    /// <remarks>Does nothing in manual mode. Uses the same validation as ItemsSource.</remarks>
+    public void RefreshItems()
+    {
+        if (source is not null) Replace(source);
+    }
+
+    private void SourceChanged(object? sender, NotifyCollectionChangedEventArgs e)
+    {
+        if (!retiring && ReferenceEquals(sender, source)) RefreshItems();
+    }
+
+    private void Replace(IReadOnlyList<ChipItem>? next)
+    {
+        GetFocusScope().VerifyAccess();
+        ObjectDisposedException.ThrowIf(retiring || IsDisposed, this);
+        if (replacing || (source is null && Controls.Count != 0))
+            throw new InvalidOperationException("Finish refreshing and detach manual chips before binding.");
+        replacing = true;
+        var prepared = new List<Chip>();
+        try
+        {
+            var items = next?.ToArray() ?? [];
+            var keys = new HashSet<string>(StringComparer.Ordinal);
+            foreach (var item in items)
+                if (string.IsNullOrWhiteSpace(item?.Key) || !keys.Add(item.Key))
+                    throw new ArgumentException("Each entry needs a unique nonblank key.", nameof(next));
+
+            var old = Chips.ToArray();
+            var states = old.ToDictionary(c => c.Key, c => c.Checked, StringComparer.Ordinal);
+            int index = Array.FindIndex(old, c => c.HasChipFocus);
+            var focus = index < 0 ? null : old[index];
+            bool trailing = focus?.CloseFocused == true;
+            var unique = new HashSet<Chip>();
+            foreach (var item in items)
+            {
+                var chip = item.Create();
+                if (chip is null || chip.Parent is not null || chip.IsDisposed || !unique.Add(chip))
+                    throw new InvalidOperationException("A chip factory must return a fresh chip.");
+                prepared.Add(chip);
+                chip.Key = item.Key;
+                if (states.TryGetValue(item.Key, out bool value)) chip.SetChecked(value, false);
+            }
+
+            ObjectDisposedException.ThrowIf(retiring || IsDisposed, this);
+            if (!ReferenceEquals(source, next))
+            {
+                if (source is INotifyCollectionChanged previous) previous.CollectionChanged -= SourceChanged;
+                source = next;
+                if (source is INotifyCollectionChanged current) current.CollectionChanged += SourceChanged;
+            }
+            SuspendLayout();
+            try
+            {
+                var collection = (ChipCollection)Controls;
+                foreach (var chip in old) collection.Detach(chip);
+                foreach (var chip in prepared) collection.Attach(chip);
+            }
+            finally
+            {
+                ResumeLayout(true);
+                foreach (var chip in old) if (chip.Parent is null) chip.Dispose();
+            }
+            replacing = false;
+            Reconcile();
+            if (focus is not null && !retiring)
+            {
+                var target = Chips.FirstOrDefault(c => c.Available && c.Key == focus.Key) ?? Neighbor(index);
+                target?.FocusPart(trailing && target.Key == focus.Key);
+            }
+        }
+        finally
+        {
+            replacing = false;
+            foreach (var chip in prepared) if (chip.Parent is null && !chip.IsDisposed) chip.Dispose();
+        }
+    }
+
+    private Chip? Neighbor(int index) => Chips.Skip(index).FirstOrDefault(c => c.Available)
+        ?? Chips.Take(index).LastOrDefault(c => c.Available);
+
+    /// <inheritdoc/>
+    protected override ControlCollection CreateControlsInstance() => new ChipCollection(this);
+
+    private sealed class ChipCollection(ChipGroup group) : ControlCollection(group)
+    {
+        internal void Attach(Chip chip) => base.Insert(Count, chip);
+        internal void Detach(Chip chip) => base.Remove(chip);
+
+        private void CheckManual()
+        {
+            if (group.replacing || group.source is not null)
+                throw new InvalidOperationException("Change the bound source instead of its controls.");
+        }
+
+        public override void Insert(int index, Control value)
+        {
+            CheckManual();
+            if (value is not Chip chip || chip.IsDisposed || group.Chips.Any(c => c.Key == chip.Key))
+                throw new ArgumentException("Use a live chip with a unique key.", nameof(value));
+            base.Insert(index, chip);
+        }
+
+        public override bool Remove(Control value)
+        {
+            CheckManual();
+            int index = IndexOf(value);
+            bool restore = index >= 0 && value is Chip { HasChipFocus: true };
+            bool result = base.Remove(value);
+            if (restore && !group.retiring) group.Neighbor(index)?.Select();
+            return result;
+        }
+
+        internal override void SetChildIndexInternal(Control child, int newIndex)
+        {
+            CheckManual();
+            base.SetChildIndexInternal(child, newIndex);
+            group.Reconcile();
+        }
+    }
+
+    internal void RemoveManual(Chip chip)
+    {
+        if (source is null && !replacing && chip.Parent == this) Controls.Remove(chip);
+    }
+
+    /// <inheritdoc/>
+    protected override void OnControlAdded(EventArgs<Control> e)
+    {
+        Reconcile();
+        base.OnControlAdded(e);
+    }
+
+    /// <inheritdoc/>
+    protected override void OnControlRemoved(EventArgs<Control> e)
+    {
+        Reconcile();
+        base.OnControlRemoved(e);
+    }
+
+    internal bool Change(Chip chip, bool value)
+    {
+        if (changing || repairing || replacing || retiring || !chip.Eligible) return false;
+        var others = Chips.Where(c => c != chip && c.Checked && c.Eligible).ToArray();
+        if (!value && required && others.Length == 0) return false;
+        var clear = others.Where(c => value && (!multiple || (chip.Kind == ChipKind.Choice && c.Kind == ChipKind.Choice))).ToArray();
+        changing = true;
+        try
+        {
+            int version = generation;
+            if (!chip.ApproveChange() || generation != version) return false;
+            foreach (var previous in clear)
+                if (!previous.ApproveChange() || generation != version) return false;
+            // Commit every bit first so observers never see an intermediate empty or double choice.
+            foreach (var previous in clear) previous.SetChecked(false, false);
+            chip.SetChecked(value, false);
+            foreach (var previous in clear)
+                if (previous.Parent == this && !previous.IsDisposed && !previous.Checked) previous.NotifyChecked();
+            if (chip.Parent == this && !chip.IsDisposed && chip.Checked == value) chip.NotifyChecked();
+            return true;
+        }
+        finally { changing = false; }
+    }
+
+    internal void Reconcile()
+    {
+        generation++;
+        if (replacing || retiring || IsDisposed) return;
+        if (repairing) { dirty = true; return; }
+        repairing = true;
+        try
+        {
+            do
+            {
+                dirty = false;
+                var chips = Chips.ToArray();
+                bool any = false, choice = false;
+                var changed = new List<Chip>();
+                foreach (var chip in chips.Where(c => c.Checked))
+                {
+                    if (!chip.Eligible || (!multiple && any) || (choice && chip.Kind == ChipKind.Choice))
+                    {
+                        chip.SetChecked(false, false);
+                        changed.Add(chip);
+                        continue;
+                    }
+                    any = true;
+                    choice |= chip.Kind == ChipKind.Choice;
+                }
+                if (required && !any && chips.FirstOrDefault(c => c.Eligible) is { } first)
+                {
+                    first.SetChecked(true, false);
+                    changed.Add(first);
+                }
+                UpdateTabs();
+                foreach (var chip in changed)
+                    if (chip.Parent == this && !chip.IsDisposed) chip.NotifyChecked();
+            } while (dirty && !retiring);
+        }
+        finally { repairing = false; }
+    }
+
+    private void UpdateTabs()
+    {
+        var chips = Chips.ToArray();
+        var entry = chips.FirstOrDefault(c => c.Available && c.HasChipFocus)
+            ?? chips.FirstOrDefault(c => c.Available && c.Key == anchor)
+            ?? chips.FirstOrDefault(c => c.Available);
+        foreach (var chip in chips) chip.SetTabEntry(!roving || chip == entry);
+    }
+
+    internal void Entered(Chip chip)
+    {
+        anchor = chip.Key;
+        UpdateTabs();
+        if (AutoScroll && chip.Parent == this) ScrollControlIntoView(chip);
+    }
+
+    internal bool Navigate(Chip chip, Keys key)
+    {
+        var eligible = Chips.Where(c => c.Available).ToArray();
+        int index = Array.IndexOf(eligible, chip);
+        if (index < 0) return false;
+        int direction = RightToLeft == RightToLeft.Yes ? -1 : 1;
+        int next = key switch
+        {
+            Keys.Home => 0,
+            Keys.End => eligible.Length - 1,
+            Keys.Right => index + direction,
+            Keys.Left => index - direction,
+            Keys.Down => index + 1,
+            Keys.Up => index - 1,
+            _ => int.MinValue
+        };
+        if (next == int.MinValue) return false;
+        eligible[(next + eligible.Length) % eligible.Length].Select();
+        return true;
+    }
+
+    /// <inheritdoc/>
+    protected override void OnLayout(LayoutEventArgs e)
+    {
+        if (arranging || retiring) return;
+        arranging = true;
+        try
+        {
+            int width = WrapContents ? Math.Max(1, ClientSize.Width - Padding.Horizontal - spacing) : 0;
+            var margin = new Padding(spacing / 2, spacing / 2, spacing - spacing / 2, spacing - spacing / 2);
+            foreach (var chip in Chips.ToArray())
+            {
+                if (chip.IsDisposed || !chip.DesiredVisibility) continue;
+                chip.Margin = margin;
+                chip.Size = chip.GetPreferredSize(new(width, 0));
+            }
+            base.OnLayout(e);
+        }
+        finally { arranging = false; }
+    }
+
+    /// <inheritdoc/>
+    protected override void Dispose(bool disposing)
+    {
+        if (disposing && !retiring)
+        {
+            retiring = true;
+            if (source is INotifyCollectionChanged observable) observable.CollectionChanged -= SourceChanged;
+            source = null;
+        }
+        base.Dispose(disposing);
+    }
+}
