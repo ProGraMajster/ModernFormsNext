@@ -44,6 +44,7 @@ namespace ControlGallery
             tree.Items.Add("LinkLabel", ImageLoader.Get("button.png"));
             tree.Items.Add ("ListBox", ImageLoader.Get ("button.png"));
             tree.Items.Add ("ListView", ImageLoader.Get ("button.png"));
+            tree.Items.Add ("Query selection", ImageLoader.Get ("button.png"));
             tree.Items.Add ("Virtualization", ImageLoader.Get ("button.png"));
             tree.Items.Add ("CollectionView", ImageLoader.Get ("button.png"));
             tree.Items.Add ("Carousel / Refresh", ImageLoader.Get ("button.png"));
@@ -179,6 +180,8 @@ namespace ControlGallery
                     return new LinkLabelPanel();
                 case "ListBox":
                     return new ListBoxPanel ();
+                case "Query selection":
+                    return new QuerySelectionPanel();
                 case "ListView":
                     return new ListViewPanel ();
                 case "Virtualization":
