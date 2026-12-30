@@ -36,7 +36,9 @@ public interface IDotMatrixGlyphProvider
     /// <param name="resolution">Requested grid dimensions.</param>
     /// <returns>One row-major string of ASCII zeroes and ones, or null to delegate to the built-in font.</returns>
     /// <remarks>Return deterministic results. Invalid output and ordinary exceptions use the built-in
-    /// fallback. The display borrows the provider and never disposes it. Avoid reentrant changes.</remarks>
+    /// fallback. The display borrows the provider and never disposes it. Avoid reentrant changes.
+    /// Replacing the provider, changing display settings, text or parent, or disposing the display
+    /// during lookup discards the in-flight result. A surviving display requests a fresh frame.</remarks>
     string? GetGlyph(string element, DotMatrixResolution resolution);
 }
 

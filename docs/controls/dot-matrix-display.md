@@ -91,7 +91,12 @@ For specialized scripts supply `IDotMatrixGlyphProvider.GetGlyph`. Return a
 row-major string of exactly columns times rows ASCII bits, or null to delegate
 to `DotMatrixFont`. Invalid output or an ordinary provider exception also
 delegates. Providers must finish promptly and avoid modifying the control during
-paint. The display cannot limit work inside application callbacks.
+paint. A synchronous change to the provider, text, grid, visual properties or
+parent cancels that lookup and the rest of the current dot pass, even when
+the callback throws. A surviving display requests a fresh frame instead of
+caching the interrupted result. Disposing the display ends the pass. A
+provider that mutates on every call may prevent a complete frame. The
+display cannot limit work inside application callbacks.
 
 Each display caches at most 128 masks, clearing on the next miss or provider
 or resolution replacement. Install a new provider instance for different data.
@@ -120,7 +125,9 @@ TalkBack speech and physical touch require separate device verification.
 The property grid supports text, fixed cells, alignment, shape, diameter,
 spacing, multiplier, scale policy, inactive visibility, high contrast and glow.
 Configure grid, provider, palette and nullable color overrides in code.
-Measured bounds and clipping are runtime outputs.
+Measured bounds and clipping are runtime outputs. Detached previews use
+authored values and do not subscribe to window preferences or motion policy.
+Live preference updates start when a mounted display paints.
 
 ## Accessibility and practical considerations
 

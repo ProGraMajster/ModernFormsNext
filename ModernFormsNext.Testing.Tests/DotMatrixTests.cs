@@ -30,6 +30,171 @@ public sealed class DotMatrixTests
         canvas.Flush();
     }
 
+    [Fact]
+    public void GlowAndDisposalReleasePolicyAndSettingsSubscriptionsWithoutStartingTimers()
+    {
+        using var host = ModernFormsTestHost.Create();
+        var root = new Panel();
+        var window = host.Show(root, 300, 80);
+        var policy = AnimationScheduler.Default.Policy;
+        var settings = host.Services.Settings;
+        static int Subscriptions(object source, string field)
+        {
+            var info = source.GetType().GetField(field,
+                System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
+            Assert.NotNull(info);
+            return (info.GetValue(source) as Delegate)?.GetInvocationList().Length ?? 0;
+        }
+        using var initial = window.CaptureRenderedSnapshot();
+        int baseline = Subscriptions(policy, "Changed");
+        int preferences = Subscriptions(settings, "changed");
+        int timers = host.GetDiagnostics().PendingDispatcherWorkCount;
+        using var display = new DotMatrixDisplay { Text = "1", Glow = true };
+        using var preview = new SKBitmap(220, 40);
+        Paint(display, preview);
+        Assert.Equal(baseline, Subscriptions(policy, "Changed"));
+        Assert.Equal(preferences, Subscriptions(settings, "changed"));
+        root.Controls.Add(display);
+        using var first = window.CaptureRenderedSnapshot();
+        Assert.Equal(baseline + 1, Subscriptions(policy, "Changed"));
+        Assert.Equal(preferences + 1, Subscriptions(settings, "changed"));
+        Assert.Equal(timers, host.GetDiagnostics().PendingDispatcherWorkCount);
+        Assert.Equal(0, host.GetDiagnostics().ActiveAnimationCount);
+        display.Glow = false;
+        Assert.Equal(baseline, Subscriptions(policy, "Changed"));
+        display.Glow = true;
+        using var second = window.CaptureRenderedSnapshot();
+        Assert.Equal(baseline + 1, Subscriptions(policy, "Changed"));
+        display.Dispose();
+        Assert.Equal(baseline, Subscriptions(policy, "Changed"));
+        Assert.Equal(preferences, Subscriptions(settings, "changed"));
+    }
+
+    [Theory]
+    [InlineData("replace")]
+    [InlineData("invalid")]
+    [InlineData("throw")]
+    [InlineData("resolution")]
+    [InlineData("text")]
+    [InlineData("reparent")]
+    [InlineData("dispose")]
+    public void ReentrantProviderCannotPublishAnObsoleteMaskOrGeometry(string action)
+    {
+        using var host = ModernFormsTestHost.Create();
+        var root = new Panel();
+        var other = root.Controls.Add(new Panel { Bounds = new(0, 70, 210, 60) });
+        var window = host.Show(root, 240, 160);
+        using var surface = new HighDpiRegressionTests.PersistentSurface(window);
+        using var replacement = new Provider(_ => new string('1', 35));
+        DotMatrixDisplay NewDisplay() => new() {
+            Bounds = new(5, 5, 190, 50), Text = "8", BackColor = SKColors.Black,
+            OnColor = SKColors.Lime, OffColor = SKColors.Red, TextAlign = ContentAlignment.TopLeft
+        };
+        using var display = root.Controls.Add(NewDisplay());
+        bool first = true;
+        using var original = new Provider(_ => {
+            if (!first) return null;
+            first = false;
+            switch (action) {
+                case "resolution": display.Resolution = new(8, 9); break;
+                case "text": display.Text = "888"; display.FixedCells = 5; break;
+                case "reparent": root.Controls.Remove(display); other.Controls.Add(display); break;
+                case "dispose": display.Dispose(); break;
+                default: display.GlyphProvider = replacement; break;
+            }
+            return action switch {
+                "invalid" => "bad",
+                "throw" => throw new InvalidOperationException(),
+                _ => new string('0', 35)
+            };
+        });
+        display.GlyphProvider = original;
+        window.LayoutUntilStable();
+        window.Backend.ConsumePendingInvalidations();
+        surface.PaintFull();
+        Assert.False(first);
+        surface.Paint(Assert.IsType<WindowKit.Rect>(window.Backend.PendingInvalidationRegion));
+        var actual = surface.Bitmap.Bytes;
+        if (action == "dispose") {
+            Assert.True(display.IsDisposed);
+            Assert.Null(display.GlyphProvider);
+            Assert.Single(original.Calls);
+        }
+        if (action is "replace" or "invalid" or "throw") Assert.Single(replacement.Calls);
+        // Rebuild from scratch, so the oracle cannot reuse any cache populated by the callback.
+        display.Parent?.Controls.Remove(display);
+        if (action != "dispose") {
+            var expected = (action == "reparent" ? other : root).Controls.Add(NewDisplay());
+            if (action == "resolution") expected.Resolution = new(8, 9);
+            if (action == "text") { expected.Text = "888"; expected.FixedCells = 5; }
+            if (action is "replace" or "invalid" or "throw") expected.GlyphProvider = replacement;
+        }
+        root.Invalidate();
+        other.Invalidate();
+        window.LayoutUntilStable();
+        surface.PaintFull();
+        Assert.True(actual.AsSpan().SequenceEqual(surface.Bitmap.GetPixelSpan()));
+    }
+
+    [Theory]
+    [InlineData(63)]
+    [InlineData(64)]
+    [InlineData(65)]
+    [InlineData(66)]
+    public void BoundedSegmentationAgreesWithFullGraphemeBoundaries(int length)
+    {
+        foreach (string cluster in new[] {
+            "a" + new string('\u0301', length - 1),
+            "a" + new string('\u0301', length - 3) + "\U0001D165",
+            "👩" + new string('\u0301', length - 5) + "\u200d💻"
+        }) {
+            string original = cluster + "😀";
+            Assert.Equal(new[] { 0, length }, StringInfo.ParseCombiningCharacters(original));
+            using var provider = new Provider(_ => null);
+            using var display = new DotMatrixDisplay { GlyphProvider = provider, Text = original };
+            using var bitmap = new SKBitmap(220, 40);
+            Paint(display, bitmap);
+            Assert.Equal(length > 64 ? new[] { "?" } : new[] { cluster, "😀" }, provider.Calls);
+            Assert.Equal(length > 64, display.IsClipped);
+            Assert.Equal(original, display.AccessibilityObject.Value);
+            Assert.Equal(original, display.AccessibilityObject.Name);
+            Assert.Equal(AccessibleActions.None, display.AccessibilityObject.SupportedActions);
+        }
+    }
+
+    [Fact]
+    public void DetachedDisplayAndBorrowedProviderAreCollectibleWithLiveSettingsAndPolicy()
+    {
+        using var host = ModernFormsTestHost.Create();
+        var root = new Panel();
+        var window = host.Show(root, 320, 100);
+        var policy = AnimationScheduler.Default.Policy;
+        var settings = host.Services.Settings;
+        var refs = DetachWithoutDisposal(root, window);
+        for (int i = 0; i < 3; i++) {
+            GC.Collect();
+            GC.WaitForPendingFinalizers();
+            GC.Collect();
+        }
+        Assert.False(refs.Display.IsAlive);
+        Assert.False(refs.Provider.IsAlive);
+        Assert.Equal(0, host.GetDiagnostics().ActiveAnimationCount);
+        settings.SetPreferences(textScale: 2);
+        GC.KeepAlive(policy);
+        GC.KeepAlive(settings);
+    }
+
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+    private static (WeakReference Display, WeakReference Provider) DetachWithoutDisposal(Panel root, TestWindowHost window)
+    {
+        var provider = new Provider(_ => null);
+        var display = root.Controls.Add(new DotMatrixDisplay { Text = "1", Glow = true, GlyphProvider = provider });
+        using var image = window.CaptureRenderedSnapshot();
+        Assert.Single(provider.Calls);
+        root.Controls.Remove(display);
+        return (new(display), new(provider));
+    }
+
     [Theory]
     [InlineData(1)]
     [InlineData(1.25)]

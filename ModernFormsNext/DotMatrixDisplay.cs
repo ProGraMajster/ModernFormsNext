@@ -53,6 +53,8 @@ public sealed class DotMatrixDisplay : Control
     private ContentAlignment alignment = ContentAlignment.MiddleLeft;
     private float[]? offsets;
     private float cachedPitch;
+    private uint generation;
+    private bool resolving;
     private MotionListener? listener;
     private ContrastListener? contrast;
 
@@ -156,6 +158,7 @@ public sealed class DotMatrixDisplay : Control
         set {
             ArgumentNullException.ThrowIfNull(value);
             if (resolution == value) return;
+            generation++;
             resolution = value;
             offsets = null;
             cache.Clear();
@@ -169,6 +172,7 @@ public sealed class DotMatrixDisplay : Control
         get => provider;
         set {
             if (ReferenceEquals(provider, value)) return;
+            generation++;
             provider = value;
             cache.Clear();
             Invalidate();
@@ -283,12 +287,14 @@ public sealed class DotMatrixDisplay : Control
     private void Change<T>(ref T field, T value)
     {
         if (EqualityComparer<T>.Default.Equals(field, value)) return;
+        generation++;
         field = value;
         Invalidate();
     }
 
     private void ReadElements()
     {
+        generation++;
         var remaining = Text.AsSpan();
         var next = new List<string>();
         while (!remaining.IsEmpty && next.Count < (fixedCells == 0 ? Limit : fixedCells)) {
@@ -353,11 +359,24 @@ public sealed class DotMatrixDisplay : Control
             area.Top + (area.Height - height) * vertical / 2, width, height), pitch, diameter * unit, stride);
     }
 
-    private string Mask(string element)
+    private string? Mask(string element)
     {
         if (cache.TryGetValue(element, out var mask)) return mask;
-        try { mask = provider?.GetGlyph(element, resolution); }
-        catch (Exception error) when (error is not OutOfMemoryException) { mask = null; }
+        if (provider is { } current) {
+            // Application callbacks can even switch away and back to the same provider.
+            // Validate before reading grid fields or publishing either a result or a fallback.
+            uint started = generation, content = RenderContentRevision;
+            long parentVersion = AccessibilityTreeVersion;
+            resolving = true;
+            try { mask = current.GetGlyph(element, resolution); }
+            catch (Exception error) when (error is not OutOfMemoryException) { mask = null; }
+            finally { resolving = false; }
+            if (IsDisposed || Disposing) return null;
+            if (started != generation || content != RenderContentRevision || parentVersion != AccessibilityTreeVersion) {
+                Invalidate();
+                return null;
+            }
+        }
         if (mask is null || mask.Length != resolution.Columns * resolution.Rows ||
             mask.AsSpan().ContainsAnyExcept('0', '1'))
             mask = font.GetGlyph(element, resolution);
@@ -369,11 +388,19 @@ public sealed class DotMatrixDisplay : Control
     /// <inheritdoc/>
     protected override void OnPaint(PaintEventArgs e)
     {
-        var settings = WindowKit.AvaloniaGlobals.GetService<IPlatformSettings>();
+        if (IsDisposed || Disposing || resolving) return;
+        // Detached Designer previews can run on a different thread from the Windows
+        // settings owner. They paint authored values and never acquire live services.
+        bool mounted = FindWindow() is not null && Site?.DesignMode != true;
+        var settings = mounted ? WindowKit.AvaloniaGlobals.GetService<IPlatformSettings>() : null;
         if (!ReferenceEquals(contrast?.Settings, settings)) {
             contrast?.Detach();
-            contrast = settings is null ? null : new ContrastListener(this, settings);
-            contrast?.Attach();
+            contrast = null;
+            if (settings is not null) {
+                var next = new ContrastListener(this, settings);
+                next.Attach();
+                contrast = next;
+            }
         }
         var m = Measure();
         var area = PaddedClientRectangle;
@@ -381,12 +408,12 @@ public sealed class DotMatrixDisplay : Control
             using var restore = new SKAutoCanvasRestore(e.Canvas);
             e.Canvas.ClipRect(new SKRect(area.Left, area.Top, area.Right, area.Bottom));
             using var paint = new SKPaint { IsAntialias = true };
-            Draw(e.Canvas, paint, m);
+            if (!Draw(e.Canvas, paint, m, mounted)) return;
         }
         base.OnPaint(e);
     }
 
-    private void Draw(SKCanvas canvas, SKPaint paint, Metrics m)
+    private bool Draw(SKCanvas canvas, SKPaint paint, Metrics m, bool mounted)
     {
         if (offsets is null || cachedPitch != m.Pitch) {
             cachedPitch = m.Pitch;
@@ -403,18 +430,22 @@ public sealed class DotMatrixDisplay : Control
             canvas.DrawColor(new SKColor(back.R, back.G, back.B, back.A));
         var active = strong ? foreground : onColor ?? palette?.On ?? foreground;
         var dim = offColor ?? palette?.Off ?? foreground.WithAlpha(42);
-        if (glow && listener is null) {
+        if (glow && mounted && listener is null) {
             listener = new(this, AnimationScheduler.Default.Policy);
             listener.Attach();
         }
-        bool halo = glow && Enabled && !strong && !AnimationScheduler.Default.Policy.ShouldCompleteImmediately;
+        bool halo = glow && Enabled && !strong && (!mounted || !AnimationScheduler.Default.Policy.ShouldCompleteImmediately);
         var clip = canvas.LocalClipBounds;
         int start = Start;
         for (int cell = 0; cell < CellCount; cell++) {
             float left = m.Bounds.Left + cell * m.Stride;
             if (left + m.Stride + m.Diameter < clip.Left || left - m.Diameter > clip.Right) continue;
             int index = cell - start;
-            string? mask = index >= 0 && index < elements.Length ? Mask(elements[index]) : null;
+            string? mask = null;
+            if (index >= 0 && index < elements.Length) {
+                mask = Mask(elements[index]);
+                if (mask is null) return false;
+            }
             for (int row = 0; row < resolution.Rows; row++)
                 for (int col = 0; col < resolution.Columns; col++) {
                     bool lit = mask?[row * resolution.Columns + col] == '1';
@@ -431,17 +462,33 @@ public sealed class DotMatrixDisplay : Control
                     else canvas.DrawRect(x, y, m.Diameter, m.Diameter, paint);
                 }
         }
+        return true;
+    }
+
+    private void Disconnect()
+    {
+        contrast?.Detach();
+        contrast = null;
+        listener?.Detach();
+        listener = null;
+    }
+
+    /// <inheritdoc/>
+    protected override void OnParentChanged(EventArgs e)
+    {
+        Disconnect();
+        base.OnParentChanged(e);
     }
 
     /// <inheritdoc/>
     protected override void Dispose(bool disposing)
     {
         if (disposing) {
+            // A callback may dispose a still-mounted child. Keep the parent from
+            // allocating another backing bitmap for it on the next composition.
+            if (resolving && !IsDisposed && !Disposing && Visible) Visible = false;
+            Disconnect();
             cache.Clear();
-            contrast?.Detach();
-            contrast = null;
-            listener?.Detach();
-            listener = null;
             provider = null;
             elements = [];
             offsets = null;
