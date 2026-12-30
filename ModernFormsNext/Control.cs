@@ -2343,6 +2343,7 @@ namespace ModernFormsNext
                 RaisePaintBackground (e);
             RenderInteractionEffects (Animations.InteractionEffectLayer.AboveBackgroundBelowContent, e);
             OnPaint (e);
+            watermarkRenderer?.Draw(this, e.Canvas);
             RenderInteractionEffects (Animations.InteractionEffectLayer.AboveContent, e);
             RenderFocusOverlay (e);
 
@@ -2833,6 +2834,8 @@ namespace ModernFormsNext
                     ReleaseInputBindings();
                     ReleaseCommandBindings();
                     DisposeInteractionEffects ();
+                    watermarkRenderer?.Dispose();
+                    watermarkRenderer = null;
                     CancelOwnedControlAnimations();
                     DisposeLayoutTransitionConfiguration ();
                     DisposeResourceReferences ();

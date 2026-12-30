@@ -21,6 +21,8 @@ coverage. Qualification is scenario-specific and documented in the
 Designer uses design data and metadata. Toolbox and property support vary by
 type.
 
+For a local visual annotation on any managed control, see [Watermark layer](watermark-layer.md).
+
 ## Actions and selection
 
 | Public type | Base type | Runtime path | Guide |

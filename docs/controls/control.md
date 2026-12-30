@@ -35,6 +35,7 @@ control.Resize += (_, _) => form.Text = control.Size.ToString();
 | `Dock` | `DockStyle` | None | How the control consumes its parent's layout area. |
 | `Visible` | `bool` | Effective host/ancestor state | Combines local visibility with host and ancestor visibility. |
 | `TabStop` | `bool` | true | Allows tab traversal when the control can receive focus. |
+| `Watermark` | `WatermarkLayer?` | null | Optional [local visual annotation](watermark-layer.md). |
 
 ## Methods and behavior
 

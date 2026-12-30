@@ -92,6 +92,8 @@
     items:
     - name: Control
       href: content/docs/controls/control.md
+    - name: Watermark layer
+      href: content/docs/controls/watermark-layer.md
     - name: FlowLayoutPanel
       href: content/docs/controls/flow-layout-panel.md
     - name: GroupBox
