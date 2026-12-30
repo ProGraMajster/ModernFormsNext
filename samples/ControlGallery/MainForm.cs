@@ -33,6 +33,7 @@ namespace ControlGallery
             tree.Items.Add("BindingNavigator", ImageLoader.Get("button.png"));
             tree.Items.Add ("Dialogs", ImageLoader.Get ("button.png"));
             tree.Items.Add("DataGridView", ImageLoader.Get("button.png"));
+            tree.Items.Add("DescriptionList", ImageLoader.Get("button.png"));
             tree.Items.Add ("FileDialogs", ImageLoader.Get ("button.png"));
             tree.Items.Add ("FontDialog", ImageLoader.Get ("button.png"));
             tree.Items.Add ("FlowLayoutPanel", ImageLoader.Get ("button.png"));
@@ -173,6 +174,8 @@ namespace ControlGallery
                     return new GroupBoxPanel ();
                 case "ImageList":
                     return new ImageListPanel ();
+                case "DescriptionList":
+                    return new DescriptionListPanel();
                 case "Label":
                     return new LabelPanel ();
                 case "LinkLabel":

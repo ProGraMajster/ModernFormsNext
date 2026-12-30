@@ -305,6 +305,85 @@ public sealed class AndroidWindowingContractTests
     }
 
     [Fact]
+    public void DescriptionListUsesScaledAndroidTouchAndLogicalAccessibilityOrder()
+    {
+        using var f = new Fixture();
+        using var form = new Form();
+        var list = form.Controls.Add(new DescriptionList { Dock = DockStyle.Fill, Title = "Archive",
+            RightToLeft = RightToLeft.Yes, Columns = 2, MinimumColumnWidth = 210 });
+        int actions = 0;
+        DescriptionField[] record =
+        [
+            new DescriptionField("track", "Track", "Ocean") { Action = new DelegateCommand(() => actions++) },
+            new DescriptionField("credit", "Credit", null),
+            new DescriptionField("private", "Secret", "private") { Hidden = true },
+            new DescriptionField("source", "Source", new string('x', 100)) { FullWidth = true }
+        ];
+        list.SetFields(record);
+        form.Show();
+        var window = (AndroidWindowImpl)form.window;
+        f.Host.Geometry(window, new(320, 720), 2.25);
+        Assert.Equal(216, list.DeviceDpi);
+        var fields = list.GetFields();
+        int before = fields[2].Value.Height;
+        var manager = ThemeManager.Current;
+        var theme = manager.ActiveTheme ?? BuiltInThemes.Light;
+        double scale = manager.ActiveSnapshot?.TextScale ?? 1;
+        try
+        {
+            Assert.True(manager.Apply(BuiltInThemes.Dark, new ThemeApplyOptions { TextScale = 1.5 }).Success);
+            Assert.True(fields[2].Value.Height > before);
+            Assert.True(fields[1].Label.Top > fields[0].Label.Top);
+            var host = (WindowKit.Platform.Accessibility.IPlatformAccessibilityHost)window.InputRoot!;
+            using var session = new Accessibility.AndroidAccessibilitySession(host);
+            session.Attach();
+            var group = host.AccessibilityRoot!.GetChild(0)!;
+            string?[] Names() => session.Children(group).Select(id => session.Find(id)!.Name).ToArray();
+            string[] expected = ["Archive", "Track", "Track: Ocean", "Open Track", "Credit", "Credit: —",
+                "Source", "Source: " + new string('x', 100)];
+            Assert.Equal(expected, Names());
+            var action = Assert.Single(list.Controls.OfType<Button>());
+            var input = (IWindowSurfaceInput)window.InputRoot!;
+            var x = action.Left + action.Width / 2;
+            var y = action.Top + action.Height / 2;
+            input.Pointer(7, WindowSurfacePointerAction.Down, new(x, y));
+            input.Pointer(7, WindowSurfacePointerAction.Up, new(x, y));
+            Assert.Equal(1, actions);
+            Assert.True(action.Focused);
+            f.Host.Geometry(window, new(640, 720), 2.25);
+            Assert.Equal(fields[0].Label.Top, fields[1].Label.Top);
+            Assert.True(fields[0].Label.Left > fields[1].Label.Left);
+            Assert.True(action.Focused);
+            Assert.Equal(expected, Names());
+            // Rebind the same key between real pointer events on the managed surface.
+            int replacements = 0;
+            var next = new DescriptionField("track", "Track", "Ocean")
+                { Action = new DelegateCommand(() => replacements++) };
+            x = action.Left + action.Width / 2;
+            y = action.Top + action.Height / 2;
+            int downs = 0;
+            action.MouseDown += (_, _) => downs++;
+            input.Pointer(8, WindowSurfacePointerAction.Down, new(x, y));
+            Assert.Equal(1, downs);
+            var bounds = action.Bounds;
+            record[0] = next;
+            list.SetFields(record);
+            Assert.Equal(bounds, action.Bounds);
+            Assert.Same(action, Assert.Single(list.Controls.OfType<Button>()));
+            input.Pointer(8, WindowSurfacePointerAction.Up, new(x, y));
+            Assert.Equal((1, 0), (actions, replacements));
+            input.Pointer(9, WindowSurfacePointerAction.Down, new(x, y));
+            Assert.Equal(2, downs);
+            input.Pointer(9, WindowSurfacePointerAction.Up, new(x, y));
+            Assert.Equal((1, 1), (actions, replacements));
+        }
+        finally
+        {
+            Assert.True(manager.Apply(theme, new ThemeApplyOptions { TextScale = scale }).Success);
+        }
+    }
+
+    [Fact]
     public void ControlScreenBoundsIncludeNativeSafeAreaExactlyOnce()
     {
         using var f = new Fixture();

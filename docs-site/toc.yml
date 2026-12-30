@@ -50,6 +50,8 @@
     items:
     - name: DateTimePicker
       href: content/docs/controls/date-time-picker.md
+    - name: DescriptionList
+      href: content/docs/controls/description-list.md
     - name: Label
       href: content/docs/controls/label.md
     - name: LinkLabel
