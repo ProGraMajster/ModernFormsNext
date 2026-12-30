@@ -31,7 +31,7 @@ public sealed partial class WindowsUiaProviderTests
             try { await client.WaitForExitAsync(timeout.Token); }
             finally { if (!client.HasExited) client.Kill(entireProcessTree: true); }
             string output = await outputTask, error = await errorTask;
-            Assert.True(client.ExitCode == 0, $"LayoutPanel client failed: {error}\n{output}");
+            Assert.True(client.ExitCode == 0, $"LayoutPanel client exited with {client.ExitCode}: {error}\n{output}");
             Assert.Equal("LayoutPanel:PASS", output.Trim());
         }
         finally
