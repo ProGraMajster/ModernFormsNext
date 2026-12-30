@@ -8,6 +8,28 @@ namespace ModernFormsNext.WindowKit.Backend.Windows.Tests;
 public sealed partial class WindowsUiaProviderTests
 {
     [Fact]
+    public void RecordComparisonExposesOffscreenDecisionThroughUiaInvoke()
+    {
+        using var review = new RecordComparisonView { Size = new(320, 420) };
+        review.SetRows(Enumerable.Range(0, 100).Select(i => new RecordComparisonRow(
+            i.ToString(), $"Field {i}", null, new RecordDisplayValue("value"), RecordChangeKind.Added, true)));
+        using var surface = new SkiaControlSurface(review);
+        var root = ((IPlatformAccessibilityHost)surface).AccessibilityRoot!;
+        using var provider = WindowsUiaRootProvider.Create(new IntPtr(42), root, new InlineDispatcher());
+        var list = Assert.IsType<WindowsUiaProvider>(provider.Navigate(NavigateDirection.FirstChild));
+        var last = Assert.IsType<WindowsUiaProvider>(list.Navigate(NavigateDirection.LastChild));
+        Assert.StartsWith("Field 99, Added", last.PlatformObject.Name);
+        var details = Assert.IsType<WindowsUiaProvider>(last.Navigate(NavigateDirection.LastChild));
+        Assert.Equal("Details", details.PlatformObject.Name);
+        var use = Assert.IsType<WindowsUiaProvider>(details.Navigate(NavigateDirection.PreviousSibling));
+        Assert.Equal("Use", use.PlatformObject.Name);
+        ((IInvokeProvider)use).Invoke();
+        Assert.Equal(RecordChoice.Use, review.GetChoices()["99"]);
+        review.SetRows([]);
+        Assert.Throws<WindowsUiaElementNotAvailableException>(() => use.GetRuntimeId());
+    }
+
+    [Fact]
     public void CollectionViewNativeProviderNavigatesAndSelectsFullSourceWithoutScanningPeers()
     {
         var source = new ObservableCollection<object>(Enumerable.Range(0, 100_003).Select(index => (object)$"Entry {index}"));

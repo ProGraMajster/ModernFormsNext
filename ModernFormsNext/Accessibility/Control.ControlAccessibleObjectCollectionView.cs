@@ -1,6 +1,7 @@
 using System.Drawing;
 using ModernFormsNext.Accessibility;
 using ModernFormsNext.Virtualization;
+using FieldAction = ModernFormsNext.RecordComparisonView.FieldAction;
 
 namespace ModernFormsNext;
 
@@ -33,7 +34,9 @@ public partial class Control
             }
             if (collectionItemPeers.TryGetValue(index, out var weak) && weak.TryGetTarget(out var existing))
                 return PinCollectionItem(owner, index, existing);
-            var peer = new CollectionItemAccessibleObject(this, owner, index);
+            CollectionItemAccessibleObject peer = owner is RecordComparisonView.ReviewList review
+                ? new ReviewItemAccessibleObject(this, review, index)
+                : new CollectionItemAccessibleObject(this, owner, index);
             collectionItemPeers[index] = new(peer);
             return PinCollectionItem(owner, index, peer);
         }
@@ -169,7 +172,55 @@ public partial class Control
             return true;
         }
 
-        private sealed class CollectionItemAccessibleObject(ControlAccessibleObject root, CollectionView owner, int index)
+        // The logical occurrence owns its actions even when no visual container exists.
+        // Source resets retire the same indexed peer and its children together.
+        private sealed class ReviewItemAccessibleObject(ControlAccessibleObject root, RecordComparisonView.ReviewList list, int index)
+            : CollectionItemAccessibleObject(root, list, index)
+        {
+            private FieldButton? keep, use, details;
+            private RecordComparisonView.ReviewList? Review => IsAttached ? OwnerControl as RecordComparisonView.ReviewList : null;
+            public override string? Name { get => Review?.Describe(Index); set { } }
+            public override int GetChildCount() => Review is not { } review ? 0 : review.Editable(Index) ? 3 : 1;
+            public override AccessibleObject? GetChild(int childIndex)
+            {
+                int count = GetChildCount();
+                if ((uint)childIndex >= (uint)count) return null;
+                if (childIndex == count - 1) return details ??= new(this, FieldAction.Details);
+                return childIndex == 0 ? keep ??= new(this, FieldAction.Keep) : use ??= new(this, FieldAction.Use);
+            }
+
+            public override AccessibleObject? HitTest(int x, int y)
+            {
+                if (!Bounds.Contains(x, y)) return null;
+                for (int i = 0; i < GetChildCount(); i++)
+                    if (GetChild(i) is { } child && child.Bounds.Contains(x, y)) return child;
+                return this;
+            }
+
+            private sealed class FieldButton(ReviewItemAccessibleObject item, FieldAction choice) : AccessibleObject
+            {
+                public override AccessibleObject? Parent => item.IsAttached ? item : null;
+                public override AccessibilityView View => item.View;
+                public override AccessibleRole Role => AccessibleRole.PushButton;
+                public override AccessibleControlType ControlType => AccessibleControlType.Button;
+                public override string? Name { get => item.Review?.Caption(choice); set { } }
+                public override string? DefaultAction => Name;
+                public override Rectangle Bounds => item.Row is { } row && item.Review is { } review
+                    ? ToScreenBounds(row, review.ActionBounds(item.Index, choice)) : Rectangle.Empty;
+                public override AccessibleStates State =>
+                    (item.State & (AccessibleStates.Unavailable | AccessibleStates.Invisible | AccessibleStates.Offscreen)) |
+                    (item.Review?.Chosen(item.Index, choice) == true ? AccessibleStates.Pressed : AccessibleStates.None);
+                public override AccessibleActions SupportedActions =>
+                    item.IsAttached && item.IsOwnerAvailable ? AccessibleActions.Invoke : AccessibleActions.None;
+                public override bool PerformAction(AccessibleActions action, object? parameter = null)
+                    => action == AccessibleActions.Invoke && parameter is null && SupportedActions == action &&
+                        item.Review?.Apply(item.Index, choice) == true;
+                public override void DoDefaultAction() => PerformAction(AccessibleActions.Invoke);
+                public override AccessibleObject? Navigate(AccessibleNavigation direction) => NavigateLogicalObject(this, direction);
+            }
+        }
+
+        private class CollectionItemAccessibleObject(ControlAccessibleObject root, CollectionView owner, int index)
             : LogicalItemAccessibleObject(root, owner)
         {
             internal int Index = index;
@@ -179,7 +230,7 @@ public partial class Control
             public override AccessibilityView View => IsAttached ? base.View : AccessibilityView.Hidden;
             public override AccessibleRole Role => AccessibleRole.ListItem;
             public override AccessibleControlType ControlType => AccessibleControlType.ListItem;
-            private Control? Row => IsAttached && Owner is { } current && current.GetItemContainer(Index) is { } row &&
+            protected Control? Row => IsAttached && Owner is { } current && current.GetItemContainer(Index) is { } row &&
                 current.TryGetCurrentItemIndex(row, out int bound) && bound == Index ? row : null;
 
             public override string? Name

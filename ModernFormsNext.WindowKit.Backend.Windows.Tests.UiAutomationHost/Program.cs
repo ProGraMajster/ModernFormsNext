@@ -145,7 +145,7 @@ if (args.Contains("--lifecycle", StringComparer.Ordinal))
 
 using var form = new Form
 {
-    ClientSize = new Size(480, 240),
+    ClientSize = new Size(600, 490),
     Text = "ModernFormsNext UIA integration window"
 };
 
@@ -170,6 +170,8 @@ button.Command = new DelegateCommand(parameter =>
 });
 
 form.Controls.Add(button);
+var review = form.Controls.Add(new RecordComparisonView { Bounds = new Rectangle(24, 150, 540, 320) });
+review.SetRows([new("title", "Archive title", null, new RecordDisplayValue("Station"), RecordChangeKind.Added, true)]);
 form.Controls.Add(new Button {
     AccessibleAutomationId = "uia.integration.disabled-command",
     Text = "Unavailable command",

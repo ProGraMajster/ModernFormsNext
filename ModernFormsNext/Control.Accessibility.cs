@@ -339,7 +339,19 @@ public partial class Control
         }
     }
 
-    private void NotifyPlatformAccessibilityClients(AccessibleEvents accEvent, int objectID, int childID)
+    // Logical children have no Control of their own. Keep the actual semantic sender
+    // on both routes so UIA reads the changed item's name instead of the list's name.
+    internal void NotifyLogicalPeer(AccessibleObject peer, AccessibleEvents change)
+    {
+        try { peer.NotifyClients(change, 0, 0); }
+        finally
+        {
+            if (!IsDisposed && !Disposing && peer.View != AccessibilityView.Hidden)
+                NotifyPlatformAccessibilityClients(change, 0, 0, peer);
+        }
+    }
+
+    private void NotifyPlatformAccessibilityClients(AccessibleEvents accEvent, int objectID, int childID, AccessibleObject? peer = null)
     {
         // Windowless Skia hosts use the same canonical notification path, but have no WindowBase
         // on which to invoke the window service. Route only to their existing synthetic root.
@@ -347,11 +359,11 @@ public partial class Control
         while (root.Parent is { } parent)
             root = parent;
         if (root is ControlAdapter adapter && adapter.TryNotifySurfaceAccessibility(
-            PlatformAccessibleObjectAdapter.From(AccessibilityObject)!, (int)accEvent, objectID, childID))
+            PlatformAccessibleObjectAdapter.From(peer ?? AccessibilityObject)!, (int)accEvent, objectID, childID))
             return;
         if (root is IControlSurfaceAccessibilitySink surface)
         {
-            surface.NotifyAccessibility(PlatformAccessibleObjectAdapter.From(AccessibilityObject)!,
+            surface.NotifyAccessibility(PlatformAccessibleObjectAdapter.From(peer ?? AccessibilityObject)!,
                 (int)accEvent, objectID, childID);
             return;
         }
@@ -366,7 +378,7 @@ public partial class Control
         {
             uiaService.NotifyClients(
                 owner.window,
-                PlatformAccessibleObjectAdapter.From(AccessibilityObject)!,
+                PlatformAccessibleObjectAdapter.From(peer ?? AccessibilityObject)!,
                 (int)accEvent,
                 objectID,
                 childID);
