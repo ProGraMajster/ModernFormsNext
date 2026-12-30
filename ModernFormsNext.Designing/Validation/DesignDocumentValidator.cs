@@ -8,7 +8,7 @@ namespace ModernFormsNext.Designing;
 /// <remarks>
 /// This validator focuses on model integrity needed by the designer host and C# generator:
 /// non-empty names, C# identifier validity, duplicate control names, non-negative
-/// sizes, and non-empty control type names.
+/// sizes, non-empty control type names and telemetry metrics and ordered thresholds.
 /// </remarks>
 public sealed partial class DesignDocumentValidator
 {
@@ -238,6 +238,9 @@ public sealed partial class DesignDocumentValidator
 
             if (control.Bounds.Width < 0 || control.Bounds.Height < 0)
                 result.AddError($"Control '{control.Name}' has negative width or height.");
+
+            if (DesignTelemetryProperties.GetError(control) is { } error)
+                result.AddError($"Control '{control.Name}': {error}");
 
             ValidateControls(document, control.Children, result, names, $"{path}.{control.Name}");
             index++;

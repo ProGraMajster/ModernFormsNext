@@ -68,6 +68,10 @@ Windows is primary. Android is [experimental](../platforms/android.md). Managed 
 
 The reflected Designer supports the scalar properties above. Set Skia colors and runtime bindings in code. Preview needs no network, radio or hardware adapter.
 
+For a new indicator, set MediumThreshold to 80 before raising LowThreshold to 70. For 5/10, lower LowThreshold to 5 first. Equal limits are valid. The preview and generated initializer choose a safe order from the saved pair. Each changed limit raises its event once.
+
+Clear a threshold field and commit the edit to remove its local setting. The default is 20 for LowThreshold or 50 for MediumThreshold. Resetting the middle limit while the low limit is 70 would invert the pair. The grid rejects that edit and preserves both values and the undo history. Clear the low limit first, then the middle limit. For 5/10, reset in the opposite order. Undo and redo apply to each accepted edit.
+
 ## Accessibility and practical considerations
 
 The read-only accessible name defaults to Text or Signal. Set AccessibleName to identify the connection. Zero exposes a numeric range. Missing data exposes only its state description. No action or keyboard focus is required.

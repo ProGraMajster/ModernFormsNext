@@ -787,7 +787,13 @@ internal sealed class DesignerSurfaceRenderer : IDisposable
             ((NavigationPage)control).EnableNavigationBarPreview();
         else if (control.GetType() == typeof(AppShell))
             ((AppShell)control).EnableNavigationBarPreview();
-        foreach (var property in node.Properties)
+        if (control is TelemetryIndicator && DesignTelemetryProperties.GetError(node) is { } telemetryError)
+        {
+            propertyErrors.Add(telemetryError);
+            return 0;
+        }
+        foreach (var property in DesignTelemetryProperties.InitializationOrder(node,
+            (control as TelemetryIndicator)?.MediumThreshold ?? 50))
         {
             var propertyPath = NormalizeRuntimePropertyPath(property.Key);
 

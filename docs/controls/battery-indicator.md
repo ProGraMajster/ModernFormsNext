@@ -74,6 +74,10 @@ Windows is primary. Android is experimental. Managed density, text scaling and s
 
 The scalar properties in the table use the reflected Designer editor. Configure nullable Skia colors, application bindings and handlers in C#. No service is contacted in preview. See the [Designer host guide](../visual-studio-designer-host.md).
 
+For a new indicator, set MediumThreshold to 80 before raising LowThreshold to 70. For 5/10, lower LowThreshold to 5 first. Equal limits are valid. The preview and generated initializer choose a safe order from the saved pair. Each changed limit raises its event once.
+
+Clear a threshold field and commit the edit to remove its local setting. The default is 20 for LowThreshold or 50 for MediumThreshold. Resetting the middle limit while the low limit is 70 would invert the pair. The grid rejects that edit and preserves both values and the undo history. Clear the low limit first, then the middle limit. For 5/10, reset in the opposite order. Undo and redo apply to each accepted edit.
+
 ## Accessibility and practical considerations
 
 The accessible name defaults to Text or Battery. Use a device-specific AccessibleName. The read-only percentage range is absent for missing data. The description includes low and charging independently of visible text. The indicator does not take focus or offer editing actions.

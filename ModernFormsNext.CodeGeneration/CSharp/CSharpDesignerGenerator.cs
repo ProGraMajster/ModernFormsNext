@@ -17,6 +17,8 @@ namespace ModernFormsNext.CodeGeneration.CSharp;
 /// layout. Child collections are mapped from persisted front-to-back order to the runtime
 /// collection's last-index-is-front representation. Sequential flow, table, and tab containers
 /// retain authored order because their collection order also defines their content sequence.
+/// Battery and signal threshold assignments preserve the ordered pair during initialization,
+/// even when both authored limits lie outside the default band.
 /// It does not depend on Visual Studio SDK services and is deterministic for a
 /// given document and option set.
 /// Authored type names are bounded C# named-type syntax, not executable source fragments.
@@ -376,7 +378,7 @@ public sealed class CSharpDesignerGenerator
         if (!control.IsInherited && !control.Properties.ContainsKey(DockPropertyName))
             writer.WriteLine($"        {controlExpression}.Dock = ModernFormsNext.DockStyle.None;");
 
-        foreach (var property in control.Properties)
+        foreach (var property in DesignTelemetryProperties.InitializationOrder(control))
         {
             if (property.Key == Drawing.ProjectAssetPath.ImageProperty)
             {

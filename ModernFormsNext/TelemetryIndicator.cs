@@ -87,6 +87,9 @@ public abstract class TelemetryIndicator : Control
     public event EventHandler? StateChanged;
 
     /// <summary>Gets or sets the inclusive low limit, initially 20 percent.</summary>
+    /// <remarks>To move both limits above the current middle limit, raise <see cref="MediumThreshold"/>
+    /// first. An incompatible assignment leaves both limits unchanged. Clear this Designer field
+    /// to restore 20 when the current middle limit permits it.</remarks>
     /// <exception cref="ArgumentOutOfRangeException">The limit is nonfinite or outside [0, MediumThreshold].</exception>
     [DefaultValue(20d)]
     public double LowThreshold
@@ -100,6 +103,9 @@ public abstract class TelemetryIndicator : Control
     public event EventHandler? LowThresholdChanged;
 
     /// <summary>Gets or sets the inclusive middle limit, initially 50 percent. The low band wins ties.</summary>
+    /// <remarks>To move both limits below the current low limit, lower <see cref="LowThreshold"/>
+    /// first. Clear this Designer field to restore 50 when the current low limit permits it.
+    /// Generated initialization and preview apply each authored limit once in a valid order.</remarks>
     /// <exception cref="ArgumentOutOfRangeException">The limit is nonfinite or outside [LowThreshold, 100].</exception>
     [DefaultValue(50d)]
     public double MediumThreshold
