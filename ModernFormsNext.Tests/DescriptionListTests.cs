@@ -168,6 +168,77 @@ public sealed class DescriptionListTests
     }
 
     [Fact]
+    public void CallbackFailureCannotLeavePreviousCommandLiveOrRetainPartialBinding()
+    {
+        using var list = new DescriptionList();
+        using var surface = new SkiaControlSurface(list);
+        var calls = new List<object?>();
+        var source = new ObservableCollection<Item> { new("key", 1) };
+        Func<Control> factory = () => new Label();
+        var command = new DelegateCommand(calls.Add);
+        list.Bind(source, i => new DescriptionField(i.Key, i.Key, i.Number) { ContentFactory = factory, Action = command });
+        var oldAction = Assert.Single(list.Controls.OfType<Button>());
+        var oldValue = list.GetFields()[0].Value;
+        oldValue.TextChanged += (_, _) => list.SetFields();
+        var staged = new Label();
+        Assert.Throws<InvalidOperationException>(() => list.SetFields(
+            new DescriptionField("key", "New", 2) { ContentFactory = factory, Action = command },
+            new DescriptionField("extra", "Extra", 3) { ContentFactory = () => staged }));
+        oldAction.PerformClick();
+        Assert.Empty(calls);
+        Assert.Equal(0, source[0].Subscribers);
+        Assert.True(staged.IsDisposed);
+        Assert.Empty(list.GetFields());
+        list.SetFields(new DescriptionField("recovered", "Valid", 1));
+        Assert.Equal("recovered", Assert.Single(list.GetFields()).Key);
+    }
+
+    [Fact]
+    public void DisposalFromControlAddedStopsPublishingAndReleasesStagedChildren()
+    {
+        using var list = new DescriptionList();
+        var item = new Item("key", 1);
+        var staged = new Label();
+        list.ControlAdded += (_, _) => list.Dispose();
+        list.Bind(new[] { item }, i => new DescriptionField(i.Key, i.Key, i.Number)
+            { ContentFactory = () => staged, AllowCopy = true });
+        Assert.True(list.IsDisposed);
+        Assert.True(staged.IsDisposed);
+        Assert.Equal(0, item.Subscribers);
+        Assert.All(list.Controls, child => Assert.True(child.IsDisposed));
+    }
+
+    [Fact]
+    public void ThrowingSizeCallbackReleasesThePublishedSourceAndKeepsOriginalError()
+    {
+        using var list = new DescriptionList();
+        var source = new Item("a", 1);
+        var custom = new Button();
+        custom.SizeChanged += (_, _) => throw new IOException("size observer");
+        var error = Assert.Throws<IOException>(() => list.Bind(new[] { source }, i =>
+            new DescriptionField(i.Key, i.Key, i.Number) { ContentFactory = () => custom, AllowCopy = true }));
+        Assert.Equal("size observer", error.Message);
+        Assert.True(custom.IsDisposed);
+        Assert.Equal(0, source.Subscribers);
+        Assert.Empty(list.Controls);
+    }
+
+    [Fact]
+    public void ReparentFromTextCallbackRetainsTheNewOwnerAndRetiresPartialContent()
+    {
+        using var original = new Panel();
+        using var replacement = new Panel();
+        var list = original.Controls.Add(new DescriptionList());
+        var value = new Label();
+        value.TextChanged += (_, _) => replacement.Controls.Add(list);
+        Assert.Throws<InvalidOperationException>(() => list.SetFields(
+            new DescriptionField("a", "A", 1) { ContentFactory = () => value, AllowCopy = true }));
+        Assert.Same(replacement, list.Parent);
+        Assert.Empty(list.Controls);
+        Assert.True(value.IsDisposed);
+    }
+
+    [Fact]
     public void RebindingInsideClickCannotExecuteEitherGeneration()
     {
         var memory = ClipboardTestService.GetOrRegister();

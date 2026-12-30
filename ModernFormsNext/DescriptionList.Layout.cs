@@ -11,6 +11,7 @@ public sealed partial class DescriptionList
     private bool stacked, showColon, showBorder, showSeparators;
     private ContentAlignment valueAlignment = ContentAlignment.TopLeft;
     private readonly List<int> separators = [];
+    private bool arranging;
 
     /// <summary>Gets or sets the optional heading. Null and empty suppress it.</summary>
     [DefaultValue("")]
@@ -115,10 +116,25 @@ public sealed partial class DescriptionList
             var list = (DescriptionList)container;
             if (list.rows == null || list.retired) return false;
             var bounds = list.DisplayRectangle;
-            int height = list.Arrange(bounds, true);
-            CommonProperties.SetLayoutBounds(list, new(Math.Max(0, bounds.Width), height));
-            return false;
+            int height;
+            list.arranging = true;
+            try { height = list.Arrange(bounds, true); }
+            finally { list.arranging = false; }
+            // The columns always fit their viewport. Publishing its old width as a minimum
+            // would request a horizontal scrollbar when a vertical one first appears.
+            CommonProperties.SetLayoutBounds(list, new(0, height));
+            return list.AutoSize;
         }
+    }
+
+    /// <inheritdoc/>
+    protected override void OnLayout(LayoutEventArgs e)
+    {
+        int width = DisplayRectangle.Width;
+        base.OnLayout(e);
+        // ScrollableControl commits chrome after the engine publishes content height.
+        // Reconcile a changed viewport once, including removal of the last scrollbar.
+        if (!retired && DisplayRectangle.Width != width) base.OnLayout(e);
     }
 
     /// <inheritdoc/>
@@ -127,6 +143,9 @@ public sealed partial class DescriptionList
     /// <summary>Measures the wrapped record at a proposed logical width without moving children.</summary>
     /// <param name="proposedSize">Width constraint, or zero for the current width. Height is unconstrained.</param>
     /// <returns>The logical width and required height including padding and outline.</returns>
+    /// <remarks>Use AutoSize inside a flow layout for a content-sized height. Use a bounded height
+    /// and AutoScroll for a viewport. When the vertical scrollbar changes visibility, a second
+    /// layout pass fits the columns to the committed viewport.</remarks>
     public override Size GetPreferredSize(Size proposedSize)
     {
         int width = proposedSize.Width is <= 0 or int.MaxValue ? Width : proposedSize.Width;
@@ -157,10 +176,11 @@ public sealed partial class DescriptionList
 
         foreach (var row in rows)
         {
+            if (retired) break;
             int span = row.Field.FullWidth ? count : Math.Min(count, row.Field.Span);
             if (col + span > count)
             {
-                if (apply && ShowSeparators) separators.Add(bottom + rowGap / 2);
+                if (apply && ShowSeparators) separators.Add(bottom + rowGap / 2 - bounds.Top);
                 y = bottom + rowGap;
                 col = 0;
             }
@@ -216,7 +236,7 @@ public sealed partial class DescriptionList
 
         void Place(Control control, int left, int top, int w, int h)
         {
-            if (!apply) return;
+            if (!apply || retired) return;
             int position = bounds.Left + inset + (rtl ? width - left - w : left);
             if (control.Bounds != new Rectangle(position, top, w, h))
                 control.SetBounds(position, top, w, h);
@@ -257,7 +277,13 @@ public sealed partial class DescriptionList
         float edge = paint.StrokeWidth / 2;
         if (ShowBorder) e.Canvas.DrawRect(edge, edge, ScaledWidth - 2 * edge, ScaledHeight - 2 * edge, paint);
         if (ShowSeparators)
-            foreach (int y in separators)
-                e.Canvas.DrawLine(0, e.LogicalToDeviceUnits(y), ScaledWidth, e.LogicalToDeviceUnits(y), paint);
+        {
+            var viewport = DisplayRectangle;
+            foreach (int offset in separators)
+            {
+                int y = e.LogicalToDeviceUnits(viewport.Top + offset);
+                e.Canvas.DrawLine(e.LogicalToDeviceUnits(viewport.Left), y, e.LogicalToDeviceUnits(viewport.Right), y, paint);
+            }
+        }
     }
 }

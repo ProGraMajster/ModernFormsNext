@@ -312,10 +312,14 @@ public sealed class AndroidWindowingContractTests
         var list = form.Controls.Add(new DescriptionList { Dock = DockStyle.Fill, Title = "Archive",
             RightToLeft = RightToLeft.Yes, Columns = 2, MinimumColumnWidth = 210 });
         int actions = 0;
-        list.SetFields(new DescriptionField("track", "Track", "Ocean") { Action = new DelegateCommand(() => actions++) },
+        DescriptionField[] record =
+        [
+            new DescriptionField("track", "Track", "Ocean") { Action = new DelegateCommand(() => actions++) },
             new DescriptionField("credit", "Credit", null),
             new DescriptionField("private", "Secret", "private") { Hidden = true },
-            new DescriptionField("source", "Source", new string('x', 100)) { FullWidth = true });
+            new DescriptionField("source", "Source", new string('x', 100)) { FullWidth = true }
+        ];
+        list.SetFields(record);
         form.Show();
         var window = (AndroidWindowImpl)form.window;
         f.Host.Geometry(window, new(320, 720), 2.25);
@@ -328,7 +332,6 @@ public sealed class AndroidWindowingContractTests
         try
         {
             Assert.True(manager.Apply(BuiltInThemes.Dark, new ThemeApplyOptions { TextScale = 1.5 }).Success);
-            list.PerformLayout();
             Assert.True(fields[2].Value.Height > before);
             Assert.True(fields[1].Label.Top > fields[0].Label.Top);
             var host = (WindowKit.Platform.Accessibility.IPlatformAccessibilityHost)window.InputRoot!;
@@ -352,6 +355,27 @@ public sealed class AndroidWindowingContractTests
             Assert.True(fields[0].Label.Left > fields[1].Label.Left);
             Assert.True(action.Focused);
             Assert.Equal(expected, Names());
+            // Rebind the same key between real pointer events on the managed surface.
+            int replacements = 0;
+            var next = new DescriptionField("track", "Track", "Ocean")
+                { Action = new DelegateCommand(() => replacements++) };
+            x = action.Left + action.Width / 2;
+            y = action.Top + action.Height / 2;
+            int downs = 0;
+            action.MouseDown += (_, _) => downs++;
+            input.Pointer(8, WindowSurfacePointerAction.Down, new(x, y));
+            Assert.Equal(1, downs);
+            var bounds = action.Bounds;
+            record[0] = next;
+            list.SetFields(record);
+            Assert.Equal(bounds, action.Bounds);
+            Assert.Same(action, Assert.Single(list.Controls.OfType<Button>()));
+            input.Pointer(8, WindowSurfacePointerAction.Up, new(x, y));
+            Assert.Equal((1, 0), (actions, replacements));
+            input.Pointer(9, WindowSurfacePointerAction.Down, new(x, y));
+            Assert.Equal(2, downs);
+            input.Pointer(9, WindowSurfacePointerAction.Up, new(x, y));
+            Assert.Equal((1, 1), (actions, replacements));
         }
         finally
         {

@@ -8,7 +8,11 @@ namespace ModernFormsNext;
 
 /// <summary>Shows the labeled values of one record in a responsive, read-only grid.</summary>
 /// <remarks>Use on the owning UI thread. The control owns its child collection. Set fields or
-/// bind a source instead of manipulating children. Visual reflow preserves logical order.</remarks>
+/// bind a source instead of manipulating children. Visual reflow preserves logical order.
+/// Validation, formatting and factory failures leave the previous projection in place.
+/// Do not rebind or move the list from child callbacks. A failure during child publication
+/// clears the partial record and detaches its binding before propagating the error. Disposal
+/// stops publication. A later <see cref="SetFields"/> or Bind can populate a surviving list.</remarks>
 /// <example><code>
 /// var details = new DescriptionList { Title = "Media" };
 /// details.SetFields(new DescriptionField("duration", "Seconds", 72) { AllowCopy = true });
@@ -105,6 +109,7 @@ public sealed partial class DescriptionList : Panel
 
     /// <summary>Replaces any binding with a snapshot of the supplied fields. Pass no fields to clear.</summary>
     /// <param name="fields">Ordered descriptors, including any hidden fields.</param>
+    /// <exception cref="ArgumentNullException">The array is null.</exception>
     /// <exception cref="ArgumentException">A field or its identity, label, action caption or span is invalid.</exception>
     /// <exception cref="InvalidOperationException">A callback reenters projection or returns an invalid control.</exception>
     public void SetFields(params DescriptionField[] fields)
@@ -120,6 +125,8 @@ public sealed partial class DescriptionList : Panel
     /// <param name="label">Selects the accessible label.</param>
     /// <param name="value">Selects the raw value, which may be null.</param>
     /// <exception cref="ArgumentNullException">A required argument is null.</exception>
+    /// <exception cref="ArgumentException">A selector returns an invalid key or label.</exception>
+    /// <exception cref="InvalidOperationException">A callback reenters projection.</exception>
     public void Bind<T>(IEnumerable<T> items, Func<T, string> key, Func<T, string> label, Func<T, object?> value)
     {
         ArgumentNullException.ThrowIfNull(key);
@@ -147,6 +154,7 @@ public sealed partial class DescriptionList : Panel
     }
 
     /// <summary>Reevaluates selectors and formatting, for example after a nonobservable edit.</summary>
+    /// <exception cref="ArgumentException">The current source contains invalid descriptors or unstable keys.</exception>
     /// <exception cref="InvalidOperationException">A callback reenters projection or returns an invalid control.</exception>
     public void RefreshFields() => Apply(binding, culture);
 
@@ -162,6 +170,7 @@ public sealed partial class DescriptionList : Panel
     /// <remarks>The value is captured before dispatch. A later rebind cannot cancel an accepted OS write.
     /// Completion never reads the current record or updates its controls.</remarks>
     /// <exception cref="ObjectDisposedException">The list has been disposed.</exception>
+    /// <exception cref="InvalidOperationException">A callback attempts to copy during projection.</exception>
     public Task<bool> TryCopyAsync(string key)
     {
         Verify();
@@ -190,7 +199,7 @@ public sealed partial class DescriptionList : Panel
     {
         ObjectDisposedException.ThrowIf(retired || IsDisposed, this);
         GetFocusScope().VerifyAccess();
-        if (updating)
+        if (updating || arranging)
         {
             interrupted = true;
             throw new InvalidOperationException("Cannot change description fields during projection.");
@@ -277,16 +286,35 @@ public sealed partial class DescriptionList : Panel
             }
             ObjectDisposedException.ThrowIf(retired, this);
             if (interrupted) throw new InvalidOperationException("Projection was interrupted by a nested update.");
-            Subscribe(next, items);
-            culture = format;
-            invalidSource = false;
-            Publish(prepared);
+            var lifetime = new AccessibilityControlLifetime(this);
+            try
+            {
+                Subscribe(next, items);
+                culture = format;
+                Publish(prepared, lifetime);
+                if (!retired)
+                {
+                    CheckPublication(lifetime);
+                    invalidSource = false;
+                }
+            }
+            catch (Exception failure)
+            {
+                // No rollback through arbitrary setters. Once publication has called user
+                // code, retire the partial record and every command before reporting failure.
+                invalidSource = true;
+                if (!retired) RetirePartialRecord(failure);
+                throw;
+            }
         }
         finally
         {
-            updating = false;
-            foreach (var control in owned)
-                if (control.Parent == null) control.Dispose();
+            try
+            {
+                foreach (var control in owned)
+                    if (control.Parent == null && !control.IsDisposed) control.Dispose();
+            }
+            finally { updating = false; }
         }
 
         T Own<T>(T child) where T : Control
@@ -303,9 +331,42 @@ public sealed partial class DescriptionList : Panel
         }
     }
 
-    private void Publish(List<Row> prepared)
+    private void CheckPublication(AccessibilityControlLifetime lifetime)
+    {
+        if (interrupted || !lifetime.IsCurrent)
+            throw new InvalidOperationException("Description publication was interrupted by a callback.");
+    }
+
+    private void RetirePartialRecord(Exception original)
+    {
+        List<Exception> errors = [original];
+        rows = [];
+        SuspendLayout();
+        try
+        {
+            try { Subscribe(null, new(ReferenceEqualityComparer.Instance)); }
+            catch (Exception error) { errors.Add(error); }
+            foreach (var child in Controls.ToArray())
+            {
+                if (child == heading || retired) continue;
+                try { Controls.Remove(child); }
+                catch (Exception error) { errors.Add(error); }
+                try { if (child.Parent == null && !child.IsDisposed) child.Dispose(); }
+                catch (Exception error) { errors.Add(error); }
+            }
+        }
+        finally
+        {
+            try { ResumeLayout(!retired); }
+            catch (Exception error) { errors.Add(error); }
+        }
+        if (errors.Count > 1) throw new AggregateException(errors);
+    }
+
+    private void Publish(List<Row> prepared, AccessibilityControlLifetime lifetime)
     {
         SuspendLayout();
+        bool completed = false;
         try
         {
             var children = new List<Control>();
@@ -322,15 +383,22 @@ public sealed partial class DescriptionList : Panel
             foreach (var child in Controls.ToArray())
             {
                 if (retained.Contains(child)) continue;
-                Controls.Remove(child);
-                if (child != heading) child.Dispose();
+                try { Controls.Remove(child); }
+                finally { if (child != heading && child.Parent == null) child.Dispose(); }
+                if (retired) return;
+                CheckPublication(lifetime);
             }
             for (int i = 0; i < children.Count; i++)
             {
                 var child = children[i];
                 if (child.Parent == null) Controls.Add(child);
+                if (retired) return;
+                CheckPublication(lifetime);
+                if (child.Parent != this || child.IsDisposed)
+                    throw new InvalidOperationException("A generated field was removed during publication.");
                 Controls.SetChildIndex(child, i);
                 child.TabIndex = i;
+                if (retired) return;
             }
             foreach (var row in rows)
             {
@@ -339,7 +407,11 @@ public sealed partial class DescriptionList : Panel
                 row.Caption.AccessibleName = field.Label;
                 row.Caption.Image = field.Icon;
                 row.Value.Text = row.Text;
+                if (retired) return;
+                CheckPublication(lifetime);
                 row.Value.AccessibleName = $"{field.Label}: {row.Text}";
+                if (retired) return;
+                CheckPublication(lifetime);
                 if (row.Copy is { } copy)
                 {
                     copy.AccessibleName = $"Copy {field.Label}";
@@ -358,11 +430,13 @@ public sealed partial class DescriptionList : Panel
                     action.AccessibleName = $"{field.ActionText} {field.Label}";
                     action.BindCommand(field.Action!, field.Value);
                 }
+                if (retired) return;
             }
             PerformLayout();
+            completed = true;
         }
-        finally { ResumeLayout(true); }
-        Invalidate();
+        finally { ResumeLayout(completed && !retired); }
+        if (!retired) Invalidate();
     }
 
     /// <inheritdoc/>
@@ -372,7 +446,7 @@ public sealed partial class DescriptionList : Panel
         {
             retired = true;
             Subscribe(null, new(ReferenceEqualityComparer.Instance));
-            rows.Clear();
+            rows = [];
             if (heading.Parent == null) heading.Dispose();
         }
         base.Dispose(disposing);
