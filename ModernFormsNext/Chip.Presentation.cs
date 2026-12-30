@@ -55,11 +55,11 @@ public sealed partial class Chip
     protected override Size DefaultSize => new(120, 40);
 
     private bool Rtl => RightToLeft == RightToLeft.Yes;
-    private int CloseWidth => Removable ? Math.Min(40, Width / 2) : 0;
+    private int CloseWidth => Removable ? Math.Min(40, Width / 2 + (Kind == ChipKind.Passive ? Width % 2 : 0)) : 0;
 
     /// <summary>Gets the close hit area in logical client coordinates, empty when removal is off.</summary>
     [Browsable(false), DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
-    public Rectangle CloseBounds => Removable ? new(Rtl ? 0 : Width - CloseWidth, 0, CloseWidth, Height) : Rectangle.Empty;
+    public Rectangle CloseBounds => HasClose ? new(Rtl ? 0 : Width - CloseWidth, 0, CloseWidth, Height) : Rectangle.Empty;
 
     private void UpdateCloseName() => close.AccessibleName = $"{RemoveText} {Text}".TrimEnd();
 
@@ -86,6 +86,15 @@ public sealed partial class Chip
         base.OnRightToLeftChanged(e);
         RetireInput();
         PerformLayout();
+    }
+
+    /// <inheritdoc/>
+    protected override void OnResize(EventArgs e)
+    {
+        base.OnResize(e);
+        if (close is null || retiring) return;
+        RetireInput();
+        UpdateTargets();
     }
 
     /// <inheritdoc/>
@@ -284,7 +293,7 @@ public sealed partial class Chip
         public override AccessibleControlType ControlType => AccessibleControlType.Button;
         public override AccessibleRole Role => AccessibleRole.PushButton;
         public override AccessibleActions SupportedActions => Owner is { Visible: true, Enabled: true, IsDisposed: false,
-            Parent: Chip { Available: true, Removable: true, AccessibilityView: not AccessibilityView.Hidden } }
+            Parent: Chip { Available: true, HasClose: true, AccessibilityView: not AccessibilityView.Hidden } }
             ? AccessibleActions.Invoke | AccessibleActions.Focus : AccessibleActions.None;
 
         public override bool PerformAction(AccessibleActions action, object? parameter = null) =>
@@ -328,7 +337,7 @@ public sealed partial class Chip
             _ => AccessibleActions.None
         };
         public override AccessibleActions SupportedActions =>
-            Target is { Available: true, Visible: true, AccessibilityView: not AccessibilityView.Hidden }
+            Target is { Available: true, HasBody: true, Visible: true, AccessibilityView: not AccessibilityView.Hidden }
                 ? Primary | AccessibleActions.Focus : AccessibleActions.None;
         public override bool PerformAction(AccessibleActions action, object? parameter = null) =>
             parameter is null && action != 0 && SupportedActions != 0 &&
@@ -336,7 +345,7 @@ public sealed partial class Chip
 
         protected override IEnumerable<AccessibleObject> GetAccessibilityChildren()
         {
-            if (Target is { Removable: true, Visible: true, IsDisposed: false } chip)
+            if (Target is { HasClose: true, Visible: true, IsDisposed: false } chip && chip.PathVisible)
                 yield return chip.close.AccessibilityObject;
         }
     }

@@ -51,7 +51,9 @@ Set Kind back to Passive to clear a choice or filter. Clear HasError after valid
 Configure Style, StyleHover, StylePressed, StyleFocused, StyleDisabled, StyleError and
 StyleChecked independently. At rest error takes precedence over checked. Interaction
 priority is disabled, pressed, hover, focus, then rest. Invalidate after live style edits.
-The body and close split narrow widths equally below 80 logical pixels. Use a group
+Passive text has no Tab stop or focus action. Its close button remains reachable.
+Below 80 logical pixels each target gets half the width, rounded toward the active body
+or toward close for passive text. A zero-area part cannot be activated. Use a group
 to preserve at least 40 logical pixels per target and ellipsize long text.
 
 ## Events

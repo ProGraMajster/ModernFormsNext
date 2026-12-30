@@ -45,6 +45,7 @@ public sealed partial class Chip : Control, ICommandBindingTargetProvider
     private bool selected, busy, retiring, detached, error, removable, showCheck = true;
     private SKBitmap? icon;
     private IChipContent? content;
+    private bool tabEntry = true;
     private int revision;
     private int? pointer;
     private Keys armedKey;
@@ -63,6 +64,7 @@ public sealed partial class Chip : Control, ICommandBindingTargetProvider
         ApplyStateDefaults();
         close = Controls.AddImplicitControl(new CloseTarget(this) { Visible = false });
         UpdateCloseName();
+        UpdateTargets();
     }
 
     /// <summary>Gets or sets the ordinal identity before attachment. Defaults to a generated unique string.</summary>
@@ -92,6 +94,7 @@ public sealed partial class Chip : Control, ICommandBindingTargetProvider
             if (!Enum.IsDefined(value)) throw new ArgumentOutOfRangeException(nameof(value));
             if (kind == value) return;
             kind = value;
+            UpdateTargets();
             NotifyAccessibilityClients(AccessibleEvents.StateChange);
             RetireInput();
             command.RefreshOwner();
@@ -119,7 +122,8 @@ public sealed partial class Chip : Control, ICommandBindingTargetProvider
             if (removable == value) return;
             RetireInput();
             bool restore = close.Focused;
-            close.Visible = removable = value;
+            removable = value;
+            UpdateTargets();
             NotifyAccessibilityClients(AccessibleEvents.Reorder);
             if (restore && !value && Available) Select();
             MeasureChanged();
@@ -189,7 +193,8 @@ public sealed partial class Chip : Control, ICommandBindingTargetProvider
     /// <summary>Raised on accepted removal. Standalone and bound owners handle removal here.</summary>
     public event EventHandler? RemovalRequested;
 
-    internal bool Available => !retiring && !IsDisposed && !Disposing && !detached && Enabled && PathVisible;
+    internal bool Available => !retiring && !IsDisposed && !Disposing && !detached && Enabled && PathVisible
+        && Parent is not ChipGroup { Publishing: true };
 
     private bool PathVisible
     {
@@ -199,21 +204,39 @@ public sealed partial class Chip : Control, ICommandBindingTargetProvider
             // during construction, then the actual window's visibility when attached.
             for (Control? node = this; node is not null; node = node.Parent)
             {
-                if (node is ControlAdapter root) return root.Visible && root.IsFocusRootAvailable;
+                if (node is ControlAdapter root) return root.ParentForm.Visible && root.IsFocusRootAvailable;
                 if (!node.DesiredVisibility || node.IsDisposed || node.Disposing) return false;
             }
             return true;
         }
     }
     internal bool SelectableKind => Kind is ChipKind.Filter or ChipKind.Choice;
-    internal bool Eligible => Available && SelectableKind;
+    // Selection is item state. Ancestor visibility and availability gate input only.
+    internal bool Eligible => SelectableKind && !retiring && !IsDisposed && !Disposing
+        && !detached && DesiredVisibility && GetState(States.Enabled);
+    internal bool HasBody => Kind != ChipKind.Passive && Width > CloseWidth && Height > 0;
+    internal bool HasClose => Removable && CloseWidth > 0 && Height > 0;
+    internal bool Navigable => Available && (HasBody || HasClose);
     internal bool HasChipFocus => Focused || close.Focused;
     internal bool CloseFocused => close.Focused;
-    internal void SetTabEntry(bool enabled) => close.TabStop = TabStop = enabled;
+    internal void SetTabEntry(bool enabled)
+    {
+        tabEntry = enabled;
+        TabStop = enabled && HasBody;
+        close.TabStop = enabled && HasClose;
+    }
+
+    private void UpdateTargets()
+    {
+        SetControlBehavior(ControlBehaviors.Selectable, HasBody);
+        close.Visible = HasClose;
+        SetTabEntry(tabEntry);
+        if (Parent is ChipGroup group) group.UpdateTabs();
+    }
     internal void FocusPart(bool trailing)
     {
-        if (trailing && Removable) close.Select();
-        else Select();
+        if ((trailing || !HasBody) && HasClose) close.Select();
+        else if (HasBody) Select();
     }
 
     /// <summary>Requests the primary action without touching the remove action.</summary>
@@ -222,7 +245,7 @@ public sealed partial class Chip : Control, ICommandBindingTargetProvider
 
     private bool Activate(MouseEventArgs? click)
     {
-        if (!Available || busy || Kind == ChipKind.Passive) return false;
+        if (!Available || busy || !HasBody) return false;
         if (SelectableKind) return TryCheck(Kind == ChipKind.Choice || !Checked);
         busy = true;
         try
@@ -243,7 +266,7 @@ public sealed partial class Chip : Control, ICommandBindingTargetProvider
     /// <returns>True when the request reached RemovalRequested. Bound sources are never mutated.</returns>
     public bool RequestRemoval()
     {
-        if (!Available || !Removable || busy) return false;
+        if (!Available || !HasClose || busy) return false;
         busy = true;
         try
         {
@@ -262,7 +285,7 @@ public sealed partial class Chip : Control, ICommandBindingTargetProvider
 
     private bool TryCheck(bool value)
     {
-        if (!Eligible || busy || Checked == value) return false;
+        if (!Available || !Eligible || busy || Checked == value) return false;
         if (Parent is ChipGroup group) return group.Change(this, value);
         busy = true;
         try
@@ -317,6 +340,7 @@ public sealed partial class Chip : Control, ICommandBindingTargetProvider
     protected override void OnParentChanged(EventArgs e)
     {
         detached = Parent is null;
+        if (Parent is not ChipGroup) SetTabEntry(true);
         RetireInput();
         base.OnParentChanged(e);
         if (!retiring && !IsDisposed) command?.RefreshOwner();

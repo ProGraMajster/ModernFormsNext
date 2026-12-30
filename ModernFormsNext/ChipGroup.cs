@@ -19,6 +19,7 @@ public sealed record ChipItem(string Key, Func<Chip> Create);
 public sealed class ChipGroup : FlowLayoutPanel
 {
     private bool multiple, required, roving, changing, repairing, dirty, replacing, retiring, arranging;
+    internal bool Publishing { get; private set; }
     private int spacing = 6, generation;
     private string? anchor;
     private IReadOnlyList<ChipItem>? source;
@@ -45,7 +46,8 @@ public sealed class ChipGroup : FlowLayoutPanel
     public bool Multiple { get => multiple; set { if (multiple != value) { multiple = value; Reconcile(); } } }
 
     /// <summary>Gets or sets whether at least one eligible chip must remain checked, initially false.</summary>
-    /// <remarks>Required repairs select the first eligible entry and cannot be canceled.</remarks>
+    /// <remarks>Required repairs select the first locally enabled and visible choice or filter and
+    /// cannot be canceled. Hiding or disabling the group or its ancestors preserves selection.</remarks>
     [DefaultValue(false)]
     public bool SelectionRequired { get => required; set { if (required != value) { required = value; Reconcile(); } } }
 
@@ -60,9 +62,12 @@ public sealed class ChipGroup : FlowLayoutPanel
     /// <summary>Gets or sets the borrowed read-only source. Null retires the generated controls.</summary>
     /// <remarks>Collection changes refresh the snapshot on the UI thread. Handle
     /// <see cref="Chip.RemovalRequested"/> to edit the application's source. All generated
-    /// chips are disposed on replacement, even for retained keys. Manual children must be detached first.</remarks>
+    /// chips are disposed on replacement, even for retained keys. Manual children must be detached first.
+    /// A factory failure keeps the previous snapshot. Once attachment starts, a failing tree or layout
+    /// observer leaves the group empty and unbound. Explicitly reassigned children stay with the new
+    /// owner. Assign the source again to retry. Observers after publication see committed state.</remarks>
     /// <exception cref="ArgumentException">A key is blank or duplicated.</exception>
-    /// <exception cref="InvalidOperationException">A manual child, recursive refresh or invalid factory prevents binding.</exception>
+    /// <exception cref="InvalidOperationException">A manual child, recursive refresh, invalid factory or interrupted attachment prevents binding.</exception>
     [Browsable(false), DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
     public IReadOnlyList<ChipItem>? ItemsSource
     {
@@ -90,6 +95,7 @@ public sealed class ChipGroup : FlowLayoutPanel
             throw new InvalidOperationException("Finish refreshing and detach manual chips before binding.");
         replacing = true;
         var prepared = new List<Chip>();
+        var old = Chips.ToArray();
         try
         {
             var items = next?.ToArray() ?? [];
@@ -98,7 +104,6 @@ public sealed class ChipGroup : FlowLayoutPanel
                 if (string.IsNullOrWhiteSpace(item?.Key) || !keys.Add(item.Key))
                     throw new ArgumentException("Each entry needs a unique nonblank key.", nameof(next));
 
-            var old = Chips.ToArray();
             var states = old.ToDictionary(c => c.Key, c => c.Checked, StringComparer.Ordinal);
             int index = Array.FindIndex(old, c => c.HasChipFocus);
             var focus = index < 0 ? null : old[index];
@@ -115,41 +120,96 @@ public sealed class ChipGroup : FlowLayoutPanel
             }
 
             ObjectDisposedException.ThrowIf(retiring || IsDisposed, this);
+            if (prepared.Any(c => c.IsDisposed || c.Parent is not null))
+                throw new InvalidOperationException("A later factory changed ownership of an earlier result.");
+
+            // From here on callbacks can see the new source and intermediate parent
+            // assignments. Rolling those assignments back would steal reparented chips
+            // and replay arbitrary observers. Retire a failed publication instead.
+            Publishing = true;
             if (!ReferenceEquals(source, next))
             {
                 if (source is INotifyCollectionChanged previous) previous.CollectionChanged -= SourceChanged;
                 source = next;
                 if (source is INotifyCollectionChanged current) current.CollectionChanged += SourceChanged;
             }
-            SuspendLayout();
-            try
-            {
-                var collection = (ChipCollection)Controls;
-                foreach (var chip in old) collection.Detach(chip);
-                foreach (var chip in prepared) collection.Attach(chip);
-            }
-            finally
-            {
-                ResumeLayout(true);
-                foreach (var chip in old) if (chip.Parent is null) chip.Dispose();
-            }
+            Publish(old, prepared, items);
+            Publishing = false;
             replacing = false;
             Reconcile();
             if (focus is not null && !retiring)
             {
-                var target = Chips.FirstOrDefault(c => c.Available && c.Key == focus.Key) ?? Neighbor(index);
+                var target = Chips.FirstOrDefault(c => c.Navigable && c.Key == focus.Key) ?? Neighbor(index);
                 target?.FocusPart(trailing && target.Key == focus.Key);
             }
         }
-        finally
+        catch (Exception error) when (replacing)
         {
-            replacing = false;
-            foreach (var chip in prepared) if (chip.Parent is null && !chip.IsDisposed) chip.Dispose();
+            // Preserve the triggering exception even when an independent cleanup
+            // callback also fails. Group disposal may already have released children.
+            void Attempt(Action cleanup)
+            {
+                try { cleanup(); }
+                catch (Exception secondary) { error.Data[secondary] = "ChipGroup refresh cleanup"; }
+            }
+
+            if (Publishing)
+            {
+                var abandoned = source;
+                source = null;
+                if (abandoned is INotifyCollectionChanged observable)
+                    Attempt(() => observable.CollectionChanged -= SourceChanged);
+                if (!IsDisposed)
+                {
+                    var collection = (ChipCollection)Controls;
+                    foreach (var child in Chips.ToArray()) Attempt(() => collection.Detach(child));
+                }
+                foreach (var child in old)
+                    if (child.Parent is null && !child.IsDisposed) Attempt(child.Dispose);
+            }
+            foreach (var child in prepared)
+                if (child.Parent is null && !child.IsDisposed) Attempt(child.Dispose);
+            throw;
         }
+        finally { Publishing = replacing = false; }
     }
 
-    private Chip? Neighbor(int index) => Chips.Skip(index).FirstOrDefault(c => c.Available)
-        ?? Chips.Take(index).LastOrDefault(c => c.Available);
+    private void Publish(Chip[] old, List<Chip> prepared, ChipItem[] items)
+    {
+        var collection = (ChipCollection)Controls;
+        SuspendLayout();
+        try
+        {
+            foreach (var chip in old)
+                if (chip.Parent == this) collection.Detach(chip);
+            for (int index = 0; index < prepared.Count; index++)
+            {
+                ObjectDisposedException.ThrowIf(retiring || IsDisposed, this);
+                var chip = prepared[index];
+                if (chip.IsDisposed || chip.Parent is not null || chip.Key != items[index].Key)
+                    throw new InvalidOperationException("A callback changed a pending chip.");
+                collection.Attach(chip);
+                if (chip.IsDisposed || chip.Parent != this)
+                    throw new InvalidOperationException("A callback retired the newly attached chip.");
+            }
+        }
+        catch
+        {
+            ResumeLayout(false);
+            throw;
+        }
+        ResumeLayout(true);
+        foreach (var chip in old)
+            if (chip.Parent is null && !chip.IsDisposed) chip.Dispose();
+
+        // Layout, visibility and disposal can all execute application code.
+        ObjectDisposedException.ThrowIf(retiring || IsDisposed, this);
+        if (!Chips.SequenceEqual(prepared) || prepared.Any(c => c.IsDisposed || c.Parent != this))
+            throw new InvalidOperationException("A callback retired part of the chip snapshot.");
+    }
+
+    private Chip? Neighbor(int index) => Chips.Skip(index).FirstOrDefault(c => c.Navigable)
+        ?? Chips.Take(index).LastOrDefault(c => c.Navigable);
 
     /// <inheritdoc/>
     protected override ControlCollection CreateControlsInstance() => new ChipCollection(this);
@@ -175,11 +235,14 @@ public sealed class ChipGroup : FlowLayoutPanel
 
         public override bool Remove(Control value)
         {
+            // A parent-change callback may move a published child to a new owner.
+            // Its newer ownership wins. Replace validates the snapshot afterwards.
+            if (group.Publishing && value.Parent == group) return base.Remove(value);
             CheckManual();
             int index = IndexOf(value);
             bool restore = index >= 0 && value is Chip { HasChipFocus: true };
             bool result = base.Remove(value);
-            if (restore && !group.retiring) group.Neighbor(index)?.Select();
+            if (restore && !group.retiring) group.Neighbor(index)?.FocusPart(false);
             return result;
         }
 
@@ -194,6 +257,15 @@ public sealed class ChipGroup : FlowLayoutPanel
     internal void RemoveManual(Chip chip)
     {
         if (source is null && !replacing && chip.Parent == this) Controls.Remove(chip);
+    }
+
+    /// <inheritdoc/>
+    protected override void OnEnabledChanged(EventArgs e)
+    {
+        base.OnEnabledChanged(e);
+        // Local Enabled assignments under a disabled ancestor may not raise
+        // effective child notifications, including when all children stay disabled.
+        Reconcile();
     }
 
     /// <inheritdoc/>
@@ -272,12 +344,13 @@ public sealed class ChipGroup : FlowLayoutPanel
         finally { repairing = false; }
     }
 
-    private void UpdateTabs()
+    internal void UpdateTabs()
     {
+        if (replacing || retiring || arranging) return;
         var chips = Chips.ToArray();
-        var entry = chips.FirstOrDefault(c => c.Available && c.HasChipFocus)
-            ?? chips.FirstOrDefault(c => c.Available && c.Key == anchor)
-            ?? chips.FirstOrDefault(c => c.Available);
+        var entry = chips.FirstOrDefault(c => c.Navigable && c.HasChipFocus)
+            ?? chips.FirstOrDefault(c => c.Navigable && c.Key == anchor)
+            ?? chips.FirstOrDefault(c => c.Navigable);
         foreach (var chip in chips) chip.SetTabEntry(!roving || chip == entry);
     }
 
@@ -290,7 +363,7 @@ public sealed class ChipGroup : FlowLayoutPanel
 
     internal bool Navigate(Chip chip, Keys key)
     {
-        var eligible = Chips.Where(c => c.Available).ToArray();
+        var eligible = Chips.Where(c => c.Navigable).ToArray();
         int index = Array.IndexOf(eligible, chip);
         if (index < 0) return false;
         int direction = RightToLeft == RightToLeft.Yes ? -1 : 1;
@@ -305,7 +378,7 @@ public sealed class ChipGroup : FlowLayoutPanel
             _ => int.MinValue
         };
         if (next == int.MinValue) return false;
-        eligible[(next + eligible.Length) % eligible.Length].Select();
+        eligible[(next + eligible.Length) % eligible.Length].FocusPart(false);
         return true;
     }
 
@@ -320,13 +393,14 @@ public sealed class ChipGroup : FlowLayoutPanel
             var margin = new Padding(spacing / 2, spacing / 2, spacing - spacing / 2, spacing - spacing / 2);
             foreach (var chip in Chips.ToArray())
             {
-                if (chip.IsDisposed || !chip.DesiredVisibility) continue;
+                if (chip.IsDisposed || chip.Parent != this || !chip.DesiredVisibility) continue;
                 chip.Margin = margin;
-                chip.Size = chip.GetPreferredSize(new(width, 0));
+                if (chip.Parent == this && !chip.IsDisposed) chip.Size = chip.GetPreferredSize(new(width, 0));
             }
             base.OnLayout(e);
         }
         finally { arranging = false; }
+        if (roving) UpdateTabs();
     }
 
     /// <inheritdoc/>

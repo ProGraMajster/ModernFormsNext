@@ -52,7 +52,10 @@ foreach (string key in new[] { "Open", "Assigned", "Overdue" })
 In manual mode add live Chip instances to Controls with unique keys. The group manages
 size, margins and tab stops. Use horizontal flow. Layout reserves at least 80 logical
 pixels for removable chips and 40 for others. A smaller viewport scrolls. If a required
-entry disappears or becomes hidden or disabled the first eligible entry takes its place.
+entry disappears or is individually hidden or disabled, the first eligible entry
+takes its place when no selection remains. Hiding or disabling the whole group or
+an ancestor preserves selection and blocks activation until the path is available again.
+Closing or hiding the window also retires outstanding input.
 To clear all selections, first set SelectionRequired to false and clear Checked on each chip.
 
 Detach manual children before binding. Supply a filtered list and call RefreshItems after
@@ -63,6 +66,17 @@ chips and must not mutate the source while it refreshes. Each refresh recreates 
 preserves surviving selections by key and disposes the previous controls and their owned
 content. Keep persisted state in the application. Assign null to detach the source and
 return to manual mode. Disposing the group also releases its subscription and children.
+
+**Recovering from a failed refresh.** If a factory throws or returns a duplicate, disposed
+or parented chip, the previous tree and subscription remain in place. The group disposes
+fresh results it accepted. Correct the list and call RefreshItems, or assign a corrected
+replacement. Once tree changes begin, application observers can already have seen the
+new source. If attachment, detachment or layout fails, the group releases the subscription
+and retires its partial tree. It propagates the original error. Chips moved by callbacks
+stay with their new owner. Disposing or moving a newly attached chip interrupts publication
+with InvalidOperationException. After correcting the callback, assign ItemsSource again
+on the empty group. A disposed group cannot be reused. Selection and focus observers
+run after publication and see the committed tree.
 
 ## Events
 
@@ -85,7 +99,8 @@ Configure bound items, factories and behavioral callbacks in application code.
 ## Accessibility and practical considerations
 
 Home and End select focus endpoints. Arrows wrap past disabled or hidden entries and
-horizontal arrows mirror in RTL. Tab visits the close button when present. Reordering
+horizontal arrows mirror in RTL. Tab visits the close button when present.
+Navigation skips passive text and lands directly on close for a removable passive tag. Reordering
 retains focus by key. Filtering out a focused chip moves to the next eligible entry at
 its old position or the preceding entry. Focus reveals offscreen chips.
 
