@@ -95,7 +95,7 @@ public partial class Control
         }
 
         /// <inheritdoc/>
-        public override string? Description => Owner?.AccessibleDescription ?? base.Description;
+        public override string? Description => Owner?.AccessibleDescription ?? (Owner is Card { Subtitle.Length: > 0 } card ? card.Subtitle : base.Description);
 
         /// <inheritdoc/>
         public override string? Help
@@ -241,7 +241,7 @@ public partial class Control
 
                 actions |= owner switch
                 {
-                    Button => AccessibleActions.Invoke,
+                    Button or Card { CanInvoke: true } => AccessibleActions.Invoke,
                     CheckBox { AutoCheck: true } => AccessibleActions.Toggle,
                     RadioButton { AutoCheck: true } => AccessibleActions.Select,
                     Switch { AutoToggle: true } => AccessibleActions.Toggle,
@@ -435,7 +435,7 @@ public partial class Control
         {
             AccessibleActions action = Owner switch
             {
-                Button => AccessibleActions.Invoke,
+                Button or Card { CanInvoke: true } => AccessibleActions.Invoke,
                 CheckBox => AccessibleActions.Toggle,
                 RadioButton => AccessibleActions.Select,
                 Switch => AccessibleActions.Toggle,
@@ -469,6 +469,10 @@ public partial class Control
 
             switch (action)
             {
+                case AccessibleActions.Invoke when owner is Card card:
+                    card.PerformClick();
+                    return true;
+
                 case AccessibleActions.Invoke when owner is Button button:
                     button.PerformClick();
                     return true;
@@ -579,7 +583,7 @@ public partial class Control
         private static string? GetDefaultAction(Control owner)
             => owner switch
             {
-                Button => "Press",
+                Button or Card { CanInvoke: true } => "Press",
                 CheckBox checkBox => checkBox.Checked ? "Uncheck" : "Check",
                 ComboBox comboBox => comboBox.DroppedDown ? "Close" : "Open",
                 DateTimePicker dateTimePicker when !dateTimePicker.ShowUpDown => dateTimePicker.IsDropDownOpen ? "Close" : "Open",
@@ -610,7 +614,8 @@ public partial class Control
             {
                 ControlAdapter { ParentForm: Form { IsAccessibilityDialog: true } } => AccessibleRole.Dialog,
                 ControlAdapter => AccessibleRole.Window,
-                Button => AccessibleRole.PushButton,
+                Button or Card { Interactive: true } => AccessibleRole.PushButton,
+                Card => AccessibleRole.Grouping,
                 CheckBox => AccessibleRole.CheckButton,
                 ComboBox => AccessibleRole.ComboBox,
                 DataGridView => AccessibleRole.Table,
@@ -644,7 +649,8 @@ public partial class Control
             {
                 ControlAdapter { ParentForm: Form { IsAccessibilityDialog: true } } => AccessibleControlType.Dialog,
                 ControlAdapter => AccessibleControlType.Window,
-                Button => AccessibleControlType.Button,
+                Button or Card { Interactive: true } => AccessibleControlType.Button,
+                Card => AccessibleControlType.Group,
                 CheckBox => AccessibleControlType.CheckBox,
                 RadioButton => AccessibleControlType.RadioButton,
                 Switch => AccessibleControlType.Switch,
@@ -676,6 +682,8 @@ public partial class Control
         private static AccessibleStates GetDefaultState(Control owner)
         {
             var state = AccessibleStates.None;
+
+            if (owner is Card { IsSelected: true }) state |= AccessibleStates.Selected;
 
             if (owner is CheckBox checkBox)
             {

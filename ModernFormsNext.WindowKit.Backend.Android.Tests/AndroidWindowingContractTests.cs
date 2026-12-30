@@ -13,6 +13,49 @@ namespace ModernFormsNext.WindowKit.Backend.Android.Tests;
 public sealed class AndroidWindowingContractTests
 {
     [Theory]
+    [InlineData(1f, 1f, false)]
+    [InlineData(2.25f, 1.5f, true)]
+    public void CardTouchUsesDensityAndScaledThemeWithoutInvokingParentForFooter(float density, float fontScale, bool dark)
+    {
+        using var fixture = new Fixture();
+        var manager = ThemeManager.Current;
+        var previous = manager.ActiveTheme ?? BuiltInThemes.Light;
+        double scale = manager.ActiveSnapshot?.TextScale ?? 1;
+        var preferences = AndroidAccessibilityPreferences.Create(true, fontScale, 0, dark);
+        try
+        {
+            var theme = preferences.ColorValues!.ThemeVariant == PlatformThemeVariant.Dark ? BuiltInThemes.Dark : BuiltInThemes.Light;
+            Assert.True(manager.Apply(theme, new ThemeApplyOptions { TextScale = preferences.TextScale!.Value }).Success);
+            using var form = new Form();
+            int surface = 0, child = 0;
+            var card = form.Controls.Add(new Card { Bounds = new(10, 10, 280, 180), Text = "Summary",
+                Interactive = true, Command = new DelegateCommand(() => surface++) });
+            var footer = card.Controls.Add(new Button { Dock = DockStyle.Bottom, Height = 40, Text = "Details" });
+            footer.Click += (_, _) => child++;
+            form.Show();
+            var window = (AndroidWindowImpl)form.window;
+            window.ScaledDensity = density * fontScale;
+            fixture.Host.Geometry(window, new(320, 240), density);
+            Assert.Equal(density, card.Scaling);
+            Assert.Equal((int)(14 * fontScale), card.CurrentStyle.GetFontSize());
+            Assert.Equal(dark ? BuiltInThemes.DarkThemeId : BuiltInThemes.LightThemeId, manager.ActiveSnapshot!.Id);
+            var input = (IWindowSurfaceInput)window.InputRoot!;
+            void Tap(int id, float physicalY)
+            {
+                float y = Rendering.AndroidDensityConverter.ToLogical(physicalY, density);
+                input.Pointer(id, WindowSurfacePointerAction.Down, new(55, y));
+                input.Pointer(id, WindowSurfacePointerAction.Up, new(55, y));
+            }
+            Tap(1, 30 * density);
+            Tap(2, 155 * density);
+            Assert.Equal(1, child);
+            Assert.Equal(1, surface);
+            Assert.False(card.Capture);
+        }
+        finally { manager.Apply(previous, new ThemeApplyOptions { TextScale = scale }); }
+    }
+
+    [Theory]
     [InlineData(ApplicationLifetimeMode.MainWindowClosed)]
     [InlineData(ApplicationLifetimeMode.LastWindowClosed)]
     [InlineData(ApplicationLifetimeMode.Explicit)]

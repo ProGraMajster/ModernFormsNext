@@ -110,7 +110,7 @@ internal sealed class DesignerToolboxService
         if (isComponent)
             return "Components";
 
-        return type.Name.Contains("Panel", StringComparison.Ordinal)
+        return type == typeof(Card) || type.Name.Contains("Panel", StringComparison.Ordinal)
             || type.Name.Contains("Tab", StringComparison.Ordinal)
             || type.Name.Contains("Group", StringComparison.Ordinal)
             || type.Name.Contains("Split", StringComparison.Ordinal)

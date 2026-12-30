@@ -59,6 +59,16 @@ try
     nameEventReceived = nameChanged.Wait(TimeSpan.FromSeconds(5));
 }
 finally { Automation.RemoveAutomationPropertyChangedEventHandler(root, onNameChanged); }
+var card = root.FindFirst(TreeScope.Descendants,
+    new PropertyCondition(AutomationElement.AutomationIdProperty, "uia.card"));
+if (card is null || card.Current.ControlType != ControlType.Button || card.Current.Name != "Card action")
+    return 6;
+var footer = card.FindFirst(TreeScope.Descendants,
+    new PropertyCondition(AutomationElement.AutomationIdProperty, "uia.card.footer"));
+if (footer is null || footer.Current.ControlType != ControlType.Button)
+    return 7;
+((InvokePattern)card.GetCurrentPattern(InvokePattern.Pattern)).Invoke();
+((InvokePattern)footer.GetCurrentPattern(InvokePattern.Pattern)).Invoke();
 button.SetFocus();
 
 var result = new

@@ -176,6 +176,18 @@ form.Controls.Add(new Button {
     Bounds = new Rectangle(24, 90, 220, 48),
     Command = new DelegateCommand(() => throw new InvalidOperationException("Unavailable command invoked."), () => false)
 });
+var card = form.Controls.Add(new Card
+{
+    Bounds = new Rectangle(256, 24, 200, 176), Text = "Card action",
+    Interactive = true, AccessibleAutomationId = "uia.card",
+    Command = new DelegateCommand(() => Console.WriteLine("CARD-INVOKED"))
+});
+var footer = card.Controls.Add(new Button
+{
+    Dock = DockStyle.Bottom, Text = "Footer", AccessibleAutomationId = "uia.card.footer"
+});
+footer.Click += (_, _) => Console.WriteLine("FOOTER-INVOKED");
+
 form.Shown += (_, _) =>
 {
     Console.WriteLine($"HWND:{form.PlatformHandle.Handle.ToInt64()}");

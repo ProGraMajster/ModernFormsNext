@@ -488,6 +488,7 @@ internal sealed class DesignerSurfaceRenderer : IDisposable
     {
         switch (node.TypeName)
         {
+            case "Card":
             case "Panel":
                 DrawPanel(e, bounds);
                 break;

@@ -14,6 +14,7 @@ namespace ModernFormsNext.Renderers
         static RenderManager ()
         {
             SetRenderer<Button> (new ButtonRenderer ());
+            SetRenderer<Card>(new CardRenderer());
             SetRenderer<CheckBox> (new CheckBoxRenderer ());
             SetRenderer<CheckedListBox> (new CheckedListBoxRenderer ());
             SetRenderer<ComboBox> (new ComboBoxRenderer ());
