@@ -1,3 +1,6 @@
+using Microsoft.Win32.SafeHandles;
+using System.ComponentModel;
+using System.Runtime.InteropServices;
 using System.Collections.Concurrent;
 using ModernFormsNext.WindowKit.Backend.Lifecycle;
 using Xunit;
@@ -9,13 +12,88 @@ public sealed class WindowsMemoryReclamationTests
     [Fact]
     public void NativeLowMemoryWaitIsCreatedAndReleased()
     {
-        using var monitor = WindowsMemoryMonitor.TryCreate(_ => { }, () => { });
-        Assert.NotNull(monitor);
-        var handle = monitor.Notification;
-        Assert.False(handle.IsInvalid);
-        Assert.False(handle.IsClosed);
-        monitor.Dispose();
-        Assert.True(SpinWait.SpinUntil(() => handle.IsClosed, TimeSpan.FromSeconds(5)));
+        for (int iteration = 0; iteration < 16; iteration++)
+        {
+            using var monitor = WindowsMemoryMonitor.TryCreate(_ => { }, () => { });
+            Assert.NotNull(monitor);
+            var handle = monitor.Notification;
+            Assert.False(handle.IsInvalid);
+            Assert.False(handle.IsClosed);
+            nint original = handle.DangerousGetHandle();
+            // Keep the object alive independently so a recycled handle value cannot be
+            // mistaken for a leak. Never close the old numeric value ourselves.
+            nint process = GetCurrentProcess();
+            Assert.True(DuplicateHandle(process, handle, process, out var witness, 0, false, 2));
+            using (witness)
+            {
+                Assert.True(CompareObjectHandles(original, witness));
+                monitor.Dispose();
+                Assert.True(SpinWait.SpinUntil(() => handle.IsClosed &&
+                    !CompareObjectHandles(original, witness), TimeSpan.FromSeconds(5)));
+                Assert.False(witness.IsClosed);
+            }
+        }
+    }
+
+    [DllImport("kernel32.dll")]
+    private static extern nint GetCurrentProcess();
+
+    [DllImport("kernel32.dll", SetLastError = true)]
+    private static extern bool DuplicateHandle(nint source, SafeWaitHandle handle, nint target,
+        out SafeWaitHandle duplicate, uint access, bool inherit, uint options);
+
+    [DllImport("kernelbase.dll")]
+    private static extern bool CompareObjectHandles(nint original, SafeWaitHandle witness);
+
+    [Theory]
+    [InlineData(1)]
+    [InlineData(2)]
+    public void UnavailableWaitRetiresAtStartupOrRecovery(int failedArm)
+    {
+        using var signal = new ManualResetEvent(true);
+        using var queue = new BlockingCollection<Action>();
+        var failures = new List<Exception>();
+        int attempts = 0;
+        RegisteredWaitHandle Register(WaitHandle handle, WaitOrTimerCallback callback)
+        {
+            if (++attempts == failedArm) throw new Win32Exception(8);
+            return ThreadPool.UnsafeRegisterWaitForSingleObject(handle, callback, null, Timeout.Infinite, true);
+        }
+        using var monitor = WindowsMemoryMonitor.TryStart(signal, () => signal.WaitOne(0),
+            queue.Add, () => throw new Exception("Stale delivery"), Timeout.InfiniteTimeSpan, Register, failures.Add);
+        if (failedArm == 1) Assert.Null(monitor);
+        else
+        {
+            Assert.NotNull(monitor);
+            var pending = Take(queue);
+            signal.Reset();
+            monitor.CheckRecovery();
+            monitor.CheckRecovery();
+            pending();
+        }
+        Assert.Equal(failedArm, attempts);
+        Assert.Equal(8, Assert.IsType<Win32Exception>(Assert.Single(failures)).NativeErrorCode);
+        Assert.Throws<ObjectDisposedException>(() => signal.Set());
+    }
+
+    [Fact]
+    public void ProgrammerErrorEscapesAndFailedDetachCannotStrandWait()
+    {
+        using var invalid = new ManualResetEvent(false);
+        Assert.Throws<ArgumentException>(() => WindowsMemoryMonitor.TryStart(invalid, () => false,
+            _ => { }, () => { }, TimeSpan.FromSeconds(1), (_, _) => throw new ArgumentException()));
+        Assert.Throws<ObjectDisposedException>(() => invalid.Set());
+
+        using var lifecycle = new PlatformApplicationLifecyclePublisher(() => { });
+        using var memory = new MemoryReclamationService(lifecycle);
+        using var signal = new ManualResetEvent(false);
+        using var monitor = new WindowsMemoryMonitor(signal, () => false, _ => { }, () => { }, TimeSpan.FromSeconds(1));
+        memory.Stopping += () => throw new FormatException();
+        memory.Stopping += monitor.Dispose;
+        var error = Assert.Throws<AggregateException>(memory.Dispose);
+        Assert.IsType<FormatException>(Assert.Single(error.InnerExceptions));
+        Assert.Throws<ObjectDisposedException>(() => signal.Set());
+        memory.Dispose();
     }
 
     [Fact]

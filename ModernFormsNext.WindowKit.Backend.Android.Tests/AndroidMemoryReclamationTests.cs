@@ -5,6 +5,42 @@ namespace ModernFormsNext.WindowKit.Backend.Android.Tests;
 
 public sealed class AndroidMemoryReclamationTests
 {
+    [Fact]
+    public void ProcessRegistrationSurvivesHostReplacementAndRevokesBeforeUnregister()
+    {
+        using var lifecycle = new PlatformApplicationLifecyclePublisher(() => { });
+        var memory = new AndroidMemoryReclamation(lifecycle);
+        int registrations = 0, removals = 0, deliveries = 0;
+        Action<int>? callback = null;
+        memory.Attach(() =>
+        {
+            registrations++;
+            callback = memory.Trim;
+        }, () =>
+        {
+            removals++;
+            callback!(40);
+            callback = null;
+        });
+        using var token = memory.Service.Subscribe(_ => deliveries++);
+        var late = callback!;
+        lifecycle.Publish(new(PlatformApplicationPhase.Running, PlatformApplicationLifecycleState.Foreground, true, 1, 1));
+        lifecycle.Publish(new(PlatformApplicationPhase.Running, PlatformApplicationLifecycleState.NoHost, false, 0, 1));
+        lifecycle.Publish(new(PlatformApplicationPhase.Running, PlatformApplicationLifecycleState.Foreground, true, 1, 2));
+        Assert.Equal(1, registrations);
+        Assert.Equal(0, removals);
+        lifecycle.Publish(new(PlatformApplicationPhase.Running, PlatformApplicationLifecycleState.Background, false, 1, 2));
+        callback!(20);
+        Assert.Equal(1, deliveries);
+        memory.Service.Dispose();
+        memory.Service.Dispose();
+        Assert.Null(callback);
+        Assert.Equal(1, removals);
+        lifecycle.Dispose();
+        late(40);
+        Assert.Equal(1, deliveries);
+    }
+
     [Theory]
     [InlineData(20)]
     [InlineData(40)]

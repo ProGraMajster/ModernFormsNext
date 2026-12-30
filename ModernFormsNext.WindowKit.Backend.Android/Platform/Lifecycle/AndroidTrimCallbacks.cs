@@ -9,13 +9,17 @@ internal sealed class AndroidTrimCallbacks(AndroidMemoryReclamation memory, Acti
     internal void Register(global::Android.App.Application application)
     {
         // Lifecycle delivery remains available even if Android refuses trim callbacks.
-        memory.Service.Stopping += () =>
-        {
-            try { application.UnregisterComponentCallbacks(this); }
-            catch (Java.Lang.RuntimeException error) { Report($"Trim unregistration failed ({error.GetType().Name})."); }
-        };
-        try { application.RegisterComponentCallbacks(this); }
-        catch (Java.Lang.RuntimeException error) { Report($"Trim registration failed ({error.GetType().Name})."); }
+        memory.Attach(
+            () =>
+            {
+                try { application.RegisterComponentCallbacks(this); }
+                catch (Java.Lang.RuntimeException error) { Report($"Trim registration failed ({error.GetType().Name})."); }
+            },
+            () =>
+            {
+                try { application.UnregisterComponentCallbacks(this); }
+                catch (Java.Lang.RuntimeException error) { Report($"Trim unregistration failed ({error.GetType().Name})."); }
+            });
     }
 
     private void Report(string message)

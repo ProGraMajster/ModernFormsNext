@@ -38,7 +38,9 @@ on the dispatcher, TestHost throws it to the caller, and Android reports failure
 native diagnostics so lifecycle processing can continue.
 
 The [document buffer cache](../samples/ModernFormsNext.CrossPlatform.Sample/Shared/DocumentBufferCache.cs)
-in the cross-platform sample uses this subscription inside its constructor. Only idle arrays
+runs when you choose **Platform services → Open demo document** in the cross-platform sample.
+Select **Close demo document** to release the page lease and unsubscribe. The cache subscribes
+in its constructor. Only idle arrays
 are on the stack. A leased array stays with the caller until disposal.
 
 ```csharp
@@ -76,6 +78,8 @@ Assert.Equal(0, cache.IdleCount);
   A one-shot wait posts `SystemLowMemory` once per observed episode, including an initially low
   system. While low, a [query](https://learn.microsoft.com/windows/win32/api/memoryapi/nf-memoryapi-querymemoryresourcenotification)
   every five seconds checks for recovery. Even neutral memory availability rearms the wait.
+  If native creation or wait registration fails, lookup returns null. A failed recovery query
+  or wait rearm retires the monitor and writes a diagnostic. Existing tokens remain disposable.
   Short transitions between queries can coalesce. A queued callback expires on observed recovery.
 - Android reports `UiHidden` once when all tracked activities stop or a supported
   [trim callback](https://developer.android.com/topic/performance/memory/manage-app-memory)

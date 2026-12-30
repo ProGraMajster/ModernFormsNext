@@ -9,6 +9,17 @@ public sealed partial class MainPage
     private Label platformServicesTitle = null!;
     private Label platformServicesStatus = null!;
     private FlowLayoutPanel platformServicesButtons = null!;
+    private DocumentBufferCache? document;
+    private DocumentBufferCache.Lease? page;
+
+    private void CloseDocument()
+    {
+        page?.Dispose();
+        page = null;
+        document?.Dispose();
+        document = null;
+    }
+
     private void InitializePlatformServices()
     {
         platformServicesTitle = CreateLabel("Platform services");
@@ -29,6 +40,36 @@ public sealed partial class MainPage
                 finally { if (button.Parent is not null) button.Enabled = true; }
             };
         }
+        var session = platformServicesButtons.Controls.Add(new Button
+        {
+            Name = "DocumentBuffers",
+            Text = "Open demo document"
+        });
+        platformServicesStatus.Name = "PlatformServicesStatus";
+        void ShowBuffers(string source)
+        {
+            if (document is not null && page is not null)
+                platformServicesStatus.Text = $"{source}: {document.IdleCount} idle, 1 leased, page byte {page.Bytes[0]}.";
+        }
+        session.Click += (_, _) =>
+        {
+            if (document is null)
+            {
+                document = new DocumentBufferCache(reason => ShowBuffers(reason.ToString()));
+                page = document.Rent();
+                page.Bytes[0] = 42;
+                // Return a scratch buffer while the open page still owns its bytes.
+                document.Rent().Dispose();
+                session.Text = "Close demo document";
+                ShowBuffers("Document");
+            }
+            else
+            {
+                CloseDocument();
+                session.Text = "Open demo document";
+                platformServicesStatus.Text = "Document closed. No buffers retained.";
+            }
+        };
         Form Owner() => FindForm() ?? throw new InvalidOperationException("No owning Form.");
         Add("Open file", async () =>
         {

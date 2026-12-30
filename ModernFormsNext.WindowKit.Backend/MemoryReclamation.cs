@@ -97,7 +97,15 @@ internal sealed class MemoryReclamationService : IMemoryReclamationService, IDis
         foreach (var token in subscriptions.ToArray()) token.Dispose();
         var stop = Stopping;
         Stopping = null;
-        stop?.Invoke();
+        if (stop is null) return;
+        // A failing detach must never strand later native waits or registrations.
+        List<Exception>? failures = null;
+        foreach (Action cleanup in stop.GetInvocationList())
+        {
+            try { cleanup(); }
+            catch (Exception error) { (failures ??= []).Add(error); }
+        }
+        if (failures is not null) throw new AggregateException(failures);
     }
 
     private sealed class Subscription(MemoryReclamationService owner, Action<MemoryReclamationReason> callback) : IDisposable

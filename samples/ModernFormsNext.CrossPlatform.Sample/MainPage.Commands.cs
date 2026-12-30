@@ -87,6 +87,7 @@ public sealed partial class MainPage
         // A native Activity only disposes its borrowing surface, so recreation keeps the count.
         if (!disposing) { base.Dispose(false); return; }
         var failures = new List<Exception>();
+        try { CloseDocument(); } catch (Exception error) { failures.Add(error); }
         try { DisposePreferenceDemo(); } catch (Exception error) { failures.Add(error); }
         try { ReleaseApplicationCommand(); } catch (Exception error) { failures.Add(error); }
         try { base.Dispose(true); } catch (Exception error) { failures.Add(error); }

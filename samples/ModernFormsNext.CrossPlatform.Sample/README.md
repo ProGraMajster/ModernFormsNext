@@ -20,6 +20,13 @@ themes. It uses the production neutral contracts. See the [capability and lifecy
 Its explicit PlatformServicesValidationInstrumentation runner uses only synthetic documents;
 native logs/screenshots and package files belong under artifacts/issue-79, not in source control.
 
+Choose **Open demo document** in **Platform services** to hold one page lease and return
+a spare buffer. The status starts at one idle buffer and page byte 42. On Android, background
+and resume the app. After a hidden-UI signal the status should show zero idle buffers and the
+same leased byte. Choose **Close demo document** to release the session. The headless
+`DocumentButtonKeepsOpenPageAcrossTrimAndDetachesOnClose` test drives both reasons
+without requiring a low-memory system. See [memory reclamation](../../docs/application-lifecycle.md#release-idle-buffers-under-memory-pressure).
+
 The **Use system accessibility preferences** checkbox is an explicit opt-in to the
 sample's authored normal/high-contrast themes and one-time scaling of theme typography.
 It begins unchecked, reports unknown detection separately, and uses an owned UI-dispatched

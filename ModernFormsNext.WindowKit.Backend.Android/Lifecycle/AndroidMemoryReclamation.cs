@@ -24,6 +24,14 @@ internal sealed class AndroidMemoryReclamation
 
     internal MemoryReclamationService Service { get; }
 
+    internal void Attach(Action register, Action unregister)
+    {
+        // Install cleanup first. Registration can report failure after taking ownership.
+        // Stopping marks this instance stale before calling the native unregister method.
+        Service.Stopping += unregister;
+        register();
+    }
+
     private void Changed(object? sender, PlatformApplicationLifecycleEventArgs args)
     {
         if (args.Current.State == PlatformApplicationLifecycleState.Foreground)

@@ -14,6 +14,8 @@ internal sealed class WindowsMemoryMonitor : IDisposable
     private readonly Action<Action> post;
     private readonly Action notify;
     private readonly TimeSpan interval;
+    private readonly Func<WaitHandle, WaitOrTimerCallback, RegisteredWaitHandle> register;
+    private readonly Action<Exception> diagnostic;
     private RegisteredWaitHandle? registration;
     private Timer? recovery;
     private bool disposed;
@@ -29,7 +31,7 @@ internal sealed class WindowsMemoryMonitor : IDisposable
             System.Diagnostics.Trace.TraceWarning("Memory notification unavailable: {0}", error);
             return null;
         }
-        return new WindowsMemoryMonitor(new NotificationHandle(handle), () =>
+        return TryStart(new NotificationHandle(handle), () =>
         {
             if (!QueryMemoryResourceNotification(handle, out bool low))
                 throw new Win32Exception(Marshal.GetLastWin32Error());
@@ -37,26 +39,46 @@ internal sealed class WindowsMemoryMonitor : IDisposable
         }, post, notify, TimeSpan.FromSeconds(5));
     }
 
+    internal static WindowsMemoryMonitor? TryStart(WaitHandle low, Func<bool> query, Action<Action> post,
+        Action notify, TimeSpan interval, Func<WaitHandle, WaitOrTimerCallback, RegisteredWaitHandle>? register = null,
+        Action<Exception>? diagnostic = null)
+    {
+        try { return new WindowsMemoryMonitor(low, query, post, notify, interval, register, diagnostic); }
+        catch (Exception error) when (IsPlatformFailure(error))
+        {
+            (diagnostic ?? Report)(error);
+            return null;
+        }
+    }
+
+    private static bool IsPlatformFailure(Exception error) =>
+        error is Win32Exception or PlatformNotSupportedException or UnauthorizedAccessException;
+
+    private static void Report(Exception error) =>
+        System.Diagnostics.Trace.TraceError("Memory monitoring stopped: {0}", error);
+
     // Takes ownership of the wait handle. A manual-reset event drives the same path in tests.
     internal WindowsMemoryMonitor(WaitHandle low, Func<bool> query, Action<Action> post,
-        Action notify, TimeSpan interval)
+        Action notify, TimeSpan interval, Func<WaitHandle, WaitOrTimerCallback, RegisteredWaitHandle>? register = null,
+        Action<Exception>? diagnostic = null)
     {
         this.low = low;
         this.query = query;
         this.post = post;
         this.notify = notify;
         this.interval = interval;
+        this.register = register ?? Register;
+        this.diagnostic = diagnostic ?? Report;
         try { lock (gate) Arm(); }
         catch { low.Dispose(); throw; }
     }
 
     internal SafeWaitHandle Notification => low.SafeWaitHandle;
 
-    private void Arm()
-    {
-        registration = ThreadPool.UnsafeRegisterWaitForSingleObject(low, (_, _) => Enter(),
-            null, Timeout.Infinite, executeOnlyOnce: true);
-    }
+    private static RegisteredWaitHandle Register(WaitHandle handle, WaitOrTimerCallback callback) =>
+        ThreadPool.UnsafeRegisterWaitForSingleObject(handle, callback, null, Timeout.Infinite, executeOnlyOnce: true);
+
+    private void Arm() => registration = register(low, (_, _) => Enter());
 
     private void Enter()
     {
@@ -90,27 +112,28 @@ internal sealed class WindowsMemoryMonitor : IDisposable
 
     internal void CheckRecovery()
     {
-        lock (gate)
+        try
         {
-            if (disposed || recovery is null) return;
-            try
+            lock (gate)
             {
+                if (disposed || recovery is null) return;
                 if (query())
                 {
                     recovery.Change(interval, Timeout.InfiniteTimeSpan);
                     return;
                 }
+                episode++;
+                recovery.Dispose();
+                recovery = null;
+                Arm();
             }
-            catch (Win32Exception error)
-            {
-                Dispose();
-                System.Diagnostics.Trace.TraceError("Memory notification query failed: {0}", error);
-                return;
-            }
-            episode++;
-            recovery.Dispose();
-            recovery = null;
-            Arm();
+        }
+        catch (Exception error) when (IsPlatformFailure(error))
+        {
+            // The old one-shot registration is spent. Retire rather than retry a failed
+            // query or rearm on the timer thread. Keep diagnostic listeners outside the lock.
+            Dispose();
+            diagnostic(error);
         }
     }
 
@@ -122,11 +145,17 @@ internal sealed class WindowsMemoryMonitor : IDisposable
             disposed = true;
             // Unregister is nonblocking. The registered wait pins the SafeWaitHandle until
             // released by the pool. Queued callbacks check disposed before querying or rearming.
-            registration?.Unregister(null);
-            registration = null;
-            recovery?.Dispose();
-            recovery = null;
-            low.Dispose();
+            try { registration?.Unregister(null); }
+            finally
+            {
+                registration = null;
+                try { recovery?.Dispose(); }
+                finally
+                {
+                    recovery = null;
+                    low.Dispose();
+                }
+            }
         }
     }
 

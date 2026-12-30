@@ -10,10 +10,14 @@ internal sealed class DocumentBufferCache : IDisposable
     private readonly IDisposable? subscription;
     private bool closed;
 
-    internal DocumentBufferCache()
+    internal DocumentBufferCache(Action<MemoryReclamationReason>? trimmed = null)
     {
         subscription = PlatformServiceRegistry.GetService<IMemoryReclamationService>()
-            ?.Subscribe(_ => idle.Clear());
+            ?.Subscribe(reason =>
+            {
+                idle.Clear();
+                trimmed?.Invoke(reason);
+            });
     }
 
     internal int IdleCount => idle.Count;
