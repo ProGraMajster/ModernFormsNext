@@ -85,6 +85,75 @@ projection shown above. When selecting a cell programmatically, use
 editor is open. The native accessibility guide documents value and reveal
 patterns for the default cell path.
 
+## Review a page or all matching items
+
+Keep a [QuerySelection](<xref:ModernFormsNext.QuerySelection>) in the application
+when bulk review spans unloaded pages. This portable model is independent of
+the grid's current cell, single selection, data binding and paging strategy.
+Use it on one thread, normally the UI thread. It never fetches rows, updates
+controls, executes a query or performs the reviewed action.
+
+Supply a stable query token covering filter and access scope, and a revision
+pinning **exact eligible membership**. Obtain these from the authoritative
+source. A mutable filter, a page number or a saved search that resolves to
+the latest results cannot pin membership. Use nonblank canonical string keys,
+compared ordinally and case-sensitively, for the same entity across pages.
+Only mark a row eligible after confirming membership for these tokens.
+Unresolved and disabled rows default to ineligible and do not change stored
+keys. If actual eligibility changes, start a new revision.
+
+```csharp
+var selection = new QuerySelection("team-7/open", "v12", 100_000);
+var request = selection.Current; // Capture before loading the page.
+QuerySelectionRow[] page =
+[
+    new("order-17", true), new("order-23", true), new("locked")
+];
+selection.SetPage(request, page, true); // Two explicit keys.
+selection.SelectAllMatching(selection.Current);
+selection.SetPage(selection.Current, [page[0]], false);
+var review = selection.Current;
+var header = selection.ProjectPage(review, page);
+form.Text = $"{header.State}: {review.SelectedCount} selected"; // 99,999
+selection.Reset(review, "team-7/open", "v13"); // Unknown total, empty selection.
+```
+
+- Capture the snapshot for each load and discard a late response if it no
+  longer equals `Current`. Also check the requested page is still visible.
+  Never relabel an old response with a fresh snapshot. A foreign or stale
+  snapshot throws `InvalidOperationException`, even after returning to the
+  same filter. Reset always invalidates requests. Use `Clear` to return to
+  explicit mode within the current revision.
+- `SetPage` and `ProjectPage` enumerate the supplied page once. Duplicate keys
+  anywhere on a page (even disabled rows), blank keys and evidence exceeding
+  a known eligible total throw `ArgumentException`. No partial changes are
+  published. Repeated keys on separate pages retain the same selection.
+  If an iterator changes selection, its newer state survives. Enumeration
+  errors propagate. The model cannot verify claims about unseen members.
+- `ProjectPage` counts eligible rows only. Disable an empty header and show it
+  unchecked. A partial selection displays `Indeterminate`. Activating a mixed
+  header can select that page. Only `SelectAllMatching` enters whole-query
+  mode. It needs no rows. Storage tracks explicit keys or exclusions plus
+  temporary page data. `SelectedCount` is exact in explicit mode. In whole-query
+  mode it is the eligible total minus exclusions, or null for an unknown total.
+- `Changed` delivers the committed snapshot synchronously once per change.
+  Read its local `Version` for ordering. A handler can project rows but must
+  defer further writes. A throwing handler stops delivery without rollback.
+  Unsubscribe long-lived observers when leaving the view.
+- Show the captured query, revision, count and included keys (or exclusions
+  when `AllMatching` is true) for review. The example's old review remains
+  pinned to v12. Discard an obsolete review in the UI. At execution the
+  backend must **atomically** compare query and revision, verify authorization
+  and eligibility, and perform the action against that pinned set. Reject
+  expired or mismatched tokens and request fresh review. A client-side
+  version check alone cannot protect against concurrent source changes.
+
+In **ControlGallery → Query selection**, press Space on **Select page**,
+choose **All matching**, uncheck item 1, then go forward and back. The mixed
+header reports one of two eligible items. **Review only** shows the exclusion.
+**Change filter** clears the proposal and shows an unknown total (`?`).
+The sample uses shared controls with managed mouse, keyboard and touch tests.
+
 ## Related guides and API
 
 - [Accessibility/grids and calendars](../accessibility/grids-and-calendars.md)
