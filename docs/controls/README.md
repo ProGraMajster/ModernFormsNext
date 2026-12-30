@@ -30,6 +30,7 @@ type.
 | `ModernFormsNext.ComboBox` | `Control` | Windows / experimental Android host | [ComboBox](combo-box.md) |
 | `ModernFormsNext.RadioButton` | `Control` | Windows / experimental Android | [RadioButton](radio-button.md) |
 | `ModernFormsNext.Switch` | `Control` | Windows / experimental Android | [Switch](switch.md) |
+| `ModernFormsNext.Ruler` | `Control` | Windows / experimental Android | [Ruler](ruler.md) |
 | `ModernFormsNext.TrackBar` | `Control` | Windows / experimental Android | [TrackBar](track-bar.md) |
 
 ## Text and input

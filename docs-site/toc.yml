@@ -44,6 +44,8 @@
       href: content/docs/controls/radio-button.md
     - name: Switch
       href: content/docs/controls/switch.md
+    - name: Ruler
+      href: content/docs/controls/ruler.md
     - name: TrackBar
       href: content/docs/controls/track-bar.md
   - name: Text and input

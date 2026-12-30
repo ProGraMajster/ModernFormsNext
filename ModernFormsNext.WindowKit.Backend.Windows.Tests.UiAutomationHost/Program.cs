@@ -131,6 +131,8 @@ if (args.Contains("--text", StringComparer.Ordinal))
     return;
 }
 
+if (args.Contains("--ruler", StringComparer.Ordinal)) { RulerScenario.Run(); return; }
+
 if (args.Contains("--scroll", StringComparer.Ordinal))
 {
     ScrollScenario.Run();

@@ -3,6 +3,7 @@ using ModernFormsNext.WindowKit.Backend.Lifecycle;
 using ModernFormsNext.WindowKit.Platform;
 using ModernFormsNext.WindowKit.Threading;
 using ModernFormsNext.WindowKit.Input;
+using ModernFormsNext.WindowKit.Platform.Accessibility;
 using System.Drawing;
 using WSize = ModernFormsNext.WindowKit.Size;
 using ModernFormsNext.Animations;
@@ -703,6 +704,66 @@ public sealed class AndroidWindowingContractTests
         internal int KeyboardRequests;
         public void SetClient(ITextInputClient? value) => OnClient?.Invoke();
         public bool SetKeyboardVisible(bool visible) { KeyboardRequests++; return true; }
+    }
+
+    [Theory]
+    [InlineData(WindowSurfacePointerAction.Up)]
+    [InlineData(WindowSurfacePointerAction.Cancel)]
+    public void RulerWindowRoutesOnlyTheOwningTouchAndKeepsPassiveScrolling(WindowSurfacePointerAction release)
+    {
+        using var f = new Fixture();
+        using var form = new Form();
+        var outer = form.Controls.Add(new Panel { Bounds = new(0, 0, 280, 200), AutoScroll = true });
+        var inner = outer.Controls.Add(new Panel { Bounds = new(8, 8, 220, 128), AutoScroll = true });
+        outer.Controls.Add(new Label { Bounds = new(0, 400, 40, 32) });
+        inner.Controls.Add(new Label { Bounds = new(0, 320, 40, 32) });
+        var ruler = inner.Controls.Add(new Ruler { Bounds = new(8, 8, 180, 96), AccessibleName = "Coordinate",
+            Editable = true, Zoom = 2, Minimum = -10, MinorInterval = .5 });
+        form.Show();
+        var window = (AndroidWindowImpl)form.window;
+        f.Host.Geometry(window, new(320, 240), 2.25);
+        var settings = AndroidAccessibilityPreferences.Create(true, 1.5f, 0, false);
+        ruler.Style.FontSize = (int)(14 * settings.TextScale!.Value);
+        f.Loop.Drain();
+        Assert.Equal(2.25, form.GetDisplayCapabilities().Scaling);
+        Assert.Equal(216, ruler.DeviceDpi);
+        Assert.Equal(21, ruler.CurrentStyle.GetFontSize());
+        var input = (IWindowSurfaceInput)window.InputRoot!;
+        using var session = new Accessibility.AndroidAccessibilitySession((IPlatformAccessibilityHost)window.InputRoot!);
+        session.Attach();
+        var node = session.Root!.GetChild(0)!.GetChild(0)!.GetChild(1)!;
+        int id = session.Register(node);
+        Assert.False(node.GetRangeValue()!.Value.IsReadOnly);
+        Assert.True(session.Perform(id, Accessibility.AndroidAccessibilityMapper.ActionSetProgress, 12.5d, true));
+        Assert.Equal(12.5, ruler.Value);
+
+        void Touch(int contact, WindowSurfacePointerAction action, int x, int y) =>
+            input.Pointer(contact, action, new(x + 16, y + 16));
+        Touch(1, WindowSurfacePointerAction.Down, 100, 76);
+        Assert.Equal(50, ruler.Value);
+        Touch(2, WindowSurfacePointerAction.Down, 160, 76);
+        Touch(2, WindowSurfacePointerAction.Move, 40, 20);
+        Touch(2, release, 40, 20);
+        Assert.Equal(50, ruler.Value);
+        Touch(1, WindowSurfacePointerAction.Move, 72, 36);
+        Assert.Equal(36, node.GetRangeValue()!.Value.Value);
+        Assert.Equal(0, inner.VerticalScrollProperties.Value);
+        Assert.Equal(0, outer.VerticalScrollProperties.Value);
+        Touch(3, WindowSurfacePointerAction.Down, 40, 20);
+        Touch(1, release, 72, 36);
+        Assert.False(ruler.Capture);
+        Touch(3, WindowSurfacePointerAction.Move, 120, 10);
+        Touch(3, WindowSurfacePointerAction.Up, 120, 10);
+        Assert.Equal(36, ruler.Value);
+        ruler.Editable = false;
+        Assert.True(node.GetRangeValue()!.Value.IsReadOnly);
+        Assert.False(session.Perform(id, Accessibility.AndroidAccessibilityMapper.ActionSetProgress, 22d, true));
+        Touch(4, WindowSurfacePointerAction.Down, 100, 76);
+        Touch(4, WindowSurfacePointerAction.Move, 100, 36);
+        Touch(4, WindowSurfacePointerAction.Up, 100, 36);
+        Assert.Equal(40, inner.VerticalScrollProperties.Value);
+        Assert.Equal(0, outer.VerticalScrollProperties.Value);
+        Assert.Equal(36, ruler.Value);
     }
 
     private sealed class Fixture : IDisposable
