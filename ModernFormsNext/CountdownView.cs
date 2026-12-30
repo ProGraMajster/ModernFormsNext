@@ -69,7 +69,9 @@ public sealed class CountdownView : TimeDisplayView
     {
         ArgumentOutOfRangeException.ThrowIfLessThan(interval, TimeSpan.Zero);
         if (Unavailable) return;
+        long operation = Revision;
         long stamp = Source.GetTimestamp();
+        if (!IsCurrent(operation)) return;
         duration = beforePause = remaining = interval;
         deadline = null;
         origin = stamp;
@@ -105,7 +107,9 @@ public sealed class CountdownView : TimeDisplayView
     public void Pause()
     {
         if (!IsRunning || Unavailable) return;
-        Sample();
+        long operation = Revision;
+        Sample(operation);
+        if (!IsCurrent(operation)) return;
         if (IsRunning)
         {
             beforePause = remaining;
@@ -119,7 +123,13 @@ public sealed class CountdownView : TimeDisplayView
     public void Resume()
     {
         if (!IsPaused || Unavailable) return;
-        if (deadline is null) origin = Source.GetTimestamp();
+        if (deadline is null)
+        {
+            long operation = Revision;
+            long stamp = Source.GetTimestamp();
+            if (!IsCurrent(operation)) return;
+            origin = stamp;
+        }
         Begin();
     }
 
@@ -134,18 +144,23 @@ public sealed class CountdownView : TimeDisplayView
 
     internal override bool NeedsTime => IsRunning;
 
-    internal override long Sample()
+    internal override long Sample(long operation)
     {
+        TimeSpan next;
         if (deadline is { } target)
-            remaining = target - Source.GetUtcNow();
+            next = target - Source.GetUtcNow();
         else
         {
             // Widen before subtraction and conversion. GetElapsedTime uses floating point,
             // which loses the last tick near TimeSpan.MaxValue.
-            Int128 delta = (Int128)Source.GetTimestamp() - origin;
+            long stamp = Source.GetTimestamp();
+            if (!IsCurrent(operation)) return 0;
+            Int128 delta = (Int128)stamp - origin;
             Int128 ticks = Int128.Max(0, delta) * TimeSpan.TicksPerSecond / Source.TimestampFrequency;
-            remaining = ticks >= beforePause.Ticks ? TimeSpan.Zero : beforePause - TimeSpan.FromTicks((long)ticks);
+            next = ticks >= beforePause.Ticks ? TimeSpan.Zero : beforePause - TimeSpan.FromTicks((long)ticks);
         }
+        if (!IsCurrent(operation)) return 0;
+        remaining = next;
         if (remaining <= TimeSpan.Zero)
         {
             remaining = TimeSpan.Zero;
@@ -171,12 +186,12 @@ public sealed class CountdownView : TimeDisplayView
     [DefaultValue(false)]
     public bool AnnounceCompletion { get; set; }
 
-    internal override string Format(CultureInfo culture)
+    internal override string[] Format(CultureInfo culture)
     {
         long seconds = remaining == TimeSpan.Zero ? 0 :
             ((remaining.Ticks - 1) / Precision + 1) * (Precision / TimeSpan.TicksPerSecond);
         long hours = seconds / 3600;
-        string prefix = showDays ? (hours / 24).ToString("D2", culture) + dayLabel + Joiner(culture) : "";
-        return prefix + FormatParts(culture, showDays ? hours % 24 : hours, seconds / 60 % 60, seconds % 60);
+        return FormatParts(culture, showDays ? hours % 24 : hours, seconds / 60 % 60, seconds % 60,
+            showDays ? hours / 24 : null, dayLabel);
     }
 }

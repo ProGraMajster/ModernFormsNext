@@ -64,13 +64,20 @@ to avoid waiting until the next scheduled update. Changing a zone also refreshes
 
 The common display uses fixed bounds and centers numeric cells in chronological
 order, including in RTL containers. Labels use the current font. Reserve width for
-periods and translated labels. Narrow bounds clip without changing the value.
+periods and translated labels. Digits within suffixes, separators and period
+designators are shaped with the surrounding literal text. Each intervening literal
+run is limited to 1,024 UTF-16 units for drawing, preserving surrogate pairs.
+Narrow bounds clip without changing the complete accessible value.
 
 ## Events
 
 `DisplayChanged` runs synchronously after the new formatted value is assigned.
 Identical samples are quiet. Switching style alone leaves the value unchanged.
-Use the UI thread for all changes and callbacks.
+Use the UI thread for all changes and callbacks. A provider that changes the zone,
+refreshes, reparents or disposes the clock during a read supersedes that sample.
+If sampling or a display observer throws, the exception propagates and scheduling
+stops. Correct the cause and call `RefreshTime()` to resume. A later presentation
+or format change also refreshes the display.
 
 ## Platform support
 
@@ -88,8 +95,10 @@ provider, zone, culture and color overrides in code. The form owns added control
 ## Accessibility and practical considerations
 
 The peer exposes static text, a read-only value and no keyboard stop. Its default
-name follows the display. An explicit AccessibleName replaces that name, so keep
-the default when a client reads only the name. Ticks send no live announcements.
+name follows the display. An explicit AccessibleName supplies a separate label.
+Windows clients can query the current value through a read-only ValuePattern.
+Android hosts expose the value as node text with a distinct label as the content
+description. Protected ancestry suppresses the payload. Ticks send no live announcements.
 Use a separate button for commands.
 
 ## Related guides and API

@@ -18,6 +18,9 @@ internal interface IPlatformUiaAccessibleObject : IPlatformAccessibleObject
 
     bool IsSensitive { get; }
 
+    /// <summary>Gets whether static text exposes an independent, non-editable string value.</summary>
+    bool HasReadOnlyTextValue => false;
+
     /// <summary>Gets whether View already includes all Invisible-state membership decisions.</summary>
     /// <remarks>Custom peers retain the complete state query unless their canonical adapter explicitly opts in.</remarks>
     bool VisibilityFollowsView => false;

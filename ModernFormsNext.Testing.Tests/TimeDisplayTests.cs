@@ -383,4 +383,208 @@ public sealed class TimeDisplayTests
         Assert.False(wide.CopyPixels().AsSpan().SequenceEqual(narrow.CopyPixels()));
         Assert.Equal("00-01-08", timer.AccessibilityObject.Value);
     }
+
+    private sealed class ReentrantSource : TimeProvider
+    {
+        public Action? Wall, Zone, Stamp, Frequency;
+        public long Ticks;
+        public DateTimeOffset Utc = DateTimeOffset.UnixEpoch;
+        private static void Call(ref Action? callback) => Interlocked.Exchange(ref callback, null)?.Invoke();
+        public override DateTimeOffset GetUtcNow() { var value = Utc; Call(ref Wall); return value; }
+        public override TimeZoneInfo LocalTimeZone { get { Call(ref Zone); return TimeZoneInfo.Utc; } }
+        public override long GetTimestamp() { long value = Ticks; Call(ref Stamp); return value; }
+        public override long TimestampFrequency { get { Call(ref Frequency); return TimeSpan.TicksPerSecond; } }
+    }
+
+    [Theory]
+    [InlineData("wall")]
+    [InlineData("stamp")]
+    [InlineData("frequency")]
+    [InlineData("start")]
+    [InlineData("resume")]
+    [InlineData("pause")]
+    public void SynchronousSourceCannotReplaceTheNewerRun(string path)
+    {
+        using var host = ModernFormsTestHost.Create();
+        var source = new ReentrantSource();
+        var timer = new CountdownView(source) { ShowSeconds = true, Separator = ":" };
+        host.Show(timer);
+        int done = 0;
+        timer.Completed += (_, _) => done++;
+        if (path == "wall") timer.StartUntil(source.Utc.AddSeconds(2));
+        else timer.Start(TimeSpan.FromSeconds(2));
+        if (path == "resume") timer.Pause();
+        source.Utc = source.Utc.AddMinutes(1);
+        source.Ticks = TimeSpan.TicksPerMinute;
+        void Replace() => timer.Start(TimeSpan.FromSeconds(37));
+        if (path == "wall") source.Wall = Replace;
+        else if (path == "frequency") source.Frequency = Replace;
+        else source.Stamp = Replace;
+        switch (path)
+        {
+            case "start": timer.Start(TimeSpan.FromMinutes(4)); break;
+            case "resume": timer.Resume(); break;
+            case "pause": timer.Pause(); break;
+            default: timer.RefreshTime(); break;
+        }
+        Assert.Equal(TimeSpan.FromSeconds(37), timer.Remaining);
+        Assert.Equal("00:00:37", timer.DisplayText);
+        Assert.True(timer.IsRunning && timer.Scheduled);
+        source.Ticks += TimeSpan.TicksPerSecond;
+        host.Clock.Advance(TimeSpan.FromSeconds(1));
+        Assert.Equal("00:00:36", timer.DisplayText);
+        Assert.Equal(0, done);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void ReentrantZoneOrWallReadCannotRestoreStaleLocalTime(bool zone)
+    {
+        using var host = ModernFormsTestHost.Create();
+        var source = new ReentrantSource();
+        var panel = new Panel();
+        var clock = panel.Controls.Add(new ClockView(source) { Separator = ":" });
+        host.Show(panel);
+        void Replace()
+        {
+            source.Utc = source.Utc.AddHours(5);
+            clock.RefreshTime();
+            panel.Controls.Remove(clock);
+        }
+        if (zone) source.Zone = Replace;
+        else source.Wall = Replace;
+        clock.RefreshTime();
+        clock.Separator = ".";
+        Assert.Equal("05.00", clock.DisplayText);
+        Assert.False(clock.Scheduled);
+        clock.Dispose();
+    }
+
+    [Fact]
+    public void ProviderStopDisposeAndRestartSupersedeOuterOperation()
+    {
+        using var host = ModernFormsTestHost.Create();
+        var source = new ReentrantSource();
+        var timer = new CountdownView(source) { ShowSeconds = true };
+        host.Show(timer);
+        int done = 0;
+        timer.Completed += (_, _) => done++;
+        timer.Start(TimeSpan.FromSeconds(4));
+        source.Stamp = timer.Stop;
+        timer.Start(TimeSpan.FromSeconds(20));
+        Assert.False(timer.IsRunning || timer.Scheduled);
+        timer.Restart();
+        source.Ticks = TimeSpan.TicksPerMinute;
+        source.Frequency = timer.Restart;
+        timer.RefreshTime();
+        Assert.Equal(TimeSpan.FromSeconds(4), timer.Remaining);
+        source.Stamp = timer.Pause;
+        timer.RefreshTime();
+        Assert.True(timer.IsPaused);
+        source.Stamp = timer.Dispose;
+        timer.Resume();
+        Assert.False(timer.Scheduled);
+        Assert.Equal(0, done);
+    }
+
+    [Fact]
+    public void SamplingAndObserverFailuresStopUntilExplicitRecovery()
+    {
+        using var host = ModernFormsTestHost.Create();
+        var source = new ReentrantSource();
+        var timer = new CountdownView(source) { ShowSeconds = true };
+        host.Show(timer);
+        timer.Start(TimeSpan.FromSeconds(5));
+        source.Stamp = () => throw new InvalidOperationException("sample");
+        Assert.Throws<InvalidOperationException>(timer.RefreshTime);
+        Assert.False(timer.Scheduled);
+        timer.RefreshTime();
+        Assert.True(timer.Scheduled);
+        int done = 0;
+        timer.Completed += (_, _) => done++;
+        void Fail(object? sender, EventArgs e) => throw new InvalidOperationException("observer");
+        timer.DisplayChanged += Fail;
+        source.Ticks = TimeSpan.TicksPerSecond;
+        Assert.Throws<InvalidOperationException>(timer.RefreshTime);
+        Assert.False(timer.Scheduled);
+        source.Ticks = TimeSpan.TicksPerMinute;
+        Assert.Throws<InvalidOperationException>(timer.RefreshTime);
+        Assert.Equal(0, done);
+        timer.DisplayChanged -= Fail;
+        timer.RefreshTime();
+        timer.RefreshTime();
+        Assert.Equal(1, done);
+    }
+
+    [Theory]
+    [InlineData(TimePresentation.Text)]
+    [InlineData(TimePresentation.Flip)]
+    [InlineData(TimePresentation.Segmented)]
+    public void LiteralDigitsUseLabelInkAndKeepCompleteValueWhenClipped(TimePresentation presentation)
+    {
+        using var host = ModernFormsTestHost.Create();
+        var culture = (CultureInfo)CultureInfo.InvariantCulture.Clone();
+        culture.DateTimeFormat.AMDesignator = "7";
+        var clock = new ClockView(new ReentrantSource())
+        {
+            Use24Hour = false, Culture = culture, HourLabel = "8", Separator = "9",
+            DigitColor = SkiaSharp.SKColors.Red, CardColor = SkiaSharp.SKColors.Black,
+            Presentation = presentation, DigitWidth = 32
+        };
+        clock.Style.ForegroundColor = SkiaSharp.SKColors.Blue;
+        clock.Style.BackgroundColor = SkiaSharp.SKColors.White;
+        clock.Style.FontSize = 24;
+        var window = host.Show(clock, 360, 80);
+        Assert.Equal("128900 7", clock.AccessibilityObject.Value);
+        using var snapshot = window.CaptureRenderedSnapshot();
+        int labelPixels = 0;
+        for (int x = 0; x < snapshot.PixelWidth; x++)
+        for (int y = 0; y < snapshot.PixelHeight; y++)
+        {
+            var color = snapshot.GetPixel(x, y);
+            if (color.Blue > color.Red + 80 && color.Blue > color.Green + 80) labelPixels++;
+        }
+        Assert.True(labelPixels > 0);
+        clock.HourLabel = new string('8', 100_000);
+        window.Resize(90, 48);
+        using var narrow = window.CaptureRenderedSnapshot();
+        Assert.Equal("12" + clock.HourLabel + "900 7", clock.AccessibilityObject.Value);
+    }
+
+    [Fact]
+    public void LiveMotionChangeSettlesTheFlipAndDetachReleasesServiceReferences()
+    {
+        using var host = ModernFormsTestHost.Create();
+        var parent = new Panel();
+        host.Show(parent);
+        var reference = ReleaseClock(host, parent);
+        host.Clock.Advance(TimeSpan.FromMinutes(1));
+        for (int i = 0; i < 3; i++)
+        {
+            GC.Collect();
+            GC.WaitForPendingFinalizers();
+            GC.Collect();
+        }
+        Assert.False(reference.IsAlive);
+        GC.KeepAlive(parent);
+        GC.KeepAlive(host);
+    }
+
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+    private static WeakReference ReleaseClock(ModernFormsTestHost host, Panel parent)
+    {
+        var source = new Source();
+        var clock = parent.Controls.Add(new ClockView(source) { ShowSeconds = true, Presentation = TimePresentation.Flip });
+        source.Now = source.Now.AddSeconds(1);
+        host.Clock.Advance(TimeSpan.FromSeconds(1));
+        Assert.True(clock.IsFlipping);
+        host.Services.AnimationSettings.SetPreferences(reducedMotion: true);
+        Assert.False(clock.IsFlipping);
+        Assert.Equal(0, host.GetDiagnostics().ActiveAnimationCount);
+        clock.Hide();
+        Assert.False(clock.Scheduled);
+        parent.Controls.Remove(clock);
+        return new WeakReference(clock);
+    }
 }

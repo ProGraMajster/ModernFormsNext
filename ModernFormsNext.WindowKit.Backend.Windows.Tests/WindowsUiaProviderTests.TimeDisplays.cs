@@ -1,10 +1,35 @@
 using System.Diagnostics;
+using ModernFormsNext.WindowKit.Backend.Windows.Win32;
 using Xunit;
 
 namespace ModernFormsNext.WindowKit.Backend.Windows.Tests;
 
 public sealed partial class WindowsUiaProviderTests
 {
+    private sealed partial class TestAccessibleObject
+    {
+        public bool HasReadOnlyTextValue { get; set; }
+    }
+
+    [Fact]
+    public void ProtectedAncestorRetiresTimeValueEvenForARetainedProvider()
+    {
+        var root = Root("dashboard", 3);
+        var child = root.AddChild(Root("timer", 5));
+        child.HasReadOnlyTextValue = true;
+        child.ValueReader = () => "00:15";
+        using var provider = Create(root);
+        var native = (WindowsUiaProvider)provider.Navigate(NavigateDirection.FirstChild)!;
+        Assert.Same(native, native.GetPatternProvider(WindowsUiaIds.ValuePattern));
+        var value = (IValueProvider)native;
+        Assert.True(value.IsReadOnly);
+        Assert.Equal("00:15", value.Value);
+        root.State |= 0x20000000;
+        child.ValueReader = () => throw new InvalidOperationException("Protected getter was called.");
+        Assert.Null(native.GetPatternProvider(WindowsUiaIds.ValuePattern));
+        Assert.Throws<WindowsUiaAccessDeniedException>(() => value.Value);
+    }
+
     [Fact]
     public async Task TimeDisplaysExposeLiveReadOnlyTextToExternalClientOnOwnedHwnd()
     {

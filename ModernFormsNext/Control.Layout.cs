@@ -445,6 +445,9 @@ public partial class Control
             // Rather than resume layout (which will could allow a deferred layout to layout the
             // the container we just finished laying out) we set layoutSuspendCount back to zero
             // and clear the deferred and dirty flags.
+            // A completed pass consumes the deferred request. Keeping its affected
+            // component here would root a removed child for the lifetime of this parent.
+            _cachedLayoutEventArgs = null;
             SetState (States.LayoutDeferred | States.LayoutIsDirty, false);
             layout_suspend_count = 0;
 
@@ -497,8 +500,10 @@ public partial class Control
             }
         }
 
-        if (!performedLayout)
+        if (!performedLayout) {
+            _cachedLayoutEventArgs = null;
             SetExtendedState (ExtendedStates.ClearLayoutArgs, true);
+        }
 
         /*
         We've had this since Everett,but it seems wrong, redundant and a performance hit.  The

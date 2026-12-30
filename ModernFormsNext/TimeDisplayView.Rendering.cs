@@ -23,7 +23,7 @@ public abstract partial class TimeDisplayView
     private int digitWidth;
     private SKColor? digitColor, cardColor;
     private bool motion = true;
-    private string? previous;
+    private string[]? previous;
     private float progress;
     private AnimationHandle? animation;
 
@@ -97,10 +97,10 @@ public abstract partial class TimeDisplayView
         Invalidate();
     }
 
-    private void Flip(string old)
+    private void Flip(string[] old)
     {
         Settle();
-        if (!motion || presentation != TimePresentation.Flip || old.Length != DisplayText.Length ||
+        if (!motion || presentation != TimePresentation.Flip || old.Length != runs.Length ||
             HighContrast || AnimationScheduler.Default.Policy.ShouldCompleteImmediately) return;
         previous = old;
         progress = 0;
@@ -143,70 +143,71 @@ public abstract partial class TimeDisplayView
             canvas.DrawRect(box.X, box.Y, box.Width, box.Height, background);
         }
         using var paint = new SKPaint { IsAntialias = true };
-        // Keep numeric order stable in RTL. Shape each intervening label as one run.
-        int width = Layout(false, 0);
-        Layout(true, box.Left + (box.Width - width) / 2);
-
-        int Layout(bool draw, int x)
+        // Numeric fields alternate with shaped literals. Literal digits must never
+        // consume a digit cell or participate in an animation.
+        Span<int> widths = stackalloc int[9];
+        int width = 0;
+        for (int i = 0; i < runs.Length; i++)
         {
-            for (int i = 0; i < DisplayText.Length;)
+            int size = (i & 1) != 0 ? cell * runs[i].Length : runs[i].Length == 0 ? 0 :
+                (int)Math.Clamp(Math.Ceiling(TextMeasurer.MeasureText(runs[i], this).Width), 0, 1_000_000);
+            widths[i] = size;
+            width += size;
+        }
+        int x = box.Left + (box.Width - width) / 2;
+        for (int i = 0; i < runs.Length; i++)
+        {
+            if ((i & 1) == 0)
             {
-                if (char.IsAsciiDigit(DisplayText[i]))
-                {
-                    if (draw)
-                    {
-                        Rectangle rect = new(x, box.Top + (box.Height - height) / 2, cell, height);
-                        using var saved = new SKAutoCanvasRestore(canvas, true);
-                        canvas.ClipRect(new SKRect(rect.Left, rect.Top, rect.Right, rect.Bottom));
-                        bool card = presentation == TimePresentation.Flip;
-                        var color = !contrast && Enabled && digitColor.HasValue ? digitColor.Value : card ? paper : ink;
-                        if (presentation == TimePresentation.Segmented)
-                            DrawSegments(canvas, rect, DisplayText[i] - '0', paint, color);
-                        else if (card)
-                        {
-                            paint.Style = SKPaintStyle.Fill;
-                            paint.Color = contrast || !Enabled ? ink : cardColor ?? ink;
-                            float gap = Math.Max(0.5f, cell / 20f);
-                            canvas.DrawRoundRect(new SKRect(rect.Left + gap, rect.Top, rect.Right - gap, rect.Bottom), gap * 2, gap * 2, paint);
-                            DrawCard(i, rect, color);
-                            paint.Color = paper;
-                            canvas.DrawRect(rect.Left, rect.Top + height / 2f, cell, Math.Max(1, gap), paint);
-                        }
-                        else DrawGlyph(DisplayText[i], rect, color);
-                    }
-                    x += cell;
-                    i++;
-                }
-                else
-                {
-                    int start = i++;
-                    while (i < DisplayText.Length && !char.IsAsciiDigit(DisplayText[i])) i++;
-                    string label = DisplayText[start..i];
-                    int size = (int)Math.Ceiling(TextMeasurer.MeasureText(label, this).Width);
-                    if (draw) canvas.DrawText(label, style.GetFont(), font, new Rectangle(x, box.Top, size, box.Height),
-                        ink, ContentAlignment.MiddleCenter, maxLines: 1, fontStyle: style.GetFontStyle());
-                    x += size;
-                }
+                if (widths[i] > 0 && x < box.Right && x + widths[i] > box.Left)
+                    canvas.DrawTextCore(runs[i], style.GetFont(), font, new Rectangle(x, box.Top, widths[i], box.Height),
+                        ink, ContentAlignment.MiddleCenter, maxLines: 1, fontStyle: style.GetFontStyle(),
+                        letterSpacing: TextMeasurer.GetDeviceLetterSpacing(this), lineHeight: style.GetLineHeight());
+                x += widths[i];
+                continue;
             }
-            return x;
+            for (int j = 0; j < runs[i].Length; j++, x += cell)
+            {
+                if (x >= box.Right || x + cell <= box.Left) continue;
+                char digit = runs[i][j];
+                Rectangle rect = new(x, box.Top + (box.Height - height) / 2, cell, height);
+                using var saved = new SKAutoCanvasRestore(canvas, true);
+                canvas.ClipRect(new SKRect(rect.Left, rect.Top, rect.Right, rect.Bottom));
+                bool card = presentation == TimePresentation.Flip;
+                var color = !contrast && Enabled && digitColor.HasValue ? digitColor.Value : card ? paper : ink;
+                if (presentation == TimePresentation.Segmented)
+                    DrawSegments(canvas, rect, digit - '0', paint, color);
+                else if (card)
+                {
+                    paint.Style = SKPaintStyle.Fill;
+                    paint.Color = contrast || !Enabled ? ink : cardColor ?? ink;
+                    float gap = Math.Max(0.5f, cell / 20f);
+                    var face = new SKRect(rect.Left + gap, rect.Top, rect.Right - gap, rect.Bottom);
+                    canvas.DrawRoundRect(face, gap * 2, gap * 2, paint);
+                    char old = previous is not null && previous[i].Length == runs[i].Length ? previous[i][j] : digit;
+                    DrawCard(digit, old, rect, color);
+                    paint.Color = paper;
+                    canvas.DrawRect(rect.Left, rect.Top + height / 2f, cell, Math.Max(1, gap), paint);
+                }
+                else DrawGlyph(digit, rect, color);
+            }
         }
 
         void DrawGlyph(char digit, Rectangle rect, SKColor color) =>
             canvas.DrawText(digit.ToString(), style.GetFont(), font, rect, color, ContentAlignment.MiddleCenter,
                 maxLines: 1, fontStyle: style.GetFontStyle());
 
-        void DrawCard(int index, Rectangle rect, SKColor color)
+        void DrawCard(char current, char old, Rectangle rect, SKColor color)
         {
-            char current = DisplayText[index];
-            if (contrast || previous is null || previous[index] == current)
+            if (contrast || old == current)
             {
                 DrawGlyph(current, rect, color);
                 return;
             }
             float mid = rect.Top + rect.Height / 2f;
             Half(current, true, 1);
-            Half(previous[index], false, 1);
-            if (progress < .5f) Half(previous[index], true, 1 - progress * 2);
+            Half(old, false, 1);
+            if (progress < .5f) Half(old, true, 1 - progress * 2);
             else Half(current, false, progress * 2 - 1);
 
             void Half(char digit, bool upper, float scale)

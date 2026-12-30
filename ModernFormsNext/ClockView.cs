@@ -39,20 +39,26 @@ public sealed class ClockView : TimeDisplayView
 
     internal override bool NeedsTime => true;
 
-    internal override long Sample()
+    internal override long Sample(long operation)
     {
-        local = TimeZoneInfo.ConvertTime(Source.GetUtcNow(), zone ?? Source.LocalTimeZone).TimeOfDay;
+        var utc = Source.GetUtcNow();
+        if (!IsCurrent(operation)) return 0;
+        var selected = zone ?? Source.LocalTimeZone;
+        if (!IsCurrent(operation)) return 0;
+        local = TimeZoneInfo.ConvertTime(utc, selected).TimeOfDay;
         return Precision - local.Ticks % Precision;
     }
 
-    internal override string Format(CultureInfo culture)
+    internal override string[] Format(CultureInfo culture)
     {
         int hours = use24Hour ? local.Hours : (local.Hours + 11) % 12 + 1;
-        string text = FormatParts(culture, hours, local.Minutes, local.Seconds);
+        var text = FormatParts(culture, hours, local.Minutes, local.Seconds);
         if (use24Hour) return text;
         var format = culture.DateTimeFormat;
         string period = local.Hours < 12 ? format.AMDesignator : format.PMDesignator;
         if (period.Length == 0) return text;
-        return format.ShortTimePattern.StartsWith('t') ? period + " " + text : text + " " + period;
+        if (format.ShortTimePattern.StartsWith('t')) text[0] = period + " ";
+        else text[^1] += " " + period;
+        return text;
     }
 }

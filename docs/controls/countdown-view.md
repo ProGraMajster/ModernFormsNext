@@ -78,6 +78,12 @@ for a changed string), then raises `Completed` once. Cancelling, replacing or
 disposing in DisplayChanged suppresses the old completion. Detaching postpones
 it until presentation. A Completed handler can stop or start another run.
 An opted-in notification follows only if the run remains current and visible.
+Provider reads that synchronously start, pause or cancel a run discard the obsolete
+sample. A failed initial timestamp read in Start or Resume preserves the prior
+state. An exception during display refresh propagates and stops scheduling.
+After fixing the cause, call `RefreshTime()` to resample. If DisplayChanged threw
+at zero, this delivers the pending completion once. A throwing Completed handler
+does not cause another completion.
 Avoid unconditionally restarting a past deadline in Completed.
 
 ## Platform support
@@ -97,7 +103,9 @@ and AnnounceCompletion. Supply the source, culture, colors and commands in code.
 ## Accessibility and practical considerations
 
 The nonfocusable text peer exposes the displayed value without announcing
-each tick. Use accessible buttons for pause and resume. Size fixed bounds for
+each tick. A custom AccessibleName stays separate from the Windows read-only
+ValuePattern and Android node text. Literal labels use the same 1,024-unit visual
+limit as ClockView, without truncating the accessible value. Use accessible buttons for pause and resume. Size fixed bounds for
 the largest expected day count. Overlong labels clip. Reduced motion and high
 contrast bypass flips.
 

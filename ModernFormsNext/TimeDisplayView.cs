@@ -41,8 +41,13 @@ public abstract partial class TimeDisplayView : Control
     internal bool Unavailable => retired || IsDisposed || Disposing || DesignMode ||
         FindWindow()?.Site?.DesignMode == true || ancestors.Exists(c => c.Site?.DesignMode == true);
     internal abstract bool NeedsTime { get; }
-    internal abstract long Sample();
-    internal abstract string Format(CultureInfo format);
+    // Provider calls are application callbacks. A nested command, host transition or
+    // disposal changes revision, giving that operation exclusive ownership of state.
+    internal long Revision => revision;
+    internal bool IsCurrent(long operation) => revision == operation && !Unavailable && revision == operation;
+    internal abstract long Sample(long operation);
+    private string[] runs = [];
+    internal abstract string[] Format(CultureInfo format);
     internal virtual void PublishCompletion() { }
 
     /// <inheritdoc/>
@@ -114,14 +119,36 @@ public abstract partial class TimeDisplayView : Control
 
     internal string Joiner(CultureInfo format) => separator ?? format.DateTimeFormat.TimeSeparator;
 
-    internal string FormatParts(CultureInfo format, long hours, long minutes, long secs)
+    // Even indices are literals and odd indices are numeric fields. Keeping this
+    // boundary through paint also avoids parsing translated suffixes back into digits.
+    internal string[] FormatParts(CultureInfo format, long hours, long minutes, long secs,
+        long? days = null, string dayLabel = "")
     {
         string join = Joiner(format);
-        string text = hours.ToString("D2", format) + hourLabel + join + minutes.ToString("D2", format) + minuteLabel;
-        return seconds ? text + join + secs.ToString("D2", format) + secondLabel : text;
+        string[] parts = new string[5 + (seconds ? 2 : 0) + (days.HasValue ? 2 : 0)];
+        int i = 0;
+        parts[i++] = "";
+        if (days.HasValue)
+        {
+            parts[i++] = days.Value.ToString("D2", format);
+            parts[i++] = dayLabel + join;
+        }
+        parts[i++] = hours.ToString("D2", format);
+        parts[i++] = hourLabel + join;
+        parts[i++] = minutes.ToString("D2", format);
+        if (seconds)
+        {
+            parts[i++] = minuteLabel + join;
+            parts[i++] = secs.ToString("D2", format);
+        }
+        parts[i] = seconds ? secondLabel : minuteLabel;
+        return parts;
     }
 
     /// <summary>Rechecks the source immediately when presented, for example after a system time correction.</summary>
+    /// <remarks>Provider or display observer exceptions propagate. After a failed refresh scheduling
+    /// stops until the next explicit refresh, configuration change or presentation transition.
+    /// A terminal display observer failure leaves completion pending for that recovery.</remarks>
     public void RefreshTime() => UpdateDisplay();
 
     internal void UpdateDisplay(bool animate = false)
@@ -129,12 +156,34 @@ public abstract partial class TimeDisplayView : Control
         if (retired || IsDisposed || Disposing) return;
         long operation = ++revision;
         timer?.Stop();
+        try { RefreshCore(operation, animate); }
+        catch
+        {
+            // Do not stop a replacement run started by the failing callback.
+            if (operation == revision)
+            {
+                timer?.Stop();
+                Settle();
+            }
+            throw;
+        }
+    }
+
+    private void RefreshCore(long operation, bool animate)
+    {
         bool active = Presented();
         if (operation != revision) return;
         if (!active || !animate) Settle();
-        long delay = active && NeedsTime ? Sample() : 0;
         if (operation != revision) return;
-        string text = Format(culture ?? CultureInfo.CurrentCulture);
+        long delay = active && NeedsTime ? Sample(operation) : 0;
+        if (operation != revision) return;
+        var parts = Format(culture ?? CultureInfo.CurrentCulture);
+        string text = string.Concat(parts);
+        // Bound shaping work independently of the complete semantic value. Avoid
+        // splitting a surrogate pair at the visual limit.
+        for (int i = 0; i < parts.Length; i += 2)
+            if (parts[i].Length > 1024)
+                parts[i] = parts[i][..(char.IsHighSurrogate(parts[i][1023]) ? 1023 : 1024)];
         if (operation != revision) return;
         if (delay > 0)
         {
@@ -146,13 +195,15 @@ public abstract partial class TimeDisplayView : Control
             timer.Interval = (int)((delay - 1) / TimeSpan.TicksPerMillisecond + 1);
             timer.Start();
         }
-        if (DisplayText != text)
+        bool changed = DisplayText != text;
+        if (changed || !runs.AsSpan().SequenceEqual(parts))
         {
-            string old = DisplayText;
+            var old = runs;
+            runs = parts;
             DisplayText = text;
             if (active && animate) Flip(old);
             Invalidate();
-            if (operation == revision) DisplayChanged?.Invoke(this, EventArgs.Empty);
+            if (changed && operation == revision) DisplayChanged?.Invoke(this, EventArgs.Empty);
         }
         // Reentrant cancellation, restart, reparent and disposal own the new state.
         if (active && operation == revision) PublishCompletion();
@@ -167,6 +218,10 @@ public abstract partial class TimeDisplayView : Control
             : ancestors.Count > 0 && ancestors[^1].IsCommandRoutingRoot && ancestors[^1].IsFocusRootAvailable);
         if (!mounted)
         {
+            // An aborted dispatcher operation may outlive its queued slot.
+            // Release its callback chain immediately on hide or unmount.
+            timer?.Dispose();
+            timer = null;
             ReleaseServices();
             return false;
         }

@@ -9,12 +9,12 @@ internal static class TimeDisplayScenario
         var source = new Source();
         var clock = form.Controls.Add(new ClockView(source)
         {
-            AccessibleAutomationId = "wall", TimeZone = TimeZoneInfo.Utc, Separator = ":",
+            AccessibleAutomationId = "wall", AccessibleName = "Office time", TimeZone = TimeZoneInfo.Utc, Separator = ":",
             Bounds = new(20, 20, 360, 52), Presentation = TimePresentation.Flip
         });
         var countdown = form.Controls.Add(new CountdownView(source)
         {
-            AccessibleAutomationId = "remaining", ShowSeconds = true, Separator = ":",
+            AccessibleAutomationId = "remaining", AccessibleName = "Break remaining", ShowSeconds = true, Separator = ":",
             Bounds = new(20, 80, 360, 52), Presentation = TimePresentation.Segmented
         });
         countdown.Start(TimeSpan.FromSeconds(30));

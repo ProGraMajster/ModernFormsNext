@@ -705,6 +705,84 @@ public sealed class AndroidWindowingContractTests
         public bool SetKeyboardVisible(bool visible) { KeyboardRequests++; return true; }
     }
 
+    [Fact]
+    public void TimeDisplaysTrackAndroidWindowDensityTypographyAndSiblingActions()
+    {
+        using var fixture = new Fixture();
+        using var form = new Form();
+        var source = new DisplaySource();
+        var clock = form.Controls.Add(new ClockView(source)
+        {
+            AccessibleName = "Office time", TimeZone = TimeZoneInfo.Utc, Separator = ":", Bounds = new(8, 10, 300, 54)
+        });
+        var timer = form.Controls.Add(new CountdownView(source)
+        {
+            AccessibleName = "Break remaining", ShowSeconds = true, Separator = ":", Bounds = new(8, 72, 300, 54)
+        });
+        var advance = form.Controls.Add(new Button { Text = "Advance", Bounds = new(8, 136, 180, 40) });
+        advance.Click += (_, _) =>
+        {
+            source.Elapsed = true;
+            clock.RefreshTime();
+            timer.RefreshTime();
+        };
+        var original = ThemeManager.Current.ActiveTheme ?? BuiltInThemes.Light;
+        double scale = ThemeManager.Current.ActiveSnapshot?.TextScale ?? 1;
+        try
+        {
+            form.Show();
+            timer.Start(TimeSpan.FromSeconds(30));
+            var window = (AndroidWindowImpl)form.window;
+            var host = (WindowKit.Platform.Accessibility.IPlatformAccessibilityHost)window.InputRoot!;
+            using var session = new Accessibility.AndroidAccessibilitySession(host);
+            session.Attach();
+            var children = session.Children(host.AccessibilityRoot!).Select(id => session.Find(id)!).ToArray();
+            var wall = children.Single(node => node.Name == "Office time");
+            var remaining = children.Single(node => node.Name == "Break remaining");
+            var button = children.Single(node => node.Name == "Advance");
+            foreach (bool dark in new[] { false, true })
+            {
+                double density = dark ? 2.25 : 1;
+                fixture.Host.Geometry(window, new(380, 240), density);
+                var preferences = AndroidAccessibilityPreferences.Create(true, dark ? 1.5f : 1, 0, dark);
+                var theme = preferences.ColorValues!.ThemeVariant == PlatformThemeVariant.Dark ? BuiltInThemes.Dark : BuiltInThemes.Light;
+                var result = ThemeManager.Current.Apply(theme, new ThemeApplyOptions { TextScale = preferences.TextScale!.Value });
+                Assert.True(result.Success, result.Exception?.Message);
+                fixture.Loop.Drain();
+                Assert.Equal(density, form.Scaling);
+                Assert.Equal(dark ? 21 : 14, clock.CurrentStyle.GetFontSize());
+                Assert.Equal(dark ? 21 : 14, timer.CurrentStyle.GetFontSize());
+                Assert.Equal(dark ? ThemeVariant.Dark : ThemeVariant.Light, ThemeManager.Current.ActiveTheme!.Variant);
+                foreach (var node in new[] { wall, remaining })
+                {
+                    var properties = Accessibility.AndroidAccessibilityMapper.Read(node);
+                    Assert.False(properties.Editable || properties.Focusable);
+                    Assert.False(Accessibility.AndroidAccessibilityMapper.PerformAction(node,
+                        Accessibility.AndroidAccessibilityMapper.ActionSetText, "ignored"));
+                    Assert.Equal(node.Name, properties.Label);
+                }
+                Assert.Equal("12:34", Accessibility.AndroidAccessibilityMapper.Read(wall).Text);
+                Assert.Equal("00:00:30", Accessibility.AndroidAccessibilityMapper.Read(remaining).Text);
+            }
+            Assert.True(Accessibility.AndroidAccessibilityMapper.PerformAction(button,
+                Accessibility.AndroidAccessibilityMapper.ActionClick, null));
+            Assert.Equal("12:35", Accessibility.AndroidAccessibilityMapper.Read(wall).Text);
+            Assert.Equal("00:00:00", Accessibility.AndroidAccessibilityMapper.Read(remaining).Text);
+        }
+        finally
+        {
+            ThemeManager.Current.Apply(original, new ThemeApplyOptions { TextScale = scale });
+        }
+    }
+
+    private sealed class DisplaySource : TimeProvider
+    {
+        internal bool Elapsed;
+        public override long TimestampFrequency => 1;
+        public override long GetTimestamp() => Elapsed ? 60 : 0;
+        public override DateTimeOffset GetUtcNow() => new(2026, 1, 1, 12, Elapsed ? 35 : 34, 0, TimeSpan.Zero);
+    }
+
     private sealed class Fixture : IDisposable
     {
         private readonly Stack<IDisposable> scopes = [];

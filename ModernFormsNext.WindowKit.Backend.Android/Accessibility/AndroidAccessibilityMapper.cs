@@ -71,6 +71,8 @@ internal static partial class AndroidAccessibilityMapper
         RefreshPrivacy();
         bool edit = type == 10 || !sensitive && SupportsStringValue(node, type);
         RefreshPrivacy();
+        bool separateText = !sensitive && node is IPlatformUiaAccessibleObject { HasReadOnlyTextValue: true };
+        RefreshPrivacy();
         string? value = sensitive ? null : node.Value;
         RefreshPrivacy();
         string? label = Metadata(() => node.Name);
@@ -91,7 +93,7 @@ internal static partial class AndroidAccessibilityMapper
             && !string.IsNullOrEmpty(value) && value != label && range is null)
             stateDescription = value;
         if (sensitive) stateDescription = null;
-        return new(ClassName(type), label, edit ? value : type == 5 ? label : null,
+        return new(ClassName(type), label, edit || separateText ? value : type == 5 ? label : null,
             help, stateDescription, sensitive,
             (state & Unavailable) == 0, (state & Focusable) != 0,
             (state & Focused) != 0, (state & Selected) != 0,
