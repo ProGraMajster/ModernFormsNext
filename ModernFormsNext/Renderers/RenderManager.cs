@@ -47,6 +47,7 @@ namespace ModernFormsNext.Renderers
             SetRenderer<ToolBar> (new ToolBarRenderer ());
             SetRenderer<TreeView> (new TreeViewRenderer ());
             SetRenderer<TrackBar> (new TrackBarRenderer ());
+            SetRenderer<Ruler>(new RulerRenderer());
             SetRenderer<ColorBox> (new ColorBoxRenderer ());
             SetRenderer<HueSlider> (new HueSliderRenderer ());
             SetRenderer<DateTimePicker> (new DateTimePickerRenderer ());

@@ -295,7 +295,7 @@ public sealed partial class SkiaControlSurface : IDisposable, IPlatformAccessibi
                     if (ReferenceEquals(hit?.Control, ownerBeforeFinish)) FinishComposingText();
                     if (disposed || !ReferenceEquals(ownerBeforeFinish, FindSelectedControl())) return;
                     var target = hit?.Control;
-                    var scrollCandidate = FindScrollableAncestor(target);
+                    var scrollCandidate = target is Ruler { CanEdit: true } ? null : FindScrollableAncestor(target);
                     var downState = new PointerState(pointerId, location, target, scrollCandidate);
                     pointers.Add(pointerId, downState);
                     processedState = downState;
