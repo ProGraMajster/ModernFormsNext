@@ -285,6 +285,50 @@ public sealed class AndroidWindowingContractTests
     }
 
     [Fact]
+    public void LiveCollectionGalleryAt225WithScaledTextThemeTouchAndAccessibleInput()
+    {
+        using var fixture = new Fixture();
+        using var form = new Form();
+        var gallery = form.Controls.Add(new ControlGallery.Panels.LiveCollectionViewPanel { Dock = DockStyle.Fill });
+        form.Show();
+        var window = (AndroidWindowImpl)form.window;
+        fixture.Host.Geometry(window, new(460, 520), 2.25);
+        Assert.Equal(216, gallery.List.DeviceDpi);
+        // Applying the previous definition again would replace the process's original
+        // platform typefaces with resolved theme fonts. Preserve the exact legacy values.
+        var original = Theme.GetValueSnapshot();
+        var manager = new ThemeManager(AnimationScheduler.Default, new DefaultThemeDispatcher(),
+            new DefaultThemeEnvironment(), new ThemeSecurityLimits());
+        try
+        {
+            var preferences = AndroidAccessibilityPreferences.Create(true, 1.5f, null, true);
+            var options = new ThemeApplyOptions { TextScale = preferences.TextScale!.Value };
+            Assert.True(manager.Apply(BuiltInThemes.Dark, options).Success);
+            Assert.Equal(1.5, manager.ActiveSnapshot!.TextScale);
+            var input = (IWindowSurfaceInput)window.InputRoot!;
+            input.Pointer(1, WindowSurfacePointerAction.Down, new(40, 24));
+            input.Pointer(1, WindowSurfacePointerAction.Up, new(40, 24));
+            Assert.Equal(11, gallery.List.SelectedIndex);
+            Assert.Equal(11, gallery.Pages.SelectedIndex);
+            Assert.True(manager.Apply(BuiltInThemes.Light, options).Success);
+            fixture.Host.Geometry(window, new(420, 480), 2.25);
+            var raise = gallery.Controls.SelectMany(c => c.Controls.Cast<Control>())
+                .Single(c => c.AccessibleAutomationId == "orders.raise");
+            Assert.True(raise.AccessibilityObject.PerformAction(ModernFormsNext.Accessibility.AccessibleActions.Invoke));
+            Assert.Equal(0, gallery.List.SelectedIndex);
+            Assert.Same(gallery.List.SelectedItem, gallery.Pages.SelectedItem);
+            Assert.Equal("Order 1 • priority 21", gallery.List.AccessibilityObject.GetSelected()!.Name);
+        }
+        finally
+        {
+            Theme.ReplaceValuesWithoutNotification(original);
+            Theme.NotifyChanged();
+        }
+        Assert.Same(original[nameof(Theme.UIFont)], Theme.UIFont);
+        Assert.Same(original[nameof(Theme.UIFontBold)], Theme.UIFontBold);
+    }
+
+    [Fact]
     public void ResizeAndInsetsUseConfirmedGeometryAndSingleSafeArea()
     {
         using var f = new Fixture();

@@ -660,7 +660,8 @@ namespace ModernFormsNext.DataBinding
 
             int oldposition = listposition;
 
-            UpdateLastGoodKnownRow(dbe);
+            if (dbe is ProjectionListChange) _lastGoodKnownRow = -1;
+            else UpdateLastGoodKnownRow(dbe);
             UpdateIsBinding();
 
             if (_list.Count == 0)
@@ -703,6 +704,14 @@ namespace ModernFormsNext.DataBinding
             {
                 switch (dbe.ListChangedType)
                 {
+                    case var _ when dbe is ProjectionListChange projection:
+                        // Preserve the exact occurrence even across a reset or a move crossing the current row.
+                        int mapped = projection.Mapping.Map(oldposition);
+                        ChangeRecordState(mapped >= 0 ? mapped : Math.Clamp(oldposition, 0, _list.Count - 1),
+                            true, false, true, false);
+                        UpdateIsBinding(raiseItemChangedEvent: false);
+                        OnItemChanged(_resetEvent);
+                        break;
                     case ListChangedType.Reset:
                         if (listposition == -1 && _list.Count > 0)
                         {

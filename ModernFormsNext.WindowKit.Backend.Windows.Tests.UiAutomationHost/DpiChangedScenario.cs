@@ -147,7 +147,7 @@ internal static class DpiChangedScenario
         Console.WriteLine("DPI_CHANGED:RETIRE:" + close);
     }
 
-    private static void ApplyDpi(nint hwnd, int dpi, bool move = false)
+    internal static void ApplyDpi(nint hwnd, int dpi, bool move = false)
     {
         Require(GetWindowRect(hwnd, out var suggested), "Cannot read HWND rectangle.");
         if (move) { suggested.Left++; suggested.Right++; }

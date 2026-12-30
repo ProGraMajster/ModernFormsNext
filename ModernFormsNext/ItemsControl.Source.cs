@@ -78,6 +78,11 @@ public abstract partial class ItemsControl
     {
         if (!ReferenceEquals(sender, itemsSource)) return;
         VerifyItemsAccess();
+        if (e is ProjectionListChange projection)
+        {
+            HandleItemsChanged(sender, projection.Mapping);
+            return;
+        }
         long countVersion = itemsVersion;
         int currentCount = itemsSource!.Count;
         if (countVersion != itemsVersion || IsDisposed || disposingItems || !ReferenceEquals(sender, itemsSource)) return;
@@ -144,9 +149,17 @@ public abstract partial class ItemsControl
                     change = ItemIndexChange.Reset(sourceCount, pending.Count);
                 }
                 int previousSelection = selectedIndex;
-                selectedIndex = change.MapIndex(selectedIndex);
-                focusedIndex = change.MapIndex(focusedIndex);
-                anchor = (change.MapIndex(anchor.Index), anchor.Offset);
+                // The generator must still retire replaced visuals. Logical indices can follow
+                // a key-preserving replacement or a projection-wide reorder independently.
+                int Map(int index) => notification switch
+                {
+                    ProjectionReset reset => reset.Map(index),
+                    ProjectionReplacement replacement => replacement.Mapping.Map(index),
+                    _ => change.MapIndex(index)
+                };
+                selectedIndex = Map(selectedIndex);
+                focusedIndex = Map(focusedIndex);
+                anchor = (Map(anchor.Index), anchor.Offset);
                 if (measurementAnchor is not null) measurementAnchor = anchor.Index >= 0 ? anchor : null;
                 metrics?.ApplyChange(change);
                 sourceCount = pending.Count;

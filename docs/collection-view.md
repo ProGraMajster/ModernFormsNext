@@ -37,6 +37,8 @@ selection, focus and requested logical peers; remove/replace/reset retire the
 affected identity. Replacing `ItemsSource` clears selection. `INotifyCollectionChanged`
 and `IBindingList` use the existing subscription path. Call `RefreshItems()` after
 changing a plain `IList` without notifications, including same-count replacements.
+For [live collection views](live-collection-view.md), surviving occurrences retain
+logical selection and focus on reset and same-key replacement. Visual peers can change.
 
 Every source mutation, factory callback, property change and public operation
 belongs on the owning UI thread. The source/indexer must return cached synchronous

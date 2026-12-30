@@ -50,6 +50,7 @@ public class CollectionView : ItemsControl
     /// <remarks>
     /// UI thread only. Replacement clears selection, focus and old bindings. Indexed collection
     /// notifications preserve unaffected occurrences; values and duplicate references are not identities.
+    /// A <see cref="LiveCollectionView{T,TKey}"/> can preserve logical selection across reordering and same-key replacement.
     /// Plain IList mutations require <see cref="RefreshItems"/>. Getters must not perform blocking I/O.
     /// The source and its values are never disposed by this control. Not serialized by Designer.
     /// </remarks>

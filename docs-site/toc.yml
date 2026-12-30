@@ -214,6 +214,8 @@
     href: content/docs/page-composition.md
   - name: AppShell routes and lifecycle
     href: content/docs/app-shell-routing.md
+  - name: Live collection views
+    href: content/docs/live-collection-view.md
   - name: Data binding
     href: content/docs/data-binding.md
   - name: BindingNavigator
