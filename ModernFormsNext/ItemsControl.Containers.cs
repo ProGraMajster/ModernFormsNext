@@ -277,6 +277,10 @@ public abstract partial class ItemsControl
         int primaryStep = itemsLayout == ItemsLayout.Wrap ? across : 1;
         int? requested = e.KeyCode switch
         {
+            Keys.Down when itemLayout is JustifiedLayout gallery => gallery.Adjacent(current, 1),
+            Keys.Up when itemLayout is JustifiedLayout gallery => gallery.Adjacent(current, -1),
+            Keys.Right when itemsLayout == ItemsLayout.Justified => current + 1,
+            Keys.Left when itemsLayout == ItemsLayout.Justified => current - 1,
             Keys.Down when itemOrientation == Orientation.Vertical => (int)Math.Min(sourceCount - 1L, (long)current + primaryStep),
             Keys.Up when itemOrientation == Orientation.Vertical => Math.Max(0, current - primaryStep),
             Keys.Right when itemOrientation == Orientation.Horizontal => (int)Math.Min(sourceCount - 1L, (long)current + primaryStep),

@@ -29,6 +29,7 @@ public abstract partial class ItemsControl
         UnsubscribeSource();
         int oldCount = sourceCount;
         itemsSource = source; sourceCount = count;
+        (itemLayout as JustifiedLayout)?.Invalidate();
         itemsVersion++;
         itemChanges.Clear();
         bool selectionChanged = selectedIndex != -1;
@@ -150,6 +151,11 @@ public abstract partial class ItemsControl
                 if (measurementAnchor is not null) measurementAnchor = anchor.Index >= 0 ? anchor : null;
                 metrics?.ApplyChange(change);
                 sourceCount = pending.Count;
+                if (itemLayout is JustifiedLayout gallery)
+                {
+                    gallery.Invalidate();
+                    pendingAnchor = anchor.Index >= 0 ? anchor : null;
+                }
                 UpdateItemAccessibility(change);
                 var currentGenerator = generator;
                 long version = itemsVersion;

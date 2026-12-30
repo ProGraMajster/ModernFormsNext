@@ -47,9 +47,22 @@ public abstract partial class ItemsControl
                 HandleItemsChanged(itemsSource, new(System.Collections.Specialized.NotifyCollectionChangedAction.Reset));
                 return false;
             }
+            if (layout is JustifiedLayout gallery)
+            {
+                var size = UnreservedScrollSize;
+                var padding = PresentationPadding;
+                var available = new Size(Math.Max(0, size.Width - padding.Horizontal),
+                    Math.Max(0, size.Height - padding.Vertical));
+                if (!gallery.Prepare(sourceCount, available, ScrollBarThickness, justifiedOptions, this, version))
+                {
+                    IsItemsPassCurrent(version, currentGenerator);
+                    return false;
+                }
+            }
             contentExtent = layout.GetExtent(in context);
             var origin = LogicalScrollViewport.Location;
-            CommonProperties.SetLayoutBounds(this, sourceCount == 0 ? Size.Empty : new(
+            CommonProperties.SetLayoutBounds(this, sourceCount == 0 ? Size.Empty :
+                layout is JustifiedLayout ? new Size(ScrollCoordinate(contentExtent.Width), ScrollCoordinate(contentExtent.Height)) : new(
                 ScrollCoordinate(Math.Ceiling(contentExtent.Width) + origin.X + PresentationPadding.Left),
                 ScrollCoordinate(Math.Ceiling(contentExtent.Height) + origin.Y + PresentationPadding.Top)));
             var range = layout.GetRealizedRange(in context);
@@ -93,6 +106,18 @@ public abstract partial class ItemsControl
             return false;
         }
         finally { lastLayoutTicks = Stopwatch.GetTimestamp() - started; }
+    }
+
+    internal bool IsRatioLookupCurrent(long version, int count)
+    {
+        if (version != itemsVersion || disposingItems || IsDisposed) return false;
+        // A synchronous provider can also shrink a plain IList without a notification.
+        // Reconcile that change before asking for another now-invalid index.
+        int observed = itemsSource?.Count ?? 0;
+        if (version != itemsVersion || disposingItems || IsDisposed) return false;
+        if (observed == count) return true;
+        RefreshItemsSource();
+        return false;
     }
 
     private bool IsItemsPassCurrent(long version, ItemContainerGenerator<Control> active)
@@ -139,16 +164,18 @@ public abstract partial class ItemsControl
     }
 
     /// <summary>Gets observed runtime counts, content extent and the most recent layout duration.</summary>
-    /// <remarks>UI-thread snapshot; no realization, source enumeration or profiler is created. Counters describe the current generator lifetime.</remarks>
+    /// <remarks>UI-thread snapshot without realization or source enumeration. Container counters describe the
+    /// current generator lifetime. Justified metadata and placement counts follow the active layout instance.</remarks>
     public ItemVirtualizationSnapshot GetVirtualizationSnapshot()
     {
         VerifyItemsAccess();
         return new(sourceCount, RealizedRange, generator!, metrics?.MeasuredCount ?? 0, contentExtent,
-            TimeSpan.FromSeconds((double)lastLayoutTicks / Stopwatch.Frequency), itemLayoutPasses);
+            TimeSpan.FromSeconds((double)lastLayoutTicks / Stopwatch.Frequency), itemLayoutPasses, itemLayout as JustifiedLayout);
     }
 
     private (int Index, double Offset) CaptureAnchor()
     {
+        if (itemLayout is JustifiedLayout && pendingAnchor is { } pending) return pending;
         if (measurementAnchor is { } retained && retained.Index >= 0 && retained.Index < sourceCount) return retained;
         if (sourceCount == 0 || itemLayout is null) return (-1, 0);
         var context = GetItemsContext(0);
@@ -158,9 +185,15 @@ public abstract partial class ItemsControl
         return (range.StartIndex, itemOrientation == Orientation.Vertical ? context.Viewport.Y - bounds.Y : context.Viewport.X - bounds.X);
     }
 
-    private void RestoreAnchor((int Index, double Offset) anchor)
+    private void RestoreAnchor((int Index, double Offset) anchor, bool rangePublished = false)
     {
         if (anchor.Index < 0 || anchor.Index >= sourceCount || !virtualizationEnabled) return;
+        if (itemLayout is JustifiedLayout && !rangePublished)
+        {
+            // Wait for both the new row index and the matching scrollbar maximum.
+            pendingAnchor = anchor;
+            return;
+        }
         var context = GetItemsContext();
         var bounds = itemLayout!.GetItemBounds(in context, anchor.Index);
         var axis = itemOrientation == Orientation.Vertical ? verticalScroll : horizontalScroll;
@@ -168,7 +201,8 @@ public abstract partial class ItemsControl
         // Range growth is published by ScrollableControl.OnLayout after this pass. Defer an anchor
         // beyond the old maximum until the corrected range exists rather than clamp it prematurely.
         pendingAnchor = (anchor.Index, anchor.Offset);
-        double offset = anchor.Offset;
+        double offset = itemLayout is JustifiedLayout
+            ? Math.Min(anchor.Offset, Math.Max(0, bounds.Height - 1)) : anchor.Offset;
         if (measurementAnchor is not null && metrics is not null)
             offset = Math.Min(offset, Math.Max(0, metrics.GetExtent(anchor.Index) - 1));
         int target = Math.Max(0, ScrollCoordinate(Math.Round(coordinate + offset)));
@@ -199,8 +233,11 @@ public abstract partial class ItemsControl
         base.OnLayout(e);
         if (pendingAnchor is { } anchor && !disposingItems && !IsDisposed)
         {
+            if (itemLayout is JustifiedLayout { Ready: false }) return;
             pendingAnchor = null;
-            RestoreAnchor(anchor);
+            long version = itemsVersion;
+            RestoreAnchor(anchor, rangePublished: true);
+            if (itemsVersion != version || IsDisposed || disposingItems) return;
             // An extent beyond representable scroll range is rejected during extent publication.
             // A removed final item may leave an anchor outside the corrected maximum: clamp once.
             if (pendingAnchor is not null)
@@ -274,13 +311,19 @@ public abstract partial class ItemsControl
 public readonly struct ItemVirtualizationSnapshot
 {
     internal ItemVirtualizationSnapshot(int count, RealizedRange range, ItemContainerGenerator<Control> generator,
-        int measured, SizeF extent, TimeSpan duration, long passes)
+        int measured, SizeF extent, TimeSpan duration, long passes, JustifiedLayout? gallery)
     {
+        AspectRatioReadCount = gallery?.MetadataReads ?? 0;
+        PackedItemCount = gallery?.ItemsPacked ?? 0;
         ItemCount = count; RealizedRange = range; RealizedContainerCount = generator.RealizedContainerCount;
         RecycledContainerCount = generator.RecycledContainerCount; CreatedContainerCount = generator.CreatedContainerCount;
         ReusedContainerCount = generator.ReusedContainerCount; DiscardedContainerCount = generator.DiscardedContainerCount;
         MeasuredItemCount = measured; ContentExtent = extent; LastLayoutDuration = duration; LayoutPassCount = passes;
     }
+    /// <summary>Gets provider calls since entering justified mode, zero in other modes.</summary>
+    public long AspectRatioReadCount { get; }
+    /// <summary>Gets item placements across row index builds since entering justified mode, including scrollbar probes.</summary>
+    public long PackedItemCount { get; }
     /// <summary>Gets the finite logical source count.</summary>
     public int ItemCount { get; }
     /// <summary>Gets the completely realized viewport/cache range.</summary>

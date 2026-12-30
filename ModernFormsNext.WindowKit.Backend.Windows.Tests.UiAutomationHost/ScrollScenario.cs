@@ -6,6 +6,21 @@ using ModernFormsNext.WindowKit.Threading;
 
 internal static class ScrollScenario
 {
+    internal static void RunGallery()
+    {
+        using var form = new Form { ClientSize = new(320, 420), Text = "Archive prints" };
+        var panel = form.Controls.Add(new ControlGallery.Panels.JustifiedGalleryPanel { Dock = DockStyle.Fill });
+        var gallery = (CollectionView)panel.Controls[0];
+        gallery.AccessibleAutomationId = "uia.gallery";
+        gallery.Padding = new Padding(7, 11, 13, 17);
+        gallery.Style.Border.Width = 3;
+        form.Shown += (_, _) => Dispatcher.UIThread.Post(() =>
+        {
+            Console.WriteLine($"HWND:{form.PlatformHandle.Handle.ToInt64()}");
+        });
+        Application.Run(form);
+    }
+
     internal static void Run()
     {
         using var form = new Form { ClientSize = new(420, 260), Text = "ModernFormsNext native Scroll integration" };

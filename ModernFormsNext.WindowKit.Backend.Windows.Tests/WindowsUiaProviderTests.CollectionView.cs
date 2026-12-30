@@ -7,11 +7,14 @@ namespace ModernFormsNext.WindowKit.Backend.Windows.Tests;
 
 public sealed partial class WindowsUiaProviderTests
 {
-    [Fact]
-    public void CollectionViewNativeProviderNavigatesAndSelectsFullSourceWithoutScanningPeers()
+    [Theory]
+    [InlineData(ItemsLayout.Stack)]
+    [InlineData(ItemsLayout.Justified)]
+    public void CollectionViewNativeProviderNavigatesAndSelectsFullSourceWithoutScanningPeers(ItemsLayout layout)
     {
         var source = new ObservableCollection<object>(Enumerable.Range(0, 100_003).Select(index => (object)$"Entry {index}"));
-        using var view = new CollectionView { Size = new(240, 160), ItemSize = new(200, 24), ItemsSource = source };
+        using var view = new CollectionView { Size = new(240, 160), ItemSize = new(200, 24),
+            ItemsLayout = layout, JustifiedOptions = new(i => i % 2 == 0 ? 0.5 : 2), ItemsSource = source };
         using var surface = new SkiaControlSurface(view);
         var root = ((IPlatformAccessibilityHost)surface).AccessibilityRoot!;
         long before = GC.GetAllocatedBytesForCurrentThread();

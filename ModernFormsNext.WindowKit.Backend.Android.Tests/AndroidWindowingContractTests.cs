@@ -305,6 +305,35 @@ public sealed class AndroidWindowingContractTests
     }
 
     [Fact]
+    public void JustifiedGalleryRoutesScaledAndroidSurfaceTapAndDrag()
+    {
+        using var f = new Fixture();
+        using var form = new Form();
+        var view = form.Controls.Add(new CollectionView
+        {
+            Dock = DockStyle.Fill, ItemsLayout = ItemsLayout.Justified,
+            JustifiedOptions = new(i => i % 2 == 0 ? 0.5 : 2, spacing: 5),
+            ItemsSource = Enumerable.Range(0, 1000).ToArray()
+        });
+        form.Show();
+        var window = (AndroidWindowImpl)form.window;
+        f.Host.Geometry(window, new(320, 480), 2.25);
+        Assert.Equal(2.25, form.Scaling);
+        Assert.Equal(new Rectangle(65, 0, 240, 120), view.GetItemContainer(1)!.Bounds);
+        var input = (IWindowSurfaceInput)window.InputRoot!;
+        input.Pointer(1, WindowSurfacePointerAction.Down, new(80, 40));
+        input.Pointer(1, WindowSurfacePointerAction.Up, new(80, 40));
+        Assert.Equal(1, view.SelectedIndex);
+        input.Pointer(2, WindowSurfacePointerAction.Down, new(25, 100));
+        input.Pointer(2, WindowSurfacePointerAction.Move, new(25, 20));
+        input.Pointer(2, WindowSurfacePointerAction.Up, new(25, 20));
+        Assert.True(view.GetItemContainer(0)!.Top < 0);
+        Assert.Equal(1, view.SelectedIndex);
+        view.ScrollToItem(999);
+        Assert.Equal(480, view.GetItemContainer(999)!.Bottom);
+    }
+
+    [Fact]
     public void ControlScreenBoundsIncludeNativeSafeAreaExactlyOnce()
     {
         using var f = new Fixture();

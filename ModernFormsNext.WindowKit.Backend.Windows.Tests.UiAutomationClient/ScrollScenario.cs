@@ -4,6 +4,34 @@ using System.Windows.Automation;
 
 internal static class ScrollScenario
 {
+    internal static int RunGallery(string handle)
+    {
+        if (!long.TryParse(handle, out long value) || value == 0) return 2;
+        var root = AutomationElement.FromHandle(new IntPtr(value));
+        var gallery = root.FindFirst(TreeScope.Descendants,
+            new PropertyCondition(AutomationElement.AutomationIdProperty, "uia.gallery"))
+            ?? throw new InvalidOperationException("Missing gallery.");
+        var scroll = (ScrollPattern)gallery.GetCurrentPattern(ScrollPattern.Pattern);
+        var walker = TreeWalker.RawViewWalker;
+        var last = walker.GetLastChild(gallery);
+        var previous = walker.GetPreviousSibling(last);
+        bool navigated = previous.Current.Name == "Item 9999" &&
+            Automation.Compare(last, walker.GetNextSibling(previous));
+        bool offscreen = last.Current.IsOffscreen;
+        ((ScrollItemPattern)last.GetCurrentPattern(ScrollItemPattern.Pattern)).ScrollIntoView();
+        var print = last.Current.BoundingRectangle;
+        var viewport = gallery.Current.BoundingRectangle;
+        Console.WriteLine(JsonSerializer.Serialize(new
+        {
+            Navigated = navigated,
+            InitiallyOffscreen = offscreen,
+            Revealed = !last.Current.IsOffscreen && last.Current.Name == "Print 10000" &&
+                print.Width > 0 && print.Height > 0 && viewport.Contains(print),
+            VerticalOnly = scroll.Current.VerticallyScrollable && !scroll.Current.HorizontallyScrollable
+        }));
+        return 0;
+    }
+
     internal static int Run(string handle)
     {
         if (!long.TryParse(handle, out long value) || value == 0) return 2;

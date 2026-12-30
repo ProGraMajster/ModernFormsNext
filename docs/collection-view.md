@@ -111,7 +111,7 @@ remain separate work.
 
 ## Layout, input and accessibility
 
-Use the inherited vertical/horizontal stack and fixed-cell wrap options. Sizes
+Use a vertical or horizontal stack, fixed-cell wrap or [justified archive rows](controls/collection-view.md#justified-archive-rows). Sizes
 are logical pixels; variable stack extents use `MeasureItemContainer` and the
 existing viewport-anchor correction. Wrap requires fixed extents. Disabling the
 inherited VirtualizationEnabled switch suspends realization; CollectionView has
