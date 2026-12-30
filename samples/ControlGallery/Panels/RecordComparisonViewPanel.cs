@@ -1,3 +1,4 @@
+using System;
 using ModernFormsNext;
 
 namespace ControlGallery.Panels;
@@ -19,7 +20,21 @@ public sealed class RecordComparisonViewPanel : BasePanel
         ]);
         filter.CheckedChanged += (_, _) => { view.ChangedOnly = filter.Checked; RefreshSummary(); };
         view.ChoicesChanged += (_, _) => RefreshSummary();
+        summary.Resize += MeasureSummary;
+        summary.TextChanged += MeasureSummary;
+        summary.DpiChanged += MeasureSummary;
+        Theme.ThemeChanged += MeasureSummary;
+        summary.Disposed += (_, _) => Theme.ThemeChanged -= MeasureSummary;
         RefreshSummary();
+
+        void MeasureSummary(object? sender, EventArgs args)
+        {
+            if (summary.Parent is null) return;
+            int width = summary.ClientRectangle.Width;
+            if (width <= 0) return;
+            var measured = TextMeasurer.MeasureText(summary.Text, summary, new(width, int.MaxValue));
+            summary.Height = Math.Max(48, (int)Math.Ceiling(measured.Height / summary.Scaling) + 8);
+        }
 
         void RefreshSummary() => summary.Text = $"{view.GetChoices().Count} visible decisions. Preview only.\nK keeps, U uses, Delete clears.";
     }

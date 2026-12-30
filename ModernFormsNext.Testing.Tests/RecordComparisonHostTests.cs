@@ -88,6 +88,24 @@ public sealed class RecordComparisonHostTests
     }
 
     [Fact]
+    public void NarrowGalleryKeepsTheDecisionSummaryAndShortcutsVisible()
+    {
+        using var host = ModernFormsTestHost.Create();
+        var gallery = new RecordComparisonViewPanel();
+        var window = host.Show(gallery, new TestViewport(920, 780, 1.5));
+        window.Resize(320, 800);
+        Assert.True(ThemeManager.Current.Apply(BuiltInThemes.Dark, new ThemeApplyOptions { TextScale = 2 }).Success);
+        host.LayoutUntilStable();
+        var summary = Assert.Single(gallery.Controls.OfType<Label>());
+        var review = Assert.Single(gallery.Controls.OfType<RecordComparisonView>());
+        Assert.Contains("Delete", summary.Text);
+        var text = TextMeasurer.MeasureText(summary.Text, summary, new Size(summary.ClientRectangle.Width, int.MaxValue));
+        Assert.True(text.Height <= summary.ClientRectangle.Height);
+        Assert.True(review.Bottom <= summary.Top && summary.Bottom <= gallery.Height);
+        Assert.True(review.Height >= Assert.Single(review.Controls.OfType<CollectionView>()).ItemSize.Height);
+    }
+
+    [Fact]
     public void PopupDismissalAndTouchCancellationRetireTheOriginalHit()
     {
         using var host = ModernFormsTestHost.Create();
