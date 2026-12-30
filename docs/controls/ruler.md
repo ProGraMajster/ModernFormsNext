@@ -54,7 +54,7 @@ scale.Marker = RulerMarker.Triangle;
 | `UnitFormatter` | Func<double, string>? | null | Pure UI-thread callback for labels and accessible text. Null uses current-culture G12. Empty text suppresses a label. |
 | `Marker` | RulerMarker | Line | Line, Triangle or None. |
 | `FixedCursor` | bool | false | Center the current reading plus Offset and move the scale instead. |
-| `Editable` | bool | false | Allow pointer, keyboard and semantic editing. Sets selectability and TabStop. |
+| `Editable` | bool | false | Allow pointer, keyboard and semantic editing when the bounds differ. |
 | `SnapToTicks` | bool | false | Round user input to the nearest minor multiple from zero. Ties go away from zero. Endpoints remain reachable. |
 
 ## Methods and behavior
@@ -112,7 +112,17 @@ code for a wholly negative range when assignment order matters. See the
 Provide a distinct AccessibleName for each axis. Passive scales have no tab stop. The slider exposes
 RangeValue, read-only when unavailable or passive. In edit mode, drag the marker or drag the scale
 under a fixed cursor. Arrow keys follow the axis. Home and End select the bounds, Page Up increases
-and Page Down decreases. The ruler does not consume wheel input. Losing capture ends the gesture.
+and Page Down decreases. The ruler does not consume wheel input.
+
+The first contact inside the editable scale owns the drag. Other contacts on that ruler cannot move
+or release it. Releasing or canceling the owner, canceling all input, losing focus or capture, disabling
+the ruler or reconfiguring the scale ends the drag. A change to bounds, padding, borders or DPI
+invalidates the drag anchor before the next move. Start a new drag in the updated geometry.
+Passive rulers and touches in the padding leave scrolling to the surrounding viewport.
+
+Collapsing an editable range to a single reading retires focus, clears TabStop and reports a read-only
+range. Tab can then reach the next eligible control. Restoring a nonempty interval while Editable
+remains true restores selectability and TabStop without stealing focus.
 Allow additional height or width for larger fonts and long unit names.
 
 ## Related guides and API

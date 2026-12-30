@@ -37,6 +37,8 @@ public sealed class RulerValueChangingEventArgs(double oldValue, double newValue
 /// <remarks>
 /// Use on the UI thread. All numeric inputs must be finite. Zoom and intervals must be positive.
 /// Changes invalidate the scale. The caller supplies calibration in logical pixels per unit.
+/// The first contact owns a drag. Reconfiguring the scale or changing its client geometry
+/// ends the gesture. A singular range is read-only and skipped during keyboard navigation.
 /// </remarks>
 /// <example><code>var ruler = new Ruler { Minimum = -50, Origin = -50, Zoom = 2, Editable = true };</code></example>
 [DefaultEvent(nameof(ValueChanged)), DefaultProperty(nameof(Value))]
@@ -49,6 +51,7 @@ public class Ruler : Control
     private Func<double, string>? formatter;
     private int? pointer;
     private double dragStart, initialValue;
+    private (Rectangle Bounds, Rectangle Content, int Dpi) dragGeometry;
     private long revision;
 
     /// <summary>Creates a passive horizontal scale from zero through 100.</summary>
@@ -148,7 +151,7 @@ public class Ruler : Control
     [DefaultValue(false)]
     public bool SnapToTicks { get => snap; set => Update(ref snap, value); }
 
-    /// <summary>Gets or sets whether input can change the reading. Also sets selectability and TabStop.</summary>
+    /// <summary>Gets or sets whether input can change the reading. Selectability and TabStop require a non-singular range.</summary>
     [DefaultValue(false)]
     public bool Editable
     {
@@ -159,8 +162,7 @@ public class Ruler : Control
             editable = value;
             revision++;
             StopDrag();
-            SetControlBehavior(ControlBehaviors.Selectable, value);
-            TabStop = editable;
+            UpdateSelectability();
             RefreshRange();
         }
     }
@@ -180,7 +182,18 @@ public class Ruler : Control
     }
 
     internal string Format(double value) => formatter?.Invoke(value) ?? value.ToString("G12");
-    internal bool CanEdit => editable && minimum < maximum && Enabled && Visible && !IsDisposed && !Disposing;
+    private bool HasEditableRange => editable && minimum < maximum;
+    internal bool CanEdit => HasEditableRange && Enabled && Visible && !IsDisposed && !Disposing;
+    internal bool OwnsDrag(int pointerId) => pointer == pointerId && Capture;
+
+    private void UpdateSelectability()
+    {
+        SetControlBehavior(ControlBehaviors.Selectable, HasEditableRange);
+        if (IsDisposed || Disposing) return;
+        TabStop = HasEditableRange;
+        if (!IsDisposed && !Disposing) NotifyAccessibilityClients(AccessibleEvents.StateChange);
+    }
+
     private bool Horizontal => orientation == Orientation.Horizontal;
     private int Direction => mirrored ? -1 : 1;
 
@@ -191,6 +204,7 @@ public class Ruler : Control
     private void Update<T>(ref T field, T value, bool range = false)
     {
         if (EqualityComparer<T>.Default.Equals(field, value)) return;
+        StopDrag();
         field = value;
         revision++;
         if (range) RefreshRange();
@@ -218,9 +232,12 @@ public class Ruler : Control
             if (proposal.Cancel || before != revision || IsDisposed || Disposing || (input && !CanEdit)) return false;
         }
         bool rangeChanged = minimum != lower || maximum != upper;
+        bool wasSelectable = HasEditableRange;
         (minimum, maximum, reading) = (lower, upper, next);
         long committed = ++revision;
-        if (rangeChanged) StopDrag();
+        if (rangeChanged || !input) StopDrag();
+        if (wasSelectable != HasEditableRange) UpdateSelectability();
+        if (IsDisposed || Disposing || revision != committed) return true;
         Invalidate();
         if (changed) ValueChanged?.Invoke(this, EventArgs.Empty);
         if (!IsDisposed && !Disposing && committed == revision)
@@ -358,6 +375,7 @@ public class Ruler : Control
         var content = PaddedClientRectangle;
         if (!content.Contains(e.Location)) return;
         pointer = e.PointerId;
+        dragGeometry = (Bounds, LogicalPaddedClientRectangle, DeviceDpi);
         dragStart = Coordinate(e);
         initialValue = reading;
         if (!fixedCursor) Pick(PositionToValue(dragStart));
@@ -369,6 +387,12 @@ public class Ruler : Control
         base.OnMouseMove(e);
         if (!Capture) pointer = null;
         if (pointer != e.PointerId || !CanEdit) return;
+        // Borders and presentation padding can change without a ruler property setter.
+        if (dragGeometry != (Bounds, LogicalPaddedClientRectangle, DeviceDpi))
+        {
+            StopDrag();
+            return;
+        }
         double position = Coordinate(e);
         Pick(fixedCursor ? initialValue - Direction * (position - dragStart) / zoom : PositionToValue(position));
     }
@@ -390,12 +414,15 @@ public class Ruler : Control
     /// <inheritdoc/>
     protected override void OnMouseUp(MouseEventArgs e)
     {
-        StopDrag();
+        // The shared mouse route clears capture before dispatching MouseUp.
+        if (pointer.HasValue && pointer != e.PointerId) Capture = true;
+        else StopDrag();
         base.OnMouseUp(e);
     }
 
     internal override void CancelPointerInteraction(int? pointerId = null)
     {
+        if (pointerId.HasValue && pointer.HasValue && pointerId != pointer) return;
         pointer = null;
         base.CancelPointerInteraction(pointerId);
     }
@@ -406,6 +433,8 @@ public class Ruler : Control
         revision++;
         if (!Enabled) StopDrag();
         base.OnEnabledChanged(e);
+        if (HasEditableRange && !IsDisposed && !Disposing)
+            NotifyAccessibilityClients(AccessibleEvents.RangeValueChanged);
     }
 
     /// <inheritdoc/>
@@ -414,6 +443,8 @@ public class Ruler : Control
         revision++;
         if (!Visible) StopDrag();
         base.OnVisibleChanged(e);
+        if (HasEditableRange && !IsDisposed && !Disposing)
+            NotifyAccessibilityClients(AccessibleEvents.RangeValueChanged);
     }
 
     /// <inheritdoc/>

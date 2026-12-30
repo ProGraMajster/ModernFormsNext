@@ -8,6 +8,55 @@ namespace ModernFormsNext.Testing.Tests;
 
 public sealed class RulerTests
 {
+    [Fact]
+    public void SeededBinaryCoordinatesRoundTripAcrossFiniteExponents()
+    {
+        var random = new Random(837);
+        using var ruler = new Ruler { Width = 240, Height = 160, Offset = 5 };
+        ruler.SetRange(double.MinValue, double.MaxValue);
+        for (int i = 0; i < 512; i++)
+        {
+            // Pick exact sixteenths, then change the binary unit. The integer difference
+            // stays small even when subtracting the scaled operands would overflow.
+            int exponent = i % 8 == 0 ? 1023 : i % 8 == 1 ? -1023 : random.Next(-1022, 1023);
+            int start = i % 8 == 0 ? -30 : random.Next(-31, 32);
+            int end = i % 8 == 0 ? 30 : random.Next(-31, 32);
+            double unit = Math.ScaleB(1, exponent - 4);
+            ruler.Zoom = Math.ScaleB(1, -exponent);
+            ruler.Origin = start * unit;
+            ruler.Orientation = random.Next(2) == 0 ? Orientation.Vertical : Orientation.Horizontal;
+            ruler.Mirrored = random.Next(2) == 0;
+            int extent = ruler.Orientation == Orientation.Vertical ? 160 : 240;
+            double expected = (80 + end - start) / 16d;
+            if (ruler.Mirrored) expected = extent - expected;
+            Assert.Equal(expected, ruler.ValueToPosition(end * unit));
+            Assert.Equal(end * unit, ruler.PositionToValue(expected));
+        }
+    }
+
+    [Theory]
+    [InlineData(Orientation.Horizontal)]
+    [InlineData(Orientation.Vertical)]
+    public void OversizedLabelsAreOmittedWithoutLosingTicks(Orientation orientation)
+    {
+        using var host = ModernFormsTestHost.Create();
+        string label = new('W', 2048);
+        int calls = 0;
+        var ruler = new Ruler { Orientation = orientation, Mirrored = true, Marker = RulerMarker.None,
+            MajorInterval = double.Epsilon, MinorInterval = double.Epsilon, UnitFormatter = _ => { calls++; return label; } };
+        var window = host.Show(ruler, new TestViewport(72, 64, 2.25));
+        calls = 0;
+        using var oversized = window.CaptureRenderedSnapshot();
+        Assert.InRange(calls, 1, 512);
+        ruler.UnitFormatter = _ => "";
+        using var unlabeled = window.CaptureRenderedSnapshot();
+        Assert.Equal(unlabeled.CopyPixels(), oversized.CopyPixels());
+        Assert.Contains(ruler.GetVisibleTicks(), tick => tick.IsMajor && tick.Position > 0 && tick.Position < 64);
+        Assert.Contains(Enumerable.Range(0, 60), i => orientation == Orientation.Horizontal
+            ? oversized.GetPixel(i, oversized.PixelHeight - 2) != oversized.GetPixel(0, 0)
+            : oversized.GetPixel(oversized.PixelWidth - 2, i) != oversized.GetPixel(0, 0));
+    }
+
     [Theory]
     [InlineData(false, false, 0.25, -12)]
     [InlineData(true, false, 2.75, -30)]

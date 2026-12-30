@@ -295,7 +295,14 @@ public sealed partial class SkiaControlSurface : IDisposable, IPlatformAccessibi
                     if (ReferenceEquals(hit?.Control, ownerBeforeFinish)) FinishComposingText();
                     if (disposed || !ReferenceEquals(ownerBeforeFinish, FindSelectedControl())) return;
                     var target = hit?.Control;
-                    var scrollCandidate = target is Ruler { CanEdit: true } ? null : FindScrollableAncestor(target);
+                    // An editable ruler owns one contact. Sharing its capture with a second
+                    // would delay the owner's Up/Cancel until the last contact leaves.
+                    if (target is Ruler { CanEdit: true })
+                    {
+                        foreach (var other in pointers.Values)
+                            if (ReferenceEquals(other.CapturedControl, target)) return;
+                    }
+                    var scrollCandidate = FindScrollableAncestor(target);
                     var downState = new PointerState(pointerId, location, target, scrollCandidate);
                     pointers.Add(pointerId, downState);
                     processedState = downState;
@@ -325,6 +332,9 @@ public sealed partial class SkiaControlSurface : IDisposable, IPlatformAccessibi
                             return;
                         }
                         downState.CapturedControl = target;
+                        // Leave passive scales and padding available to the enclosing viewport.
+                        if (target is Ruler ruler && ruler.OwnsDrag(pointerId))
+                            downState.ScrollCandidate = null;
                     }
                     if (FindSelectedControl() is null)
                         FindSelectableAt(surfaceRoot, location)?.Select();
@@ -1050,7 +1060,7 @@ public sealed partial class SkiaControlSurface : IDisposable, IPlatformAccessibi
         public Point DownLocation { get; } = downLocation;
         public Point LastLocation { get; set; } = downLocation;
         public Control? CapturedControl { get; set; } = target;
-        public ScrollableControl? ScrollCandidate { get; } = scrollCandidate;
+        public ScrollableControl? ScrollCandidate { get; set; } = scrollCandidate;
         public ScrollableControl? GestureOwner { get; set; }
         public AccessibilityControlLifetime? GestureLifetime { get; set; }
         public Rectangle GestureBounds { get; set; }
