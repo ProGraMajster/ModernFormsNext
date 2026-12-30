@@ -8,7 +8,11 @@ if (args.Length == 2 && args[0] == "--velocity")
         new PropertyCondition(AutomationElement.AutomationIdProperty, "velocity"));
     if (slider == null || slider.Current.ControlType != ControlType.Slider || slider.Current.Name != "Preview rate")
         return 3;
-    var range = ((RangeValuePattern)slider.GetCurrentPattern(RangeValuePattern.Pattern)).Current;
+    var velocityPattern = (RangeValuePattern)slider.GetCurrentPattern(RangeValuePattern.Pattern);
+    try { velocityPattern.SetValue(.5); return 5; }
+    catch (InvalidOperationException) { }
+    catch (System.Runtime.InteropServices.COMException error) when (error.HResult == unchecked((int)0x80131509)) { }
+    var range = velocityPattern.Current;
     return range.IsReadOnly && range.Value == 0 && range.Minimum == -1 &&
         range.Maximum == 1 && range.SmallChange == .25 ? 0 : 4;
 }

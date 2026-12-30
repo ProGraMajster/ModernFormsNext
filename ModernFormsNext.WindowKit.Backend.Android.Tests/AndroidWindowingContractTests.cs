@@ -28,41 +28,100 @@ public sealed class AndroidWindowingContractTests
         int ends = 0, repeats = 0;
         slider.Ended += (_, _) => ends++;
         slider.Repeat += (_, _) => repeats++;
-        foreach (bool dark in new[] { false, true })
+        var manager = ThemeManager.Current;
+        var previous = manager.ActiveTheme ?? BuiltInThemes.Light;
+        double previousScale = manager.ActiveSnapshot?.TextScale ?? 1;
+        var sibling = form.Controls.Add(new Button { Bounds = new(0, 64, 120, 44), Text = "Next" });
+        int clicks = 0;
+        sibling.Click += (_, _) => clicks++;
+        try
         {
-            var settings = AndroidAccessibilityPreferences.Create(true, 1.5f, 0, dark);
-            slider.Font = new Font(Theme.UIFont.FamilyName, (float)(Theme.FontSize * settings.TextScale!.Value));
-            slider.ThumbColor = settings.ColorValues!.ThemeVariant == PlatformThemeVariant.Dark
-                ? SkiaSharp.SKColors.White : SkiaSharp.SKColors.Black;
-            using var bitmap = new SkiaSharp.SKBitmap(400, 96);
-            using var canvas = new SkiaSharp.SKCanvas(bitmap);
-            slider.RaisePaint(new PaintEventArgs(bitmap.Info, canvas, 2), includeBackground: true);
-            Assert.Equal(dark ? SkiaSharp.SKColors.White : SkiaSharp.SKColors.Black, bitmap.GetPixel(200, 48));
-            Assert.Equal(192, slider.DeviceDpi);
-            Assert.Equal(1.5 * Theme.FontSize, slider.Font.Size);
-            input.Pointer(5, WindowSurfacePointerAction.Down, new(198, 20));
-            Assert.Equal(1, slider.Rate);
-            var mapped = Accessibility.AndroidAccessibilityMapper.Read(node);
-            Assert.Equal("android.widget.SeekBar", mapped.ClassName);
-            Assert.Equal(1, mapped.Range!.Value.Value);
-            Assert.True(f.Platform.Back());
-            Assert.True(form.Visible);
-            Assert.Equal(0, slider.Rate);
-            Assert.False(slider.Capture);
-            input.Pointer(5, WindowSurfacePointerAction.Up, new(198, 20));
-            Assert.True(Accessibility.AndroidAccessibilityMapper.PerformAction(node,
-                Accessibility.AndroidAccessibilityMapper.ActionScrollForward, null));
-            Assert.Equal(0, slider.Rate);
-            Assert.True(input.Key(Key.Right, KeyModifiers.None, true, false, false, false));
-            Assert.True(slider.Rate > 0);
-            window.ConfirmFocus(false);
-            Assert.Equal(0, slider.Rate);
-            window.ConfirmFocus(true);
-            input.Key(Key.Right, KeyModifiers.None, false, false, false, false);
+            SkiaSharp.SKColor? lightBackground = null;
+            foreach (bool dark in new[] { false, true })
+            {
+                double density = dark ? 2.25 : 2;
+                f.Host.Geometry(window, new(320, 240), density);
+                var settings = AndroidAccessibilityPreferences.Create(true, dark ? 1.5f : 1f, 0, dark);
+                var theme = settings.ColorValues!.ThemeVariant == PlatformThemeVariant.Dark
+                    ? BuiltInThemes.Dark : BuiltInThemes.Light;
+                Assert.True(manager.Apply(theme, new ThemeApplyOptions
+                {
+                    TextScale = settings.TextScale!.Value,
+                    Transition = new ThemeTransitionOptions { Duration = TimeSpan.Zero }
+                }).Success);
+                Assert.Equal(dark ? 216 : 192, slider.DeviceDpi);
+                Assert.Equal(dark ? 21 : 14, slider.CurrentStyle.GetFontSize());
+                Assert.Equal(dark ? 21 : 14, sibling.CurrentStyle.GetFontSize());
+                if (dark) Assert.NotEqual(lightBackground, Theme.BackgroundColor);
+                else lightBackground = Theme.BackgroundColor;
+                using var bitmap = new SkiaSharp.SKBitmap((int)(200 * density), (int)(48 * density));
+                using var canvas = new SkiaSharp.SKCanvas(bitmap);
+                slider.RaisePaint(new PaintEventArgs(bitmap.Info, canvas, density), includeBackground: true);
+                Assert.Equal(Theme.AccentColor, bitmap.GetPixel(bitmap.Width / 2, bitmap.Height / 2));
+                input.Pointer(5, WindowSurfacePointerAction.Down, new(198, 20));
+                Assert.Equal(1, slider.Rate);
+                var mapped = Accessibility.AndroidAccessibilityMapper.Read(node);
+                Assert.Equal("android.widget.SeekBar", mapped.ClassName);
+                Assert.Equal(1, mapped.Range!.Value.Value);
+                Assert.True(f.Platform.Back());
+                Assert.True(form.Visible);
+                Assert.Equal(0, slider.Rate);
+                Assert.False(slider.Capture);
+                input.Pointer(5, WindowSurfacePointerAction.Up, new(198, 20));
+                Assert.True(Accessibility.AndroidAccessibilityMapper.PerformAction(node,
+                    Accessibility.AndroidAccessibilityMapper.ActionScrollForward, null));
+                Assert.Equal(0, slider.Rate);
+                Assert.True(input.Key(Key.Right, KeyModifiers.None, true, false, false, false));
+                Assert.True(slider.Rate > 0);
+                window.ConfirmFocus(false);
+                Assert.Equal(0, slider.Rate);
+                window.ConfirmFocus(true);
+                input.Key(Key.Right, KeyModifiers.None, false, false, false, false);
+                input.Pointer(9, WindowSurfacePointerAction.Down, new(32, 80));
+                input.Pointer(9, WindowSurfacePointerAction.Up, new(32, 80));
+                Assert.Equal(dark ? 2 : 1, clicks);
+                Assert.Equal(0, slider.Rate);
+            }
+        }
+        finally
+        {
+            Assert.True(manager.Apply(previous, new ThemeApplyOptions { TextScale = previousScale,
+                Transition = new ThemeTransitionOptions { Duration = TimeSpan.Zero } }).Success);
         }
         for (int i = 0; i < 40; i++) f.Loop.Advance();
         Assert.Equal(6, ends);
         Assert.Equal(2, repeats);
+    }
+
+    [Fact]
+    public void VelocitySliderAndroidScrollArbitrationAndSecondContactAt225Percent()
+    {
+        using var f = new Fixture();
+        using var form = new Form();
+        var list = form.Controls.Add(new Panel { Bounds = new(0, 0, 260, 140), AutoScroll = true });
+        var slider = list.Controls.Add(new VelocitySlider { Bounds = new(0, 0, 200, 48), AnimateReturn = false });
+        list.Controls.Add(new Button { Top = 400 });
+        form.Show();
+        var window = (AndroidWindowImpl)form.window;
+        f.Host.Geometry(window, new(320, 240), 2.25);
+        window.ConfirmFocus(true);
+        var input = (IWindowSurfaceInput)window.InputRoot!;
+        input.Pointer(4, WindowSurfacePointerAction.Down, new(100, 30));
+        input.Pointer(4, WindowSurfacePointerAction.Move, new(198, 30));
+        Assert.Equal(1, slider.Rate);
+        input.Pointer(8, WindowSurfacePointerAction.Down, new(4, 30));
+        input.Pointer(8, WindowSurfacePointerAction.Up, new(4, 30));
+        Assert.Equal(1, slider.Rate);
+        Assert.Equal(0, list.VerticalScrollProperties.Value);
+        input.Pointer(4, WindowSurfacePointerAction.Cancel, default);
+        Assert.Equal(0, slider.Rate);
+        input.Pointer(5, WindowSurfacePointerAction.Down, new(180, 38));
+        input.Pointer(5, WindowSurfacePointerAction.Move, new(180, 14));
+        input.Pointer(5, WindowSurfacePointerAction.Move, new(180, -24));
+        input.Pointer(5, WindowSurfacePointerAction.Up, new(180, -24));
+        Assert.True(list.VerticalScrollProperties.Value > 0);
+        Assert.Equal(0, slider.Rate);
+        Assert.False(list.Capture);
     }
 
     [Theory]

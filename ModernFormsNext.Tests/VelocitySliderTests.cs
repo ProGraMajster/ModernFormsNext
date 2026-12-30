@@ -247,4 +247,124 @@ public sealed class VelocitySliderTests
         Assert.False(slider.Capture);
         Assert.Equal(0, slider.Rate);
     }
+
+
+    [Fact]
+    public void NestedOwnerReversalAndReleaseSettleTheOriginalIntervalBeforeTheNewOne()
+    {
+        var clock = new ManualAnimationClock();
+        using var slider = new VelocitySlider(clock) { AnimateReturn = false };
+        using var surface = new SkiaControlSurface(slider);
+        surface.Resize(200, 40);
+        List<double> intervals = [];
+        var states = new List<double>();
+        slider.RateChanged += (_, _) => states.Add(slider.Rate);
+        slider.Repeat += (_, e) =>
+        {
+            intervals.Add(e.Distance);
+            if (intervals.Count != 1) return;
+            clock.Advance(TimeSpan.FromMilliseconds(400));
+            surface.ProcessPointer(3, Move, 2, 20);
+            clock.Advance(TimeSpan.FromMilliseconds(200));
+            surface.ProcessPointer(3, Up, 2, 20);
+        };
+        surface.ProcessPointer(3, Down, 198, 20);
+        clock.Advance(TimeSpan.FromMilliseconds(100));
+        slider.Tick();
+        Assert.Equal(new[] { .1, .4, -.2 }, intervals);
+        Assert.Equal(.3, intervals.Sum(), 9);
+        Assert.Equal(new[] { 1d, -1d, 0d }, states);
+        Assert.False(slider.Capture);
+        Assert.Equal(0, slider.Rate);
+    }
+
+    [Fact]
+    public void OldEndSubscribersCannotObserveAReplacementAsTheOldTerminalState()
+    {
+        using var slider = new VelocitySlider(new ManualAnimationClock()) { AnimateReturn = false };
+        using var surface = new SkiaControlSurface(slider);
+        surface.Resize(200, 40);
+        slider.Select();
+        int ends = 0;
+        List<double> observed = [];
+        slider.Ended += (_, _) => { if (++ends == 1) surface.ProcessKeyDown(Keys.Home); };
+        slider.Ended += (_, _) => observed.Add(slider.Rate);
+        surface.ProcessKeyDown(Keys.End);
+        surface.ProcessKeyUp(Keys.End);
+        Assert.Equal(-1, slider.Rate);
+        surface.ProcessKeyUp(Keys.Home);
+        Assert.Equal(2, ends);
+        Assert.Equal(new[] { 0d }, observed);
+    }
+
+    [Fact]
+    public void TerminalZeroCannotStartAReplacementBeforeEnd()
+    {
+        using var slider = new VelocitySlider(new ManualAnimationClock()) { AnimateReturn = false };
+        using var surface = new SkiaControlSurface(slider);
+        surface.Resize(200, 40);
+        slider.Select();
+        List<double> rates = [];
+        int starts = 0, ends = 0;
+        slider.Started += (_, _) => starts++;
+        slider.RateChanged += (_, _) => { if (slider.Rate == 0) surface.ProcessKeyDown(Keys.Home); };
+        slider.RateChanged += (_, _) => rates.Add(slider.Rate);
+        slider.Ended += (_, _) => ends++;
+        surface.ProcessKeyDown(Keys.End);
+        surface.ProcessKeyUp(Keys.End);
+        Assert.Equal(new[] { 1d, 0d }, rates);
+        Assert.Equal((1, 1), (starts, ends));
+        Assert.Equal(0, slider.Rate);
+    }
+
+    [Fact]
+    public void CleanupFailuresRetainOriginalRepeatErrorFirst()
+    {
+        var clock = new ManualAnimationClock();
+        using var slider = new VelocitySlider(clock);
+        using var surface = new SkiaControlSurface(slider);
+        surface.Resize(200, 40);
+        slider.Repeat += (_, _) => throw new InvalidOperationException("repeat");
+        slider.RateChanged += (_, _) => { if (slider.Rate == 0) throw new InvalidOperationException("zero"); };
+        slider.Ended += (_, _) => throw new InvalidOperationException("end");
+        surface.ProcessPointer(Down, 198, 20);
+        clock.Advance(TimeSpan.FromMilliseconds(30));
+        var failure = Assert.Throws<AggregateException>(slider.Tick);
+        Assert.Equal(new[] { "repeat", "zero", "end" }, failure.Flatten().InnerExceptions.Select(e => e.Message));
+        Assert.Equal(0, slider.Rate);
+        Assert.False(slider.Capture);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void RetiredSurfaceCannotDriveBorrowedSubtree(bool pointer)
+    {
+        var clock = new ManualAnimationClock();
+        using var root = new Panel();
+        var group = root.Controls.Add(new Panel { Bounds = new(0, 0, 200, 40) });
+        var slider = group.Controls.Add(new VelocitySlider(clock) { Bounds = new(0, 0, 200, 40) });
+        int repeats = 0, ends = 0;
+        slider.Repeat += (_, _) => repeats++;
+        slider.Ended += (_, _) => ends++;
+        using (var surface = new SkiaControlSurface(root))
+        {
+            surface.Resize(240, 80);
+            slider.Select();
+            if (pointer) surface.ProcessPointer(Down, 198, 20);
+            else surface.ProcessKeyDown(Keys.End);
+            Assert.Equal(1, slider.Rate);
+        }
+        Assert.False(slider.Focused);
+        Assert.False(slider.Capture);
+        Assert.Equal(0, slider.Rate);
+        Assert.False(slider.AccessibilityObject.PerformAction(AccessibleActions.Increment));
+        clock.Advance(TimeSpan.FromSeconds(1));
+        slider.Tick();
+        Assert.Equal((0, 1), (repeats, ends));
+        using var replacement = new SkiaControlSurface(root);
+        replacement.Resize(240, 80);
+        Assert.True(slider.AccessibilityObject.PerformAction(AccessibleActions.Increment));
+        Assert.Equal((1, 2), (repeats, ends));
+    }
 }

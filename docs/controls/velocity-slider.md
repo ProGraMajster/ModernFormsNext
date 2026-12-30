@@ -73,19 +73,23 @@ Call `Reset()` before rebinding a still-mounted row, even if the new item uses t
 3. `Repeat` reports nonzero intervals on the UI thread. The timer requests ticks about every 16 ms. Each event uses actual monotonic elapsed time, including a delayed callback. Before a change or ordinary release the previous interval is settled. Multiply `Distance` by units per second exactly once.
 4. Output reaches zero before `Ended`. Returning to the dead zone already reports zero, so releasing there does not repeat it. A session that never moved also ends with one zero. Visual return emits no movement.
 
-Resetting from a repeat handler stops further delivery of that interval. A throwing repeat handler cancels the request and propagates the exception. Avoid blocking the UI thread. Adapters return handlers owned by the caller. Keep the delegate and unsubscribe when replacing a target. Create one scroll handler per axis to keep fractional movement independent. Preview seeking forwards signed deltas and leaves clamping and playback to the application.
+A handler that pumps input can receive a move, reversal or ordinary release while reporting a previous interval. The control records each arrival time and processes these samples in order once the current notification returns. For example, 100 ms at full speed followed by 400 ms in a callback before reversing and 200 ms at full reverse gives a net 300 ms of forward motion. Cancellation via `Reset()` takes effect immediately, stops further delivery of the interval and drops queued samples.
+
+A terminal zero cannot start a new session. An `Ended` handler can start one, which stops further delivery of the old end notification so observers cannot read the new rate as an old terminal value. A throwing repeat handler cancels the request. If cleanup also throws, the original error comes first in an `AggregateException`. Avoid blocking the UI thread.
+
+Adapters return handlers owned by the caller. Keep the delegate and unsubscribe when replacing a target. Create one scroll handler per axis to keep fractional movement independent. Preview seeking forwards signed deltas and leaves clamping and playback to the application.
 
 ## Platform support
 
-Windows is the primary target. The native test uses separate process-owned HWNDs for activation and a separate UI Automation client. DPI messages at 96 and 216 DPI are injected. This does not certify physical monitor transitions or a physical Alt+Tab sequence. Android is experimental. Managed tests use the Android window implementation with injected density, scaled text, palette inputs, Back, focus changes and accessibility actions. Physical gestures, TalkBack and device-specific theme transitions still require device checks.
+Windows is the primary target. The native test uses separate process-owned HWNDs for activation and a separate UI Automation client. DPI messages at 96 and 216 DPI are injected. This does not certify physical monitor transitions or a physical Alt+Tab sequence. Android is experimental. Managed tests use the Android window implementation with injected density (including 2.25×), live light and dark themes, 1.5× text, Back, focus changes and accessibility actions. Physical gestures, TalkBack and device-specific theme transitions still require device checks.
 
 ## Designer support
 
-The C# Designer round-trip example covers `Orientation`, `Inverted`, `AnimateReturn`, `DeadZone`, `ResponseExponent`, `Step` and `KeyboardStep`. Configure colors and subscribe to adapters in application code. The current rate and active interaction are transient. Source round-trip coverage does not establish Visual Studio preview behavior.
+The C# Designer round-trip example covers `Orientation`, `Inverted`, `AnimateReturn`, `DeadZone`, `ResponseExponent`, `Step` and `KeyboardStep`. Configure colors and subscribe to adapters in application code. The current rate and active interaction are transient. The detached Designer renderer uses the theme without querying a live window’s platform settings. Source round-trip and detached rendering tests do not establish Visual Studio shell behavior.
 
 ## Accessibility and practical considerations
 
-Provide a meaningful `AccessibleName` and show the destination position separately. Focus is visible with keyboard cues. The slider exposes a read-only signed range because assigning an indefinite rate could cause runaway motion. Increment and decrement perform a bounded impulse equal to 100 ms at one keyboard step, followed immediately by zero. Android maps these actions to forward and backward adjustment. Use keyboard input for sustained movement. Reduced motion skips the visual return.
+Provide a meaningful `AccessibleName` and show the destination position separately. Focus is visible with keyboard cues. The slider exposes a read-only signed range because assigning an indefinite rate could cause runaway motion. Increment and decrement perform a bounded impulse equal to 100 ms at one keyboard step, followed immediately by zero. Android maps these actions to forward and backward adjustment. Use keyboard input for sustained movement. Reduced motion skips the visual return. Switching to high contrast or reduced motion during a return settles the thumb at the center. Detached controls reject accessible nudges.
 
 ## Related guides and API
 

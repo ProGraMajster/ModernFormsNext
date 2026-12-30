@@ -51,12 +51,46 @@ public sealed partial class VelocitySlider
 
     internal double ThumbPosition => displacement;
 
+    // A detached Designer preview may run on another thread with the application's
+    // ambient settings in its execution context. It has no live window to query.
+    private IPlatformSettings? WindowSettings => Site?.DesignMode != true && FindWindow() != null
+        ? AvaloniaGlobals.GetService<IPlatformSettings>() : null;
+
+    private IPlatformSettings? returnSettings;
+    private bool ObserveReturnContrast()
+    {
+        if (WindowSettings is not { } settings) return true;
+        if (settings.GetColorValues().ContrastPreference == ColorContrastPreference.High) return false;
+        returnSettings = settings;
+        settings.ColorValuesChanged += ContrastChanged;
+        return true;
+    }
+
+    private void StopObservingContrast()
+    {
+        var settings = returnSettings;
+        returnSettings = null;
+        if (settings != null) settings.ColorValuesChanged -= ContrastChanged;
+    }
+
+    private void ContrastChanged(object? sender, PlatformColorValues colors)
+    {
+        if (colors.ContrastPreference != ColorContrastPreference.High) return;
+        var dispatcher = WindowKit.Threading.Dispatcher.UIThread;
+        void Settle()
+        {
+            if (sender == returnSettings && returnSettings != null && active == null) Reset();
+        }
+        if (dispatcher.CheckAccess()) Settle();
+        else dispatcher.Post(Settle);
+    }
+
     /// <inheritdoc/>
     protected override void OnPaint(PaintEventArgs e)
     {
         base.OnPaint(e);
         if (ScaledWidth < 2 || ScaledHeight < 2) return;
-        var colors = AvaloniaGlobals.GetService<IPlatformSettings>()?.GetColorValues();
+        var colors = WindowSettings?.GetColorValues();
         bool contrast = colors?.ContrastPreference == ColorContrastPreference.High;
         var foreground = contrast && colors?.ForegroundColor is { } fg
             ? new SKColor(fg.R, fg.G, fg.B, fg.A) : Theme.ForegroundColor;

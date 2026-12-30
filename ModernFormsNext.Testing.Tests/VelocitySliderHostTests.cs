@@ -150,4 +150,115 @@ public sealed class VelocitySliderHostTests
         Assert.Equal(133, axis.Value);
         Assert.Equal(0, gallery.PreviewRate.Rate);
     }
+
+
+    [Theory]
+    [InlineData("hide", true)]
+    [InlineData("disable", false)]
+    [InlineData("transfer", true)]
+    [InlineData("transfer", false)]
+    [InlineData("dispose", true)]
+    [InlineData("dispose", false)]
+    public void MountedAncestorRetirementCannotRestartFromLateInput(string operation, bool pointer)
+    {
+        using var host = ModernFormsTestHost.Create();
+        var root = new Panel();
+        var first = root.Controls.Add(new Panel { Bounds = new(10, 10, 220, 80) });
+        var second = root.Controls.Add(new Panel { Bounds = new(10, 110, 220, 80) });
+        var group = first.Controls.Add(new Panel { Bounds = new(0, 0, 210, 60) });
+        var slider = group.Controls.Add(new VelocitySlider());
+        var window = host.Show(root, 260, 220);
+        int calls = 0, ends = 0;
+        slider.Repeat += (_, _) => calls++;
+        slider.Ended += (_, _) => ends++;
+        slider.Select();
+        if (pointer) window.Input.PointerDown(new(207, 30));
+        else window.Input.KeyDown(Keys.End);
+        Assert.Equal(1, slider.Rate);
+        switch (operation)
+        {
+            case "hide": first.Visible = false; first.Visible = true; break;
+            case "disable": first.Enabled = false; first.Enabled = true; break;
+            case "transfer":
+                first.Controls.Remove(group);
+                Assert.False(slider.AccessibilityObject.PerformAction(AccessibleActions.Increment));
+                second.Controls.Add(group);
+                break;
+            case "dispose": group.Dispose(); break;
+        }
+        Assert.False(slider.Focused);
+        Assert.False(root.Capture);
+        Assert.Equal(0, slider.Rate);
+        if (pointer)
+        {
+            window.Input.Move(new Point(207, 130));
+            window.Input.PointerUp(new(207, 130));
+        }
+        else window.Input.KeyUp(Keys.End);
+        host.Clock.Advance(TimeSpan.FromSeconds(3));
+        Assert.Equal((0, 1), (calls, ends));
+        if (operation == "dispose") return;
+        slider.Select();
+        window.Input.KeyDown(Keys.Home);
+        Assert.Equal(-1, slider.Rate);
+        window.Input.KeyUp(Keys.Home);
+        Assert.Equal(0, slider.Rate);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void LivePreferencesSettleSpringAndReplaceRetainedPixels(bool contrast)
+    {
+        using var host = ModernFormsTestHost.Create();
+        var slider = new VelocitySlider { ThumbColor = SKColors.Magenta };
+        var window = host.Show(slider, 200, 40);
+        window.Input.PointerDown(new(193, 20));
+        window.Input.PointerUp(new(193, 20));
+        host.Clock.Advance(TimeSpan.FromMilliseconds(20));
+        Assert.InRange(slider.ThumbPosition, .01, .99);
+        using var partial = window.CaptureRenderedSnapshot();
+        if (contrast)
+            host.Services.Settings.SetPreferences(new PlatformColorValues
+            {
+                ContrastPreference = ColorContrastPreference.High, BackgroundColor = Color.Black, ForegroundColor = Color.White
+            });
+        else host.Services.AnimationSettings.SetPreferences(reducedMotion: true);
+        host.Clock.Advance(TimeSpan.Zero);
+        Assert.Equal(0, slider.ThumbPosition);
+        using var settled = window.CaptureRenderedSnapshot();
+        Assert.Equal(contrast ? SKColors.White : SKColors.Magenta, settled.GetPixel(100, 20));
+        Assert.NotEqual(partial.GetPixel(100, 20), settled.GetPixel(100, 20));
+        host.Clock.Advance(TimeSpan.FromSeconds(1));
+        using var retained = window.CaptureRenderedSnapshot();
+        Assert.Equal(settled.CopyPixels(), retained.CopyPixels());
+        Assert.Equal(0, slider.Rate);
+    }
+
+    [Fact]
+    public void LiveHostDoesNotRetainDisposedInteraction()
+    {
+        using var host = ModernFormsTestHost.Create();
+        var panel = new Panel();
+        var window = host.Show(panel, 260, 100);
+        var reference = RemoveHeldSlider(panel, window);
+        host.Clock.Advance(TimeSpan.FromSeconds(1));
+        GC.Collect();
+        GC.WaitForPendingFinalizers();
+        GC.Collect();
+        Assert.False(reference.IsAlive);
+        GC.KeepAlive(host);
+    }
+
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+    private static WeakReference RemoveHeldSlider(Panel panel, TestWindowHost window)
+    {
+        var slider = panel.Controls.Add(new VelocitySlider());
+        slider.Select();
+        window.Input.KeyDown(Keys.End);
+        Assert.Equal(1, slider.Rate);
+        panel.Controls.Remove(slider);
+        slider.Dispose();
+        return new WeakReference(slider);
+    }
 }

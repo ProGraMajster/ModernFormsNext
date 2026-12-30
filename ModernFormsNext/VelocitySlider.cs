@@ -1,5 +1,7 @@
 using System;
+using System.Collections.Generic;
 using System.ComponentModel;
+using System.Runtime.ExceptionServices;
 using System.Drawing;
 using ModernFormsNext.Accessibility;
 using ModernFormsNext.Animations;
@@ -41,7 +43,8 @@ public sealed partial class VelocitySlider : Control
         internal TimeSpan Last = now;
         internal Timer? Timer;
         internal bool EmittedZero;
-        internal bool Reporting;
+        internal bool Dispatching;
+        internal Queue<Sample>? Pending;
         internal WindowBase? Window;
         internal ApplicationLifecycle? Lifecycle;
     }
@@ -130,8 +133,18 @@ public sealed partial class VelocitySlider : Control
     /// <summary>Occurs after a rate change, including the terminal zero. Read <see cref="Rate"/> synchronously.</summary>
     public event EventHandler? RateChanged;
     /// <summary>Occurs for each elapsed nonzero interval. Apply <see cref="VelocityRepeatEventArgs.Distance"/> once.</summary>
+    /// <remarks>
+    /// Nested input and normal release are processed in timestamp order after the current
+    /// notification. Reset cancels immediately and drops queued input. A callback failure
+    /// cancels the session. If cleanup also fails, an <see cref="AggregateException"/>
+    /// preserves the original failure first.
+    /// </remarks>
     public event EventHandler<VelocityRepeatEventArgs>? Repeat;
     /// <summary>Occurs after output and scheduling stop. A release animation may follow.</summary>
+    /// <remarks>
+    /// A new interaction is accepted from this event, never from the preceding terminal
+    /// zero. Starting one retires further subscribers to the old end notification.
+    /// </remarks>
     public event EventHandler? Ended;
 
     internal double Map(double position)
@@ -147,54 +160,102 @@ public sealed partial class VelocitySlider : Control
 
     private bool Available => !retired && !IsDisposed && !Disposing && Enabled && Visible && !ending;
 
+    private enum ActionKind { Start, Move, Tick, Release }
+    private readonly record struct Sample(ActionKind Kind, TimeSpan At, double Position = 0, double Rate = 0);
+
     private void Request(double position, double rate, int? pointer, Keys key)
     {
-        if (!Available) return;
-        Session? current = active;
-        if (current != null && current.Pointer != pointer) return;
-        bool starting = current == null;
+        if (!Available || (active != null && active.Pointer != pointer)) return;
+        // A bounded accessible nudge has no physical owner to replace or release.
+        if (active is { Pointer: null, Key: Keys.None }) return;
+        var now = Now;
+        bool starting = active == null;
+        if (starting)
+        {
+            CancelSpring();
+            active = new(now, pointer, key) { Window = FindWindow() };
+        }
+        var current = active!;
+        current.Key = key;
+        Dispatch(current, new(starting ? ActionKind.Start : ActionKind.Move, now, position, rate));
+    }
+
+    // Input pumped by an observer belongs to its arrival time, not the time the callback
+    // returns. Only a nested route allocates a queue. Cancellation always wins immediately.
+    private void Dispatch(Session current, Sample sample)
+    {
+        if (current != active) return;
+        if (current.Dispatching)
+        {
+            (current.Pending ??= new()).Enqueue(sample);
+            return;
+        }
+
+        current.Dispatching = true;
         try
         {
-            if (starting)
+            do
             {
-                CancelSpring();
-                active = current = new(Now, pointer, key) { Window = FindWindow() };
-                if (current.Window is { } window)
-                {
-                    window.Deactivated += Interrupted;
-                    window.Closed += Interrupted;
-                    window.KeyUp += PreviewRelease;
-                    current.Lifecycle = Application.Lifecycle;
-                    current.Lifecycle.LifecycleChanged += LifecycleChanged;
-                }
-            }
-            int stamp = ++version;
-            if (starting) Publish(Started, stamp);
-            else Report(current!);
-            if (stamp != version || active != current) return;
-            current!.Key = key;
-            displacement = position;
-            if (Rate != rate)
-            {
-                Rate = rate;
-                current.EmittedZero = rate == 0;
-                if (rate == 0) StopTimer(current);
-                else if (manualClock == null && current.Timer == null)
-                {
-                    current.Timer = new Timer { Interval = 16 };
-                    current.Timer.Tick += (_, _) => Report(current);
-                    current.Timer.Start();
-                }
-                Publish(RateChanged, stamp);
-                if (stamp == version) NotifyAccessibilityClients(AccessibleEvents.ValueChange);
-            }
-            if (stamp == version) Invalidate();
+                ApplySample(current, sample);
+            } while (active == current && current.Pending != null && current.Pending.TryDequeue(out sample));
         }
-        catch
+        catch (Exception error)
         {
-            if (active == current) Reset();
+            Abort(current, error);
             throw;
         }
+        finally { current.Dispatching = false; }
+    }
+
+    private void Abort(Session? current, Exception error)
+    {
+        if (current == null || active != current) return;
+        try { Reset(); }
+        catch (Exception cleanup) { throw new AggregateException(error, cleanup); }
+    }
+
+    private void ApplySample(Session current, Sample sample)
+    {
+        if (sample.Kind == ActionKind.Start)
+        {
+            if (current.Window is { } window)
+            {
+                window.Deactivated += Interrupted;
+                window.Closed += Interrupted;
+                window.KeyUp += PreviewRelease;
+                current.Lifecycle = Application.Lifecycle;
+                current.Lifecycle.LifecycleChanged += LifecycleChanged;
+            }
+            Publish(Started, version);
+        }
+        else
+        {
+            TimeSpan elapsed = sample.At - current.Last;
+            current.Last = sample.At;
+            if (elapsed > TimeSpan.Zero) Emit(elapsed);
+        }
+        if (active != current || sample.Kind == ActionKind.Tick) return;
+        if (sample.Kind == ActionKind.Release)
+        {
+            Finish(current, true);
+            return;
+        }
+        displacement = sample.Position;
+        if (Rate != sample.Rate)
+        {
+            Rate = sample.Rate;
+            current.EmittedZero = Rate == 0;
+            if (Rate == 0) StopTimer(current);
+            else if (manualClock == null && current.Timer == null && (current.Pointer != null || current.Key != Keys.None))
+            {
+                current.Timer = new Timer { Interval = 16 };
+                current.Timer.Tick += (_, _) => Dispatch(current, new(ActionKind.Tick, Now));
+                current.Timer.Start();
+            }
+            Publish(RateChanged, version);
+            if (active == current) NotifyAccessibilityClients(AccessibleEvents.ValueChange);
+        }
+        if (active == current) Invalidate();
     }
 
     private void Publish(EventHandler? handlers, int stamp)
@@ -208,41 +269,21 @@ public sealed partial class VelocitySlider : Control
 
     internal void Tick()
     {
-        if (active is { } current) Report(current);
+        if (active is { } current) Dispatch(current, new(ActionKind.Tick, Now));
     }
 
-    // Sample before notifying consumers so time spent in a slow callback is counted
-    // exactly once on the next tick, reversal or ordinary release.
-    private void Report(Session current)
-    {
-        if (active != current) return;
-        TimeSpan now = Now;
-        TimeSpan elapsed = now - current.Last;
-        if (elapsed <= TimeSpan.Zero) return;
-        current.Last = now;
-        Emit(current, elapsed);
-    }
+    private void Release(Session current) => Dispatch(current, new(ActionKind.Release, Now));
 
-    private void Emit(Session current, TimeSpan elapsed)
+    private void Emit(TimeSpan elapsed)
     {
-        if (Rate == 0 || current.Reporting || Repeat is not { } handlers) return;
-        try
+        if (Rate == 0 || Repeat is not { } handlers) return;
+        int stamp = version;
+        var args = new VelocityRepeatEventArgs(Rate, elapsed);
+        foreach (EventHandler<VelocityRepeatEventArgs> handler in Delegate.EnumerateInvocationList(handlers))
         {
-            current.Reporting = true;
-            int stamp = version;
-            var args = new VelocityRepeatEventArgs(Rate, elapsed);
-            foreach (EventHandler<VelocityRepeatEventArgs> handler in Delegate.EnumerateInvocationList(handlers))
-            {
-                handler(this, args);
-                if (stamp != version) break;
-            }
+            handler(this, args);
+            if (stamp != version) break;
         }
-        catch
-        {
-            if (active == current) Reset();
-            throw;
-        }
-        finally { current.Reporting = false; }
     }
 
     private static void StopTimer(Session current)
@@ -264,7 +305,7 @@ public sealed partial class VelocitySlider : Control
     private void PreviewRelease(object? sender, KeyEventArgs e)
     {
         if (e.Handled && active is { Pointer: null } current && current.Window == sender && current.Key == e.KeyCode)
-            Finish(current, true);
+            Release(current);
     }
 
     private void Interrupted(object? sender, EventArgs e)
@@ -285,13 +326,22 @@ public sealed partial class VelocitySlider : Control
     // and timer must survive the previous interaction's finally block.
     private void Finish(Session current, bool release)
     {
-        int before = version;
-        if (release) Report(current);
-        if (active != current || version != before) return;
+        if (active != current) return;
+        current.Pending = null;
         active = null;
         int stamp = ++version;
         Rate = 0;
         ending = true;
+        List<Exception>? errors = null;
+        void Notify(EventHandler? handlers, bool stopOnReplacement)
+        {
+            foreach (EventHandler handler in Delegate.EnumerateInvocationList(handlers))
+            {
+                try { handler(this, EventArgs.Empty); }
+                catch (Exception error) { (errors ??= []).Add(error); }
+                if (stopOnReplacement && version != stamp) break;
+            }
+        }
         try
         {
             StopTimer(current);
@@ -306,52 +356,64 @@ public sealed partial class VelocitySlider : Control
             {
                 DeferTouch = false;
                 Capture = false;
-                ClearPointerVisualPressed(current.Pointer);
+                try { ClearPointerVisualPressed(current.Pointer); }
+                catch (Exception error) { (errors ??= []).Add(error); }
             }
-            try
+            if (!current.EmittedZero)
             {
-                if (!current.EmittedZero)
-                {
-                    RateChanged?.Invoke(this, EventArgs.Empty);
-                    if (!IsDisposed) NotifyAccessibilityClients(AccessibleEvents.ValueChange);
-                }
+                Notify(RateChanged, false);
+                try { if (!IsDisposed) NotifyAccessibilityClients(AccessibleEvents.ValueChange); }
+                catch (Exception error) { (errors ??= []).Add(error); }
             }
-            finally
-            {
-                ending = false;
-                Ended?.Invoke(this, EventArgs.Empty);
-            }
+            ending = false;
+            Notify(Ended, true);
         }
         finally
         {
             ending = false;
             if (stamp == version)
             {
-                if (release && AnimateReturn && Available && displacement != 0 &&
-                    !AnimationScheduler.Default.Policy.ShouldCompleteImmediately)
-                    ReturnThumb(stamp);
-                else CancelSpring();
-                if (!IsDisposed && !Disposing) Invalidate();
+                try
+                {
+                    if (errors == null && release && AnimateReturn && Available && displacement != 0 &&
+                        !AnimationScheduler.Default.Policy.ShouldCompleteImmediately)
+                        ReturnThumb(stamp);
+                    else CancelSpring();
+                    if (!IsDisposed && !Disposing) Invalidate();
+                }
+                catch (Exception error) { (errors ??= []).Add(error); }
             }
         }
+        if (errors is { Count: 1 }) ExceptionDispatchInfo.Capture(errors[0]).Throw();
+        if (errors != null) throw new AggregateException(errors);
     }
 
     private void CancelSpring()
     {
         version++;
         displacement = 0;
+        StopObservingContrast();
         spring?.Cancel();
         spring = null;
     }
 
     private void ReturnThumb(int stamp)
     {
+        if (!ObserveReturnContrast())
+        {
+            CancelSpring();
+            return;
+        }
         var handle = AnimationScheduler.Default.Animate(this, "VelocityReturn", (float)displacement, 0f,
             AnimationInterpolators.Float, value =>
             {
                 if (stamp != version || retired) return;
                 displacement = value;
-                if (value == 0) spring = null;
+                if (value == 0)
+                {
+                    spring = null;
+                    StopObservingContrast();
+                }
                 Invalidate();
             }, new AnimationOptions { Duration = TimeSpan.FromMilliseconds(150), Easing = Easings.EaseOut });
         if (stamp == version && displacement != 0) spring = handle;

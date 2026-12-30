@@ -47,9 +47,9 @@ public sealed partial class VelocitySlider
     {
         var current = active;
         try { base.OnMouseMove(e); }
-        catch
+        catch (Exception error)
         {
-            if (current != null && current == active) Reset();
+            Abort(current, error);
             throw;
         }
         if (!DeferTouch && current?.Pointer == e.PointerId && active == current && Capture) MoveTo(e);
@@ -60,7 +60,7 @@ public sealed partial class VelocitySlider
     {
         if (active is { Pointer: int id } current)
         {
-            if (e.Button == MouseButtons.Left && id == e.PointerId) Finish(current, true);
+            if (e.Button == MouseButtons.Left && id == e.PointerId) Release(current);
             else Capture = true;
         }
         base.OnMouseUp(e);
@@ -115,9 +115,9 @@ public sealed partial class VelocitySlider
         }
         var request = active;
         try { base.OnKeyDown(e); }
-        catch
+        catch (Exception error)
         {
-            if (request != null && request == active) Reset();
+            Abort(request, error);
             throw;
         }
     }
@@ -128,7 +128,7 @@ public sealed partial class VelocitySlider
         if (active is { Pointer: null } current && current.Key == e.KeyCode)
         {
             e.Handled = true;
-            Finish(current, true);
+            Release(current);
         }
         base.OnKeyUp(e);
     }
@@ -136,13 +136,21 @@ public sealed partial class VelocitySlider
     internal bool Nudge(int sign)
     {
         if (!Available || active != null) return false;
+        Control root = this;
+        while (root.Parent != null) root = root.Parent;
+        if (!root.IsCommandRoutingRoot || !root.IsFocusRootAvailable) return false;
         double value = sign * KeyboardStep;
         Request(value, value, null, Keys.None);
         if (active is { Key: Keys.None, Pointer: null } current)
         {
             // Assistive actions have no matching release. Give them a bounded one-shot impulse.
-            try { Emit(current, TimeSpan.FromMilliseconds(100)); }
-            finally { if (active == current) Reset(); }
+            try { Emit(TimeSpan.FromMilliseconds(100)); }
+            catch (Exception error)
+            {
+                Abort(current, error);
+                throw;
+            }
+            if (active == current) Reset();
         }
         return true;
     }
