@@ -594,6 +594,9 @@ public partial class Control
             if (owner is ControlAdapter { ParentForm: Form form })
                 return form.Text;
 
+            if (owner is Divider divider)
+                return divider.VisibleContent == null ? divider.Text : null;
+
             // Editable text is a value, not a label. Falling back to Text here would leak user
             // content into the accessible name and would conflate two distinct semantic fields.
             if (owner is TextBox or NumericUpDown)
@@ -617,6 +620,7 @@ public partial class Control
                 DateTimePicker => AccessibleRole.ComboBox,
                 FlowLayoutPanel => AccessibleRole.Pane,
                 LinkLabel => AccessibleRole.Link,
+                Divider => AccessibleRole.Grouping,
                 Label => AccessibleRole.StaticText,
                 ListBox => AccessibleRole.List,
                 ListView or CollectionView => AccessibleRole.List,
@@ -659,6 +663,7 @@ public partial class Control
                 NumericUpDown => AccessibleControlType.Spinner,
                 Menu or MenuDropDown => AccessibleControlType.Menu,
                 ToolBar => AccessibleControlType.ToolBar,
+                Divider divider => divider.VisibleContent == null ? AccessibleControlType.Header : AccessibleControlType.Group,
                 Label => AccessibleControlType.Text,
                 PictureBox or Shape => AccessibleControlType.Image,
                 GroupBox => AccessibleControlType.Group,
@@ -669,6 +674,7 @@ public partial class Control
         private static AccessibilityView GetDefaultAccessibilityView(Control owner)
             => owner switch
             {
+                Divider divider => divider.DefaultView,
                 Label or PictureBox or Shape or ProgressBar => AccessibilityView.Content,
                 _ => AccessibilityView.Control
             };
