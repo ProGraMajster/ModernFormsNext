@@ -7,6 +7,8 @@ The current implementation is intended to make ordinary one-way and two-way prop
 binding possible without depending on Windows Forms controls, designers, or binary
 formatter infrastructure.
 
+For local filtering, sorting and live item changes, see [Live collection views](live-collection-view.md).
+
 ## Core Types
 
 - `Binding` connects one bindable component property to one data source member.

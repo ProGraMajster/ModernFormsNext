@@ -205,7 +205,8 @@ public abstract partial class ItemsControl : ScrollableControl, IVirtualizingLay
     public RealizedRange RealizedRange => generator?.RealizedRange ?? RealizedRange.Empty;
 
     /// <summary>Gets or sets the selected logical occurrence, or -1 for no selection.</summary>
-    /// <remarks>Selection survives visual recycling. Indexed changes map occurrences; remove/replace/reset clear selection. Setting does not change focus or scroll.</remarks>
+    /// <remarks>Selection survives visual recycling. Indexed changes map occurrences. Removal, replacement and reset clear
+    /// affected selections unless a <see cref="LiveCollectionView{T,TKey}"/> supplies a surviving occurrence. Setting does not change focus or scroll.</remarks>
     [Browsable(false), DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
     public int SelectedIndex
     {

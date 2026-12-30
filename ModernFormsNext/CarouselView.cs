@@ -46,6 +46,7 @@ public class CarouselView : Control
     /// UI thread only. A nonempty replacement selects its first page unless a callback makes a
     /// newer selection/source request. Indexed notifications use CollectionView occurrence
     /// mappings; remove/replace/reset may clear selection. Call RefreshItems for a plain IList.
+    /// A <see cref="LiveCollectionView{T,TKey}"/> maps surviving selections through reorders and same-key replacements.
     /// The source/values are not disposed. This runtime property is not serialized by Designer.
     /// </remarks>
     [Browsable(false), DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]

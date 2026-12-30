@@ -7,6 +7,37 @@ if (args.Length == 2 && args[0] == "--grid-calendar") return GridCalendarScenari
 
 if (args.Length == 2 && args[0] == "--text") return TextScenario.Run(args[1]);
 
+if (args.Length == 3 && args[0] == "--live-collection")
+{
+    var window = AutomationElement.FromHandle(new IntPtr(long.Parse(args[1], System.Globalization.CultureInfo.InvariantCulture)));
+    AutomationElement FindOrderControl(string id) => window.FindFirst(TreeScope.Descendants,
+        new PropertyCondition(AutomationElement.AutomationIdProperty, "orders." + id)) ?? throw new InvalidOperationException(id);
+    void CheckOrders(string state, int priority)
+    {
+        string actual = FindOrderControl("state").Current.Name;
+        var selection = (SelectionPattern)FindOrderControl("list").GetCurrentPattern(SelectionPattern.Pattern);
+        string name = selection.Current.GetSelection().Single().Current.Name;
+        if (actual != args[2] + "/" + state || name != $"Order 1 • priority {priority}")
+            throw new InvalidOperationException($"Unexpected selection {actual}, {name}");
+    }
+    void InvokeOrder(string id) => ((InvokePattern)FindOrderControl(id).GetCurrentPattern(InvokePattern.Pattern)).Invoke();
+    CheckOrders("0/0/12", 1);
+    InvokeOrder("sort");
+    CheckOrders("11/11/12", 1);
+    InvokeOrder("raise");
+    CheckOrders("0/0/12", 21);
+    InvokeOrder("batch");
+    CheckOrders("0/0/12", 41);
+    InvokeOrder("filter");
+    CheckOrders("0/0/6", 41);
+    InvokeOrder("clear");
+    CheckOrders("0/0/6", 41);
+    InvokeOrder("filter");
+    CheckOrders("0/0/12", 41);
+    Console.WriteLine("Live collection verified at DPI " + args[2]);
+    return 0;
+}
+
 if (args.Length == 2 && args[0] == "--scroll") return ScrollScenario.Run(args[1]);
 
 if (args.Length != 1 || !long.TryParse(args[0], out long rawHandle) || rawHandle == 0)

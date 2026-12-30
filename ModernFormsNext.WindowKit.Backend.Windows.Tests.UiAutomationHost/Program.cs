@@ -131,6 +131,26 @@ if (args.Contains("--text", StringComparer.Ordinal))
     return;
 }
 
+if (args.Length == 2 && args[0] == "--live-collection")
+{
+    using var ordersForm = new Form { Text = "Live collection validation", ClientSize = new Size(960, 820) };
+    var gallery = ordersForm.Controls.Add(new ControlGallery.Panels.LiveCollectionViewPanel { Dock = DockStyle.Fill });
+    var status = ordersForm.Controls.Add(new Label { Dock = DockStyle.Bottom, Height = 36, AccessibleAutomationId = "orders.state" });
+    status.BringToFront();
+    void Observe() => status.AccessibleName = $"{gallery.List.DeviceDpi}/{gallery.List.SelectedIndex}/{gallery.Pages.SelectedIndex}/{gallery.List.ItemsSource!.Count}";
+    ((System.ComponentModel.IBindingList)gallery.List.ItemsSource!).ListChanged += (_, _) => Observe();
+    ordersForm.Shown += (_, _) => ModernFormsNext.WindowKit.Threading.Dispatcher.UIThread.Post(() =>
+    {
+        nint hwnd = ordersForm.PlatformHandle.Handle;
+        DpiChangedScenario.ApplyDpi(hwnd, int.Parse(args[1], System.Globalization.CultureInfo.InvariantCulture));
+        gallery.List.Select();
+        Observe();
+        Console.WriteLine($"HWND:{hwnd.ToInt64()}");
+    });
+    Application.Run(ordersForm);
+    return;
+}
+
 if (args.Contains("--scroll", StringComparer.Ordinal))
 {
     ScrollScenario.Run();
