@@ -1,4 +1,5 @@
 using ModernFormsNext.CodeGeneration.CSharp;
+using ModernFormsNext.CodeGeneration.Reverse;
 using ModernFormsNext.Designer.Properties;
 using ModernFormsNext.Designer.Services;
 using ModernFormsNext.Designer.Surface;
@@ -72,7 +73,7 @@ public sealed partial class DesignerRuntimeLayoutParityTests
             document.Controls.Add(node);
         }
 
-        using var generated = CompileAndCreateGeneratedRoot(document, $$"""
+        var source = $$"""
             namespace {{document.Namespace}};
             public class MeterBase : ModernFormsNext.UserControl
             {
@@ -84,11 +85,44 @@ public sealed partial class DesignerRuntimeLayoutParityTests
             {
                 public {{document.ClassName}}() => InitializeComponent();
             }
-            """);
+            """;
+        using var generated = CompileAndCreateGeneratedRoot(document, source);
         var root = Assert.IsAssignableFrom<Control>(generated.Instance);
         Assert.Equal(2, root.Controls.Count);
         foreach (TelemetryIndicator meter in root.Controls)
             Assert.Equal((30d, 40d), (meter.LowThreshold, meter.MediumThreshold));
+
+        var service = new CSharpDesignerRoundTripService();
+        var parsed = new CSharpDesignerParser().Parse(service.Generate(document).Code);
+        Assert.True(parsed.Success, string.Join(Environment.NewLine, parsed.Diagnostics));
+        Assert.All(parsed.Document!.Controls, node => Assert.Null(node.InheritanceState));
+        Assert.Equal(2, parsed.Document.Controls.Count);
+        foreach (var patch in new[] { parsed.Document,
+            DesignDocumentSerializer.Default.Deserialize(DesignDocumentSerializer.Default.Serialize(document)) })
+        {
+            void VerifyBlocked()
+            {
+                var blocked = service.Generate(patch);
+                Assert.False(blocked.Succeeded);
+                Assert.Empty(blocked.Code);
+                foreach (var node in patch.Controls)
+                    Assert.Contains(blocked.Validation.Errors, error => error.Contains(node.Name)
+                        && error.Contains("Resolve the declaring design"));
+            }
+            VerifyBlocked();
+            patch.Controls[0].Properties.Remove("LowThreshold");
+            patch.Controls[1].Properties.Remove("MediumThreshold");
+            VerifyBlocked();
+            foreach (var node in patch.Controls)
+            {
+                node.Properties.Clear();
+                node.Properties["Value"] = DesignPropertyValue.FromDouble(42);
+            }
+            using var regenerated = CompileAndCreateGeneratedRoot(patch, source);
+            var derived = Assert.IsAssignableFrom<Control>(regenerated.Instance);
+            foreach (TelemetryIndicator meter in derived.Controls)
+                Assert.Equal((5d, 10d, 42d), (meter.LowThreshold, meter.MediumThreshold, meter.Value));
+        }
     }
 
     [Theory]

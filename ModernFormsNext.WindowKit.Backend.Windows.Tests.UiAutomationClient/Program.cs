@@ -100,13 +100,20 @@ finally
 }
 var connection = (InvokePattern)Indicator("uia.telemetry.toggle").GetCurrentPattern(InvokePattern.Pattern);
 connection.Invoke();
-if (description.Current.Value != "Disconnected"
-    || battery.TryGetCurrentPattern(RangeValuePattern.Pattern, out _)
-    || !Denied(() => _ = power.Current.Value)
-    || !Denied(() => power.SetValue(40)))
-    throw new InvalidOperationException("A disconnected indicator retained its numeric range.");
+if (description.Current.Value != "Disconnected")
+    throw new InvalidOperationException("The retained description did not report disconnection.");
+if (battery.TryGetCurrentPattern(RangeValuePattern.Pattern, out _))
+    throw new InvalidOperationException("A disconnected indicator still offered RangeValuePattern.");
+// RangeValuePattern.Current.Value asks the element for a property with schema defaults.
+// Suppress that fallback to distinguish the absent reading from a real zero.
+if (!ReferenceEquals(battery.GetCurrentPropertyValue(RangeValuePattern.ValueProperty, true), AutomationElement.NotSupported))
+    throw new InvalidOperationException("The provider returned a numeric property while disconnected.");
+if (!Equals(signal.GetCurrentPropertyValue(RangeValuePattern.ValueProperty, true), 0d))
+    throw new InvalidOperationException("A real zero was missing from the raw signal range.");
+if (!Denied(() => power.SetValue(40)))
+    throw new InvalidOperationException("The retained range allowed a write while disconnected.");
 connection.Invoke();
-if (((RangeValuePattern)battery.GetCurrentPattern(RangeValuePattern.Pattern)).Current.Value != 83
+if (((RangeValuePattern)battery.GetCurrentPattern(RangeValuePattern.Pattern)).Current.Value != 83 || power.Current.Value != 83
     || description.Current.Value.Contains("charging") || description.Current.Value.Contains("low battery"))
     throw new InvalidOperationException("The restored range or flags were stale.");
 button.SetFocus();

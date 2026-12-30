@@ -19,7 +19,7 @@ namespace ModernFormsNext.CodeGeneration.CSharp;
 /// retain authored order because their collection order also defines their content sequence.
 /// Battery and signal threshold assignments preserve the ordered pair during initialization,
 /// even when both authored limits lie outside the default band. Resolved inherited controls
-/// use the declaring design's limits. Unresolved patches assume framework defaults.
+/// use the declaring design's limits. Threshold overrides require resolved inheritance metadata.
 /// It does not depend on Visual Studio SDK services and is deterministic for a
 /// given document and option set.
 /// Authored type names are bounded C# named-type syntax, not executable source fragments.
@@ -75,9 +75,23 @@ public sealed class CSharpDesignerGenerator
             return new CSharpDesignerGenerationResult(string.Empty, validation);
         // Projection strips inherited baselines. Keep the upper limit that applies when
         // the base initializer has run and the derived assignments have yet to execute.
-        var inheritedLimits = document.BaseTypeName is null ? null : FlattenControls(document.Controls)
-            .Where(node => node.InheritanceState is not null && DesignTelemetryProperties.IsIndicator(node))
-            .ToDictionary(node => node.Name, DesignTelemetryProperties.DeclaringMedium, StringComparer.Ordinal);
+        Dictionary<string, double>? inheritedLimits = null;
+        if (document.BaseTypeName is not null)
+        {
+            foreach (var node in FlattenControls(document.Controls))
+            {
+                if (!node.IsInherited || !DesignTelemetryProperties.IsIndicator(node)
+                    || !(node.Properties.ContainsKey("LowThreshold") || node.Properties.ContainsKey("MediumThreshold")))
+                    continue;
+
+                if (node.InheritanceState is null)
+                    validation.AddError($"Resolve the declaring design before generating threshold overrides for '{node.Name}'.");
+                else
+                    (inheritedLimits ??= new(StringComparer.Ordinal))[node.Name] = DesignTelemetryProperties.DeclaringMedium(node);
+            }
+            if (!validation.IsValid)
+                return new CSharpDesignerGenerationResult(string.Empty, validation);
+        }
         try
         {
             document = DesignInheritanceProjection.Authored(document);

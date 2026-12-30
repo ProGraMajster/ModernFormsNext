@@ -440,6 +440,9 @@ public sealed partial class WindowsUiaProviderTests
         Assert.Null(provider.GetPatternProvider(WindowsUiaIds.RangeValuePattern));
         Assert.Throws<WindowsUiaElementNotAvailableException>(() => retained.Value);
         Assert.Throws<WindowsUiaElementNotAvailableException>(() => retained.SetValue(42));
+        var abi = Assert.IsAssignableFrom<IRangeValueProviderAbi>(retained);
+        Assert.Equal(unchecked((int)0x80040201), abi.AbiGetValue(out _));
+        Assert.Equal(unchecked((int)0x80040201), abi.AbiSetValue(42));
         Assert.DoesNotContain(WindowsUiaIds.RangeValueProperty, sink.PropertyChanges);
         node.RangeValue = new PlatformAccessibleRangeValue(83, 0, 100, 0, 0, true);
         provider.RaiseNotification(node, -7);
@@ -447,6 +450,8 @@ public sealed partial class WindowsUiaProviderTests
         Assert.Equal(true, sink.Values[^2]);
         Assert.Equal(83d, sink.Values.Last());
         Assert.Equal(83, retained.Value);
+        Assert.Equal(0, abi.AbiGetValue(out double restored));
+        Assert.Equal(83d, restored);
     }
 
     [Fact]
