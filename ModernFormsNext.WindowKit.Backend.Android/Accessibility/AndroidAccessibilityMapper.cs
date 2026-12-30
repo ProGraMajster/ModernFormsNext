@@ -160,7 +160,9 @@ internal static partial class AndroidAccessibilityMapper
         // canonical semantics. A viewport explicitly advertising Scroll owns those IDs.
         if ((actions & 256) != 0 && node.GetScrollInfo() is { } viewport)
             AddViewportActions(result, viewport);
-        else if (ReadRange(node) is { IsReadOnly: false } range)
+        // A momentary slider can offer bounded nudges without accepting a latched value.
+        else if (ReadRange(node) is { } range && (!range.IsReadOnly ||
+            (type == 20 && (actions & (Increment | Decrement | SetValue)) == (Increment | Decrement))))
         {
             if ((actions & Increment) != 0 && range.Value < range.Maximum) result.Add(ActionScrollForward);
             if ((actions & Decrement) != 0 && range.Value > range.Minimum) result.Add(ActionScrollBackward);

@@ -295,7 +295,11 @@ public sealed partial class SkiaControlSurface : IDisposable, IPlatformAccessibi
                     if (ReferenceEquals(hit?.Control, ownerBeforeFinish)) FinishComposingText();
                     if (disposed || !ReferenceEquals(ownerBeforeFinish, FindSelectedControl())) return;
                     var target = hit?.Control;
+                    // A rate request has a single owner. A second finger must not suppress
+                    // the first release via the shared multi-pointer capture path.
+                    if (target is VelocitySlider slider && IsPointerOwnedBy(slider)) break;
                     var scrollCandidate = FindScrollableAncestor(target);
+                    if (target is VelocitySlider velocity) velocity.DeferTouch = scrollCandidate != null;
                     var downState = new PointerState(pointerId, location, target, scrollCandidate);
                     pointers.Add(pointerId, downState);
                     processedState = downState;
@@ -345,7 +349,9 @@ public sealed partial class SkiaControlSurface : IDisposable, IPlatformAccessibi
                 if (exceededThreshold && moveState.ClickEligible)
                 {
                     moveState.ClickEligible = false;
-                    if (moveState.ScrollCandidate is not null)
+                    bool sliderDrag = moveState.CapturedControl is VelocitySlider slider && slider.OwnsDrag(totalX, totalY);
+                    if (moveState.CapturedControl is VelocitySlider velocity) velocity.DeferTouch = false;
+                    if (!sliderDrag && moveState.ScrollCandidate is not null)
                     {
                         try
                         {

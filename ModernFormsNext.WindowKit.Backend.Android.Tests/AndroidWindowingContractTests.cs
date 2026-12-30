@@ -12,6 +12,59 @@ namespace ModernFormsNext.WindowKit.Backend.Android.Tests;
 [Collection(AndroidTextInputUiCollection.Name)]
 public sealed class AndroidWindowingContractTests
 {
+    [Fact]
+    public void VelocitySliderStopsOnManagedBackAndHostDeactivation()
+    {
+        using var f = new Fixture();
+        using var form = new Form();
+        var slider = form.Controls.Add(new VelocitySlider { Bounds = new(0, 0, 200, 48), AccessibleName = "Seek speed" });
+        form.Show();
+        var window = (AndroidWindowImpl)form.window;
+        window.ConfirmFocus(true);
+        f.Host.Geometry(window, new(320, 240), 2);
+        var input = (IWindowSurfaceInput)window.InputRoot!;
+        var host = (WindowKit.Platform.Accessibility.IPlatformAccessibilityHost)window.InputRoot!;
+        var node = host.AccessibilityRoot!.GetChild(0)!;
+        int ends = 0, repeats = 0;
+        slider.Ended += (_, _) => ends++;
+        slider.Repeat += (_, _) => repeats++;
+        foreach (bool dark in new[] { false, true })
+        {
+            var settings = AndroidAccessibilityPreferences.Create(true, 1.5f, 0, dark);
+            slider.Font = new Font(Theme.UIFont.FamilyName, (float)(Theme.FontSize * settings.TextScale!.Value));
+            slider.ThumbColor = settings.ColorValues!.ThemeVariant == PlatformThemeVariant.Dark
+                ? SkiaSharp.SKColors.White : SkiaSharp.SKColors.Black;
+            using var bitmap = new SkiaSharp.SKBitmap(400, 96);
+            using var canvas = new SkiaSharp.SKCanvas(bitmap);
+            slider.RaisePaint(new PaintEventArgs(bitmap.Info, canvas, 2), includeBackground: true);
+            Assert.Equal(dark ? SkiaSharp.SKColors.White : SkiaSharp.SKColors.Black, bitmap.GetPixel(200, 48));
+            Assert.Equal(192, slider.DeviceDpi);
+            Assert.Equal(1.5 * Theme.FontSize, slider.Font.Size);
+            input.Pointer(5, WindowSurfacePointerAction.Down, new(198, 20));
+            Assert.Equal(1, slider.Rate);
+            var mapped = Accessibility.AndroidAccessibilityMapper.Read(node);
+            Assert.Equal("android.widget.SeekBar", mapped.ClassName);
+            Assert.Equal(1, mapped.Range!.Value.Value);
+            Assert.True(f.Platform.Back());
+            Assert.True(form.Visible);
+            Assert.Equal(0, slider.Rate);
+            Assert.False(slider.Capture);
+            input.Pointer(5, WindowSurfacePointerAction.Up, new(198, 20));
+            Assert.True(Accessibility.AndroidAccessibilityMapper.PerformAction(node,
+                Accessibility.AndroidAccessibilityMapper.ActionScrollForward, null));
+            Assert.Equal(0, slider.Rate);
+            Assert.True(input.Key(Key.Right, KeyModifiers.None, true, false, false, false));
+            Assert.True(slider.Rate > 0);
+            window.ConfirmFocus(false);
+            Assert.Equal(0, slider.Rate);
+            window.ConfirmFocus(true);
+            input.Key(Key.Right, KeyModifiers.None, false, false, false, false);
+        }
+        for (int i = 0; i < 40; i++) f.Loop.Advance();
+        Assert.Equal(6, ends);
+        Assert.Equal(2, repeats);
+    }
+
     [Theory]
     [InlineData(ApplicationLifetimeMode.MainWindowClosed)]
     [InlineData(ApplicationLifetimeMode.LastWindowClosed)]

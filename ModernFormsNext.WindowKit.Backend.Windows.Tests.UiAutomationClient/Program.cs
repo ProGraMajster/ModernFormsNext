@@ -1,6 +1,18 @@
 using System.Text.Json;
 using System.Windows.Automation;
 
+if (args.Length == 2 && args[0] == "--velocity")
+{
+    var window = AutomationElement.FromHandle(new IntPtr(long.Parse(args[1])));
+    var slider = window.FindFirst(TreeScope.Descendants,
+        new PropertyCondition(AutomationElement.AutomationIdProperty, "velocity"));
+    if (slider == null || slider.Current.ControlType != ControlType.Slider || slider.Current.Name != "Preview rate")
+        return 3;
+    var range = ((RangeValuePattern)slider.GetCurrentPattern(RangeValuePattern.Pattern)).Current;
+    return range.IsReadOnly && range.Value == 0 && range.Minimum == -1 &&
+        range.Maximum == 1 && range.SmallChange == .25 ? 0 : 4;
+}
+
 if (args.Length == 2 && args[0] == "--presentation") return PresentationLifetimeScenario.Run(args[1]);
 
 if (args.Length == 2 && args[0] == "--grid-calendar") return GridCalendarScenario.Run(args[1]);

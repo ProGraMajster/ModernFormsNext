@@ -434,15 +434,26 @@ namespace ModernFormsNext
         /// <summary>
         /// Gets or sets a value indicating the control is currently getting system mouse events.
         /// </summary>
+        /// <remarks>
+        /// Capture propagates to ancestors. Clearing it on a <see cref="VelocitySlider"/>
+        /// cancels the current pointer request synchronously on the UI thread.
+        /// </remarks>
         public bool Capture {
             get => is_captured || Controls.GetAllControls (true).Any (c => c.Capture);
-            set {
-                is_captured = value;
-
-                if (Parent != null)
-                    Parent.Capture = value;
-            }
+            set => SetCapture(value, releasing: false);
         }
+
+        private void SetCapture(bool value, bool releasing)
+        {
+            bool lost = is_captured && !value;
+            is_captured = value;
+            Parent?.SetCapture(value, releasing);
+            // A routed release delivers its final sample in OnMouseUp. An explicit loss
+            // instead cancels a momentary request immediately, even without further input.
+            if (lost && !releasing) OnCaptureCleared();
+        }
+
+        internal virtual void OnCaptureCleared() { }
 
         /// <summary>
         ///  Searches the parent/owner tree for bottom to find any instance
@@ -2250,7 +2261,7 @@ namespace ModernFormsNext
                 if (Enabled && !IsDisposed && !Disposing) {
                     Control? inputParent = Parent;
                     WindowBase? inputWindow = FindWindow();
-                    Capture = false;
+                    SetCapture(false, releasing: true);
                     OnMouseUp (e);
                     if (!IsInputRouteCurrent(inputParent, inputWindow)) {
                         // The callback may have destroyed or moved this route. Drop the
