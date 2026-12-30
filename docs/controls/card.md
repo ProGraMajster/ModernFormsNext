@@ -44,6 +44,7 @@ action.Click += (_, _) => body.Text = "Archived";
 | `Subtitle` | string | empty | Second wrapping line and default accessible description. Null clears it. |
 | `LeadingImage` | SKBitmap? | null | Borrowed icon or image fitted into up to 40 logical pixels. |
 | `Variant` | CardVariant | Outlined | Changing presets replaces outline width and shadow. Flat removes both. Elevated uses a shared shadow description. |
+| `AutoScrollMinSize` | Size | empty | Optional logical minimum canvas including padding. Negative dimensions throw. |
 | `Interactive` | bool | false | Enables keyboard focus, TabStop, hover and surface activation. |
 | `IsSelected` | bool | false | Persistent visual and accessible selection independent of keyboard focus. |
 | `Command` | ICommand? | null | Optional action for the interactive surface. |
@@ -61,7 +62,12 @@ The header consumes no space when empty. The padded DisplayRectangle below it
 drives docking and anchoring. Put Fill content first and a Bottom action or
 action panel last. Explicit coordinates stay relative to the card. At narrow
 widths, limit the AutoSize width with MaximumSize and allow vertical growth
-inside a scrolling parent. A fixed height can leave no space for content.
+inside a scrolling parent. For a fixed-height card enable AutoScroll to
+reach a long heading even without children. The heading wraps again when the
+vertical bar appears. A bottom action scrolls with the content. Set the Fill
+child’s height or MinimumSize for its minimum scrollable body. AutoScrollMinSize
+remains a caller-owned lower bound as the card resizes. In a TableLayoutPanel
+choose a percent column to constrain the card to a narrow viewport.
 RightToLeft moves the image to the right and aligns both lines to that edge.
 
 Children belong to the ordinary Controls collection. Adding a control to
@@ -96,7 +102,8 @@ parameters at runtime. Preview does not execute commands.
 
 Display cards expose a group. Interactive cards expose a button and advertise
 Invoke while available. Give child actions distinct names. Selection is explicit.
-High contrast adds a foreground outline. No motion runs by default. Optional
+A visible window tracks high contrast and adds a foreground outline. Detached
+previews use local styles and never query live window settings. No motion runs by default. Optional
 StyleTransitions use the shared scheduler and reduced-motion policy.
 
 ## Related guides and API

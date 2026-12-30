@@ -14,6 +14,34 @@ namespace ModernFormsNext.Designer.Tests;
 public sealed class DesignerTransactionTests
 {
     [Fact]
+    public void CardRuntimeDesignerPreviewNeverReadsThreadAffineWindowSettings()
+    {
+        using var host = Testing.ModernFormsTestHost.Create();
+        Exception? error = null;
+        var worker = new Thread(() =>
+        {
+            error = Record.Exception(() =>
+            {
+                // The host settings flow with the execution context, but their UI thread does not.
+                var settings = WindowKit.AvaloniaGlobals.GetService<WindowKit.Platform.IPlatformSettings>();
+                Assert.Same(host.Services.Settings, settings);
+                Assert.Throws<InvalidOperationException>(() => settings!.GetColorValues());
+                using var session = CreateEmptySession();
+                var card = session.AddControl("Card");
+                session.SetPropertyValue(card, "Text", DesignPropertyValue.FromString("Preview"));
+                using var bitmap = new SkiaSharp.SKBitmap(1000, 800);
+                using var canvas = new SkiaSharp.SKCanvas(bitmap);
+                using var renderer = new DesignerSurfaceRenderer();
+                renderer.Render(new PaintEventArgs(bitmap.Info, canvas, 1), session, 1000, 800);
+                Assert.Contains(session.OutputLines, line => line.Contains($"Runtime rendered {card.Name}", StringComparison.Ordinal));
+            });
+        });
+        worker.Start();
+        worker.Join();
+        Assert.Null(error);
+    }
+
+    [Fact]
     public void CardToolboxGridPreviewAndNestedActionsRoundTrip()
     {
         using var session = CreateEmptySession();

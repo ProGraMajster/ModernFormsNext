@@ -3,6 +3,8 @@ using System.Drawing;
 using System.Windows.Input;
 using ModernFormsNext.Accessibility;
 using ModernFormsNext.DataBinding;
+using AvaloniaGlobals = ModernFormsNext.WindowKit.AvaloniaGlobals;
+using ModernFormsNext.WindowKit.Platform;
 
 namespace ModernFormsNext;
 
@@ -13,6 +15,68 @@ public partial class Card : ICommandBindingTargetProvider
     private CommandSource? source;
     private int routeVersion;
     private Keys? activationKey;
+    private IPlatformSettings? settings;
+    private WindowBase? contrastWindow;
+
+    internal bool HighContrast { get; private set; }
+
+    // A detached Designer surface can be painted on a different thread. Only a live
+    // window subscribes on its UI thread. Painting reads the local snapshot exclusively.
+    private void UpdateContrastSubscription(bool retiring = false)
+    {
+        var window = !retiring && !IsDisposed && !Disposing && !DesignMode && Visible &&
+            FindWindow() is { Visible: true, IsBackendClosed: false } owner ? owner : null;
+        if (ReferenceEquals(window, contrastWindow)) return;
+        if (contrastWindow is not null) contrastWindow.Closed -= ContrastWindowClosed;
+        contrastWindow = null;
+        var previous = settings;
+        settings = null;
+        HighContrast = false;
+        if (previous is IPlatformAccessibilitySettings old)
+            old.AccessibilityPreferencesChanged -= PreferencesChanged;
+        else if (previous is not null)
+            previous.ColorValuesChanged -= ColorsChanged;
+        if (window is null || AvaloniaGlobals.GetService<IPlatformSettings>() is not { } next) return;
+
+        contrastWindow = window;
+        window.Closed += ContrastWindowClosed;
+        settings = next;
+        try
+        {
+            if (next is IPlatformAccessibilitySettings accessible)
+            {
+                accessible.AccessibilityPreferencesChanged += PreferencesChanged;
+                PreferencesChanged(next, accessible.GetAccessibilityPreferences());
+            }
+            else
+            {
+                next.ColorValuesChanged += ColorsChanged;
+                ColorsChanged(next, next.GetColorValues());
+            }
+        }
+        catch
+        {
+            if (ReferenceEquals(next, settings)) UpdateContrastSubscription(retiring: true);
+            throw;
+        }
+    }
+
+    private void ContrastWindowClosed(object? sender, EventArgs e)
+    {
+        // Backend closure skips descendant visibility notifications.
+        if (ReferenceEquals(sender, contrastWindow)) UpdateContrastSubscription(retiring: true);
+    }
+
+    private void PreferencesChanged(object? sender, PlatformAccessibilityPreferences preferences)
+        => ColorsChanged(sender, preferences.ColorValues);
+
+    private void ColorsChanged(object? sender, PlatformColorValues? colors)
+    {
+        bool contrast = colors?.ContrastPreference == ColorContrastPreference.High;
+        if (settings is null || !ReferenceEquals(sender, settings) || HighContrast == contrast) return;
+        HighContrast = contrast;
+        Invalidate();
+    }
 
     /// <summary>Gets or sets whether the surface accepts focus, hover and activation. Defaults to false.</summary>
     /// <remarks>Changing this value also sets TabStop. Child actions remain independent of the surface command.</remarks>
@@ -153,6 +217,7 @@ public partial class Card : ICommandBindingTargetProvider
     {
         activationKey = null;
         routeVersion++;
+        UpdateContrastSubscription();
         base.OnParentChanged(e);
         source?.RefreshOwner();
     }
@@ -162,6 +227,7 @@ public partial class Card : ICommandBindingTargetProvider
     {
         activationKey = null;
         routeVersion++;
+        UpdateContrastSubscription();
         base.OnVisibleChanged(e);
         source?.RefreshOwner();
     }
@@ -183,7 +249,8 @@ public partial class Card : ICommandBindingTargetProvider
             {
                 routeVersion++;
                 image = null;
-                source?.Dispose();
+                try { UpdateContrastSubscription(retiring: true); }
+                finally { source?.Dispose(); }
             }
         }
         finally { base.Dispose(disposing); }

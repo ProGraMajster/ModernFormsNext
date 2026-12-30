@@ -12,6 +12,114 @@ namespace ModernFormsNext.Testing.Tests;
 public sealed class CardTests
 {
     [Fact]
+    public void MountedContrastChangesRepaintAndReleaseSubscriptionsOnEveryExit()
+    {
+        using var host = ModernFormsTestHost.Create();
+        var settings = host.Services.Settings;
+        var observers = typeof(TestPlatformSettings).GetField("changed",
+            System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!;
+        var root = new Panel();
+        using var card = root.Controls.Add(new Card { Variant = CardVariant.Flat });
+        int Listeners() => (observers.GetValue(settings) as Delegate)?.GetInvocationList()
+            .Count(handler => ReferenceEquals(handler.Target, card)) ?? 0;
+        card.Style.BackgroundColor = SKColors.White;
+        card.Style.ForegroundColor = SKColors.Black;
+        card.Style.Border.Radius = 0;
+        Assert.Equal(0, Listeners());
+        var window = host.Show(root, 300, 190);
+        Assert.Equal(1, Listeners());
+        using var surface = new HighDpiRegressionTests.PersistentSurface(window);
+        surface.PaintFull();
+        Assert.Equal(SKColors.White, surface.Bitmap.GetPixel(80, 0));
+        window.Backend.ConsumePendingInvalidations();
+        settings.SetPreferences(new PlatformColorValues { ContrastPreference = ColorContrastPreference.High });
+        Assert.True(window.Backend.PendingInvalidationRegion.HasValue);
+        surface.Paint(window.Backend.PendingInvalidationRegion.Value);
+        Assert.Equal(SKColors.Black, surface.Bitmap.GetPixel(80, 0));
+        root.Controls.Remove(card);
+        Assert.Equal(0, Listeners());
+        settings.SetPreferences();
+        root.Controls.Add(card);
+        Assert.Equal(1, Listeners());
+        surface.PaintFull();
+        Assert.Equal(SKColors.White, surface.Bitmap.GetPixel(80, 0));
+        card.Visible = false;
+        Assert.Equal(0, Listeners());
+        card.Visible = true;
+        Assert.Equal(1, Listeners());
+        var disposed = root.Controls.Add(new Card());
+        disposed.Dispose();
+        Assert.DoesNotContain(((Delegate)observers.GetValue(settings)!).GetInvocationList(), h => ReferenceEquals(h.Target, disposed));
+        window.Close();
+        Assert.Equal(0, Listeners());
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void ChildMeasurementCanReparentSiblingsAndRebindContent(bool table)
+    {
+        using var host = ModernFormsTestHost.Create();
+        var root = new Panel();
+        Panel layout = table ? new TableLayoutPanel { RowCount = 1, ColumnCount = 1 } : new FlowLayoutPanel();
+        layout.Dock = DockStyle.Fill;
+        root.Controls.Add(layout);
+        var destination = root.Controls.Add(new Panel());
+        var card = layout.Controls.Add(new Card { AutoSize = true });
+        var first = card.Controls.Add(new Button { Dock = DockStyle.Top, Height = 40 });
+        var second = card.Controls.Add(new Button { Dock = DockStyle.Top, Height = 50 });
+        var child = card.Controls.Add(new MeasuringChild { AutoSize = true, Dock = DockStyle.Top });
+        var window = host.Show(root, 460, 320);
+        window.LayoutUntilStable();
+        child.Measure = () =>
+        {
+            destination.Controls.Add(first);
+            card.Controls.Remove(second);
+            second.Dispose();
+            card.Text = "Rebound";
+        };
+        layout.PerformLayout();
+        window.LayoutUntilStable();
+        Assert.Same(destination, first.Parent);
+        Assert.True(second.IsDisposed);
+        Assert.Same(child, Assert.Single(card.Controls));
+        Assert.True(child.Top > 13);
+        Assert.Equal(child.Bottom + 13, card.PreferredSize.Height);
+        Assert.True(card.Height >= child.Bottom);
+        child.Measure = () => throw new InvalidOperationException("callback");
+        Assert.Equal("callback", Assert.Throws<InvalidOperationException>(() => card.GetPreferredSize(new Size(180, 0))).Message);
+        layout.PerformLayout();
+        Assert.Equal(child.Bottom + 13, card.PreferredSize.Height);
+    }
+
+    [Fact]
+    public void DisposingCardDuringMeasurementRetiresSiblingQueries()
+    {
+        using var host = ModernFormsTestHost.Create();
+        var root = new FlowLayoutPanel();
+        var card = root.Controls.Add(new Card { AutoSize = true });
+        var first = card.Controls.Add(new MeasuringChild { AutoSize = true });
+        var last = card.Controls.Add(new MeasuringChild { AutoSize = true });
+        host.Show(root, 300, 240);
+        first.Measure = () => Assert.Fail("Queried retired child");
+        last.Measure = card.Dispose;
+        card.GetPreferredSize(new Size(160, 0));
+        Assert.True(first.IsDisposed && last.IsDisposed);
+    }
+
+    private sealed class MeasuringChild : Control
+    {
+        internal Action? Measure;
+        public override Size GetPreferredSize(Size proposedSize)
+        {
+            var callback = Measure;
+            Measure = null;
+            callback?.Invoke();
+            return new Size(120, 38);
+        }
+    }
+
+    [Fact]
     public void UnboundedHeaderWithIconStaysOnOneLineAtFractionalScale()
     {
         using var host = ModernFormsTestHost.Create();
@@ -189,16 +297,26 @@ public sealed class CardTests
     {
         using var host = ModernFormsTestHost.Create();
         var table = new TableLayoutPanel { RowCount = 1, ColumnCount = 1 };
+        // An implicit AutoSize column can keep the 280-unit default card even in a
+        // 170-unit viewport. Constrain the actual cell on every font backend.
+        table.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+        table.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
         var card = new Card { Text = "A long title which occupies several lines", Dock = DockStyle.Fill };
+        card.Style.FontSize = 20;
         table.Controls.Add(card, 0, 0);
         var action = card.Controls.Add(new Button { Dock = DockStyle.Fill });
         var window = host.Show(table, 170, 260);
         window.LayoutUntilStable();
+        Assert.Equal(164, card.Width);
+        float naturalWidth = TextMeasurer.MeasureText(card.Text, card).Width;
+        Assert.True(naturalWidth > action.Width);
         int narrow = action.Top;
         window.Input.Click(action);
         Assert.True(action.Focused);
         window.Resize(600, 260);
         window.LayoutUntilStable();
+        Assert.Equal(594, card.Width);
+        Assert.True(naturalWidth < action.Width);
         Assert.True(action.Top < narrow);
         Assert.True(action.Focused);
         card.Subtitle = "Details";

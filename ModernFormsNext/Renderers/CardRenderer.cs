@@ -1,7 +1,5 @@
 using ModernFormsNext.Animations;
 using System.Drawing;
-using ModernFormsNext.WindowKit;
-using ModernFormsNext.WindowKit.Platform;
 using SkiaSharp;
 
 namespace ModernFormsNext.Renderers;
@@ -47,7 +45,7 @@ public class CardRenderer : Renderer<Card>
             finally { canvas.Restore(); }
         }
 
-        bool contrast = AvaloniaGlobals.GetService<IPlatformSettings>()?.GetColorValues().ContrastPreference == ColorContrastPreference.High;
+        bool contrast = control.HighContrast;
         bool active = control.Interactive && control.CanInvoke;
         bool pressed = active && control.VisualState == VisualState.Pressed;
         bool focus = control.Interactive && control.Focused;

@@ -19,7 +19,7 @@ namespace ModernFormsNext
 
         private Point scroll_position = Point.Empty;
         private Size canvas_size = Size.Empty;
-        private Size auto_scroll_min_size = Size.Empty;
+        internal Size ScrollMinimumSize { get; set; }
         private Size auto_scroll_margin = Size.Empty;
         private bool auto_scroll = false;
         private readonly bool force_hscroll_visible = false;
@@ -148,9 +148,9 @@ namespace ModernFormsNext
                     extra_height += c.Height;
             }
 
-            if (!auto_scroll_min_size.IsEmpty) {
-                width = auto_scroll_min_size.Width;
-                height = auto_scroll_min_size.Height;
+            if (!ScrollMinimumSize.IsEmpty) {
+                width = ScrollMinimumSize.Width;
+                height = ScrollMinimumSize.Height;
             }
 
             // Non-default layout engines arrange children as a group and publish the full
@@ -333,6 +333,10 @@ namespace ModernFormsNext
             if (failures is not null) throw new AggregateException(failures);
         }
 
+        // Painted content can wrap again when vertical chrome narrows the viewport.
+        // This must not mutate the caller's minimum or depend on the previous bar state.
+        internal virtual int GetMinimumScrollHeight(int viewportWidth) => 0;
+
         // Recalculates all components of the ScrollableControl.
         private void Recalculate (bool doLayout)
         {
@@ -368,6 +372,11 @@ namespace ModernFormsNext
                     hscroll_visible = false;
                     bottom_edge = client.Height;
                 }
+
+                // Start every solve at the full client width. Accumulate only within this
+                // solve so a narrower image cannot alternate bar visibility indefinitely.
+                if (auto_scroll)
+                    canvas.Height = Math.Max(canvas.Height, GetMinimumScrollHeight(Math.Max(0, right_edge)));
 
                 if ((force_vscroll_visible || (canvas.Height > bottom_edge && auto_scroll)) && client.Height > 0) {
                     vscroll_visible = true;

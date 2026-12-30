@@ -1,3 +1,4 @@
+using System.Buffers;
 using System.ComponentModel;
 using System.Drawing;
 using ModernFormsNext.Accessibility;
@@ -124,14 +125,63 @@ public partial class Card : ScrollableControl
         Invalidate();
     }
 
+    /// <summary>Gets or sets the minimum scrollable extent, including padding, in logical pixels.</summary>
+    /// <value>Empty by default. A nonempty value only affects layout with <see cref="ScrollableControl.AutoScroll"/> enabled.</value>
+    /// <exception cref="ArgumentOutOfRangeException">Either dimension is negative.</exception>
+    [Category("Layout"), DefaultValue(typeof(Size), "0, 0")]
+    public Size AutoScrollMinSize
+    {
+        get => ScrollMinimumSize;
+        set
+        {
+            if (value.Width < 0 || value.Height < 0) throw new ArgumentOutOfRangeException(nameof(value));
+            if (value == ScrollMinimumSize) return;
+            ScrollMinimumSize = value;
+            PerformLayout(this, nameof(AutoScrollMinSize));
+            Invalidate();
+        }
+    }
+
+    internal override int GetMinimumScrollHeight(int viewportWidth)
+    {
+        var padding = PresentationPadding;
+        int width = Math.Max(viewportWidth, ScrollMinimumSize.Width) - padding.Horizontal;
+        return MeasureHeader(width).Height + DockedHeight() + padding.Vertical;
+    }
+
+    // Scrollbar negotiation must not call application measurement recursively. Use the
+    // requested Fill height rather than the size assigned by the last stretch operation.
+    private int DockedHeight()
+    {
+        int rows = 0, fill = 0;
+        foreach (var child in Controls)
+        {
+            if (child.IsDisposed || !child.DesiredVisibility) continue;
+            if (child.Dock is DockStyle.Top or DockStyle.Bottom) rows += child.Height;
+            if (child.Dock == DockStyle.Fill)
+                fill = Math.Max(fill, Math.Max(child.MinimumSize.Height, CommonProperties.GetSpecifiedBounds(child).Height));
+        }
+        return rows + fill;
+    }
+
+    /// <inheritdoc/>
+    protected override void OnScrollViewportChanged(EventArgs e)
+    {
+        base.OnScrollViewportChanged(e);
+        // A header-only card has no displaced child to invalidate its old pixels.
+        Invalidate();
+    }
+
     /// <summary>Gets the padded, scrolled child layout area below the optional header, in logical units.</summary>
     public override Rectangle DisplayRectangle
     {
         get
         {
-            var area = base.DisplayRectangle;
+            var area = HeaderArea;
             int header = MeasureHeader(area.Width).Height;
-            return new(area.X, area.Y + header, Math.Max(0, area.Width), Math.Max(0, area.Height - header));
+            int body = Math.Max(0, area.Height - header);
+            if (AutoScroll) body = Math.Max(body, DockedHeight());
+            return new(area.X, area.Y + header, Math.Max(0, area.Width), body);
         }
     }
 
@@ -151,7 +201,20 @@ public partial class Card : ScrollableControl
         finally { e.Canvas.Restore(); }
     }
 
-    internal Rectangle HeaderArea => base.DisplayRectangle;
+    internal Rectangle HeaderArea
+    {
+        get
+        {
+            var area = base.DisplayRectangle;
+            if (AutoScroll)
+            {
+                var padding = PresentationPadding;
+                area.Width = Math.Max(area.Width, ScrollMinimumSize.Width - padding.Horizontal);
+                area.Height = Math.Max(area.Height, ScrollMinimumSize.Height - padding.Vertical);
+            }
+            return area;
+        }
+    }
 
     internal readonly record struct Header(int Width, int Height, int Icon, int Indent, int TitleHeight, int SubtitleHeight);
 
@@ -196,24 +259,38 @@ public partial class Card : ScrollableControl
         int sides = 0, rows = 0, bodyWidth = 0, bodyHeight = 0;
         // Dock consumes space front to back. Use specified dimensions, never the previous
         // stretched Fill bounds, so AutoSize can shrink when a footer or body is removed.
-        for (int i = Controls.Count - 1; i >= 0; i--)
+        // GetPreferredSize is arbitrary application code. Keep the original order for this
+        // pass without retaining children across calls. Reentrant additions join the next pass.
+        bool Participates(Control child) => ReferenceEquals(child.Parent, this) &&
+            !child.IsDisposed && !child.Disposing && child.DesiredVisibility;
+
+        int count = Controls.Count;
+        var children = ArrayPool<Control>.Shared.Rent(count);
+        try
         {
-            var child = Controls[i];
-            if (child.IsDisposed || child.Disposing || !child.DesiredVisibility) continue;
-            var bounds = CommonProperties.GetSpecifiedBounds(child);
-            var size = child.AutoSize
-                ? child.GetPreferredSize(new Size(width == int.MaxValue ? 0 : Math.Max(1, width - sides), 0))
-                : child.ApplySizeConstraints(bounds.Size);
-            if (child.Dock == DockStyle.None)
+            Controls.CopyTo(children, 0);
+            for (int i = count - 1; i >= 0; i--)
             {
-                size.Width += Math.Max(0, bounds.X - padding.Left - border.Left.GetWidth()) + child.Margin.Right;
-                size.Height += Math.Max(0, bounds.Y - padding.Top - border.Top.GetWidth()) + child.Margin.Bottom;
+                var child = children[i];
+                if (!Participates(child)) continue;
+                var bounds = CommonProperties.GetSpecifiedBounds(child);
+                var size = child.AutoSize
+                    ? child.GetPreferredSize(new Size(width == int.MaxValue ? 0 : Math.Max(1, width - sides), 0))
+                    : child.ApplySizeConstraints(bounds.Size);
+                if (IsDisposed || Disposing) return Size.Empty;
+                if (!Participates(child)) continue;
+                if (child.Dock == DockStyle.None)
+                {
+                    size.Width += Math.Max(0, bounds.X - padding.Left - border.Left.GetWidth()) + child.Margin.Right;
+                    size.Height += Math.Max(0, bounds.Y - padding.Top - border.Top.GetWidth()) + child.Margin.Bottom;
+                }
+                bodyWidth = Math.Max(bodyWidth, sides + size.Width);
+                bodyHeight = Math.Max(bodyHeight, rows + size.Height);
+                if (child.Dock is DockStyle.Top or DockStyle.Bottom) rows += size.Height;
+                if (child.Dock is DockStyle.Left or DockStyle.Right) sides += size.Width;
             }
-            bodyWidth = Math.Max(bodyWidth, sides + size.Width);
-            bodyHeight = Math.Max(bodyHeight, rows + size.Height);
-            if (child.Dock is DockStyle.Top or DockStyle.Bottom) rows += size.Height;
-            if (child.Dock is DockStyle.Left or DockStyle.Right) sides += size.Width;
         }
+        finally { ArrayPool<Control>.Shared.Return(children, clearArray: true); }
         var header = MeasureHeader(width);
         return new(horizontal + Math.Max(header.Width, bodyWidth), vertical + header.Height + bodyHeight);
     }
