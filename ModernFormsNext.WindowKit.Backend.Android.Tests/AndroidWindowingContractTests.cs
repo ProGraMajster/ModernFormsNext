@@ -6,6 +6,8 @@ using ModernFormsNext.WindowKit.Input;
 using System.Drawing;
 using WSize = ModernFormsNext.WindowKit.Size;
 using ModernFormsNext.Animations;
+using ModernFormsNext.WindowKit.Backend.Android.Accessibility;
+using ModernFormsNext.WindowKit.Platform.Accessibility;
 
 namespace ModernFormsNext.WindowKit.Backend.Android.Tests;
 
@@ -302,6 +304,56 @@ public sealed class AndroidWindowingContractTests
         f.Host.Geometry(window, new(320, 240), 2);
         Assert.Equal(2, form.Scaling);
         Assert.Equal(new System.Drawing.Size(280, 180), form.ClientSize);
+    }
+
+    [Fact]
+    public void DividerAt225PercentUsesScaledThemeTouchAndAndroidAccessibility()
+    {
+        using var fixture = new Fixture();
+        using var form = new Form();
+        var plain = form.Controls.Add(new Divider { Bounds = new(5, 4, 240, 14) });
+        var heading = form.Controls.Add(new Divider { Text = "Network", Bounds = new(5, 20, 240, 55) });
+        var button = new Button { Text = "Connect", Size = new(100, 40) };
+        var group = form.Controls.Add(new Divider { Content = button, Bounds = new(5, 80, 240, 60) });
+        int clicks = 0;
+        button.Click += (_, _) => clicks++;
+        form.Show();
+        var window = (AndroidWindowImpl)form.window;
+        fixture.Host.Geometry(window, new(320, 240), 2.25);
+        Assert.Equal(2.25, form.Scaling);
+        var manager = ThemeManager.Current;
+        var original = manager.ActiveTheme ?? BuiltInThemes.Light;
+        double scale = manager.ActiveSnapshot?.TextScale ?? 1;
+        try
+        {
+            Assert.True(manager.Apply(BuiltInThemes.Light).Success);
+            int before = heading.PreferredSize.Height;
+            var color = heading.CurrentStyle.GetForegroundColor();
+            var preferences = AndroidAccessibilityPreferences.Create(true, 1.5f, null, true);
+            Assert.True(manager.Apply(BuiltInThemes.Dark, new ThemeApplyOptions { TextScale = preferences.TextScale!.Value }).Success);
+            Assert.True(heading.PreferredSize.Height > before);
+            Assert.NotEqual(color, heading.CurrentStyle.GetForegroundColor());
+            var input = (IWindowSurfaceInput)window.InputRoot!;
+            input.Pointer(7, WindowSurfacePointerAction.Down, new(125, 110));
+            input.Pointer(7, WindowSurfacePointerAction.Up, new(125, 110));
+            Assert.Equal(1, clicks);
+
+            var host = (IPlatformAccessibilityHost)window.InputRoot!;
+            using var session = new AndroidAccessibilitySession(host);
+            session.Attach();
+            var children = session.Children(host.AccessibilityRoot!).Select(id => session.Find(id)).ToArray();
+            Assert.DoesNotContain(AndroidAccessibilityMapperTests.Adapt(plain.AccessibilityObject), children);
+            Assert.Contains(children, peer => peer?.Name == "Network");
+            var parent = AndroidAccessibilityMapperTests.Adapt(group.AccessibilityObject);
+            Assert.Contains(parent, children);
+            int action = Assert.Single(session.Children(parent));
+            Assert.Equal("Connect", session.Find(action)!.Name);
+            Assert.True(session.Perform(action, AndroidAccessibilityMapper.ActionClick, null, true));
+            Assert.Equal(2, clicks);
+            button.Visible = false;
+            Assert.Null(session.Find(action));
+        }
+        finally { manager.Apply(original, new ThemeApplyOptions { TextScale = scale }); }
     }
 
     [Fact]

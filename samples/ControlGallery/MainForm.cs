@@ -32,6 +32,7 @@ namespace ControlGallery
             tree.Items.Add ("ComboBox", ImageLoader.Get ("button.png"));
             tree.Items.Add("BindingNavigator", ImageLoader.Get("button.png"));
             tree.Items.Add ("Dialogs", ImageLoader.Get ("button.png"));
+            tree.Items.Add ("Divider", ImageLoader.Get ("button.png"));
             tree.Items.Add("DataGridView", ImageLoader.Get("button.png"));
             tree.Items.Add ("FileDialogs", ImageLoader.Get ("button.png"));
             tree.Items.Add ("FontDialog", ImageLoader.Get ("button.png"));
@@ -169,6 +170,8 @@ namespace ControlGallery
                     return new FlowLayoutPanelPanel ();
                 case "FormShortcuts":
                     return new FormShortcutsPanel (this);
+                case "Divider":
+                    return new DividerPanel ();
                 case "GroupBox":
                     return new GroupBoxPanel ();
                 case "ImageList":
