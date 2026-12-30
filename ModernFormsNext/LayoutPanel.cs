@@ -100,7 +100,6 @@ public sealed class LayoutPanel : Panel
         if (measuring || arranging)
             throw new InvalidOperationException ("Cannot measure the panel from its own layout callback.");
         PanelLayoutContext.Validate (proposedSize);
-        bool relayout = false;
         for (int pass = 0; pass < PassLimit; pass++) {
             Restart = false;
             var padding = WithPadding (Size.Empty);
@@ -117,13 +116,13 @@ public sealed class LayoutPanel : Panel
             }
             if (IsDisposed || Disposing)
                 return Size.Empty;
-            if (!Restart && context.Current (this)) {
-                var preferred = ApplySizeConstraints (WithPadding (PanelLayoutContext.Validate (result)));
-                if (relayout)
-                    RequestLayout (nameof (Strategy));
-                return preferred;
-            }
-            relayout = true;
+            if (!Restart && context.Current (this))
+                return ApplySizeConstraints (WithPadding (PanelLayoutContext.Validate (result)));
+
+            // Arrangement can itself replace the strategy. Drain the invalidation before
+            // measuring again so the caller receives the size of the final strategy.
+            if (pass + 1 < PassLimit)
+                RequestLayout (nameof (Strategy));
         }
         throw Unstable ();
 

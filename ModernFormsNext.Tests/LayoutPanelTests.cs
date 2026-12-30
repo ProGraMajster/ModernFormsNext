@@ -192,4 +192,29 @@ public sealed class LayoutPanelTests
         panel.Strategy = null;
         Assert.Equal(new Rectangle(1, 1, 30, 20), item.Bounds);
     }
+
+    [Fact]
+    public void MeasureReturnsTheFinalStrategySizeAfterAnArrangeTimeReplacement()
+    {
+        using var panel = new LayoutPanel();
+        var item = panel.Controls.Add(new Panel());
+        var final = new Strategy {
+            OnMeasure = (_, _) => new Size(30, 30),
+            OnArrange = (c, _) => c.Arrange(item, new Rectangle(0, 0, 30, 30))
+        };
+        var intermediate = new Strategy {
+            OnMeasure = (_, _) => new Size(20, 20),
+            OnArrange = (_, _) => panel.Strategy = final
+        };
+        panel.Strategy = new Strategy {
+            OnMeasure = (_, _) => {
+                panel.Strategy = intermediate;
+                return new Size(12, 12);
+            }
+        };
+
+        Assert.Equal(new Size(30, 30), panel.GetPreferredSize(Size.Empty));
+        Assert.Same(final, panel.Strategy);
+        Assert.Equal(new Size(30, 30), item.Size);
+    }
 }
