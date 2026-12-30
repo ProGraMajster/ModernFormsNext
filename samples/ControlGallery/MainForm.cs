@@ -85,6 +85,7 @@ namespace ControlGallery
             tree.Items.Add ("ToolBar", ImageLoader.Get ("button.png"));
             tree.Items.Add ("ToolTip", ImageLoader.Get ("button.png"));
             tree.Items.Add("TrackBar", ImageLoader.Get("button.png"));
+            tree.Items.Add("VelocitySlider", ImageLoader.Get("button.png"));
             tree.Items.Add("ThemeManager", ImageLoader.Get("swatches.png"));
             tree.Items.Add("Shadows and Typography", ImageLoader.Get("swatches.png"));
             tree.Items.Add ("TreeView", ImageLoader.Get ("button.png"));
@@ -251,6 +252,8 @@ namespace ControlGallery
                     return new ToolBarPanel ();
                 case "ToolTip":
                     return new ToolTipPanel ();
+                case "VelocitySlider":
+                    return new VelocitySliderPanel();
                 case "TrackBar":
                     return new TrackBarPanel();
                 case "ThemeManager":

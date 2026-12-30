@@ -31,6 +31,7 @@ type.
 | `ModernFormsNext.RadioButton` | `Control` | Windows / experimental Android | [RadioButton](radio-button.md) |
 | `ModernFormsNext.Switch` | `Control` | Windows / experimental Android | [Switch](switch.md) |
 | `ModernFormsNext.TrackBar` | `Control` | Windows / experimental Android | [TrackBar](track-bar.md) |
+| `ModernFormsNext.VelocitySlider` | `Control` | Windows / experimental Android | [VelocitySlider](velocity-slider.md) |
 
 ## Text and input
 

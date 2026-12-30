@@ -107,6 +107,38 @@ public sealed class CSharpDesignerRoundTripTests
         }
     }
 
+    [Fact]
+    public void VelocitySliderRoundTripsOnlyConfiguration()
+    {
+        var document = CreateDocument();
+        var slider = Assert.Single(document.Controls);
+        slider.TypeName = "ModernFormsNext.VelocitySlider";
+        slider.Properties["Inverted"] = DesignPropertyValue.FromBoolean(true);
+        slider.Properties["AnimateReturn"] = DesignPropertyValue.FromBoolean(false);
+        slider.Properties["DeadZone"] = DesignPropertyValue.FromDouble(.25);
+        slider.Properties["KeyboardStep"] = DesignPropertyValue.FromDouble(.125);
+        slider.Properties["Step"] = DesignPropertyValue.FromDouble(.05);
+        slider.Properties["ResponseExponent"] = DesignPropertyValue.FromDouble(2);
+        slider.Properties["Orientation"] = DesignPropertyValue.FromEnum("ModernFormsNext.Orientation", "Vertical");
+        var service = new CSharpDesignerRoundTripService();
+        var generated = service.Generate(document);
+        Assert.True(generated.Succeeded, string.Join(Environment.NewLine, generated.Validation.Errors));
+        Assert.DoesNotContain(".Rate =", generated.Code);
+        var parsed = service.ParseDesignerCode(generated.Code);
+        Assert.True(parsed.Success, string.Join(Environment.NewLine, parsed.Diagnostics.Select(d => d.Message)));
+        var copy = Assert.Single(parsed.Document!.Controls);
+        foreach (var pair in slider.Properties)
+        {
+            // The parser treats an integral C# literal such as 2 as Int32. The generated
+            // assignment to a double must preserve its exact numeric value.
+            var actual = copy.Properties[pair.Key].Value;
+            if (pair.Value.Value is double expected && actual is int integer)
+                Assert.Equal(expected, (double)integer);
+            else
+                Assert.Equal(pair.Value.Value, actual);
+        }
+    }
+
     private static DesignDocument CreateDocument()
     {
         var document = new DesignDocument

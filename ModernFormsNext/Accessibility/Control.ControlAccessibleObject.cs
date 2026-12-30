@@ -205,6 +205,8 @@ public partial class Control
                     (double)numeric.Increment, (double)numeric.Increment, isReadOnly: false),
                 ScrollBar { IsDisposed: false } bar => new AccessibleRangeValue(
                     bar.Value, bar.Minimum, bar.Maximum, bar.SmallChange, bar.LargeChange, isReadOnly: false),
+                VelocitySlider { IsDisposed: false } slider => new AccessibleRangeValue(
+                    slider.Rate, -1, 1, slider.KeyboardStep, slider.KeyboardStep, isReadOnly: true),
                 TrackBar trackBar => new AccessibleRangeValue(
                     trackBar.Value,
                     trackBar.Minimum,
@@ -248,6 +250,7 @@ public partial class Control
                     TextBox { ReadOnly: false } => AccessibleActions.SetValue,
                     ComboBox { DroppedDown: true } => AccessibleActions.Collapse,
                     ComboBox comboBox when comboBox.FindForm() is not null => AccessibleActions.Expand,
+                    VelocitySlider => AccessibleActions.Increment | AccessibleActions.Decrement,
                     TrackBar or NumericUpDown or ScrollBar => AccessibleActions.SetValue | AccessibleActions.Increment | AccessibleActions.Decrement,
                     _ => AccessibleActions.None
                 };
@@ -503,6 +506,10 @@ public partial class Control
                     textBox.Text = (string?)parameter ?? string.Empty;
                     return true;
 
+                case AccessibleActions.Increment when owner is VelocitySlider forward:
+                    return forward.Nudge(1);
+                case AccessibleActions.Decrement when owner is VelocitySlider backward:
+                    return backward.Nudge(-1);
                 case AccessibleActions.SetValue when owner is TrackBar trackBar:
                     if (!TryGetRangeActionValue(parameter, trackBar.Minimum, trackBar.Maximum, out int requestedValue))
                         return false;
@@ -632,7 +639,7 @@ public partial class Control
                 Switch => AccessibleRole.CheckButton,
                 TabControl => AccessibleRole.PageTabList,
                 TextBox => AccessibleRole.Text,
-                TrackBar => AccessibleRole.Slider,
+                TrackBar or VelocitySlider => AccessibleRole.Slider,
                 TreeView => AccessibleRole.Outline,
                 Menu => AccessibleRole.MenuBar,
                 MenuDropDown => AccessibleRole.MenuPopup,
@@ -653,7 +660,7 @@ public partial class Control
                 ListBox or ListView or CollectionView => AccessibleControlType.List,
                 TreeView => AccessibleControlType.Tree,
                 TabControl => AccessibleControlType.Tab,
-                TrackBar => AccessibleControlType.Slider,
+                TrackBar or VelocitySlider => AccessibleControlType.Slider,
                 ProgressBar => AccessibleControlType.ProgressBar,
                 ScrollBar => AccessibleControlType.ScrollBar,
                 NumericUpDown => AccessibleControlType.Spinner,
@@ -764,7 +771,7 @@ public partial class Control
                 if (trackBar.ThumbPressed)
                     state |= AccessibleStates.Pressed;
             }
-            else if (owner is ProgressBar)
+            else if (owner is ProgressBar or VelocitySlider)
             {
                 state |= AccessibleStates.ReadOnly;
             }
@@ -783,6 +790,7 @@ public partial class Control
                 TabControl tabControl => tabControl.SelectedTabPage?.Text,
                 TextBox textBox => textBox.IsAccessibilitySensitive ? string.Empty : textBox.Text,
                 ScrollBar bar => bar.Value.ToString(CultureInfo.CurrentCulture),
+                VelocitySlider slider => slider.Rate.ToString(CultureInfo.CurrentCulture),
                 TrackBar trackBar => trackBar.Value.ToString(CultureInfo.CurrentCulture),
                 Switch @switch => @switch.Value.ToString(CultureInfo.CurrentCulture),
                 _ => null

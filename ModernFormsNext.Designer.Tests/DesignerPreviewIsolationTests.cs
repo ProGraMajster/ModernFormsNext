@@ -11,6 +11,44 @@ namespace ModernFormsNext.Designer.Tests;
 public sealed class DesignerPreviewIsolationTests
 {
     [Fact]
+    public void VelocitySliderPreviewDoesNotReadLiveWindowSettings()
+    {
+        using var host = Testing.ModernFormsTestHost.Create();
+        Exception? failure = null;
+        var thread = new Thread(() =>
+        {
+            try
+            {
+                // The scoped settings flow with ExecutionContext, but belong to the host thread.
+                var settings = WindowKit.AvaloniaGlobals.GetRequiredService<WindowKit.Platform.IPlatformSettings>();
+                Assert.Same(host.Services.Settings, settings);
+                Assert.Throws<InvalidOperationException>(() => settings.GetColorValues());
+                var document = DesignerSession.CreateDefaultDocument();
+                document.Controls.Clear();
+                var node = Node("rate", nameof(VelocitySlider), 8, 8);
+                node.Properties["DeadZone"] = DesignPropertyValue.FromDouble(.25);
+                document.Controls.Add(node);
+                using var session = new DesignerSession();
+                using var renderer = new DesignerSurfaceRenderer();
+                session.LoadDocument(document);
+                var info = new SKImageInfo(800, 600);
+                using var bitmap = new SKBitmap(info);
+                using var canvas = new SKCanvas(bitmap);
+                renderer.Render(new PaintEventArgs(info, canvas, 1), session, 800, 600);
+                var mapper = new DesignerCoordinateMapper();
+                var bounds = mapper.ToSurfaceBounds(node.Bounds, mapper.GetView(session, 800, 600));
+                canvas.Flush();
+                Assert.DoesNotContain(session.OutputLines, line => line.Contains("fallback", StringComparison.OrdinalIgnoreCase));
+                Assert.Equal(Theme.AccentColor, bitmap.GetPixel(bounds.Left + bounds.Width / 2, bounds.Top + bounds.Height / 2));
+            }
+            catch (Exception error) { failure = error; }
+        });
+        thread.Start();
+        Assert.True(thread.Join(TimeSpan.FromSeconds(10)));
+        Assert.Null(failure);
+    }
+
+    [Fact]
     public void RepeatedRenderReportsEachFaultOnceAndReopenedDesignPaintsFixedControls()
     {
         var document = DesignerSession.CreateDefaultDocument();

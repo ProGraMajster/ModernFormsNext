@@ -46,6 +46,8 @@
       href: content/docs/controls/switch.md
     - name: TrackBar
       href: content/docs/controls/track-bar.md
+    - name: VelocitySlider
+      href: content/docs/controls/velocity-slider.md
   - name: Text and input
     items:
     - name: DateTimePicker
