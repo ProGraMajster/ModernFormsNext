@@ -7,6 +7,46 @@ namespace ModernFormsNext.Testing.Tests;
 
 public sealed class PatternEntryPadGalleryTests
 {
+    [Fact]
+    public void AccessibleHitTestingFindsTheNumberedNodeUnderThePointer()
+    {
+        using var host = ModernFormsTestHost.Create();
+        var root = new PatternEntryPadPanel();
+        var window = host.Show(root, new TestViewport(760, 560, 2.25));
+        window.LayoutUntilStable();
+        var pad = root.Controls.OfType<PatternEntryPad>().Last();
+        var peer = pad.AccessibilityObject;
+        var bounds = peer.Bounds;
+        Assert.True(bounds.Width > 0);
+        var hit = peer.HitTest(bounds.Left + bounds.Width / 8, bounds.Top + bounds.Height / 6);
+        Assert.Same(peer.GetChild(0), hit);
+    }
+
+    [Fact]
+    public void RawClickReplacementOwnsItsOwnRelease()
+    {
+        using var host = ModernFormsTestHost.Create();
+        var root = new PatternEntryPadPanel();
+        var window = host.Show(root, 760, 560);
+        var pad = root.Controls.OfType<PatternEntryPad>().First();
+        var results = new List<IReadOnlyList<int>>();
+        pad.PatternCompleted += (_, e) => results.Add(e.Nodes);
+        bool replace = true;
+        pad.Click += (_, _) =>
+        {
+            if (!replace) return;
+            replace = false;
+            pad.Reset();
+            window.Input.PointerDown(new Point(212, 320));
+        };
+        window.Input.Click(new Point(52, 160));
+        Assert.Empty(results);
+        Assert.Equal(PatternEntryState.Pending, pad.State);
+        Assert.True(pad.Capture);
+        window.Input.PointerUp(new Point(52, 320));
+        Assert.Equal(new[] { 8, 7, 6 }, Assert.Single(results));
+    }
+
     [Theory]
     [InlineData(1)]
     [InlineData(2.25)]

@@ -480,8 +480,12 @@ namespace ModernFormsNext
                         if (lbu_e.Clicks > 1)
                             adapter.RaiseDoubleClick (lbu_e);
 
+                        // ConsumeRejectedPointerUp retired this press. If a click observer
+                        // starts another one, its capture belongs to the newer gesture.
+                        if ((pendingPointerButtons & MouseButtons.Left) != 0) break;
                         adapter.RaiseClick (lbu_e);
-                        adapter.RaiseMouseUp (lbu_e);
+                        if ((pendingPointerButtons & MouseButtons.Left) == 0)
+                            adapter.RaiseMouseUp (lbu_e);
                         break;
                     case RawPointerEventType.MiddleButtonDown:
                         var mbd_e = new MouseEventArgs (MouseButtons.Middle, 1, (int)contentPoint.X, (int)contentPoint.Y, System.Drawing.Point.Empty, keyData: KeyEventArgs.FromInputModifiers (me.InputModifiers));

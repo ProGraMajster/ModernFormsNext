@@ -68,6 +68,11 @@ public sealed partial class PatternEntryPad
             }
         }
 
+        // Nonvisual commands use the group bounds for navigation. They must
+        // never mask the physical nodes during screen-reader touch exploration.
+        public override AccessibleObject? HitTest(int x, int y)
+            => id < FinishAction ? base.HitTest(x, y) : null;
+
         public override AccessibleActions SupportedActions => Target is { Enabled: true }
             ? AccessibleActions.Invoke : AccessibleActions.None;
 
