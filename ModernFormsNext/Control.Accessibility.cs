@@ -1,5 +1,6 @@
 using System;
 using System.ComponentModel;
+using System.Drawing;
 using ModernFormsNext.Accessibility;
 using ModernFormsNext.Layout;
 using ModernFormsNext.WindowKit;
@@ -11,6 +12,46 @@ public partial class Control
 {
     // Reuse the parent's existing pre-callback assignment stamp, including remove/reinsert.
     internal long AccessibilityTreeVersion => parentAssignmentVersion;
+    private static readonly int s_disabledReasons = PropertyStore.CreateKey();
+
+    // Keep the application's live description independent of the temporary association.
+    internal void SetDisabledReason(DisabledReasonPresenter source, string? text)
+    {
+        var entries = Properties.GetObject<Dictionary<DisabledReasonPresenter, string>>(s_disabledReasons);
+        if (text == null)
+        {
+            if (entries == null || !entries.Remove(source)) return;
+            if (entries.Count == 0) Properties.RemoveObject(s_disabledReasons);
+        }
+        else
+        {
+            if (entries == null) Properties.SetObject(s_disabledReasons, entries = new());
+            if (entries.TryGetValue(source, out var previous) && previous == text) return;
+            entries[source] = text;
+        }
+        if (!IsDisposed && !Disposing) NotifyAccessibilityClients(AccessibleEvents.DescriptionChange);
+    }
+
+    internal string? DescriptionWithReasons(string? description)
+    {
+        var entries = Properties.GetObject<Dictionary<DisabledReasonPresenter, string>>(s_disabledReasons);
+        if (entries == null) return description;
+        string reasons = string.Join(" ", entries.Values);
+        return string.IsNullOrEmpty(description) ? reasons : description + " " + reasons;
+    }
+
+    // Intersect in each ancestor's device coordinates, including presentation transforms.
+    internal bool HasVisibleClientArea()
+    {
+        RectangleF area = ClientRectangle;
+        for (Control item = this; item.Parent is { } parent; item = parent)
+        {
+            area = RectangleF.Intersect(item.DamageToParent(area), parent.ClientRectangle);
+            if (area.IsEmpty) return false;
+        }
+        return !area.IsEmpty;
+    }
+
     private static readonly int s_accessibilityObjectProperty = PropertyStore.CreateKey();
     private static readonly int s_accessibleDefaultActionDescriptionProperty = PropertyStore.CreateKey();
     private static readonly int s_accessibleAutomationIdProperty = PropertyStore.CreateKey();
@@ -98,6 +139,8 @@ public partial class Control
     /// <remarks>
     /// Use this for additional context that is not part of the visual label. Changing the value
     /// raises a platform-neutral <see cref="AccessibleEvents.DescriptionChange"/> notification.
+    /// The default accessibility peer appends active <see cref="DisabledReasonPresenter"/>
+    /// explanations without modifying the assigned value.
     /// </remarks>
     [Category("Accessibility"), DefaultValue(null)]
     public string? AccessibleDescription

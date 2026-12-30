@@ -170,11 +170,19 @@ button.Command = new DelegateCommand(parameter =>
 });
 
 form.Controls.Add(button);
-form.Controls.Add(new Button {
+var unavailable = form.Controls.Add(new Button {
     AccessibleAutomationId = "uia.integration.disabled-command",
     Text = "Unavailable command",
     Bounds = new Rectangle(24, 90, 220, 48),
     Command = new DelegateCommand(() => throw new InvalidOperationException("Unavailable command invoked."), () => false)
+});
+var reason = form.Controls.Add(new DisabledReasonPresenter {
+    Target = unavailable, Reason = "Select a row", IndicatorText = "Why unavailable?",
+    AccessibleAutomationId = "uia.integration.reason", Bounds = new Rectangle(24, 150, 220, 48)
+});
+reason.Command = new DelegateCommand(() => {
+    if (unavailable.Enabled) throw new InvalidOperationException("Help enabled the target.");
+    Console.WriteLine("HELP_INVOKED");
 });
 form.Shown += (_, _) =>
 {

@@ -95,7 +95,7 @@ public partial class Control
         }
 
         /// <inheritdoc/>
-        public override string? Description => Owner?.AccessibleDescription ?? base.Description;
+        public override string? Description => Owner is { } owner ? owner.DescriptionWithReasons(owner.AccessibleDescription ?? base.Description) : base.Description;
 
         /// <inheritdoc/>
         public override string? Help

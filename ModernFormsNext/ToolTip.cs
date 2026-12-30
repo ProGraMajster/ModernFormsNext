@@ -1019,6 +1019,8 @@ namespace ModernFormsNext
             ShowToolTip(control, info, screenPoint, duration, throwIfNoForm: true);
         }
 
+        internal bool IsShowingFor(Control control) => displayedControl == control && popup?.Visible == true;
+
         internal int EffectiveBorderRadius => IsBalloon ? BalloonBorderRadius : BorderRadius;
 
         internal int EffectiveTextFontSize

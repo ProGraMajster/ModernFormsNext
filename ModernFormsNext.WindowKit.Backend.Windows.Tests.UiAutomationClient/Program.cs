@@ -37,6 +37,17 @@ AutomationElement? disabledButton = root.FindFirst(
     new PropertyCondition(AutomationElement.AutomationIdProperty, "uia.integration.disabled-command"));
 if (disabledButton is null)
     return 5;
+var reason = root.FindFirst(TreeScope.Descendants,
+    new PropertyCondition(AutomationElement.AutomationIdProperty, "uia.integration.reason"));
+if (reason is null || !reason.Current.IsEnabled || reason.Current.Name != "Why unavailable?" ||
+    reason.Current.HelpText != "Select a row" || disabledButton.Current.HelpText != "Select a row" ||
+    reason.GetCurrentPattern(InvokePattern.Pattern) is not InvokePattern help)
+{
+    Console.Error.WriteLine("Missing independent disabled-reason action or HelpText.");
+    return 6;
+}
+reason.SetFocus();
+help.Invoke();
 string buttonName = button.Current.Name;
 string automationId = button.Current.AutomationId;
 int rootControlType = root.Current.ControlType.Id;
