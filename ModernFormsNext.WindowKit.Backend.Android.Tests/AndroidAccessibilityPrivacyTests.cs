@@ -10,6 +10,19 @@ namespace ModernFormsNext.WindowKit.Backend.Android.Tests;
 public sealed class AndroidAccessibilityPrivacyTests
 {
     [Fact]
+    public void ProtectedParentRedactsBothTimeLabelAndTimeValue()
+    {
+        using var parent = new ProtectedPanel();
+        var clock = parent.Controls.Add(new CountdownView { AccessibleName = "Break remaining", Separator = ":" });
+        using var surface = new SkiaControlSurface(parent);
+        var node = Adapt(clock.AccessibilityObject);
+        Assert.Equal("Break remaining", Read(node).Label);
+        Assert.Equal("00:00", Read(node).Text);
+        parent.Protected = true;
+        AssertRedacted(Read(node));
+    }
+
+    [Fact]
     public void ProtectedAncestorPreventsEveryStringAndRangeGetter()
     {
         var parent = new TestPeer { States = AccessibleStates.Protected };

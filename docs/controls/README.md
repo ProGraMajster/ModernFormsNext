@@ -46,6 +46,8 @@ type.
 | `ModernFormsNext.SearchBar` | `Control` | Windows / experimental Android host | [SearchBar](search-bar.md) |
 | `ModernFormsNext.TextBox` | `ScrollControl` | Windows / experimental Android | [TextBox](text-box.md) |
 | `ModernFormsNext.TimePicker` | `Control` | Windows / experimental Android | [TimePicker](time-picker.md) |
+| `ModernFormsNext.ClockView` | `TimeDisplayView` | Windows / experimental Android | [ClockView](clock-view.md) |
+| `ModernFormsNext.CountdownView` | `TimeDisplayView` | Windows / experimental Android | [CountdownView](countdown-view.md) |
 
 ## Lists and data
 

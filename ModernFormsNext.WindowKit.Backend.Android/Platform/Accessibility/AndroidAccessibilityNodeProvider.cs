@@ -90,7 +90,8 @@ internal sealed partial class AndroidAccessibilityNodeProvider : AccessibilityNo
             info.Text = properties.Text;
             // Edit labels must not replace entered text. API 26+ exposes the label as HintText;
             // older Android receives the label separately as ContentDescription.
-            info.ContentDescription = node.GetControlType() == 5 ? null
+            info.ContentDescription = node.GetControlType() == 5
+                ? properties.Label == properties.Text ? null : properties.Label
                 : node.GetControlType() == 10 && OperatingSystem.IsAndroidVersionAtLeast(26) ? null : properties.Label;
             if (OperatingSystem.IsAndroidVersionAtLeast(26) && node.GetControlType() == 10)
                 info.HintText = properties.Label;

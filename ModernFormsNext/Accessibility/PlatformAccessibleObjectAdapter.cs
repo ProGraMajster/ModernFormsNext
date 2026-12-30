@@ -55,6 +55,9 @@ internal sealed partial class PlatformAccessibleObjectAdapter : IPlatformUiaAcce
     public int ControlType => (int)accessible_object.ControlType;
 
     /// <inheritdoc/>
+    public bool HasReadOnlyTextValue => accessible_object is Control.ControlAccessibleObject { Owner: TimeDisplayView };
+
+    /// <inheritdoc/>
     public int View => (int)accessible_object.View;
 
     /// <inheritdoc/>
