@@ -190,6 +190,11 @@ public sealed class AndroidWindowKitBackend : IWindowKitBackend
             PlatformInfo = new AndroidPlatformInfo();
 
             ApplicationContext.Application.RegisterActivityLifecycleCallbacks(ActivityTracker);
+            var memory = new AndroidMemoryReclamation(ActivityTracker.Publisher);
+            var trim = new AndroidTrimCallbacks(memory, options.DiagnosticSink);
+            trim.Register(ApplicationContext.Application);
+            Windowing.ShuttingDown += memory.Service.Dispose;
+            PlatformServiceRegistry.Register<IMemoryReclamationService>(memory.Service);
             IPlatformApplicationLifecycle lifecycle = ActivityTracker.Publisher;
             lifecycle.StateChanged += HandleApplicationLifecycleChanged;
             animationSettings.SetHostActive(lifecycle.State == PlatformApplicationLifecycleState.Foreground);

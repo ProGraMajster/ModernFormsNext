@@ -21,6 +21,73 @@ popups, dispose managed children or retire text-input sessions. For the ownershi
 custom-control disposal pattern and audited exceptions, see the
 [control finalization and ComboBox disposal audit](development/issue-149-disposal-audit.md).
 
+## Release idle buffers under memory pressure
+
+Resolve `IMemoryReclamationService` from `ModernFormsNext.WindowKit.Backend` after backend
+initialization. A headless backend or a legacy provider can omit this service. A null lookup
+means the application keeps its usual size limits and eviction policy. A lifecycle subscription
+is independent of this optional capability.
+
+Subscribe and dispose the token on the application UI thread. Keep it for the document or
+window lifetime. A callback runs synchronously on that thread and should finish quickly.
+Disposing a token skips future calls, including a pending delivery. A running callback can
+finish. Shutdown clears subscriptions. Delivery is best effort, with no replay, severity scale
+or guarantee of notification before termination. Subscribers run in registration order.
+Failures are collected after invoking the remaining subscribers. Windows surfaces the aggregate
+on the dispatcher, TestHost throws it to the caller, and Android reports failures through
+native diagnostics so lifecycle processing can continue.
+
+The [document buffer cache](../samples/ModernFormsNext.CrossPlatform.Sample/Shared/DocumentBufferCache.cs)
+runs when you choose **Platform services → Open demo document** in the cross-platform sample.
+Select **Close demo document** to release the page lease and unsubscribe. The cache subscribes
+in its constructor. Only idle arrays
+are on the stack. A leased array stays with the caller until disposal.
+
+```csharp
+using ModernFormsNext.WindowKit.Backend;
+
+var idle = new Stack<byte[]>();
+using var subscription = PlatformServiceRegistry.GetService<IMemoryReclamationService>()
+    ?.Subscribe(_ => idle.Clear());
+// Keep the subscription alive throughout the session.
+```
+
+To exercise both reasons deterministically, run the following in the sample's linked
+[host test](../ModernFormsNext.Testing.Tests/MemoryReclamationTests.cs). The first request
+drops the cache's reference to the spare array. The active lease keeps its byte. The second
+request can release the returned buffer. Neither request forces garbage collection, disposes
+borrowed data or clears framework caches.
+
+```csharp
+using var host = ModernFormsTestHost.Create();
+using var cache = new DocumentBufferCache();
+using var active = cache.Rent();
+active.Bytes[0] = 42;
+cache.Rent().Dispose();
+Assert.Equal(1, cache.IdleCount);
+host.Services.RequestMemoryReclamation(MemoryReclamationReason.UiHidden);
+Assert.Equal(0, cache.IdleCount);
+Assert.Equal(42, active.Bytes[0]);
+active.Dispose();
+Assert.Equal(1, cache.IdleCount);
+host.Services.RequestMemoryReclamation(MemoryReclamationReason.SystemLowMemory);
+Assert.Equal(0, cache.IdleCount);
+```
+
+- Windows uses a [low-memory resource notification](https://learn.microsoft.com/windows/win32/api/memoryapi/nf-memoryapi-creatememoryresourcenotification).
+  A one-shot wait posts `SystemLowMemory` once per observed episode, including an initially low
+  system. While low, a [query](https://learn.microsoft.com/windows/win32/api/memoryapi/nf-memoryapi-querymemoryresourcenotification)
+  every five seconds checks for recovery. Even neutral memory availability rearms the wait.
+  If native creation or wait registration fails, lookup returns null. A failed recovery query
+  or wait rearm retires the monitor and writes a diagnostic. Existing tokens remain disposable.
+  Short transitions between queries can coalesce. A queued callback expires on observed recovery.
+- Android reports `UiHidden` once when all tracked activities stop or a supported
+  [trim callback](https://developer.android.com/topic/performance/memory/manage-app-memory)
+  (`TRIM_MEMORY_UI_HIDDEN` or `TRIM_MEMORY_BACKGROUND`) arrives in background. Resuming
+  restores eligibility. Pause alone does not trigger delivery. Recreation can temporarily stop
+  all activities. There is no foreground low-memory warning. A trim callback may never arrive,
+  including when a foreground service runs in the UI process.
+
 ## Initialize a form before its first display
 
 Subscribe to `Form.Load` or override `OnLoad(EventArgs)` (calling base) for synchronous UI-thread

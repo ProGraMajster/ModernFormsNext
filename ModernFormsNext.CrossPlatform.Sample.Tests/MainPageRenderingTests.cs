@@ -10,6 +10,30 @@ namespace ModernFormsNext.CrossPlatform.Sample.Tests;
 [Collection("Sample accessibility preferences")]
 public sealed class MainPageRenderingTests(ITestOutputHelper output)
 {
+    [Theory]
+    [InlineData(MemoryReclamationReason.UiHidden, "UiHidden")]
+    [InlineData(MemoryReclamationReason.SystemLowMemory, "SystemLowMemory")]
+    public void DocumentButtonKeepsOpenPageAcrossTrimAndDetachesOnClose(MemoryReclamationReason reason, string label)
+    {
+        using var host = ModernFormsTestHost.Create();
+        using var root = new App(new Platform()).Root;
+        using var surface = new SkiaControlSurface(root);
+        surface.Resize(411, 840);
+        host.ProcessPendingWork();
+        var button = Descendants(root).OfType<Button>().Single(item => item.Name == "DocumentBuffers");
+        var status = Descendants(root).OfType<Label>().Single(item => item.Name == "PlatformServicesStatus");
+        Assert.True(button.Visible && button.Width > 0 && button.Height > 0);
+        button.PerformClick();
+        Assert.Equal("Close demo document", button.Text);
+        Assert.Equal("Document: 1 idle, 1 leased, page byte 42.", status.Text);
+        host.Services.RequestMemoryReclamation(reason);
+        Assert.Equal($"{label}: 0 idle, 1 leased, page byte 42.", status.Text);
+        button.PerformClick();
+        host.Services.RequestMemoryReclamation(reason);
+        Assert.Equal("Document closed. No buffers retained.", status.Text);
+        Assert.Equal("Open demo document", button.Text);
+    }
+
     [Fact]
     public void NormalPageCompletesFirstAndSecondRenderAtAndroidViewport()
     {
