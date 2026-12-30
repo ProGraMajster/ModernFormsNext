@@ -294,9 +294,11 @@ public sealed class AndroidWindowingContractTests
         var window = (AndroidWindowImpl)form.window;
         fixture.Host.Geometry(window, new(460, 520), 2.25);
         Assert.Equal(216, gallery.List.DeviceDpi);
-        var manager = ThemeManager.Current;
-        var original = manager.ActiveTheme!;
-        double scale = manager.ActiveSnapshot!.TextScale;
+        // Applying the previous definition again would replace the process's original
+        // platform typefaces with resolved theme fonts. Preserve the exact legacy values.
+        var original = Theme.GetValueSnapshot();
+        var manager = new ThemeManager(AnimationScheduler.Default, new DefaultThemeDispatcher(),
+            new DefaultThemeEnvironment(), new ThemeSecurityLimits());
         try
         {
             var preferences = AndroidAccessibilityPreferences.Create(true, 1.5f, null, true);
@@ -317,7 +319,13 @@ public sealed class AndroidWindowingContractTests
             Assert.Same(gallery.List.SelectedItem, gallery.Pages.SelectedItem);
             Assert.Equal("Order 1 • priority 21", gallery.List.AccessibilityObject.GetSelected()!.Name);
         }
-        finally { manager.Apply(original, new ThemeApplyOptions { TextScale = scale }); }
+        finally
+        {
+            Theme.ReplaceValuesWithoutNotification(original);
+            Theme.NotifyChanged();
+        }
+        Assert.Same(original[nameof(Theme.UIFont)], Theme.UIFont);
+        Assert.Same(original[nameof(Theme.UIFontBold)], Theme.UIFontBold);
     }
 
     [Fact]
