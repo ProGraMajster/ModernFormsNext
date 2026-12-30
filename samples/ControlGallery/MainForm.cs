@@ -20,6 +20,7 @@ namespace ControlGallery
             tree.Style.Border.Right.Width = 1;
 
             tree.Items.Add ("Accessibility", ImageLoader.Get ("button.png"));
+            tree.Items.Add ("AudioLevelMeter", ImageLoader.Get ("button.png"));
             tree.Items.Add ("Button", ImageLoader.Get ("button.png"));
             tree.Items.Add ("Command routing", ImageLoader.Get ("button.png"));
             tree.Items.Add ("Animations", ImageLoader.Get ("swatches.png"));
@@ -215,6 +216,8 @@ namespace ControlGallery
                     return new PictureBoxPanel ();
                 case "Printing":
                     return new PrintingPanel ();
+                case "AudioLevelMeter":
+                    return new AudioLevelMeterPanel();
                 case "ProgressBar":
                     return new ProgressBarPanel ();
                 case "RadioButton":

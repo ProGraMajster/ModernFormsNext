@@ -37,6 +37,11 @@ AutomationElement? disabledButton = root.FindFirst(
     new PropertyCondition(AutomationElement.AutomationIdProperty, "uia.integration.disabled-command"));
 if (disabledButton is null)
     return 5;
+AutomationElement? meter = root.FindFirst(
+    TreeScope.Descendants,
+    new PropertyCondition(AutomationElement.AutomationIdProperty, "uia.integration.level"));
+if (meter is null)
+    return 6;
 string buttonName = button.Current.Name;
 string automationId = button.Current.AutomationId;
 int rootControlType = root.Current.ControlType.Id;
@@ -63,6 +68,10 @@ button.SetFocus();
 
 var result = new
 {
+    MeterDescription = meter.Current.HelpText,
+    MeterName = meter.Current.Name,
+    MeterFocusable = meter.Current.IsKeyboardFocusable,
+    MeterEditable = meter.TryGetCurrentPattern(ValuePattern.Pattern, out _),
     RootNameBeforeInvoke = rootNameBeforeInvoke,
     RootNameAfterInvoke = root.Current.Name,
     ButtonName = buttonName,

@@ -176,9 +176,19 @@ form.Controls.Add(new Button {
     Bounds = new Rectangle(24, 90, 220, 48),
     Command = new DelegateCommand(() => throw new InvalidOperationException("Unavailable command invoked."), () => false)
 });
+var meter = form.Controls.Add(new AudioLevelMeter
+{
+    AccessibleAutomationId = "uia.integration.level",
+    AccessibleName = "Simulated levels",
+    Bounds = new Rectangle(24, 150, 240, 60)
+});
 form.Shown += (_, _) =>
 {
-    Console.WriteLine($"HWND:{form.PlatformHandle.Handle.ToInt64()}");
+    meter.TrySubmit(meter.Reset("Left", "Right"), TimeSpan.Zero, [1f, .25f]);
+    // Advertise the HWND only after the pending render-priority observation has been applied.
+    ModernFormsNext.WindowKit.Threading.Dispatcher.UIThread.Post(
+        () => Console.WriteLine($"HWND:{form.PlatformHandle.Handle.ToInt64()}"),
+        ModernFormsNext.WindowKit.Threading.DispatcherPriority.Background);
 };
 
 Application.Run(form);

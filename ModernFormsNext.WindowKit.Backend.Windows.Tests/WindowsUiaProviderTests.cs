@@ -581,6 +581,10 @@ public sealed partial class WindowsUiaProviderTests
 
             using JsonDocument result = JsonDocument.Parse(clientOutput);
             JsonElement root = result.RootElement;
+            Assert.Equal("Left 100% CLIP, Right 25%", root.GetProperty("MeterDescription").GetString());
+            Assert.Equal("Simulated levels", root.GetProperty("MeterName").GetString());
+            Assert.False(root.GetProperty("MeterFocusable").GetBoolean());
+            Assert.False(root.GetProperty("MeterEditable").GetBoolean());
             Assert.Equal("ModernFormsNext UIA integration window", root.GetProperty("RootNameBeforeInvoke").GetString());
             Assert.Equal("ModernFormsNext UIA action invoked", root.GetProperty("RootNameAfterInvoke").GetString());
             Assert.Equal("Invoke integration action", root.GetProperty("ButtonName").GetString());
