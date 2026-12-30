@@ -35,6 +35,7 @@ namespace ControlGallery
             tree.Items.Add("DataGridView", ImageLoader.Get("button.png"));
             tree.Items.Add ("FileDialogs", ImageLoader.Get ("button.png"));
             tree.Items.Add ("FontDialog", ImageLoader.Get ("button.png"));
+            tree.Items.Add ("ConstrainedBox", ImageLoader.Get ("button.png"));
             tree.Items.Add ("FlowLayoutPanel", ImageLoader.Get ("button.png"));
             tree.Items.Add ("FormPaint", ImageLoader.Get ("button.png"));
             tree.Items.Add ("FormShortcuts", ImageLoader.Get ("button.png"));
@@ -165,6 +166,8 @@ namespace ControlGallery
                     return new FileDialogPanel ();
                 case "FontDialog":
                     return new FontDialogPanel ();
+                case "ConstrainedBox":
+                    return new ConstrainedBoxPanel ();
                 case "FlowLayoutPanel":
                     return new FlowLayoutPanelPanel ();
                 case "FormShortcuts":
