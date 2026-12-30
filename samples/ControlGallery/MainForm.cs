@@ -36,6 +36,7 @@ namespace ControlGallery
             tree.Items.Add ("FileDialogs", ImageLoader.Get ("button.png"));
             tree.Items.Add ("FontDialog", ImageLoader.Get ("button.png"));
             tree.Items.Add ("FlowLayoutPanel", ImageLoader.Get ("button.png"));
+            tree.Items.Add ("LayoutPanel", ImageLoader.Get ("button.png"));
             tree.Items.Add ("FormPaint", ImageLoader.Get ("button.png"));
             tree.Items.Add ("FormShortcuts", ImageLoader.Get ("button.png"));
             tree.Items.Add ("GroupBox", ImageLoader.Get ("button.png"));
@@ -165,6 +166,8 @@ namespace ControlGallery
                     return new FileDialogPanel ();
                 case "FontDialog":
                     return new FontDialogPanel ();
+                case "LayoutPanel":
+                    return new LayoutPanelPanel ();
                 case "FlowLayoutPanel":
                     return new FlowLayoutPanelPanel ();
                 case "FormShortcuts":

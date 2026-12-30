@@ -20,6 +20,7 @@ internal static class DesignInheritanceProjection
 
     internal static bool PreservesSequence(DesignControlNode node)
         => DesignPageContainers.IsType(node.TypeName, "FlowLayoutPanel")
+            || DesignPageContainers.IsType(node.TypeName, "LayoutPanel")
             || DesignPageContainers.IsType(node.TypeName, "TableLayoutPanel")
             || DesignPageContainers.IsType(node.TypeName, "TabControl")
             || DesignPageContainers.IsType(node.TypeName, "TabbedPage");

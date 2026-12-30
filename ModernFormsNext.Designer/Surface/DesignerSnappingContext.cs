@@ -122,7 +122,7 @@ internal sealed partial class DesignerSnappingContext
     }
 
     private static bool IsManualParent(DesignControlNode? parent)
-        => parent is null || !(DesignerSpecialContainers.IsFlowLayoutPanel(parent)
+        => parent is null || !(DesignerSpecialContainers.IsSequentialPanel(parent)
             || DesignerSpecialContainers.IsTableLayoutPanel(parent) || DesignerSpecialContainers.IsTabControl(parent)
             || DesignPageContainers.IsPage(parent.TypeName) || DesignPageContainers.IsType(parent.TypeName, "PageHost"));
 

@@ -98,6 +98,9 @@ internal static class DesignerSpecialContainers
     public static bool IsTabPage(DesignControlNode node)
         => IsType(node, "TabPage");
 
+    public static bool IsSequentialPanel(DesignControlNode node)
+        => IsFlowLayoutPanel(node) || IsLayoutType(node, "LayoutPanel");
+
     public static bool IsFlowLayoutPanel(DesignControlNode node)
         => IsLayoutType(node, "FlowLayoutPanel");
 

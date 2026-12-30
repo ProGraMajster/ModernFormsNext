@@ -755,6 +755,7 @@ public sealed class CSharpDesignerGenerator
 
     private static bool PreservesSequentialChildOrder(DesignControlNode node)
         => IsType(node, "FlowLayoutPanel")
+        || IsType(node, "LayoutPanel")
         || IsType(node, "TableLayoutPanel")
         || IsType(node, "TabControl")
         || DesignPageContainers.IsType(node.TypeName, "TabbedPage");

@@ -2045,7 +2045,7 @@ public sealed partial class DesignerSession : IDisposable
     }
 
     private static bool PreservesSequentialChildOrder(DesignControlNode node)
-        => DesignerSpecialContainers.IsFlowLayoutPanel(node)
+        => DesignerSpecialContainers.IsSequentialPanel(node)
         || DesignerSpecialContainers.IsTableLayoutPanel(node)
         || DesignerSpecialContainers.IsTabControl(node);
 
@@ -2520,7 +2520,7 @@ public sealed partial class DesignerSession : IDisposable
         return typeName switch
         {
             "Panel" => new DesignBounds(120 + offset, 95 + offset, 240, 120),
-            "FlowLayoutPanel" => new DesignBounds(120 + offset, 95 + offset, 260, 130),
+            "FlowLayoutPanel" or "LayoutPanel" => new DesignBounds(120 + offset, 95 + offset, 260, 130),
             "TableLayoutPanel" => new DesignBounds(120 + offset, 95 + offset, 260, 130),
             "SplitContainer" => new DesignBounds(120 + offset, 95 + offset, 300, 160),
             "TabControl" => new DesignBounds(120 + offset, 95 + offset, 320, 180),

@@ -324,7 +324,7 @@ internal sealed class DesignerHitTestService
     }
 
     private static bool PreservesSequentialChildOrder(DesignControlNode node)
-        => DesignerSpecialContainers.IsFlowLayoutPanel(node)
+        => DesignerSpecialContainers.IsSequentialPanel(node)
         || DesignerSpecialContainers.IsTableLayoutPanel(node)
         || DesignerSpecialContainers.IsTabControl(node);
 

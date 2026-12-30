@@ -27,7 +27,7 @@ internal sealed class DesignerPagePreview : IDisposable
         => DesignPageContainers.IsPage(node.TypeName) || DesignPageContainers.IsType(node.TypeName, "PageHost");
 
     internal static bool IsRuntimeLayoutContainer(DesignControlNode node)
-        => IsPageContainer(node) || DesignerSpecialContainers.IsFlowLayoutPanel(node)
+        => IsPageContainer(node) || DesignerSpecialContainers.IsSequentialPanel(node)
             || DesignerSpecialContainers.IsTableLayoutPanel(node);
 
     internal static DesignerPagePreview? TryCreate(DesignControlNode node, Size size, out string? error,
@@ -42,7 +42,7 @@ internal sealed class DesignerPagePreview : IDisposable
         if (!DesignerTablePreviewAdmission.TryValidate(document.Controls,
             resourcePolicy ?? DesignerPreviewResourcePolicy.Default, out error)) return null;
         var pending = new Stack<(DesignControlNode Node, int Depth)>();
-        bool allowAuthoredPlaceholders = DesignerSpecialContainers.IsFlowLayoutPanel(node)
+        bool allowAuthoredPlaceholders = DesignerSpecialContainers.IsSequentialPanel(node)
             || DesignerSpecialContainers.IsTableLayoutPanel(node);
         var values = new List<DesignPropertyValue?>();
         pending.Push((node, 0));
@@ -145,7 +145,7 @@ internal sealed class DesignerPagePreview : IDisposable
         // geometry and can make preview disagree with the actual compiled document.
         var control = Controls[node];
         var children = node.Children.AsEnumerable();
-        if (control is not (ContentPage or PageHost or NavigationPage or TabbedPage or FlyoutPage or FlowLayoutPanel or TableLayoutPanel or TabControl))
+        if (control is not (ContentPage or PageHost or NavigationPage or TabbedPage or FlyoutPage or FlowLayoutPanel or LayoutPanel or TableLayoutPanel or TabControl))
             children = children.Reverse();
         foreach (var child in children)
         {
