@@ -4,6 +4,7 @@ using System.Text;
 using System.Text.Json;
 using ModernFormsNext;
 using ModernFormsNext.Animations;
+using ModernFormsNext.WindowKit.Backend;
 using ModernFormsNext.WindowKit.Backend.Lifecycle;
 using ModernFormsNext.WindowKit.Threading;
 
@@ -33,6 +34,8 @@ internal static class LifecycleScenario
             int drainedDispatcherOperations = 0;
             bool countInitialActivation = true;
             var lifecycle = Application.Lifecycle;
+            var memory = PlatformServiceRegistry.GetRequiredService<IMemoryReclamationService>();
+            using var subscription = memory.Subscribe(_ => { });
             lifecycle.LifecycleChanged += (_, e) => events.Add($"Phase:{e.Current.Phase}");
             lifecycle.ActivationReceived += (_, e) => {
                 if (countInitialActivation) activations++;
@@ -151,6 +154,12 @@ internal static class LifecycleScenario
             });
 
             Application.Run(main);
+            try
+            {
+                using var late = memory.Subscribe(_ => { });
+                throw new InvalidOperationException("Memory notifications outlived the native runtime.");
+            }
+            catch (ObjectDisposedException) { /* Expected after Application.Run exits. */ }
             secondary?.Dispose();
             if (scenarioFailure is not null) throw new InvalidOperationException("Native lifecycle scenario failed.", scenarioFailure);
             Require(exitCalls == 1, "Native exit must invoke OnExit exactly once.");

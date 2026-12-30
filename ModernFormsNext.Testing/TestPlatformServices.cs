@@ -40,6 +40,7 @@ public sealed class TestPlatformServices
         this.dispatcher = dispatcher;
         Clipboard = new TestClipboard(dispatcher);
         Lifecycle = new TestApplicationLifecycle(dispatcher);
+        memory = new MemoryReclamationService(Lifecycle);
         SystemNotifications = new TestSystemNotifications(dispatcher, Lifecycle);
         ThemeSettings = new TestThemeSettings(dispatcher);
         AnimationSettings = new TestAnimationSettings(dispatcher);
@@ -57,6 +58,7 @@ public sealed class TestPlatformServices
             scopes.Add(AvaloniaGlobals.PushServiceForTesting<WindowKit.Platform.Services.IPlatformMessageDialogService>(MessageDialogs));
             scopes.Add(AvaloniaGlobals.PushServiceForTesting<IClipboard>(Clipboard));
             scopes.Add(AvaloniaGlobals.PushServiceForTesting<IPlatformSettings>(Settings));
+            scopes.Add(PlatformServiceRegistry.PushServiceForTesting<IMemoryReclamationService>(memory));
             scopes.Add(PlatformServiceRegistry.PushServiceForTesting<IPlatformApplicationLifecycle>(Lifecycle));
             scopes.Add(PlatformServiceRegistry.PushServiceForTesting<ModernFormsNext.Notifications.ISystemNotificationService>(SystemNotifications));
             scopes.Add(PlatformServiceRegistry.PushServiceForTesting<IPlatformThemeSettings>(ThemeSettings));
@@ -97,6 +99,23 @@ public sealed class TestPlatformServices
     /// <summary>Gets storage selections used by production file/folder dialogs.</summary>
     public TestStorageProvider Storage { get; }
 
+    private readonly MemoryReclamationService memory;
+
+    /// <summary>Delivers a synthetic memory opportunity synchronously on the host UI thread.</summary>
+    /// <param name="reason">A defined reclamation reason. No native memory pressure is generated.</param>
+    /// <exception cref="ArgumentOutOfRangeException">The reason is undefined.</exception>
+    /// <exception cref="ObjectDisposedException">The host is disposed.</exception>
+    /// <exception cref="InvalidOperationException">Called from another thread.</exception>
+    /// <exception cref="AggregateException">One or more callbacks failed.</exception>
+    /// <remarks>Delivery stops at lifecycle exit. Subscriptions are scoped to this host.</remarks>
+    public void RequestMemoryReclamation(MemoryReclamationReason reason)
+    {
+        dispatcher.VerifyAccess();
+        ObjectDisposedException.ThrowIf(disposed, this);
+        if (!Enum.IsDefined(reason)) throw new ArgumentOutOfRangeException(nameof(reason));
+        memory.Publish(reason);
+    }
+
     internal void Dispose()
     {
         if (disposed)
@@ -113,6 +132,7 @@ public sealed class TestPlatformServices
         Storage.Dispose();
         platformDispatcher.Dispose();
         SystemNotifications.DisposeAsync().GetAwaiter().GetResult();
+        memory.Dispose();
         Lifecycle.Dispose();
         Clipboard.Dispose();
         ThemeSettings.Dispose();

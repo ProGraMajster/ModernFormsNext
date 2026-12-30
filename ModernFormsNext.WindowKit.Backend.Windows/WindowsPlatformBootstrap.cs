@@ -87,6 +87,23 @@ public static class WindowsPlatformBootstrap
             PlatformServiceRegistry.Register<IPlatformAnimationSettings>(animationSettings);
             PlatformServiceRegistry.Register<IPlatformThemeSettings>(new WindowsPlatformThemeSettings(animationSettings));
 
+            // A system already under pressure can signal during registration. Resolve the
+            // real dispatcher on its UI thread before arming the first native wait.
+            var dispatcher = Dispatcher.UIThread;
+            var memory = new MemoryReclamationService(lifecycle.Publisher);
+            var monitor = WindowsMemoryMonitor.TryCreate(action => dispatcher.Post(action),
+                () => memory.Publish(MemoryReclamationReason.SystemLowMemory));
+            if (monitor is null)
+                memory.Dispose();
+            else
+            {
+                void Shutdown(object? sender, EventArgs args) => memory.Dispose();
+                dispatcher.ShutdownStarted += Shutdown;
+                memory.Stopping += () => dispatcher.ShutdownStarted -= Shutdown;
+                memory.Stopping += monitor.Dispose;
+                PlatformServiceRegistry.Register<IMemoryReclamationService>(memory);
+            }
+
             initialized = true;
             StartupDiagnostics.Log.Stage("WINDOWS_SERVICE_REGISTRATION_OK");
         }
