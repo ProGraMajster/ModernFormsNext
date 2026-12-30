@@ -20,6 +20,9 @@ namespace ModernFormsNext
         private Point scroll_position = Point.Empty;
         private Size canvas_size = Size.Empty;
         private Size auto_scroll_min_size = Size.Empty;
+        internal const int ScrollBarThickness = 15;
+        internal Size UnreservedScrollSize => base.DisplayRectangle.Size;
+
         private Size auto_scroll_margin = Size.Empty;
         private bool auto_scroll = false;
         private readonly bool force_hscroll_visible = false;
@@ -355,7 +358,7 @@ namespace ModernFormsNext
             var hscroll_visible = false;
             var vscroll_visible = false;
 
-            var bar_size = 15;
+            var bar_size = ScrollBarThickness;
 
             do {
                 prev_right_edge = right_edge;

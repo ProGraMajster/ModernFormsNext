@@ -32,6 +32,8 @@ control.ItemInvoked += (_, args) => form.Text = $"Item {args.Index}: {args.Item}
 
 | Property | C# type | Initial value | Description |
 | --- | --- | --- | --- |
+| `ItemsLayout` | `ItemsLayout` | Stack | Selects stack, wrap or justified geometry. |
+| `JustifiedOptions` | `JustifiedLayoutOptions` | Square previews | Runtime aspect ratios, row heights and spacing. |
 | `ItemsSource` | `IList` | null | Provides the items. |
 | `ItemTemplate` | `IItemContainerFactory<Control>` | null | Defines container creation and binding when supplied. |
 | `DataTemplate` | `DataTemplate` | null | Creates one reusable control shape and prepares it with typed source values. |
@@ -40,6 +42,59 @@ control.ItemInvoked += (_, args) => form.Text = $"Item {args.Index}: {args.Item}
 ## Methods and behavior
 
 RefreshItems() re-reads a source that does not send collection-change notifications. Use the virtualization snapshot APIs for diagnostics and the [template guide](../collection-view.md#runtime-templates) for reuse.
+
+## Justified archive rows
+
+Set `ItemsLayout.Justified` for portrait and landscape previews. The provider
+returns cached width divided by height for a logical index. Keep its index
+mapping in sync with the source, including insertions and moves. The control
+does no image I/O. A template draws the preview in the resulting bounds.
+The **Justified gallery** page in ControlGallery demonstrates this with 10,000
+synthetic prints.
+
+```csharp
+double?[] ratios = [0.5, 2, null];
+control.JustifiedOptions = new JustifiedLayoutOptions(
+    i => ratios[i], targetHeight: 120, minimumHeight: 80, maximumHeight: 180, spacing: 4);
+control.ItemsLayout = ItemsLayout.Justified;
+
+// After a batch of metadata arrives, on the owning UI thread
+ratios[2] = 1.5;
+control.InvalidateAspectRatios();
+```
+
+The example uses the default heights and gap in logical pixels. Leave
+`ItemOrientation` vertical and `VariableItemSize` false. Incompatible changes
+throw `InvalidOperationException`. The default provider is null. Missing,
+nonfinite and out-of-range ratios outside 1/8 through 8 use a square.
+The callback runs synchronously on the UI thread and exceptions propagate.
+Designer persists the layout choice. Set the borrowed provider and policy
+in application code.
+
+Rows take consecutive items near the target height and share rounded edges
+to keep the gap exact. Whole rows fit the width unless the maximum height
+leaves trailing space. The final row stays left aligned and never grows above
+the target. A single wide print can shrink below the minimum to fit, with a
+one-pixel floor. Zero usable width realizes no prints. An extent exceeding
+the integer scroll range throws `OverflowException`. Use a bounded source
+window in that case. Scrollbar visibility is decided at full width. If
+narrowing shortens the content enough to fit, one pixel of scroll range
+keeps the scrollbar stable.
+
+A source change, new policy or explicit invalidation rebuilds the metadata
+and row index in linear time and space. Batch late corrections. A width
+change reuses the ratios. Repacking retains the first visible occurrence
+and its offset where the new row height and scroll range allow. A reset
+discards occurrence identity. Ordinary scrolling uses binary search and
+realizes intersecting rows plus `CacheItemCount` extra occurrences on each
+side. Compare `AspectRatioReadCount` and `PackedItemCount` in
+`GetVirtualizationSnapshot()` with live and created container counts.
+A scrollbar probe can pack the same data twice without extra provider calls.
+
+Up and Down select the closest horizontal center in the adjacent row, with
+ties going to the earlier index. Left and Right follow source order.
+`ScrollToItem` and accessible reveal use the same index without changing
+selection. Logical items remain available even when their visual is recycled.
 
 ## Events
 

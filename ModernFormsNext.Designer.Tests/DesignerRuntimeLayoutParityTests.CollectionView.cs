@@ -16,6 +16,7 @@ public sealed partial class DesignerRuntimeLayoutParityTests
     [InlineData(ItemsLayout.Stack, Orientation.Vertical, true)]
     [InlineData(ItemsLayout.Stack, Orientation.Horizontal, false)]
     [InlineData(ItemsLayout.Wrap, Orientation.Vertical, false)]
+    [InlineData(ItemsLayout.Justified, Orientation.Vertical, false)]
     [InlineData(ItemsLayout.Wrap, Orientation.Horizontal, false)]
     public void CollectionViewSettingsRoundTripThroughPropertyGridMfdesignCodegenAndCompiledRuntime(
         ItemsLayout layout, Orientation direction, bool variable)
@@ -32,7 +33,7 @@ public sealed partial class DesignerRuntimeLayoutParityTests
         Commit(grid, "ItemSize", "80, 24");
         Commit(grid, "CacheItemCount", "4");
         Commit(grid, "VariableItemSize", variable.ToString());
-        Assert.DoesNotContain(grid.Properties, property => property.Name is "ItemsSource" or "ItemTemplate" or "SelectedItem" or "SelectedIndex");
+        Assert.DoesNotContain(grid.Properties, property => property.Name is "ItemsSource" or "ItemTemplate" or "JustifiedOptions" or "SelectedItem" or "SelectedIndex");
         string path = System.IO.Path.Combine(System.IO.Path.GetTempPath(), $"collection-{Guid.NewGuid():N}.mfdesign");
         try
         {

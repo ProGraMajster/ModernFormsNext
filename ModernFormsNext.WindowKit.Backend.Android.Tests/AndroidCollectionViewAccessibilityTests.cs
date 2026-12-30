@@ -7,11 +7,14 @@ namespace ModernFormsNext.WindowKit.Backend.Android.Tests;
 
 public sealed class AndroidCollectionViewAccessibilityTests
 {
-    [Fact]
-    public void ActualCollectionViewUsesBoundedNativeProjectionAndStableMutatedSelection()
+    [Theory]
+    [InlineData(ItemsLayout.Stack)]
+    [InlineData(ItemsLayout.Justified)]
+    public void ActualCollectionViewUsesBoundedNativeProjectionAndStableMutatedSelection(ItemsLayout layout)
     {
         var source = new ObservableCollection<object>(Enumerable.Range(0, 100_003).Select(index => (object)$"Entry {index}"));
-        using var view = new CollectionView { Size = new(240, 160), ItemSize = new(200, 24), ItemsSource = source };
+        using var view = new CollectionView { Size = new(240, 160), ItemSize = new(200, 24),
+            ItemsLayout = layout, JustifiedOptions = new(i => i % 2 == 0 ? 0.5 : 2), ItemsSource = source };
         using var surface = new SkiaControlSurface(view);
         using var session = new AndroidAccessibilitySession((IPlatformAccessibilityHost)surface);
         session.Attach();

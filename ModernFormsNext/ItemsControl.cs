@@ -12,7 +12,9 @@ public enum ItemsLayout
     /// <summary>A single vertical or horizontal stack, optionally with measured item extents.</summary>
     Stack,
     /// <summary>Fixed cells in rows or columns that wrap across the current viewport.</summary>
-    Wrap
+    Wrap,
+    /// <summary>Vertical rows fitted to cached aspect ratios. See <see cref="ItemsControl.JustifiedOptions"/>.</summary>
+    Justified
 }
 
 /// <summary>Hosts a borrowed indexed source with bounded, owned and recycled visual item containers.</summary>
@@ -131,8 +133,45 @@ public abstract partial class ItemsControl : ScrollableControl, IVirtualizingLay
         }
     }
 
-    /// <summary>Gets or sets stack or fixed-cell wrap geometry.</summary>
-    /// <remarks>Requests layout without recreating the source. Wrap geometry does not support variable extents.</remarks>
+    private JustifiedLayoutOptions justifiedOptions = new();
+
+    /// <summary>Gets or sets the runtime row policy for <see cref="ItemsLayout.Justified"/>.</summary>
+    /// <value>Defaults to square previews with 80/120/180 logical pixel heights and a four-pixel gap.</value>
+    /// <remarks>Assign on the UI thread. Replacing the policy invalidates cached ratios and requests
+    /// layout in justified mode. The callback is borrowed and never serialized by Designer.</remarks>
+    /// <exception cref="ArgumentNullException">The policy is null.</exception>
+    [Browsable(false), DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
+    public JustifiedLayoutOptions JustifiedOptions
+    {
+        get => justifiedOptions;
+        set
+        {
+            VerifyItemsAccess();
+            ArgumentNullException.ThrowIfNull(value);
+            if (ReferenceEquals(value, justifiedOptions)) return;
+            justifiedOptions = value;
+            InvalidateAspectRatios();
+        }
+    }
+
+    /// <summary>Refreshes cached ratios after late metadata arrives, retaining the leading visible occurrence.</summary>
+    /// <remarks>Call on the UI thread once per batch. The next justified layout reads all ratios once.
+    /// Other layouts ignore this request. Selection and template bindings are preserved.</remarks>
+    public void InvalidateAspectRatios()
+    {
+        VerifyItemsAccess();
+        if (itemLayout is not JustifiedLayout gallery) return;
+        var anchor = CaptureAnchor();
+        gallery.Invalidate();
+        itemsVersion++;
+        pendingAnchor = anchor.Index >= 0 ? anchor : null;
+        RequestItemsLayout();
+        Invalidate();
+    }
+
+    /// <summary>Gets or sets stack, fixed-cell wrap or justified row geometry.</summary>
+    /// <remarks>Requests layout without recreating the source. Only stacks support variable measurements. Justified rows require vertical orientation and ignore ItemSize.</remarks>
+    /// <exception cref="InvalidOperationException">The mode conflicts with variable measurements or orientation.</exception>
     [DefaultValue(ItemsLayout.Stack)]
     public virtual ItemsLayout ItemsLayout
     {
@@ -141,7 +180,9 @@ public abstract partial class ItemsControl : ScrollableControl, IVirtualizingLay
         {
             VerifyItemsAccess();
             if (!Enum.IsDefined(value)) throw new ArgumentOutOfRangeException(nameof(value));
-            if (value == ItemsLayout.Wrap && variableItemSize) throw new InvalidOperationException("Wrap layout requires fixed item sizes.");
+            if (value != ItemsLayout.Stack && variableItemSize) throw new InvalidOperationException("Variable sizes require stack layout.");
+            if (value == ItemsLayout.Justified && itemOrientation != Orientation.Vertical)
+                throw new InvalidOperationException("Justified rows require vertical orientation.");
             if (itemsLayout == value) return;
             itemsLayout = value;
             UpdateItemLayout();
@@ -149,7 +190,8 @@ public abstract partial class ItemsControl : ScrollableControl, IVirtualizingLay
     }
 
     /// <summary>Gets or sets the primary stacking direction; vertical wrap advances by rows.</summary>
-    /// <remarks>Changing direction resets measurements and requests layout; no device coordinates are stored.</remarks>
+    /// <remarks>Changing direction resets measurements and requests layout. Justified rows scroll vertically.</remarks>
+    /// <exception cref="InvalidOperationException">Horizontal orientation was requested for justified rows.</exception>
     [DefaultValue(Orientation.Vertical)]
     public Orientation ItemOrientation
     {
@@ -158,6 +200,8 @@ public abstract partial class ItemsControl : ScrollableControl, IVirtualizingLay
         {
             VerifyItemsAccess();
             if (value is not Orientation.Vertical and not Orientation.Horizontal) throw new ArgumentOutOfRangeException(nameof(value));
+            if (value != Orientation.Vertical && itemsLayout == ItemsLayout.Justified)
+                throw new InvalidOperationException("Justified rows require vertical orientation.");
             if (itemOrientation == value) return;
             itemOrientation = value;
             UpdateItemLayout();
@@ -181,6 +225,7 @@ public abstract partial class ItemsControl : ScrollableControl, IVirtualizingLay
 
     /// <summary>Gets or sets whether stack cells use retained measured primary extents.</summary>
     /// <remarks>MeasureItemContainer returns positive logical extents. Unknown items use ItemSize; corrections preserve the leading viewport occurrence.</remarks>
+    /// <exception cref="InvalidOperationException">Variable sizes were requested outside stack mode.</exception>
     [DefaultValue(false)]
     public bool VariableItemSize
     {
@@ -188,7 +233,7 @@ public abstract partial class ItemsControl : ScrollableControl, IVirtualizingLay
         set
         {
             VerifyItemsAccess();
-            if (value && itemsLayout == ItemsLayout.Wrap) throw new InvalidOperationException("Wrap layout requires fixed item sizes.");
+            if (value && itemsLayout != ItemsLayout.Stack) throw new InvalidOperationException("Variable sizes require stack layout.");
             if (variableItemSize == value) return;
             var anchor = CaptureAnchor();
             variableItemSize = value;
@@ -271,7 +316,12 @@ public abstract partial class ItemsControl : ScrollableControl, IVirtualizingLay
 
     private void UpdateItemLayout()
     {
-        itemLayout = itemsLayout == ItemsLayout.Stack ? new VirtualizingStackLayout(itemOrientation) : new VirtualizingWrapLayout(itemOrientation);
+        itemLayout = itemsLayout switch
+        {
+            ItemsLayout.Justified => new JustifiedLayout(),
+            ItemsLayout.Wrap => new VirtualizingWrapLayout(itemOrientation),
+            _ => new VirtualizingStackLayout(itemOrientation)
+        };
         ResetMetrics((-1, 0));
     }
 
