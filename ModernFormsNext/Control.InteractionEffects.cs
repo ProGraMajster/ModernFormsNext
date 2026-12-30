@@ -128,7 +128,7 @@ public partial class Control
             effects.KeyUp(e);
     }
 
-    internal void CancelKeyboardInteraction()
+    internal virtual void CancelKeyboardInteraction()
     {
         if (IsDisposed || Disposing || cancelingKeyboardInteraction) return;
         cancelingKeyboardInteraction = true;

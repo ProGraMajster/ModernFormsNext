@@ -61,6 +61,7 @@ namespace ControlGallery
             tree.Items.Add ("NotifyIcon", ImageLoader.Get ("button.png"));
             tree.Items.Add ("NativeViewHost", ImageLoader.Get ("button.png"));
             tree.Items.Add ("Panel", ImageLoader.Get ("button.png"));
+            tree.Items.Add("PatternEntryPad", ImageLoader.Get("button.png"));
             tree.Items.Add ("Paint & Gradients", ImageLoader.Get ("swatches.png"));
             tree.Items.Add ("High DPI", ImageLoader.Get ("swatches.png"));
             tree.Items.Add ("Performance diagnostics", ImageLoader.Get ("swatches.png"));
@@ -203,6 +204,8 @@ namespace ControlGallery
                     return new NavigationPanePanel ();
                 case "NotifyIcon":
                     return new NotifyIconPanel ();
+                case "PatternEntryPad":
+                    return new PatternEntryPadPanel();
                 case "Panel":
                     return new PanelPanel ();
                 case "Paint & Gradients":

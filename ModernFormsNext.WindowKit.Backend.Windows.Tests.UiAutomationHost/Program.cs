@@ -176,6 +176,19 @@ form.Controls.Add(new Button {
     Bounds = new Rectangle(24, 90, 220, 48),
     Command = new DelegateCommand(() => throw new InvalidOperationException("Unavailable command invoked."), () => false)
 });
+var exercise = form.Controls.Add(new PatternEntryPad
+{
+    AccessibleAutomationId = "uia.integration.exercise",
+    AccessibleName = "Matrix exercise",
+    Bounds = new Rectangle(260, 24, 180, 180),
+    ConcealTrace = true
+});
+exercise.PatternCompleted += (_, e) =>
+{
+    if (!e.Nodes.SequenceEqual(new[] { 8, 4, 0 }))
+        throw new InvalidOperationException("Unexpected exercise result.");
+    Console.WriteLine("EXERCISE-COMPLETE");
+};
 form.Shown += (_, _) =>
 {
     Console.WriteLine($"HWND:{form.PlatformHandle.Handle.ToInt64()}");

@@ -591,6 +591,7 @@ public sealed partial class WindowsUiaProviderTests
             Assert.False(root.GetProperty("DisabledCommandIsEnabled").GetBoolean());
             Assert.True(root.GetProperty("NameEventReceived").GetBoolean());
 
+            Assert.Equal("EXERCISE-COMPLETE", await ReadLineStartingWithAsync(host, "EXERCISE-COMPLETE", timeout.Token));
             Assert.Equal("INVOKED", await ReadLineStartingWithAsync(host, "INVOKED", timeout.Token));
         }
         finally

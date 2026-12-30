@@ -44,6 +44,102 @@ public sealed class AndroidWindowingContractTests
     }
 
     [Fact]
+    public void PatternEntryPadAndroidActionsKeepStableNamesAcrossThemesAndLargeText()
+    {
+        using var f = new Fixture();
+        using var form = new Form();
+        var pad = form.Controls.Add(new PatternEntryPad { AccessibleName = "Exercise", ShowNodeNumbers = true, DotDiameter = 40 });
+        int alternatives = 0;
+        pad.AlternativeRequested += (_, _) => alternatives++;
+        var results = new List<IReadOnlyList<int>>();
+        pad.PatternCompleted += (_, e) => results.Add(e.Nodes);
+        form.Show();
+        var host = (WindowKit.Platform.Accessibility.IPlatformAccessibilityHost)((AndroidWindowImpl)form.window).InputRoot!;
+        using var session = new Accessibility.AndroidAccessibilitySession(host);
+        session.Attach();
+        var root = session.Find(Assert.Single(session.Children(session.Root!)))!;
+        var actions = session.Children(root);
+        Assert.Equal(12, actions.Count);
+        void Invoke(int index) => Assert.True(session.Perform(actions[index], Accessibility.AndroidAccessibilityMapper.ActionClick, null, true));
+        var manager = ThemeManager.Current;
+        var previous = manager.ActiveTheme ?? BuiltInThemes.Light;
+        double scale = manager.ActiveSnapshot?.TextScale ?? 1;
+        try
+        {
+            foreach (var theme in new[] { BuiltInThemes.Dark, BuiltInThemes.Light })
+            {
+                Assert.True(manager.Apply(theme, new ThemeApplyOptions { TextScale = 1.5 }).Success);
+                Assert.Equal(1.5, manager.ActiveSnapshot!.TextScale);
+                Invoke(0);
+                Invoke(8);
+                Assert.Equal("Exercise", root.Name);
+                Assert.Null(root.Value);
+                Assert.Equal(actions, session.Children(root));
+                Assert.Equal("Node 9", session.Find(actions[8])!.Name);
+                Assert.All(actions, id => Assert.Null(session.Find(id)!.Value));
+                Invoke(9);
+                Assert.Equal(new[] { 0, 4, 8 }, Assert.Single(results));
+                results.Clear();
+                Invoke(0);
+                Invoke(11);
+                Assert.Equal(PatternEntryState.Cancelled, pad.State);
+                Assert.Empty(results);
+            }
+            Assert.Equal(2, alternatives);
+        }
+        finally { manager.Apply(previous, new ThemeApplyOptions { TextScale = scale }); }
+    }
+
+    [Fact]
+    public void PatternEntryPadRetiresTouchAndKeyboardAcrossRotationBackAndActivityReplacement()
+    {
+        using var f = new Fixture();
+        using var form = new Form();
+        var pad = form.Controls.Add(new PatternEntryPad { ConcealTrace = true });
+        var results = new List<IReadOnlyList<int>>();
+        pad.PatternCompleted += (_, e) => results.Add(e.Nodes);
+        form.Show();
+        var window = (AndroidWindowImpl)form.window;
+        var input = (IWindowSurfaceInput)window.InputRoot!;
+        input.Pointer(0, WindowSurfacePointerAction.Down, new(40, 40));
+        Assert.Equal(PatternEntryState.Pending, pad.State);
+        f.Host.Geometry(window, new(300, 400), 2.25);
+        Assert.Equal(2.25, form.Scaling);
+        input.Pointer(0, WindowSurfacePointerAction.Up, new(200, 200));
+        Assert.Equal(PatternEntryState.Cancelled, pad.State);
+        input.Pointer(7, WindowSurfacePointerAction.Down, new(40, 40));
+        Assert.Equal(PatternEntryState.Pending, pad.State);
+        f.Platform.Detach(f.Host, f.Generation);
+        Assert.Equal(PatternEntryState.Cancelled, pad.State);
+        var replacement = new Host();
+        f.Platform.Attach(replacement);
+        replacement.Activate(window);
+        input.Pointer(7, WindowSurfacePointerAction.Up, new(200, 200));
+        Assert.Empty(results);
+        input.Pointer(1, WindowSurfacePointerAction.Down, new(40, 40));
+        input.Pointer(1, WindowSurfacePointerAction.Up, new(200, 200));
+        Assert.Equal(new[] { 0, 4, 8 }, Assert.Single(results));
+        Assert.True(input.Key(Key.Space, KeyModifiers.None, true, false, false, false));
+        input.Key(Key.Space, KeyModifiers.None, false, false, false, false);
+        Assert.Equal(PatternEntryState.Pending, pad.State);
+        Assert.True(f.Platform.Back());
+        Assert.True(form.Visible);
+        Assert.Equal(PatternEntryState.Cancelled, pad.State);
+        input.Pointer(2, WindowSurfacePointerAction.Down, new(40, 40));
+        Assert.Equal(PatternEntryState.Pending, pad.State);
+        window.ConfirmFocus(false);
+        Assert.Equal(PatternEntryState.Cancelled, pad.State);
+        replacement.Activate(window);
+        input.Pointer(2, WindowSurfacePointerAction.Up, new(200, 200));
+        input.Pointer(3, WindowSurfacePointerAction.Down, new(40, 40));
+        Assert.Equal(PatternEntryState.Pending, pad.State);
+        form.Dispose();
+        Assert.Equal(PatternEntryState.Cancelled, pad.State);
+        Assert.False(pad.Capture);
+        Assert.Single(results);
+    }
+
+    [Fact]
     public void RecreationPreservesFormFocusAndRejectsOldHostDetach()
     {
         using var f = new Fixture();

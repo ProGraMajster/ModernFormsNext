@@ -436,13 +436,21 @@ namespace ModernFormsNext
         /// </summary>
         public bool Capture {
             get => is_captured || Controls.GetAllControls (true).Any (c => c.Capture);
-            set {
-                is_captured = value;
-
-                if (Parent != null)
-                    Parent.Capture = value;
-            }
+            set => SetCapture(value, releasing: false);
         }
+
+        private void SetCapture(bool value, bool releasing)
+        {
+            bool lost = is_captured && !value;
+            is_captured = value;
+            Parent?.SetCapture(value, releasing);
+            // A routed up intentionally releases before delivering OnMouseUp. Only
+            // an independent loss should retire a gesture before that callback.
+            if (lost && !releasing) OnCaptureLost();
+        }
+
+        internal virtual void OnCaptureLost() { }
+        internal virtual bool OwnsTouchDrag(int pointerId) => false;
 
         /// <summary>
         ///  Searches the parent/owner tree for bottom to find any instance
@@ -2250,7 +2258,7 @@ namespace ModernFormsNext
                 if (Enabled && !IsDisposed && !Disposing) {
                     Control? inputParent = Parent;
                     WindowBase? inputWindow = FindWindow();
-                    Capture = false;
+                    SetCapture(false, releasing: true);
                     OnMouseUp (e);
                     if (!IsInputRouteCurrent(inputParent, inputWindow)) {
                         // The callback may have destroyed or moved this route. Drop the
