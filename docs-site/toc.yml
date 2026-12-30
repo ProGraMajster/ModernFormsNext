@@ -92,6 +92,8 @@
     items:
     - name: Control
       href: content/docs/controls/control.md
+    - name: ConstrainedBox
+      href: content/docs/controls/constrained-box.md
     - name: FlowLayoutPanel
       href: content/docs/controls/flow-layout-panel.md
     - name: GroupBox

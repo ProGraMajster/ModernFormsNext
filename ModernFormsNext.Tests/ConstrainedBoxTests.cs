@@ -1,0 +1,246 @@
+using System.ComponentModel;
+using System.Drawing;
+using Xunit;
+
+namespace ModernFormsNext.Tests;
+
+public sealed class ConstrainedBoxTests
+{
+    private sealed class Root : Control
+    {
+        public override bool Visible { get => true; set { } }
+    }
+
+    [Fact]
+    public void PreferredSizeUsesIntrinsicBoundsAcrossAlternatingProposals()
+    {
+        using var box = new ConstrainedBox { AspectRatio = new(16, 9), Padding = new(2),
+            Content = new Control { Size = new(160, 90), Margin = new(3) } };
+        foreach (int width in new[] { 90, 330, 90, 330 }) {
+            box.Size = new(width, 240);
+            Assert.Equal(new Size(width == 90 ? 90 : 170, width == 90 ? 55 : 100), box.GetPreferredSize(new(width, 0)));
+            Assert.Equal(new Size(90, 55), box.GetPreferredSize(new(0, 55)));
+            Assert.Equal(new Size(170, 100), box.PreferredSize);
+            Assert.Equal(new Rectangle(5, width == 90 ? 97 : 30, width - 10, width == 90 ? 45 : 180), box.ContentRectangle);
+        }
+        box.WidthScale = .5;
+        box.Size = box.PreferredSize;
+        Assert.Equal(new Size(330, 100), box.Size);
+        Assert.Equal(new Size(160, 90), box.ContentRectangle.Size);
+        Assert.Equal(box.Size, box.PreferredSize);
+        box.Content!.Visible = false;
+        Assert.Equal(Rectangle.Empty, box.ContentRectangle);
+        Assert.Equal(new Size(4, 4), box.PreferredSize);
+        box.Content = null;
+        Assert.Equal(new Size(4, 4), box.PreferredSize);
+    }
+
+    [Fact]
+    public void ReparentReplaceAndDisposeUseOneOrdinaryChild()
+    {
+        using var first = new ConstrainedBox();
+        using var second = new ConstrainedBox();
+        using var a = first.Controls.Add(new Control());
+        var b = new Control();
+        first.Controls.Add(a);
+        Assert.Single(first.Controls);
+        Assert.Throws<InvalidOperationException>(() => first.Controls.Insert(0, b));
+        Assert.Throws<InvalidOperationException>(() => second.Controls.AddRange(a, b));
+        Assert.Throws<ArgumentException>(() => first.Content = first);
+        Assert.Same(a, first.Content);
+        second.Content = a;
+        Assert.Null(first.Content);
+        second.Content = b;
+        Assert.Null(a.Parent);
+        Assert.False(a.IsDisposed);
+        second.Dispose();
+        Assert.True(b.IsDisposed);
+        Assert.Throws<ObjectDisposedException>(() => first.Content = b);
+    }
+
+    [Fact]
+    public void ReentrantRemovalCannotInsertASecondChild()
+    {
+        using var source = new Panel();
+        using var box = new ConstrainedBox();
+        using var moving = source.Controls.Add(new Control());
+        var replacement = new Control();
+        source.ControlRemoved += (_, _) => box.Content = replacement;
+        box.Content = moving;
+        Assert.Same(replacement, Assert.Single(box.Controls));
+        Assert.Null(moving.Parent);
+    }
+
+    [Fact]
+    public void LayoutPrecedesBoundsAndDeferredResetDoesNotReassignStableBounds()
+    {
+        using var box = new ConstrainedBox { Size = new(140, 80), Content = new Control { Margin = Padding.Empty } };
+        var child = box.Content!;
+        List<string> events = [];
+        box.Layout += (_, _) => events.Add("layout");
+        child.SizeChanged += (_, _) => events.Add("size");
+        box.SuspendLayout();
+        box.WidthScale = .5;
+        box.HeightScale = .5;
+        Assert.Empty(events);
+        box.ResumeLayout();
+        Assert.Equal(new[] { "layout", "size" }, events);
+        Assert.Equal(new Rectangle(35, 20, 70, 40), child.Bounds);
+        events.Clear();
+        box.ResetConstraints();
+        Assert.Equal(new[] { "layout", "size" }, events);
+        events.Clear();
+        box.PerformLayout();
+        Assert.Equal(new[] { "layout" }, events);
+    }
+
+    [Fact]
+    public void TableFillResizesTheHostAndHonorsIndependentInsets()
+    {
+        using var root = new Root();
+        var table = root.Controls.Add(new TableLayoutPanel { ColumnCount = 1, RowCount = 1 });
+        table.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+        table.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
+        var box = new ConstrainedBox { Dock = DockStyle.Fill, Margin = new(2), Padding = new(3, 4, 5, 6),
+            Content = new Control { Margin = new(7, 8, 9, 10), Dock = DockStyle.Fill }, SizeIncrement = new(10, 0),
+            ContentAlignment = ContentAlignment.BottomRight };
+        table.Controls.Add(box, 0, 0);
+        foreach (int width in new[] { 201, 101, 201 }) {
+            table.Size = new(width, 104);
+            Assert.Equal(new Size(width - 4, 100), box.Size);
+            Assert.Equal(new Rectangle(13, 12, width == 201 ? 170 : 70, 72), box.ContentRectangle);
+        }
+    }
+
+    [Fact]
+    public void MinimumMaximumAndUnattainableStepsHaveExplicitPriority()
+    {
+        using var box = new ConstrainedBox { Size = new(101, 81), AspectRatio = new(16, 9),
+            SizeIncrement = new(32, 18), Content = new Control { Margin = Padding.Empty } };
+        Assert.Equal(new Rectangle(2, 13, 96, 54), box.ContentRectangle);
+        box.SizeIncrement = new(127, 129);
+        Assert.Equal(new Size(96, 54), box.ContentRectangle.Size);
+        box.MaximumContentSize = new(50, 40);
+        box.MinimumContentSize = new(80, 80);
+        Assert.Equal(new Size(50, 40), box.ContentRectangle.Size);
+        box.Content!.MinimumSize = new(110, 30);
+        Assert.Equal(new Rectangle(0, 20, 110, 40), box.ContentRectangle);
+        box.Content.MinimumSize = Size.Empty;
+        box.ResetConstraints();
+        box.Size = Size.Empty;
+        Assert.Equal(Size.Empty, box.ContentRectangle.Size);
+    }
+
+    [Fact]
+    public void ValidationResetAndLargeProductsAreSafe()
+    {
+        using var box = new ConstrainedBox { Size = new(801, 601), Content = new Control { Margin = Padding.Empty } };
+        foreach (double invalid in new[] { double.NaN, double.PositiveInfinity, double.NegativeInfinity, 0, -1, 1.001 }) {
+            Assert.Throws<ArgumentOutOfRangeException>(() => box.WidthScale = invalid);
+            Assert.Throws<ArgumentOutOfRangeException>(() => box.HeightScale = invalid);
+        }
+        Assert.Throws<ArgumentOutOfRangeException>(() => box.AspectRatio = new(0, 5));
+        Assert.Throws<ArgumentOutOfRangeException>(() => box.AspectRatio = new(-2, 4));
+        Assert.Throws<ArgumentOutOfRangeException>(() => box.SizeIncrement = new(-1, 0));
+        Assert.Throws<ArgumentOutOfRangeException>(() => box.MaximumContentSize = new(0, -1));
+        Assert.Throws<ArgumentOutOfRangeException>(() => box.MinimumContentSize = new(-1, 0));
+        Assert.Throws<InvalidEnumArgumentException>(() => box.Rounding = (ConstraintRounding)9);
+        Assert.Throws<InvalidEnumArgumentException>(() => box.ContentAlignment = (ContentAlignment)0);
+        box.AspectRatio = new(int.MaxValue, int.MaxValue);
+        box.SizeIncrement = new(int.MaxValue, int.MaxValue - 1);
+        Assert.Equal(new Size(601, 601), box.ContentRectangle.Size);
+        box.Content!.Size = new(int.MaxValue - 1, int.MaxValue - 1);
+        Assert.Equal(new Size(int.MaxValue - 1, int.MaxValue - 1), box.PreferredSize);
+        box.WidthScale = double.Epsilon;
+        Assert.Equal(int.MaxValue, box.PreferredSize.Width);
+        box.ContentAlignment = ContentAlignment.BottomRight;
+        box.ResetConstraints();
+        Assert.Equal(new Rectangle(0, 0, 801, 601), box.ContentRectangle);
+        foreach (var name in new[] { "WidthScale", "HeightScale", "SizeIncrement", "AspectRatio", "ContentAlignment", "Rounding" })
+            Assert.False(TypeDescriptor.GetProperties(box)[name]!.ShouldSerializeValue(box));
+    }
+
+    [Fact]
+    public void IntegerEnumerationMatchesJointGridAndIndependentRounding()
+    {
+        using var box = new ConstrainedBox { Content = new Control { Margin = Padding.Empty } };
+        var rng = new Random(801);
+        for (int i = 0; i < 600; i++) {
+            int w = rng.Next(8, 75), h = rng.Next(8, 75), x = rng.Next(1, 6), y = rng.Next(1, 6);
+            int sx = rng.Next(1, 10), sy = rng.Next(1, 10), fx = rng.Next(1, 9), fy = rng.Next(1, 9);
+            int minW = rng.Next(0, 8), minH = rng.Next(0, 8);
+            int maxW = rng.Next(8, w + 1), maxH = rng.Next(8, h + 1);
+            box.Size = new(w, h);
+            box.MinimumContentSize = new(minW, minH);
+            box.MaximumContentSize = new(maxW, maxH);
+            box.WidthScale = fx / 8d;
+            box.HeightScale = fy / 8d;
+            box.AspectRatio = i % 3 == 0 ? Size.Empty : new(x, y);
+            box.SizeIncrement = new(sx, sy);
+            box.Rounding = (ConstraintRounding)(i % 3 == 0 ? i / 3 % 3 : i / 2 % 3);
+
+            // Exhaustive lattice search with rational comparisons. No ratio reduction or LCM.
+            var widths = Enumerable.Range(minW, maxW - minW + 1).ToArray();
+            var heights = Enumerable.Range(minH, maxH - minH + 1).ToArray();
+            var pairs = (from a in widths from b in heights where a * y == b * x select new Size(a, b)).ToArray();
+            int Choose(int[] values, int numerator, int denominator)
+            {
+                int below = values.LastOrDefault(v => v * denominator <= numerator, values.First());
+                int above = values.FirstOrDefault(v => v * denominator >= numerator, values.Last());
+                return box.Rounding switch {
+                    ConstraintRounding.Down => below,
+                    ConstraintRounding.Up => above,
+                    _ => (above + below) * denominator <= 2 * numerator ? above : below
+                };
+            }
+            int Axis(int[] values, int step, int target)
+            {
+                int[] grid = values.Where(v => v % step == 0).ToArray();
+                return Choose(grid.Any(v => v > 0) ? grid : values, target, 8);
+            }
+            Size expected;
+            if (!box.AspectRatio.IsEmpty && pairs.Any(s => s.Width > 0)) {
+                var grid = pairs.Where(s => s.Width % sx == 0 && s.Height % sy == 0).ToArray();
+                var candidates = grid.Any(s => s.Width > 0) ? grid : pairs;
+                int chosen = Choose(candidates.Select(s => s.Width).ToArray(), Math.Min(w * fx * y, h * fy * x), 8 * y);
+                expected = candidates.Single(s => s.Width == chosen);
+            }
+            else expected = new(Axis(widths, sx, w * fx), Axis(heights, sy, h * fy));
+            Assert.Equal(expected, box.ContentRectangle.Size);
+        }
+    }
+
+    [Theory]
+    [InlineData(RightToLeft.No)]
+    [InlineData(RightToLeft.Yes)]
+    public void TableResizeAndFlowReflowPreserveIntrinsicChild(RightToLeft direction)
+    {
+        using var root = new Root { Size = new(500, 400), RightToLeft = direction };
+        var table = root.Controls.Add(new TableLayoutPanel { ColumnCount = 1, RowCount = 1 });
+        table.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+        table.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
+        var flow = new FlowLayoutPanel { Dock = DockStyle.Fill, Margin = Padding.Empty };
+        table.Controls.Add(flow, 0, 0);
+        var first = flow.Controls.Add(new Control { Size = new(100, 50), Margin = Padding.Empty });
+        var box = flow.Controls.Add(new ConstrainedBox { AutoSize = true, AspectRatio = new(1, 1), Margin = Padding.Empty,
+            Content = new Control { Size = new(80, 40), Margin = Padding.Empty } });
+        foreach (int width in new[] { 150, 300, 150, 300 }) {
+            table.Size = new(width, 250);
+            table.PerformLayout();
+            flow.PerformLayout();
+            Assert.Equal(width, flow.Width);
+            Assert.Equal(width == 150, box.Top > first.Top);
+            Assert.Equal(new Size(80, 80), box.Size);
+            Assert.Equal(new Rectangle(0, 0, 80, 80), box.ContentRectangle);
+            int changes = 0;
+            box.Content!.SizeChanged += (_, _) => changes++;
+            for (int i = 0; i < 4; i++) {
+                Assert.Equal(new Size(40, 40), box.GetPreferredSize(new(40, 0)));
+                Assert.Equal(new Size(80, 80), box.GetPreferredSize(new(0, 130)));
+                flow.PerformLayout();
+                table.PerformLayout();
+            }
+            Assert.Equal(0, changes);
+        }
+    }
+}

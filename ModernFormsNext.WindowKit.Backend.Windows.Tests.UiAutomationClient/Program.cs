@@ -1,6 +1,7 @@
 using System.Text.Json;
 using System.Windows.Automation;
 
+if (args.Length == 3 && args[0] == "--constrained-box") return ConstrainedBoxScenario.Run(args[1], int.Parse(args[2]));
 if (args.Length == 2 && args[0] == "--presentation") return PresentationLifetimeScenario.Run(args[1]);
 
 if (args.Length == 2 && args[0] == "--grid-calendar") return GridCalendarScenario.Run(args[1]);

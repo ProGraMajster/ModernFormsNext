@@ -66,6 +66,7 @@ type.
 | Public type | Base type | Runtime path | Guide |
 | --- | --- | --- | --- |
 | `ModernFormsNext.Control` | `Component` | Windows / experimental Android | [Control](control.md) |
+| `ModernFormsNext.ConstrainedBox` | `Control` | Windows / experimental Android | [ConstrainedBox](constrained-box.md) |
 | `ModernFormsNext.FlowLayoutPanel` | `Panel` | Windows / experimental Android | [FlowLayoutPanel](flow-layout-panel.md) |
 | `ModernFormsNext.GroupBox` | `Control` | Windows / experimental Android | [GroupBox](group-box.md) |
 | `ModernFormsNext.HorizontalScrollBar` | `ScrollBar` | Windows / experimental Android | [HorizontalScrollBar](horizontal-scroll-bar.md) |
