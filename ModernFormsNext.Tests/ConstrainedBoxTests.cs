@@ -160,6 +160,112 @@ public sealed class ConstrainedBoxTests
             Assert.False(TypeDescriptor.GetProperties(box)[name]!.ShouldSerializeValue(box));
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void MountedAutoSizeReflowsSiblingWithoutConsumerLayout(bool useTable)
+    {
+        using var root = new Root { Size = new(1600, 600) };
+        Panel parent;
+        if (useTable) {
+            var table = new TableLayoutPanel { ColumnCount = 2, RowCount = 1 };
+            table.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+            table.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+            table.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
+            parent = table;
+        }
+        else parent = new FlowLayoutPanel();
+        root.Controls.Add(parent);
+        parent.Size = new(1500, 450);
+        using var button = new Button { AutoSize = true, Size = new(80, 40), Margin = Padding.Empty, Text = "Go" };
+        var box = parent.Controls.Add(new ConstrainedBox { AutoSize = true, Margin = Padding.Empty, Content = button });
+        var sibling = parent.Controls.Add(new Control { Size = new(20, 20), Margin = Padding.Empty });
+        int passes = 0;
+        parent.Layout += (_, _) => passes++;
+        void Check(int width, int height)
+        {
+            Assert.Equal(new Size(width, height), box.Size);
+            Assert.Equal(width, sibling.Left);
+            Assert.InRange(passes, 0, 6);
+            passes = 0;
+            for (int i = 0; i < 3; i++) {
+                Assert.Equal(box.Size, box.PreferredSize);
+                Assert.Equal(width + 20, parent.PreferredSize.Width);
+            }
+            Assert.Equal(0, passes);
+        }
+
+        Check(80, 40);
+        button.Text = "Button retains its specified size";
+        Check(80, 40);
+        button.Size = new(108, 47);
+        Check(108, 47);
+        box.AspectRatio = new(1, 1);
+        Check(108, 108);
+        box.WidthScale = .5;
+        Check(216, 108);
+        box.SizeIncrement = new(20, 20);
+        Check(200, 100);
+        button.Margin = new(2);
+        Check(204, 104);
+        box.Padding = new(4);
+        Check(212, 112);
+        button.Hide();
+        Check(8, 8);
+        button.Show();
+        Check(212, 112);
+        box.ResetConstraints();
+        Check(120, 59);
+        using var label = new Label { Margin = Padding.Empty, AutoSize = true, Size = new(88, 38), Text = "A" };
+        box.Content = label;
+        label.Text = "A longer label";
+        Check(96, 46);
+        var group = new GroupBox { AutoSize = true, Margin = Padding.Empty, Text = "A" };
+        box.Content = group;
+        var small = group.PreferredSize;
+        Check(small.Width + 8, small.Height + 8);
+        group.Text = "A longer caption";
+        var large = group.PreferredSize;
+        Assert.True(large.Width > small.Width);
+        Check(large.Width + 8, large.Height + 8);
+        group.Text = "A";
+        Check(small.Width + 8, small.Height + 8);
+    }
+
+    [Fact]
+    public void OnePixelTableCellStillLimitsArrangement()
+    {
+        using var root = new Root();
+        var table = root.Controls.Add(new TableLayoutPanel { Size = new(200, 80), ColumnCount = 2, RowCount = 1 });
+        table.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 1));
+        table.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+        table.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
+        var box = new ConstrainedBox { AutoSize = true, Margin = Padding.Empty,
+            Content = new Control { Size = new(80, 40), Margin = Padding.Empty } };
+        table.Controls.Add(box, 0, 0);
+        Assert.Equal(1, box.Width);
+        Assert.Equal(new Size(1, 40), box.ContentRectangle.Size);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void RemovalCallbackRetainsNewerOwnershipOrDisposesDestination(bool dispose)
+    {
+        using var box = new ConstrainedBox();
+        using var other = new Panel();
+        using var old = box.Controls.Add(new Button());
+        using var incoming = new Button();
+        box.ControlRemoved += (_, _) => {
+            if (dispose) box.Dispose();
+            else other.Controls.Add(incoming);
+        };
+        box.Content = incoming;
+        Assert.Empty(box.Controls);
+        Assert.Same(dispose ? null : other, incoming.Parent);
+        Assert.False(incoming.IsDisposed);
+    }
+
     [Fact]
     public void IntegerEnumerationMatchesJointGridAndIndependentRounding()
     {

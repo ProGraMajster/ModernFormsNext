@@ -43,7 +43,8 @@ public sealed class ConstrainedBox : Control
     /// <summary>Gets or replaces the sole child. Assignment reparents an existing control.</summary>
     /// <value>The attached control or null. Use null to detach without disposing.</value>
     /// <exception cref="ArgumentException">Assignment would create a parenting cycle.</exception>
-    /// <exception cref="ObjectDisposedException">The proposed child is disposed or disposing.</exception>
+    /// <remarks>A removal callback that disposes the host or reparents the incoming child supersedes this assignment.</remarks>
+    /// <exception cref="ObjectDisposedException">The host or proposed child is disposed or disposing.</exception>
     [Browsable(false), DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
     public Control? Content
     {
@@ -51,10 +52,15 @@ public sealed class ConstrainedBox : Control
         set {
             if (ReferenceEquals(Content, value)) return;
             if (value != null) ValidateChild(this, value);
+            var source = value?.Parent;
             SuspendLayout();
             try {
                 if (Content is { } old) Controls.Remove(old);
-                if (value != null && Content == null) Controls.Add(value);
+                // The removal event can dispose either control, supply replacement content
+                // or assign the incoming child elsewhere. Preserve that newer ownership.
+                if (value != null && !Disposing && !IsDisposed && !value.Disposing && !value.IsDisposed
+                    && Content == null && value.Parent == source)
+                    Controls.Add(value);
             }
             finally { ResumeLayout(); }
         }
@@ -155,6 +161,7 @@ public sealed class ConstrainedBox : Control
 
     private static void ValidateChild(Control owner, Control child)
     {
+        ObjectDisposedException.ThrowIf(owner.IsDisposed || owner.Disposing, owner);
         ObjectDisposedException.ThrowIf(child.IsDisposed || child.Disposing, child);
         CheckParentingCycle(owner, child);
     }
@@ -217,6 +224,11 @@ public sealed class ConstrainedBox : Control
         // A zero proposal means unbounded to child controls, even when our actual slot ran out.
         static int Available(int proposal, int inset) => proposal == int.MaxValue ? int.MaxValue : Limit((long)proposal - inset);
         int w = Available(proposedSize.Width, dx), h = Available(proposedSize.Height, dy);
+        // TableLayout.InflateColumns probes minimum width with (1, 0) before assigning
+        // spare space to percent columns. Preserve the intrinsic request in that probe.
+        // Actual cell bounds still constrain arrangement, including a one-pixel cell.
+        if (AutoSize && Parent is TableLayoutPanel && proposedSize == new Size(1, int.MaxValue))
+            w = int.MaxValue;
         static int Hint(int cap, double scale) => cap == int.MaxValue ? 0 : Math.Max(1, (int)(cap * scale));
         var desired = child.GetPreferredSize(new(Hint(w, widthScale), Hint(h, heightScale)));
         var fit = Solve(child, w, h, desired);

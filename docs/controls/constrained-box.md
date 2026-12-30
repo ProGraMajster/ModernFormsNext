@@ -50,7 +50,7 @@ preview.Click += (_, _) => {
 
 ## Methods and behavior
 
-Use the UI thread. Set `Content` to replace or reparent. Assigning null detaches without disposal. Disposing the host disposes its attached child. Adding a second distinct child directly throws `InvalidOperationException`. Negative size components, partial ratios and invalid or nonfinite fractions throw `ArgumentOutOfRangeException`. Undefined enum values throw `InvalidEnumArgumentException`.
+Use the UI thread. Set `Content` to replace or reparent. Assigning null detaches without disposal. Disposing the host disposes its attached child. If a removal callback disposes either control, fills the slot or transfers the incoming child, that newer decision takes precedence. Adding a second distinct child directly throws `InvalidOperationException`. Negative size components, partial ratios and invalid or nonfinite fractions throw `ArgumentOutOfRangeException`. Undefined enum values throw `InvalidEnumArgumentException`.
 
 1. The parent lays out the host normally, including inherited `MinimumSize` and `MaximumSize`. The box uses the logical client area minus padding and child margins. It controls the child's bounds regardless of child Dock and Anchor.
 2. Child minimum wins even when it causes clipping at the trailing edges. Available space, child maximum and content maximum cap the content minimum. A zero maximum component means no limit.
@@ -59,6 +59,12 @@ Use the UI thread. Set `Content` to replace or reparent. Assigning null detaches
 5. During measurement, zero means unbounded on each proposed axis. Ask the child for its preferred size with bounded scaled hints and use the smallest ratio envelope around its desired size before step rounding. Reserve space for the fractions, margins, padding and border. A hidden or absent child contributes no size or margin. Use AutoSize for intrinsic layout or supply bounds to fill a flexible slot.
 
 `ResetConstraints()` restores the eight writable geometry properties in one suspended layout, retaining the child and inherited settings.
+
+### Live AutoSize and sibling reflow
+
+An AutoSize box in FlowLayoutPanel or TableLayoutPanel reflows when the child requests a new preferred size. For example, changing the caption of an AutoSize GroupBox updates its width and moves the following sibling. This framework version measures Button and Label from their specified bounds. Text alone leaves those preferred sizes unchanged. Set their Size when the desired footprint changes. A custom child with changing intrinsic metrics should request parent layout when its metrics change.
+
+TableLayoutPanel asks for minimum width with a one-pixel width and an unbounded height. An AutoSize box preserves its intrinsic width for this probe so a neighboring percent column cannot claim all the space. A real one-pixel cell still constrains the final arrangement.
 
 ## Events
 

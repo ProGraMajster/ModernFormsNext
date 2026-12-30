@@ -45,6 +45,30 @@ public sealed class ConstrainedBoxHostTests
     }
 
     [Fact]
+    public void CollapsedSlotRetiresPointerAndAccessibleHitGeometry()
+    {
+        using var host = ModernFormsTestHost.Create();
+        var child = new Button { Margin = Padding.Empty, Text = "Go" };
+        var box = new ConstrainedBox { Dock = DockStyle.Fill, Content = child };
+        var window = host.Show(box, new TestViewport(120, 80, 2.25));
+        int clicks = 0;
+        child.Click += (_, _) => clicks++;
+        var peer = child.AccessibilityObject;
+        var center = child.PointToScreen(new Point(135, 90));
+        Assert.Same(peer, box.AccessibilityObject.HitTest(center.X, center.Y));
+        box.Padding = new Padding(60);
+        Assert.Equal(Size.Empty, child.Size);
+        Assert.Equal(Size.Empty, peer.Bounds.Size);
+        Assert.NotSame(peer, box.AccessibilityObject.HitTest(center.X, center.Y));
+        Assert.Null(peer.HitTest(center.X, center.Y));
+        window.Input.Click(new Point(60, 40));
+        Assert.Equal(0, clicks);
+        box.Padding = Padding.Empty;
+        window.Input.Click(new Point(60, 40));
+        Assert.Equal(1, clicks);
+    }
+
+    [Fact]
     public void GalleryResizesActivatesAndResetsThePreview()
     {
         using var host = ModernFormsTestHost.Create();
