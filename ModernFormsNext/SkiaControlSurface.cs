@@ -345,7 +345,9 @@ public sealed partial class SkiaControlSurface : IDisposable, IPlatformAccessibi
                 if (exceededThreshold && moveState.ClickEligible)
                 {
                     moveState.ClickEligible = false;
-                    if (moveState.ScrollCandidate is not null)
+                    // A control that accepted this specific contact as a drawing gesture
+                    // keeps it. A down in its empty space still allows ancestor scrolling.
+                    if (moveState.ScrollCandidate is not null && moveState.CapturedControl?.OwnsTouchDrag(pointerId) != true)
                     {
                         try
                         {

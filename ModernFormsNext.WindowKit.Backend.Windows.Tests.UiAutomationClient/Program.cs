@@ -31,6 +31,36 @@ if (button is null)
     return 3;
 }
 
+var exercise = root.FindFirst(TreeScope.Descendants,
+    new PropertyCondition(AutomationElement.AutomationIdProperty, "uia.integration.exercise"));
+if (exercise == null) return 6;
+
+string[] actionNames = [.. Enumerable.Range(1, 9).Select(i => $"Node {i}"), "Complete exercise", "Cancel exercise"];
+bool StableExercise()
+{
+    if (exercise.Current.Name != "Matrix exercise" ||
+        exercise.TryGetCurrentPattern(ValuePattern.Pattern, out _) ||
+        exercise.TryGetCurrentPattern(TextPattern.Pattern, out _)) return false;
+    var children = exercise.FindAll(TreeScope.Children, Condition.TrueCondition);
+    return children.Count == actionNames.Length && children.Cast<AutomationElement>().Select((child, index) =>
+        child.Current.Name == actionNames[index] &&
+        !child.TryGetCurrentPattern(ValuePattern.Pattern, out _) &&
+        !child.TryGetCurrentPattern(SelectionItemPattern.Pattern, out _)).All(valid => valid);
+}
+
+void Choose(string name)
+{
+    var action = exercise.FindFirst(TreeScope.Children, new PropertyCondition(AutomationElement.NameProperty, name));
+    ((InvokePattern)action.GetCurrentPattern(InvokePattern.Pattern)).Invoke();
+}
+
+if (!StableExercise()) return 7;
+Choose("Node 9");
+Choose("Node 1");
+if (!StableExercise()) return 8;
+Choose("Complete exercise");
+if (!StableExercise()) return 9;
+
 string rootNameBeforeInvoke = root.Current.Name;
 AutomationElement? disabledButton = root.FindFirst(
     TreeScope.Descendants,

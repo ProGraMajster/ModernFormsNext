@@ -70,6 +70,7 @@ type.
 | `ModernFormsNext.GroupBox` | `Control` | Windows / experimental Android | [GroupBox](group-box.md) |
 | `ModernFormsNext.HorizontalScrollBar` | `ScrollBar` | Windows / experimental Android | [HorizontalScrollBar](horizontal-scroll-bar.md) |
 | `ModernFormsNext.Panel` | `ScrollableControl` | Windows / experimental Android | [Panel](panel.md) |
+| `ModernFormsNext.PatternEntryPad` | `Control` | Windows / experimental Android | [PatternEntryPad](pattern-entry-pad.md) |
 | `ModernFormsNext.ScrollControl` | `Control` | Windows / experimental Android | [ScrollControl](scroll-control.md) |
 | `ModernFormsNext.ScrollableControl` | `Control` | Windows / experimental Android | [ScrollableControl](scrollable-control.md) |
 | `ModernFormsNext.SplitContainer` | `Control` | Windows / experimental Android | [SplitContainer](split-container.md) |

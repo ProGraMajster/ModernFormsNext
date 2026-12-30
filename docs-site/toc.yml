@@ -58,6 +58,8 @@
       href: content/docs/controls/markdown-editor.md
     - name: MaskedTextBox
       href: content/docs/controls/masked-text-box.md
+    - name: PatternEntryPad
+      href: content/docs/controls/pattern-entry-pad.md
     - name: NumericUpDown
       href: content/docs/controls/numeric-up-down.md
     - name: RichTextBox
