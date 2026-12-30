@@ -26,6 +26,7 @@
     <Compile Include="../scripts/tests/fixtures/SkiaQualification/TextCorpus.cs" Link="TextCorpus.cs" />
     <Compile Include="..\samples\ModernFormsNext.CrossPlatform.Sample\BindingNavigatorCertification.cs" Link="BindingNavigatorCertification.cs" />
     <Compile Include="..\samples\ModernFormsNext.CrossPlatform.Sample\ToolTipCertification.cs" Link="ToolTipCertification.cs" />
+    <Compile Include="..\samples\ControlGallery\Panels\TelemetryPanel.cs" Link="TelemetryPanel.cs" />
   </ItemGroup>
 
 </Project>

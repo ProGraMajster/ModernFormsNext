@@ -194,6 +194,10 @@
       href: content/docs/controls/print-preview-dialog.md
     - name: ProgressBar
       href: content/docs/controls/progress-bar.md
+    - name: BatteryIndicator
+      href: content/docs/controls/battery-indicator.md
+    - name: SignalIndicator
+      href: content/docs/controls/signal-indicator.md
   - name: Components
     items:
     - name: BindingSource

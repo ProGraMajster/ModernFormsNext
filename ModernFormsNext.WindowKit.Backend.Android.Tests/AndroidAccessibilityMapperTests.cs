@@ -10,6 +10,35 @@ namespace ModernFormsNext.WindowKit.Backend.Android.Tests;
 
 public class AndroidAccessibilityMapperTests
 {
+    [Fact]
+    public void TelemetryDescriptionsFollowFlagsAndAvailabilityWithoutActions()
+    {
+        using var battery = new BatteryIndicator { AccessibleName = "Phone", Charging = true, Value = 10 };
+        using var signal = new SignalIndicator();
+        var node = Adapt(battery.AccessibilityObject);
+        var info = Read(node);
+        Assert.Equal("android.widget.ProgressBar", info.ClassName);
+        Assert.Equal("Phone", info.Label);
+        Assert.Equal(10, info.Range!.Value.Value);
+        Assert.True(info.Range.Value.IsReadOnly);
+        Assert.Contains("low battery, charging", info.StateDescription);
+        Assert.False(info.Focusable || info.Editable);
+        Assert.False(AndroidAccessibilityMapper.PerformAction(node, ActionSetProgress, 42f));
+        Assert.False(AndroidAccessibilityMapper.PerformAction(node, ActionClick, null));
+        Assert.Equal(10, battery.Value);
+        battery.Charging = false;
+        Assert.DoesNotContain("charging", Read(node).StateDescription);
+        foreach (var state in new[] { TelemetryState.Disconnected, TelemetryState.Unavailable, TelemetryState.Unknown })
+        {
+            signal.State = state;
+            var missing = Read(Adapt(signal.AccessibilityObject));
+            Assert.Null(missing.Range);
+            Assert.Equal(state.ToString(), missing.StateDescription);
+        }
+        signal.State = TelemetryState.Available;
+        Assert.Equal(0, Read(Adapt(signal.AccessibilityObject)).Range!.Value.Value);
+    }
+
     [Theory]
     [InlineData(AccessibleControlType.Default, "android.view.View")]
     [InlineData(AccessibleControlType.Custom, "android.view.View")]

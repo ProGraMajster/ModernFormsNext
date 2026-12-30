@@ -133,6 +133,8 @@ type.
 | `ModernFormsNext.PrintPreviewControl` | `Control` | Windows printing | [PrintPreviewControl](print-preview-control.md) |
 | `ModernFormsNext.PrintPreviewDialog` | `Form` | Windows printing | [PrintPreviewDialog](print-preview-dialog.md) |
 | `ModernFormsNext.ProgressBar` | `Control` | Windows / experimental Android | [ProgressBar](progress-bar.md) |
+| `ModernFormsNext.BatteryIndicator` | `TelemetryIndicator` | Windows / experimental Android | [BatteryIndicator](battery-indicator.md) |
+| `ModernFormsNext.SignalIndicator` | `TelemetryIndicator` | Windows / experimental Android | [SignalIndicator](signal-indicator.md) |
 
 ## Components
 

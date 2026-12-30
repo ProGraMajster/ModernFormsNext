@@ -502,7 +502,8 @@ internal partial class WindowsUiaProvider :
         // Password text keeps its write-only ValuePattern. Never inspect a protected numeric
         // range merely to decide whether the alternative string pattern is available.
         if (PlatformAccessibilityPrivacy.HasSensitiveAncestor(node)) return node.GetControlType() == 10;
-        return ReadPayload(node, () => node.GetRangeValue() is null
+        return ReadPayload(node, () => node is IPlatformUiaAccessibleObject { HasValueDescription: true }
+            || node.GetRangeValue() is null
             && (HasAction(actions, ActionSetValue) || node.GetControlType() == 10 || node.GetGridCell() is not null), false);
     }
 

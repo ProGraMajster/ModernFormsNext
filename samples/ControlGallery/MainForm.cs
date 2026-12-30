@@ -67,6 +67,7 @@ namespace ControlGallery
             tree.Items.Add ("PictureBox", ImageLoader.Get ("button.png"));
             tree.Items.Add ("Printing", ImageLoader.Get ("print.png"));
             tree.Items.Add ("ProgressBar", ImageLoader.Get ("button.png"));
+            tree.Items.Add ("Telemetry indicators", ImageLoader.Get ("button.png"));
             tree.Items.Add ("RadioButton", ImageLoader.Get ("button.png"));
             tree.Items.Add ("Ribbon", ImageLoader.Get ("button.png"));
             tree.Items.Add ("RichTextBox", ImageLoader.Get ("button.png"));
@@ -217,6 +218,8 @@ namespace ControlGallery
                     return new PrintingPanel ();
                 case "ProgressBar":
                     return new ProgressBarPanel ();
+                case "Telemetry indicators":
+                    return new TelemetryPanel ();
                 case "RadioButton":
                     return new RadioButtonPanel ();
                 case "Ribbon":

@@ -59,8 +59,12 @@ internal static partial class WindowsUiaEventMapper
                 break;
             case EventValueChange when !PlatformAccessibilityPrivacy.HasSensitiveAncestor(source):
                 if (WindowsUiaProvider.ReadPayload(source, source.GetRangeValue, (PlatformAccessibleRangeValue?)null) is { } range)
+                {
                     RaisePropertyChanged(eventSink, provider, WindowsUiaIds.RangeValueProperty, range.Value);
-                else if (!PlatformAccessibilityPrivacy.HasSensitiveAncestor(source))
+                    // A flag may change the read-only description without moving the numeric level.
+                    if (source is not IPlatformUiaAccessibleObject { HasValueDescription: true }) break;
+                }
+                if (!PlatformAccessibilityPrivacy.HasSensitiveAncestor(source))
                 {
                     var value = WindowsUiaProvider.ReadPayload(source, () => source.Value, (string?)null);
                     if (!PlatformAccessibilityPrivacy.HasSensitiveAncestor(source))

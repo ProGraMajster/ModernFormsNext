@@ -45,6 +45,29 @@ object pattern = button.GetCurrentPattern(InvokePattern.Pattern);
 if (pattern is not InvokePattern invokePattern)
     return 4;
 
+AutomationElement Indicator(string id) => root.FindFirst(TreeScope.Descendants,
+    new PropertyCondition(AutomationElement.AutomationIdProperty, id))
+    ?? throw new InvalidOperationException("Missing indicator: " + id);
+var battery = Indicator("uia.telemetry.power");
+var signal = Indicator("uia.telemetry.link");
+var power = (RangeValuePattern)battery.GetCurrentPattern(RangeValuePattern.Pattern);
+var description = (ValuePattern)battery.GetCurrentPattern(ValuePattern.Pattern);
+if (battery.Current.Name != "Peripheral battery" || battery.Current.ControlType != ControlType.ProgressBar
+    || battery.Current.IsKeyboardFocusable || battery.TryGetCurrentPattern(InvokePattern.Pattern, out _)
+    || !power.Current.IsReadOnly || power.Current.Value != 12 || power.Current.Minimum != 0 || power.Current.Maximum != 100
+    || !description.Current.IsReadOnly || !description.Current.Value.Contains("low battery")
+    || description.Current.Value.Contains("charging") || signal.Current.Name != "Signal"
+    || signal.TryGetCurrentPattern(RangeValuePattern.Pattern, out _)
+    || ((ValuePattern)signal.GetCurrentPattern(ValuePattern.Pattern)).Current.Value != "Unknown")
+    throw new InvalidOperationException("Unexpected initial telemetry semantics.");
+
+using var chargingChanged = new ManualResetEventSlim();
+AutomationPropertyChangedEventHandler onCharging = (_, e) =>
+{
+    if (e.Property == ValuePattern.ValueProperty && e.NewValue is string text && text.Contains("charging"))
+        chargingChanged.Set();
+};
+Automation.AddAutomationPropertyChangedEventHandler(battery, TreeScope.Element, onCharging, ValuePattern.ValueProperty);
 using var nameChanged = new ManualResetEventSlim();
 AutomationPropertyChangedEventHandler onNameChanged = (_, e) =>
 {
@@ -56,9 +79,13 @@ bool nameEventReceived;
 try
 {
     invokePattern.Invoke();
+    if (!chargingChanged.Wait(TimeSpan.FromSeconds(5)) || !description.Current.Value.Contains("charging")
+        || ((RangeValuePattern)signal.GetCurrentPattern(RangeValuePattern.Pattern)).Current.Value != 0)
+        throw new InvalidOperationException("Missing charging change or zero range.");
     nameEventReceived = nameChanged.Wait(TimeSpan.FromSeconds(5));
 }
 finally { Automation.RemoveAutomationPropertyChangedEventHandler(root, onNameChanged); }
+Automation.RemoveAutomationPropertyChangedEventHandler(battery, onCharging);
 button.SetFocus();
 
 var result = new

@@ -1,0 +1,77 @@
+# SignalIndicator
+
+Type `ModernFormsNext.SignalIndicator` in the `ModernFormsNext` assembly and NuGet package.
+
+## Quick start
+
+```csharp
+var link = form.Controls.Add(new SignalIndicator {
+    AccessibleName = "Headset connection", Value = 60
+});
+```
+
+## Configuration example
+
+```csharp
+link.Presentation = SignalStyle.Arcs;
+link.Width = 240;
+link.Height = 64;
+link.ShowValue = true;
+link.SegmentCount = 4;
+link.StrokeWidth = 4;
+link.HighColor = SKColors.Teal;
+```
+
+## Interaction example
+
+```csharp
+link.State = TelemetryState.Unknown;
+link.ValueChanged += (_, _) => form.Text = $"Last reading {link.Value}";
+link.Value = 0; // Still unknown until availability changes.
+link.State = TelemetryState.Available;
+link.ResetColors();
+```
+
+## Properties
+
+| Property | Meaning |
+| --- | --- |
+| `Presentation` | Rising bars by default. Arcs draw a fan with short end ticks for empty steps. |
+| `Value` | Finite percentage clamped to 0–100. Starts at zero, independently of connection state. |
+| `State` | Available by default. Unknown, Unavailable and Disconnected replace the signal with dots, circled minus and cross respectively. |
+| `SegmentCount` | 1–32, initially five. A step lights as soon as its lower boundary is exceeded. |
+| `Orientation` | Horizontal by default. Vertical rotates the graphic counterclockwise. |
+| `LowThreshold` | Inclusive low percentage, initially 20. |
+| `MediumThreshold` | Inclusive middle percentage, initially 50. The low limit wins ties. |
+| `Spacing` | Preferred gap, initially 2 logical pixels, range 0–32. |
+| `StrokeWidth` | Preferred line width, initially 2 logical pixels, range 1–32. |
+| `ShowValue` | Opt into current-culture whole percentages or state names where space permits. |
+| `HighContrast` | Opt into single foreground ink. Empty bars remain outlined and empty arcs retain only end ticks. |
+
+## Methods and behavior
+
+Keep finite thresholds ordered within 0–100. Invalid limits, nonfinite readings, undefined enum values and out-of-range metrics throw `ArgumentOutOfRangeException`. Visual changes repaint within the existing bounds. Compact layouts reduce stroke and gaps before clipping. Set nullable LowColor, MediumColor, HighColor and OutlineColor per instance. ResetColors restores theme colors without resetting the reading. To clear telemetry, remove its bindings, select Unknown and set Value to zero.
+
+Use the [one-way binding example](battery-indicator.md#interaction-example) with the same Value and State properties. Supply a binding context and notify on the UI thread. Remove old bindings before replacing a provider. Disposing the indicator detaches bindings without disposing application data. No service, permissions or animation are required.
+
+## Events
+
+ValueChanged, StateChanged, LowThresholdChanged and MediumThresholdChanged fire once after the corresponding input changes and invalidation starts. Equal clamped readings are silent. Accessibility ValueChange follows a new exposed reading or description, then StateChange on an availability transition. Missing readings stay hidden until Available. Nested updates expose the latest snapshot.
+
+## Platform support
+
+Windows is primary. Android is [experimental](../platforms/android.md). Managed tests cover mapping and scaled rendering. Physical-device presentation and TalkBack require separate checks.
+
+## Designer support
+
+The reflected Designer supports the scalar properties above. Set Skia colors and runtime bindings in code. Preview needs no network, radio or hardware adapter.
+
+## Accessibility and practical considerations
+
+The read-only accessible name defaults to Text or Signal. Set AccessibleName to identify the connection. Zero exposes a numeric range. Missing data exposes only its state description. No action or keyboard focus is required.
+
+## Related guides and API
+
+[BatteryIndicator](battery-indicator.md) · [API](<xref:ModernFormsNext.SignalIndicator>) · [Shared settings](<xref:ModernFormsNext.TelemetryIndicator>)
+
+Use **Telemetry indicators** in ControlGallery to compare default bars with customized arcs and exercise source changes.
