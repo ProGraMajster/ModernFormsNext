@@ -30,6 +30,79 @@ public sealed class DotMatrixTests
         canvas.Flush();
     }
 
+    [Theory]
+    [InlineData(1)]
+    [InlineData(1.25)]
+    [InlineData(2.25)]
+    public void RetainedWindowDamageMatchesFreshPaintAcrossThemeAndGeometryChanges(double scale)
+    {
+        using var host = ModernFormsTestHost.Create();
+        Assert.True(ThemeManager.Current.Apply(BuiltInThemes.Light).Success);
+        var root = new Panel();
+        var display = root.Controls.Add(new DotMatrixDisplay {
+            Bounds = new(17, 23, 190, 80), Text = "123456", ScalePolicy = DotMatrixScaling.Text
+        });
+        var window = host.Show(root, new TestViewport(360, 200, scale));
+        window.LayoutUntilStable();
+        using var surface = new HighDpiRegressionTests.PersistentSurface(window);
+        surface.PaintFull();
+        void Compare(Action mutate, bool oneCell = false)
+        {
+            window.Backend.ConsumePendingInvalidations();
+            mutate();
+            var damage = Assert.IsType<WindowKit.Rect>(window.Backend.PendingInvalidationRegion);
+            if (oneCell) {
+                Assert.InRange(damage.Width, 1, 36);
+                using var profiler = Diagnostics.PerformanceProfiler.Start();
+                surface.Paint(damage);
+                var frame = Assert.Single(profiler.Capture().Frames);
+                Assert.Equal(Diagnostics.PerformanceRedraw.PartialSurface, frame.RenderInfo.Redraw);
+            } else surface.Paint(damage);
+            byte[] partial = surface.Bitmap.Bytes;
+            display.Invalidate();
+            root.Invalidate();
+            surface.PaintFull();
+            Assert.True(partial.AsSpan().SequenceEqual(surface.Bitmap.GetPixelSpan()));
+        }
+        Compare(() => display.Text = "123496", true);
+        Compare(() => display.Text = "12");
+        Compare(() => display.TextAlign = ContentAlignment.BottomRight);
+        Compare(() => Assert.True(ThemeManager.Current.Apply(BuiltInThemes.Dark,
+            new ThemeApplyOptions { TextScale = 2 }).Success));
+        Assert.Equal(86 * scale, display.MatrixBounds.Width);
+        Compare(() => display.FixedCells = 12);
+        Assert.True(display.IsClipped);
+        Compare(() => display.Resolution = new(4, 9));
+        Compare(() => display.DotScale = .75f);
+        Compare(() => display.Text = string.Empty);
+        Compare(() => display.FixedCells = 0);
+    }
+
+    [Fact]
+    public void LiveSystemContrastReplacesThePaletteAndRestoresItWithoutChangingText()
+    {
+        using var host = ModernFormsTestHost.Create();
+        var display = new DotMatrixDisplay { Text = "8", TextAlign = ContentAlignment.TopLeft,
+            BackColor = SKColors.Navy, Glow = true, Palette = new(SKColors.Lime, SKColors.Red),
+            DotDiameter = 6, DotSpacing = 4, DotShape = DotMatrixShape.Square };
+        var window = host.Show(display, 120, 80);
+        using var before = window.CaptureRenderedSnapshot();
+        Assert.Equal(SKColors.Lime, before.GetPixel(12, 2));
+        host.Services.Settings.SetPreferences(new WindowKit.Platform.PlatformColorValues {
+            ContrastPreference = WindowKit.Platform.ColorContrastPreference.High,
+            BackgroundColor = Color.Black, ForegroundColor = Color.Yellow
+        });
+        using var high = window.CaptureRenderedSnapshot();
+        Assert.Equal(SKColors.Yellow, high.GetPixel(12, 2));
+        Assert.Equal(SKColors.Black, high.GetPixel(2, 2));
+        Assert.Equal(SKColors.Black, high.GetPixel(8, 3));
+        host.Services.Settings.SetPreferences();
+        using var restored = window.CaptureRenderedSnapshot();
+        Assert.True(before.CopyPixels().SequenceEqual(restored.CopyPixels()));
+        Assert.Equal("8", display.AccessibilityObject.Value);
+        Assert.False(display.HighContrast);
+    }
+
     [Fact]
     public void SignedDecimalAndMissingGlyphMasksMatchHandDrawnRows()
     {

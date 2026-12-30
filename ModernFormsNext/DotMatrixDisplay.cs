@@ -3,6 +3,7 @@ using System.Drawing;
 using System.Globalization;
 using System.Text;
 using ModernFormsNext.Animations;
+using ModernFormsNext.WindowKit.Platform;
 using SkiaSharp;
 
 namespace ModernFormsNext;
@@ -53,6 +54,51 @@ public sealed class DotMatrixDisplay : Control
     private float[]? offsets;
     private float cachedPitch;
     private MotionListener? listener;
+    private ContrastListener? contrast;
+
+    // Use the richer snapshot event where available. A legacy colors event alone does
+    // not signal when a host loses detection and should restore the authored palette.
+    private sealed class ContrastListener(DotMatrixDisplay display, IPlatformSettings settings)
+    {
+        private readonly WeakReference<DotMatrixDisplay> target = new(display);
+        public IPlatformSettings Settings => settings;
+        public PlatformColorValues? Colors { get; private set; }
+
+        public void Attach()
+        {
+            if (settings is IPlatformAccessibilitySettings source) {
+                Colors = source.GetAccessibilityPreferences().ColorValues;
+                source.AccessibilityPreferencesChanged += PreferencesChanged;
+            } else {
+                Colors = settings.GetColorValues();
+                settings.ColorValuesChanged += ColorsChanged;
+            }
+        }
+
+        public void Detach()
+        {
+            if (settings is IPlatformAccessibilitySettings source)
+                source.AccessibilityPreferencesChanged -= PreferencesChanged;
+            else settings.ColorValuesChanged -= ColorsChanged;
+        }
+
+        private void PreferencesChanged(object? sender, PlatformAccessibilityPreferences e) => Update(e.ColorValues);
+
+        private void ColorsChanged(object? sender, PlatformColorValues colors)
+        {
+            var dispatcher = WindowKit.Threading.Dispatcher.UIThread;
+            if (dispatcher.CheckAccess()) Update(colors);
+            else dispatcher.Post(() => Update(colors));
+        }
+
+        private void Update(PlatformColorValues? colors)
+        {
+            if (!target.TryGetTarget(out var owner) || owner.IsDisposed) { Detach(); return; }
+            if (owner.contrast != this || Colors == colors) return;
+            Colors = colors;
+            owner.Invalidate();
+        }
+    }
 
     // A process scheduler must not keep a detached display alive. The policy may change
     // off-thread, so only the UI dispatcher touches the control and its cached pixels.
@@ -158,7 +204,9 @@ public sealed class DotMatrixDisplay : Control
         }
     }
 
-    /// <summary>Gets or sets a contrast preference that suppresses halos, inactive dots and color overrides.</summary>
+    /// <summary>Gets or sets a local request to suppress halos, inactive dots and color overrides.</summary>
+    /// <remarks>Defaults to false. System high contrast takes precedence and uses the platform
+    /// foreground and background when supplied, without changing this property.</remarks>
     [DefaultValue(false)]
     public bool HighContrast { get => highContrast; set => Change(ref highContrast, value); }
 
@@ -321,9 +369,15 @@ public sealed class DotMatrixDisplay : Control
     /// <inheritdoc/>
     protected override void OnPaint(PaintEventArgs e)
     {
+        var settings = WindowKit.AvaloniaGlobals.GetService<IPlatformSettings>();
+        if (!ReferenceEquals(contrast?.Settings, settings)) {
+            contrast?.Detach();
+            contrast = settings is null ? null : new ContrastListener(this, settings);
+            contrast?.Attach();
+        }
         var m = Measure();
         var area = PaddedClientRectangle;
-        if (CellCount != 0 && area.Width > 0 && area.Height > 0) {
+        if (area.Width > 0 && area.Height > 0 && (CellCount != 0 || contrast?.Colors?.ContrastPreference == ColorContrastPreference.High)) {
             using var restore = new SKAutoCanvasRestore(e.Canvas);
             e.Canvas.ClipRect(new SKRect(area.Left, area.Top, area.Right, area.Bottom));
             using var paint = new SKPaint { IsAntialias = true };
@@ -339,14 +393,21 @@ public sealed class DotMatrixDisplay : Control
             offsets = new float[Math.Max(resolution.Rows, resolution.Columns)];
             for (int i = 0; i < offsets.Length; i++) offsets[i] = i * m.Pitch;
         }
+        var colors = contrast?.Colors;
+        bool systemContrast = colors?.ContrastPreference == ColorContrastPreference.High;
+        bool strong = highContrast || systemContrast;
         var foreground = CurrentStyle.GetForegroundColor();
-        var active = highContrast ? foreground : onColor ?? palette?.On ?? foreground;
+        if (systemContrast && colors?.ForegroundColor is { } fore)
+            foreground = new SKColor(fore.R, fore.G, fore.B, fore.A);
+        if (systemContrast && colors?.BackgroundColor is { } back)
+            canvas.DrawColor(new SKColor(back.R, back.G, back.B, back.A));
+        var active = strong ? foreground : onColor ?? palette?.On ?? foreground;
         var dim = offColor ?? palette?.Off ?? foreground.WithAlpha(42);
         if (glow && listener is null) {
             listener = new(this, AnimationScheduler.Default.Policy);
             listener.Attach();
         }
-        bool halo = glow && Enabled && !highContrast && !AnimationScheduler.Default.Policy.ShouldCompleteImmediately;
+        bool halo = glow && Enabled && !strong && !AnimationScheduler.Default.Policy.ShouldCompleteImmediately;
         var clip = canvas.LocalClipBounds;
         int start = Start;
         for (int cell = 0; cell < CellCount; cell++) {
@@ -357,7 +418,7 @@ public sealed class DotMatrixDisplay : Control
             for (int row = 0; row < resolution.Rows; row++)
                 for (int col = 0; col < resolution.Columns; col++) {
                     bool lit = mask?[row * resolution.Columns + col] == '1';
-                    if (!lit && (!inactive || highContrast)) continue;
+                    if (!lit && (!inactive || strong)) continue;
                     float x = left + offsets[col], y = m.Bounds.Top + offsets[row];
                     float radius = m.Diameter / 2;
                     if (lit && halo) {
@@ -377,6 +438,8 @@ public sealed class DotMatrixDisplay : Control
     {
         if (disposing) {
             cache.Clear();
+            contrast?.Detach();
+            contrast = null;
             listener?.Detach();
             listener = null;
             provider = null;

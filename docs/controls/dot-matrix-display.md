@@ -65,7 +65,7 @@ When space is limited, check clipping again after scaling. Offer an ordinary
 | `OffColor` | Nullable override of the inactive palette entry. |
 | `ShowInactiveDots` | True includes empty dots and blank reserved cells. |
 | `Glow` | False. A static halo is suppressed when disabled, motion is reduced, animations are disabled or duration scale is zero. |
-| `HighContrast` | False. Set true to use the style foreground alone without inactive dots or glow. Propagate the application's contrast preference here. |
+| `HighContrast` | False. Set true to use the style foreground alone without inactive dots or glow. System high contrast automatically takes precedence and uses platform foreground and background colors when available. Returning to normal contrast restores the authored palette. |
 
 ## Methods and behavior
 
