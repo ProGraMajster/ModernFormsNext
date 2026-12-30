@@ -27,6 +27,7 @@ internal static class ClipboardTestService
     internal sealed class InMemoryClipboard : IClipboard
     {
         public string? Text { get; set; }
+        internal Func<string?, Task>? DeferredWrite { get; set; }
 
         public Task ClearAsync()
         {
@@ -44,6 +45,7 @@ internal static class ClipboardTestService
 
         public Task SetTextAsync(string? value)
         {
+            if (DeferredWrite is { } write) return write(value);
             Text = value;
             return Task.CompletedTask;
         }
