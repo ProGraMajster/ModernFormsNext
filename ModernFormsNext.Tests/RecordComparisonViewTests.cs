@@ -1,3 +1,4 @@
+using ModernFormsNext.WindowKit.Platform.Accessibility;
 using ModernFormsNext.Accessibility;
 using Xunit;
 
@@ -12,6 +13,29 @@ public sealed class RecordComparisonViewTests
         => Assert.Single(review.Controls.OfType<CollectionView>());
 
     [Fact]
+    public void ChoiceNotificationsTargetTheFilteredLogicalFieldAndItsDecisionButtons()
+    {
+        using var review = new RecordComparisonView { Size = new(320, 480), ChangedOnly = true };
+        using var surface = new SkiaControlSurface(review);
+        review.SetRows([Field("hidden") with { Kind = RecordChangeKind.Unchanged }, Field("a"), Field("b")]);
+        var peer = List(review).AccessibilityObject.GetChild(1)!;
+        var events = new List<(long, AccessibleEvents)>();
+        ((IPlatformAccessibilitySurface)surface).AccessibilityNotification += (source, id, _, _) =>
+            events.Add((source.GetRuntimeId(), (AccessibleEvents)id));
+        var changes = new List<AccessibleEvents>();
+        peer.ClientNotification += (_, e) => changes.Add(e.EventId);
+        Assert.True(review.TryChoose("b", RecordChoice.Use));
+        Assert.Equal(AccessibleEvents.NameChange, Assert.Single(changes));
+        Assert.EndsWith(". Use", peer.Name);
+        Assert.Equal(new[]
+        {
+            (peer.RuntimeId, AccessibleEvents.NameChange),
+            (peer.GetChild(0)!.RuntimeId, AccessibleEvents.StateChange),
+            (peer.GetChild(1)!.RuntimeId, AccessibleEvents.StateChange)
+        }, events);
+    }
+
+    [Fact]
     public void MissingNullEmptyAndExplicitStatusHaveDistinctLogicalDescriptions()
     {
         using var review = new RecordComparisonView { Size = new(320, 420), Labels = new(Before: "Previous", After: "Proposal") };
@@ -21,7 +45,8 @@ public sealed class RecordComparisonViewTests
         var root = List(review).AccessibilityObject;
         Assert.Equal("Title, Added. Previous: (missing). Proposal: (null)", root.GetChild(0)!.Name);
         Assert.Equal("Tags, Modified. Previous: (empty). Proposal: (empty)", root.GetChild(1)!.Name);
-        Assert.Equal(0, root.GetChild(0)!.GetChildCount());
+        Assert.Equal(1, root.GetChild(0)!.GetChildCount());
+        Assert.Equal("Details", root.GetChild(0)!.GetChild(0)!.Name);
         Assert.False(review.TryChoose("a", RecordChoice.Use));
         review.ChangedOnly = true;
         Assert.Equal(2, root.GetChildCount());

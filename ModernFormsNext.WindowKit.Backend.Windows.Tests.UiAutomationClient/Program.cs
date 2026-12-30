@@ -36,9 +36,20 @@ var field = root.FindFirst(TreeScope.Descendants, new PropertyCondition(Automati
 var use = field?.FindFirst(TreeScope.Children, new PropertyCondition(AutomationElement.NameProperty, "Use"));
 if (use is null || use.Current.ControlType != ControlType.Button ||
     use.GetCurrentPattern(InvokePattern.Pattern) is not InvokePattern choose) return 6;
-choose.Invoke();
-if (!SpinWait.SpinUntil(() => field!.Current.Name == "Archive title, Added. Before: (missing). After: Station. Use",
-    TimeSpan.FromSeconds(5))) return 7;
+const string chosenName = "Archive title, Added. Before: (missing). After: Station. Use";
+using var fieldChanged = new ManualResetEventSlim();
+AutomationPropertyChangedEventHandler onFieldChanged = (_, e) =>
+{
+    if (e.Property == AutomationElement.NameProperty && Equals(e.NewValue, chosenName))
+        fieldChanged.Set();
+};
+Automation.AddAutomationPropertyChangedEventHandler(field!, TreeScope.Element, onFieldChanged, AutomationElement.NameProperty);
+try
+{
+    choose.Invoke();
+    if (!fieldChanged.Wait(TimeSpan.FromSeconds(5)) || field!.Current.Name != chosenName) return 7;
+}
+finally { Automation.RemoveAutomationPropertyChangedEventHandler(field!, onFieldChanged); }
 
 string rootNameBeforeInvoke = root.Current.Name;
 AutomationElement? disabledButton = root.FindFirst(

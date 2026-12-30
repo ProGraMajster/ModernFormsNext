@@ -10,7 +10,9 @@ namespace ModernFormsNext;
 /// performs no object comparison or writes, and never interprets selection as approval. Use a separate
 /// instance per dataset or submit an empty snapshot between records. The default size is 480 by 360
 /// logical pixels. Review members throw <see cref="InvalidOperationException"/> on another thread and
-/// <see cref="ObjectDisposedException"/> after disposal. Long single-line values are ellipsized visually.
+/// <see cref="ObjectDisposedException"/> after disposal. The list shows one-line previews.
+/// Press Enter or invoke Details for wrapped, scrollable text. Escape or Back returns without choosing.
+/// Replacing rows, changing the filter or replacing captions closes the detail view.
 /// The logical field exposes full text and actions even offscreen. Windows is primary and Android experimental.
 /// </remarks>
 /// <example><code>
@@ -25,7 +27,7 @@ public sealed partial class RecordComparisonView : Control
     private readonly int thread = Environment.CurrentManagedThreadId;
     private readonly ReviewList list;
     private RecordComparisonRow[] rows = [];
-    private Dictionary<string, RecordComparisonRow> byKey = new(StringComparer.Ordinal);
+    private Dictionary<string, (int All, int Changed)> byKey = new(StringComparer.Ordinal);
     private readonly Dictionary<string, RecordChoice> choices = new(StringComparer.Ordinal);
     private RecordComparisonLabels labels = new();
     private bool changedOnly;
@@ -68,12 +70,15 @@ public sealed partial class RecordComparisonView : Control
             Verify();
             ArgumentNullException.ThrowIfNull(value);
             if (new[] { value.Before, value.After, value.Missing, value.Null, value.Empty, value.Unchanged,
-                value.Added, value.Modified, value.Removed, value.Keep, value.Use, value.Undecided }.Any(string.IsNullOrWhiteSpace)
+                value.Added, value.Modified, value.Removed, value.Keep, value.Use, value.Undecided,
+                value.Details, value.Back, value.PreviousPage, value.NextPage, value.Literal }.Any(string.IsNullOrWhiteSpace)
                 || value.Missing == value.Null || value.Missing == value.Empty || value.Null == value.Empty
-                || value.Before == value.After || value.Keep == value.Use)
+                || value.Before == value.After || value.Keep == value.Use
+                || value.Details == value.Keep || value.Details == value.Use)
                 throw new ArgumentException("Supply distinct headings, actions and markers and nonblank captions.", nameof(value));
             if (labels == value) return;
             labels = value;
+            CloseDetails(false);
             UpdateMetrics();
             RefreshReview();
         }
@@ -92,15 +97,19 @@ public sealed partial class RecordComparisonView : Control
         long start = revision;
         var snapshot = source.ToArray();
         if (IsDisposed || Disposing || revision != start) return;
-        var index = new Dictionary<string, RecordComparisonRow>(snapshot.Length, StringComparer.Ordinal);
-        foreach (var row in snapshot)
+        var index = new Dictionary<string, (int All, int Changed)>(snapshot.Length, StringComparer.Ordinal);
+        int changed = 0;
+        for (int i = 0; i < snapshot.Length; i++)
+        {
+            var row = snapshot[i];
             if (row is null || string.IsNullOrWhiteSpace(row.Key) || string.IsNullOrWhiteSpace(row.Label)
-                || !Enum.IsDefined(row.Kind) || !index.TryAdd(row.Key, row))
+                || !Enum.IsDefined(row.Kind) || !index.TryAdd(row.Key, (i, row.Kind == RecordChangeKind.Unchanged ? -1 : changed)))
                 throw new ArgumentException("Expected unique ordinal keys, labels and valid field statuses.", nameof(source));
-
+            if (row.Kind != RecordChangeKind.Unchanged) changed++;
+        }
         int count = choices.Count;
         foreach (string key in choices.Keys)
-            if (!index.TryGetValue(key, out var next) || byKey[key] != next) choices.Remove(key);
+            if (!index.TryGetValue(key, out var next) || rows[byKey[key].All] != snapshot[next.All]) choices.Remove(key);
         byKey = index;
         rows = snapshot;
         Publish(count != choices.Count);
@@ -117,12 +126,14 @@ public sealed partial class RecordComparisonView : Control
         Verify();
         ArgumentNullException.ThrowIfNull(key);
         if (choice.HasValue && !Enum.IsDefined(choice.Value)) throw new ArgumentOutOfRangeException(nameof(choice));
-        if (!byKey.TryGetValue(key, out var row) || !row.AllowChoice || !Included(row) || Choice(row) == choice)
+        if (!byKey.TryGetValue(key, out var position)) return false;
+        var row = rows[position.All];
+        if (!row.AllowChoice || !Included(row) || Choice(row) == choice)
             return false;
         if (choice.HasValue) choices[key] = choice.Value;
         else choices.Remove(key);
         long version = ++revision;
-        RefreshReview();
+        RefreshReview(changedOnly ? position.Changed : position.All);
         if (Current(version)) ChoicesChanged?.Invoke(this, EventArgs.Empty);
         return true;
     }
@@ -133,7 +144,7 @@ public sealed partial class RecordComparisonView : Control
     public IReadOnlyDictionary<string, RecordChoice> GetChoices(bool includeFiltered = false)
     {
         Verify();
-        return choices.Where(pair => includeFiltered || Included(byKey[pair.Key]))
+        return choices.Where(pair => includeFiltered || !changedOnly || byKey[pair.Key].Changed >= 0)
             .ToDictionary(pair => pair.Key, pair => pair.Value, StringComparer.Ordinal);
     }
 
@@ -157,11 +168,13 @@ public sealed partial class RecordComparisonView : Control
     private void Publish(bool dropped)
     {
         long version = ++revision;
+        var previous = details;
         list.ItemsSource = Array.AsReadOnly(changedOnly ? rows.Where(Included).ToArray() : rows);
+        if (!IsDisposed && !Disposing && ReferenceEquals(previous, details)) CloseDetails(false);
         if (dropped && Current(version)) ChoicesChanged?.Invoke(this, EventArgs.Empty);
     }
 
-    private void RefreshReview()
+    private void RefreshReview(int index = -1)
     {
         if (IsDisposed || Disposing) return;
         // Invalidation observers can synchronously reset the generator or dispose this view.
@@ -172,7 +185,13 @@ public sealed partial class RecordComparisonView : Control
             list.GetItemContainer(i)?.Invalidate();
             if (!Current(version)) return;
         }
-        list.NotifyAccessibilityClients(AccessibleEvents.NameChange);
+        if (index < 0) list.NotifyAccessibilityClients(AccessibleEvents.NameChange);
+        else if (list.AccessibilityObject.GetChild(index) is { } peer)
+        {
+            list.NotifyLogicalPeer(peer, AccessibleEvents.NameChange);
+            for (int i = 0; Current(version) && i < 2; i++)
+                if (peer.GetChild(i) is { } button) list.NotifyLogicalPeer(button, AccessibleEvents.StateChange);
+        }
     }
 
     private string Describe(RecordComparisonRow row)

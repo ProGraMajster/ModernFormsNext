@@ -1,6 +1,7 @@
 using System.Drawing;
 using ModernFormsNext.Accessibility;
 using ModernFormsNext.Virtualization;
+using FieldAction = ModernFormsNext.RecordComparisonView.FieldAction;
 
 namespace ModernFormsNext;
 
@@ -172,20 +173,21 @@ public partial class Control
         }
 
         // The logical occurrence owns its actions even when no visual container exists.
-        // Source resets retire the same indexed peer and both children together.
+        // Source resets retire the same indexed peer and its children together.
         private sealed class ReviewItemAccessibleObject(ControlAccessibleObject root, RecordComparisonView.ReviewList list, int index)
             : CollectionItemAccessibleObject(root, list, index)
         {
-            private ChoiceButton? keep, use;
+            private FieldButton? keep, use, details;
             private RecordComparisonView.ReviewList? Review => IsAttached ? OwnerControl as RecordComparisonView.ReviewList : null;
             public override string? Name { get => Review?.Describe(Index); set { } }
-            public override int GetChildCount() => Review?.Editable(Index) == true ? 2 : 0;
-            public override AccessibleObject? GetChild(int childIndex) => GetChildCount() == 0 ? null : childIndex switch
+            public override int GetChildCount() => Review is not { } review ? 0 : review.Editable(Index) ? 3 : 1;
+            public override AccessibleObject? GetChild(int childIndex)
             {
-                0 => keep ??= new(this, RecordChoice.Keep),
-                1 => use ??= new(this, RecordChoice.Use),
-                _ => null
-            };
+                int count = GetChildCount();
+                if ((uint)childIndex >= (uint)count) return null;
+                if (childIndex == count - 1) return details ??= new(this, FieldAction.Details);
+                return childIndex == 0 ? keep ??= new(this, FieldAction.Keep) : use ??= new(this, FieldAction.Use);
+            }
 
             public override AccessibleObject? HitTest(int x, int y)
             {
@@ -195,7 +197,7 @@ public partial class Control
                 return this;
             }
 
-            private sealed class ChoiceButton(ReviewItemAccessibleObject item, RecordChoice choice) : AccessibleObject
+            private sealed class FieldButton(ReviewItemAccessibleObject item, FieldAction choice) : AccessibleObject
             {
                 public override AccessibleObject? Parent => item.IsAttached ? item : null;
                 public override AccessibilityView View => item.View;

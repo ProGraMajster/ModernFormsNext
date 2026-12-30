@@ -24,7 +24,7 @@ review.SetRows([
 ]);
 ```
 
-The date was missing. The tags field was present with a null value and the import proposes an empty string. Missing, null and empty have separate display markers. Supply short single-line display strings that avoid collisions with localized markers.
+The date was missing. The tags field was present with a null value and the import proposes an empty string. Missing, null and empty have separate display markers. Display strings may contain line breaks, whitespace or the same characters as a marker.
 
 ## Configuration example
 
@@ -44,6 +44,14 @@ review.TryChoose("date", null);
 ```
 
 The saved snapshot still contains the date decision. Clearing it in the view leaves the date undecided. Refresh your summary after changing the filter too.
+
+## Inspecting full values
+
+Click or tap **Details** on any field, or focus the field and press Enter. A [DocumentViewer](document-viewer.md) replaces the list temporarily. It wraps the complete label, status and both values as plain text. Use the up and down buttons or Page Up and Page Down to read successive pages. Arrow keys scroll by a line. Home and End reach the first and last pages. Back or Escape returns focus to the same field without making a choice.
+
+A literal has a separate heading with its UTF-16 length. For example, a literal `(null)` appears below `Text [6]`, while a present null appears as `(null)` alone. Two spaces appear below `Text [2]`. The viewer receives the original string without trimming or markup interpretation. Translate `Literal`, `Missing`, `Null`, `Empty` and the navigation captions through `Labels`.
+
+Only the inspected field needs a document. Replacing the snapshot, changing the filter or changing captions closes the document so a reused key cannot keep stale details on screen.
 
 ## Properties
 
@@ -74,9 +82,9 @@ The Toolbox reads the Data category and the ChangedOnly property and ChoicesChan
 
 ## Accessibility and practical considerations
 
-Tab into the list, navigate with Home, End and arrows, then press K to keep, U to use or Delete to clear. Click or tap the corresponding action. Each logical field exposes its full label, status, both values and current decision. Editable fields have two invokable button children, including offscreen. Old actions retire on source or filter replacement.
+Tab into the list, navigate with Home, End and arrows, then press K to keep, U to use or Delete to clear. Click or tap the corresponding action. Each logical field exposes its full label, status, both values and current decision. Every field has an invokable Details button, including offscreen. Editable fields also have Keep and Use buttons. A choice change updates the logical field name and the state of both decision buttons. Old actions retire on source or filter replacement.
 
-The status is textual and the chosen action has a check mark and stronger outline. The columns stack when available width or larger text requires it. Long display strings use an ellipsis while the accessible description retains the full text. Avoid sensitive values in the supplied display text. Test translations at the target font scale.
+The status is textual and the chosen action has a check mark and stronger outline. The columns stack when available width or larger text requires it. The list shows single-line previews with ellipses. Inspect Details before deciding when a label or value is truncated. Avoid sensitive values in the supplied display text. Test translations at the target font scale.
 
 ## Related guides and API
 

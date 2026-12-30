@@ -50,19 +50,37 @@ public sealed record RecordComparisonRow(string Key, string Label, RecordDisplay
 /// <param name="Keep">Keep action.</param>
 /// <param name="Use">Use action.</param>
 /// <param name="Undecided">No explicit choice yet.</param>
+/// <param name="Details">Opens the full field and both values.</param>
+/// <param name="Back">Returns to the field list.</param>
+/// <param name="PreviousPage">Accessible name of the page-up button.</param>
+/// <param name="NextPage">Accessible name of the page-down button.</param>
+/// <param name="Literal">Identifies literal text followed by its UTF-16 length in brackets.</param>
 /// <remarks>Supply distinct nonblank translations. Defaults are English.</remarks>
 public sealed record RecordComparisonLabels(string Before = "Before", string After = "After",
     string Missing = "(missing)", string Null = "(null)", string Empty = "(empty)",
     string Unchanged = "Unchanged", string Added = "Added", string Modified = "Modified",
-    string Removed = "Removed", string Keep = "Keep", string Use = "Use", string Undecided = "Undecided")
+    string Removed = "Removed", string Keep = "Keep", string Use = "Use", string Undecided = "Undecided",
+    string Details = "Details", string Back = "Back", string PreviousPage = "Previous page",
+    string NextPage = "Next page", string Literal = "Text")
 {
     internal string Display(RecordDisplayValue? value) => value switch
     {
         null => Missing,
         { Text: null } => Null,
         { Text: "" } => Empty,
+        { } present when string.IsNullOrWhiteSpace(present.Text) || present.Text == Missing ||
+            present.Text == Null || present.Text == Empty => FullValue(present),
         { } present => present.Text
     };
+
+    internal string FullValue(RecordDisplayValue? value)
+        => value switch
+        {
+            null => Missing,
+            { Text: null } => Null,
+            { Text: "" } => Empty,
+            { Text: { } text } => $"{Literal} [{text.Length}]\n{text}"
+        };
 
     internal string Status(RecordChangeKind kind) => kind switch
     {

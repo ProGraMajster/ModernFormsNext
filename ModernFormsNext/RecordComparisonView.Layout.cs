@@ -17,10 +17,11 @@ public sealed partial class RecordComparisonView
         if (list is null || list.IsDisposed || IsDisposed || Disposing) return;
         line = Math.Max(24, (int)Math.Ceiling(CurrentStyle.GetFontSize() * CurrentStyle.GetLineHeight() * 1.5) + 4);
         target = Math.Max(48, line + 6);
+        if (details is { } panel) panel.Toolbar.Height = target;
         double heading = Math.Max(TextMeasurer.MeasureText(labels.Before, this).Width,
             TextMeasurer.MeasureText(labels.After, this).Width) / Scaling;
         stacked = Width < Math.Max(560, 2 * (heading + line * 6 + 32));
-        list.ItemSize = new Size(1, (stacked ? 6 : 4) * line + target + 20);
+        list.ItemSize = new Size(1, (stacked ? 6 : 4) * line + 2 * target + 28);
     }
 
     /// <inheritdoc/>
@@ -34,6 +35,8 @@ public sealed partial class RecordComparisonView
 
     /// <inheritdoc/>
     protected internal override void OnThemeChanged(EventArgs e) { base.OnThemeChanged(e); UpdateMetrics(); }
+
+    internal enum FieldAction { Keep, Use, Details }
 
     internal sealed class ReviewList : CollectionView, IItemContainerFactory<Control>
     {
@@ -55,18 +58,34 @@ public sealed partial class RecordComparisonView
         private RecordComparisonRow Item(int index) => (RecordComparisonRow)GetItem(index)!;
         internal string Describe(int index) => review.Describe(Item(index));
         internal bool Editable(int index) => Item(index).AllowChoice;
-        internal string Caption(RecordChoice choice) => review.labels.Decision(choice);
-        internal bool Chosen(int index, RecordChoice choice) => review.Choice(Item(index)) == choice;
-        internal Rectangle ActionBounds(int index, RecordChoice choice)
-            => GetItemContainer(index) is Field field ? field.ActionBounds(choice) : Rectangle.Empty;
+        internal string Caption(FieldAction action) => action switch
+        {
+            FieldAction.Details => review.labels.Details,
+            FieldAction.Keep => review.labels.Keep,
+            _ => review.labels.Use
+        };
 
-        internal bool Apply(int index, RecordChoice? choice)
+        internal bool Chosen(int index, FieldAction action) => action != FieldAction.Details &&
+            review.Choice(Item(index)) == (action == FieldAction.Keep ? RecordChoice.Keep : RecordChoice.Use);
+
+        internal Rectangle ActionBounds(int index, FieldAction action)
+            => GetItemContainer(index) is Field field ? field.ActionBounds(action) : Rectangle.Empty;
+
+        internal bool Apply(int index, FieldAction? action)
         {
             if (IsDisposed || !Visible || !Enabled || review.IsDisposed || review.Disposing ||
                 (uint)index >= (uint)ItemCount) return false;
             var row = Item(index);
-            return row.AllowChoice && review.byKey.TryGetValue(row.Key, out var current) &&
-                ReferenceEquals(current, row) && (review.Choice(row) == choice || review.TryChoose(row.Key, choice));
+            if (!review.byKey.TryGetValue(row.Key, out var position) || !ReferenceEquals(review.rows[position.All], row))
+                return false;
+            if (action == FieldAction.Details) return review.OpenDetails(index, row);
+            RecordChoice? choice = action switch
+            {
+                FieldAction.Keep => RecordChoice.Keep,
+                FieldAction.Use => RecordChoice.Use,
+                _ => null
+            };
+            return row.AllowChoice && (review.Choice(row) == choice || review.TryChoose(row.Key, choice));
         }
 
         protected override void OnItemKeyDown(KeyEventArgs e)
@@ -75,9 +94,15 @@ public sealed partial class RecordComparisonView
             // A recycled row can hand focus back to the list while its old selection
             // remains offscreen. Only a focused field accepts a decision shortcut.
             if (!e.Handled && !e.Control && !e.Alt && !e.Shift && index >= 0 &&
-                e.KeyCode is Keys.K or Keys.U or Keys.Delete)
+                e.KeyCode is Keys.K or Keys.U or Keys.Delete or Keys.Enter)
             {
-                e.Handled = Apply(index, e.KeyCode switch { Keys.K => RecordChoice.Keep, Keys.U => RecordChoice.Use, _ => null });
+                e.Handled = e.KeyCode switch
+                {
+                    Keys.Enter => Apply(index, FieldAction.Details),
+                    Keys.K => Apply(index, FieldAction.Keep),
+                    Keys.U => Apply(index, FieldAction.Use),
+                    _ => Apply(index, null)
+                };
                 return;
             }
             base.OnItemKeyDown(e);
@@ -88,7 +113,7 @@ public sealed partial class RecordComparisonView
     {
         private readonly RecordComparisonView review;
         private RecordComparisonRow? row;
-        private RecordChoice? pressed;
+        private FieldAction? pressed;
         private int pointer;
         private long binding;
 
@@ -110,23 +135,27 @@ public sealed partial class RecordComparisonView
             Invalidate();
         }
 
-        internal Rectangle ActionBounds(RecordChoice choice)
+        internal Rectangle ActionBounds(FieldAction choice)
         {
             var box = ClientRectangle;
             int gap = LogicalToDeviceUnits(8);
             int width = Math.Max(0, (box.Width - 3 * gap) / 2);
             int height = LogicalToDeviceUnits(review.target);
-            return new(box.Left + gap + (choice == RecordChoice.Keep ? 0 : width + gap),
+            if (choice == FieldAction.Details)
+                return new(box.Left + gap, box.Bottom - 2 * (height + gap), Math.Max(0, box.Width - 2 * gap), height);
+            return new(box.Left + gap + (choice == FieldAction.Keep ? 0 : width + gap),
                 box.Bottom - gap - height, width, height);
         }
 
-        private RecordChoice? Hit(Point point)
-            => ActionBounds(RecordChoice.Keep).Contains(point) ? RecordChoice.Keep :
-                ActionBounds(RecordChoice.Use).Contains(point) ? RecordChoice.Use : null;
+        private FieldAction? Hit(Point point)
+            => ActionBounds(FieldAction.Details).Contains(point) ? FieldAction.Details :
+                row?.AllowChoice != true ? null :
+                ActionBounds(FieldAction.Keep).Contains(point) ? FieldAction.Keep :
+                ActionBounds(FieldAction.Use).Contains(point) ? FieldAction.Use : null;
 
         protected override void OnMouseDown(MouseEventArgs e)
         {
-            pressed = e.Button == MouseButtons.Left && row is { AllowChoice: true } ? Hit(e.Location) : null;
+            pressed = e.Button == MouseButtons.Left && row is not null ? Hit(e.Location) : null;
             pointer = e.PointerId;
             base.OnMouseDown(e);
         }
@@ -155,7 +184,7 @@ public sealed partial class RecordComparisonView
                 version == binding && row is not null && !IsDisposed && Enabled && Visible &&
                 Hit(e.Location) == action && Parent is ReviewList owner &&
                 owner.TryGetCurrentItemIndex(this, out int index) && ReferenceEquals(owner.GetAccessibilityItem(index), row))
-                owner.Apply(index, action);
+                owner.Apply(index, action.Value);
         }
 
         protected override void OnPaint(PaintEventArgs e)
@@ -184,21 +213,23 @@ public sealed partial class RecordComparisonView
             TextAt(labels.Display(item.Before), 3, 0, side);
             TextAt(labels.After, after, offset, side);
             TextAt(labels.Display(item.After), after + 1, offset, side);
+            DrawChoice(FieldAction.Details);
             if (item.AllowChoice)
             {
-                DrawChoice(RecordChoice.Keep);
-                DrawChoice(RecordChoice.Use);
+                DrawChoice(FieldAction.Keep);
+                DrawChoice(FieldAction.Use);
             }
             e.Canvas.FillRectangle(new Rectangle(box.Left, box.Bottom - 1, box.Width, 1), Theme.BorderLowColor);
             if (Focused) e.Canvas.DrawFocusRectangle(box, 1);
 
-            void DrawChoice(RecordChoice choice)
+            void DrawChoice(FieldAction choice)
             {
                 var bounds = ActionBounds(choice);
                 if (bounds.Width <= 0) return;
-                bool chosen = decision == choice;
+                bool chosen = choice != FieldAction.Details &&
+                    decision == (choice == FieldAction.Keep ? RecordChoice.Keep : RecordChoice.Use);
                 e.Canvas.DrawRectangle(bounds, chosen ? CurrentStyle.GetForegroundColor() : Theme.BorderHighColor, chosen ? LogicalToDeviceUnits(2) : 1);
-                e.Canvas.DrawText((chosen ? "✓ " : "") + labels.Decision(choice), bounds, this,
+                e.Canvas.DrawText((chosen ? "✓ " : "") + review.list.Caption(choice), bounds, this,
                     ContentAlignment.MiddleCenter, maxLines: 1, ellipsis: true);
             }
         }

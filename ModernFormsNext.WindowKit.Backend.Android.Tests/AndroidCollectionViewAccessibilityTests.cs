@@ -21,7 +21,8 @@ public sealed class AndroidCollectionViewAccessibilityTests
         var field = session.Find(Assert.Single(session.Children(list)))!;
         Assert.Equal("Date, Added. Before: (missing). After: 1928. Undecided", field.Name);
         var actions = session.Children(field);
-        Assert.Equal(2, actions.Count);
+        Assert.Equal(3, actions.Count);
+        Assert.Equal("Details", session.Find(actions[2])!.Name);
         Assert.Equal("Keep", session.Find(actions[0])!.Name);
         Assert.True(session.Perform(actions[0], AndroidAccessibilityMapper.ActionClick, null, true));
         Assert.Equal(RecordChoice.Keep, review.GetChoices()["date"]);

@@ -37,9 +37,9 @@ public sealed class RecordComparisonHostTests
         host.LayoutUntilStable();
         Assert.True(list.ItemSize.Height < height);
         using var wide = window.CaptureRenderedSnapshot();
-        Assert.True(Ink(narrow, 2, 140, 4, height - 62) >= 6);
-        Assert.Equal(0, Ink(narrow, 245, 290, 4, height - 62));
-        Assert.True(Ink(wide, 485, 700, 4, list.ItemSize.Height - 62) >= 2);
+        Assert.True(Ink(narrow, 2, 140, 4, height - 123) >= 6);
+        Assert.Equal(0, Ink(narrow, 245, 290, 4, height - 123));
+        Assert.True(Ink(wide, 485, 700, 4, list.ItemSize.Height - 123) >= 2);
         Assert.NotEqual(narrow.GetPixel(3, 3), wide.GetPixel(3, 3));
 
         // Count separate horizontal bands of glyphs independently of font or theme color.

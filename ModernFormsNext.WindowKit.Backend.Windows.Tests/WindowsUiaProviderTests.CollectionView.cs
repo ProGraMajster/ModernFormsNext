@@ -19,7 +19,9 @@ public sealed partial class WindowsUiaProviderTests
         var list = Assert.IsType<WindowsUiaProvider>(provider.Navigate(NavigateDirection.FirstChild));
         var last = Assert.IsType<WindowsUiaProvider>(list.Navigate(NavigateDirection.LastChild));
         Assert.StartsWith("Field 99, Added", last.PlatformObject.Name);
-        var use = Assert.IsType<WindowsUiaProvider>(last.Navigate(NavigateDirection.LastChild));
+        var details = Assert.IsType<WindowsUiaProvider>(last.Navigate(NavigateDirection.LastChild));
+        Assert.Equal("Details", details.PlatformObject.Name);
+        var use = Assert.IsType<WindowsUiaProvider>(details.Navigate(NavigateDirection.PreviousSibling));
         Assert.Equal("Use", use.PlatformObject.Name);
         ((IInvokeProvider)use).Invoke();
         Assert.Equal(RecordChoice.Use, review.GetChoices()["99"]);
