@@ -1,4 +1,6 @@
 using System.Runtime.InteropServices;
+using ModernFormsNext.WindowKit.Input;
+using ModernFormsNext.WindowKit.Input.Platform;
 using Xunit;
 
 namespace ModernFormsNext.WindowKit.Backend.Windows.Tests;
@@ -92,6 +94,58 @@ public sealed class WindowsTextInputIntegrationTests
             Assert.False(old.CommitText("late"));
         }
         finally { form.Close(); }
+    }
+
+    [Fact]
+    public void UnicodeWindowInputPreservesLogicalOrderWhenCopiedFromReadOnlyTextBox()
+    {
+        using var form = new Form();
+        var editor = form.Controls.Add(new TextBox { MultiLine = true, Dock = DockStyle.Fill });
+        form.Show();
+        try
+        {
+            editor.Select();
+            const string text = "MTD 12 | שלום 34 | OK (1)";
+            var hwnd = form.PlatformHandle.Handle;
+            foreach (char character in text)
+            {
+                SendMessage(hwnd, 0x0100, (nint)0xE7, 1); // WM_KEYDOWN, VK_PACKET
+                SendMessage(hwnd, 0x0102, (nint)character, 1); // WM_CHAR
+            }
+            Assert.Equal(text, editor.Text);
+            editor.ReadOnly = true;
+
+            // Only the window is native. Keep both copy operations off the OS clipboard.
+            var clipboard = new TextClipboard();
+            using var scope = AvaloniaGlobals.PushServiceForTesting<IClipboard>(clipboard);
+            foreach (var (start, end) in new[] { (9, 16), (16, 9) })
+            {
+                editor.SelectionStart = start;
+                editor.SelectionEnd = end;
+                clipboard.Text = null;
+                editor.Copy();
+                Assert.Equal("שלום 34", clipboard.Text);
+                Assert.Equal(text, editor.Text);
+            }
+        }
+        finally { form.Close(); }
+    }
+
+    private sealed class TextClipboard : IClipboard
+    {
+        public string? Text { get; set; }
+
+        public Task SetTextAsync(string? value)
+        {
+            Text = value;
+            return Task.CompletedTask;
+        }
+
+        public Task<string?> GetTextAsync() => Task.FromResult(Text);
+        public Task ClearAsync() => SetTextAsync(null);
+        public Task<object?> GetDataAsync(string format) => throw new NotSupportedException();
+        public Task<string[]> GetFormatsAsync() => throw new NotSupportedException();
+        public Task SetDataObjectAsync(IDataObject data) => throw new NotSupportedException();
     }
 
     private static nint ReadContext(nint hwnd)

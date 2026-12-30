@@ -40,6 +40,32 @@ control.TextChanged += (_, _) => form.Text = control.Text;
 
 SelectAll() selects the content. Copy(), Cut() and Paste() use platform clipboard support. ScrollToCaret() reveals the active text position.
 
+## Mixed-direction output
+
+In the 2.0 development line, the default text layout places a number following
+a Hebrew phrase to the left of that phrase in a Latin paragraph. The digits
+keep their reading order. Selection endpoints are UTF-16 offsets into the
+original string, even when its visual order differs.
+
+```csharp
+var output = form.Controls.Add(new TextBox {
+    MultiLine = true,
+    ReadOnly = true,
+    Text = "MTD 12 | שלום 34 | OK (1)"
+});
+output.SelectionStart = 9;
+output.SelectionEnd = 16;
+```
+
+Copying this selection yields `שלום 34` in logical order. Read-only mode
+allows selection and copying. Clipboard availability depends on the platform.
+
+RichTextKit 0.7.178 resolves each paragraph separately at LF, CR or U+2029.
+Automatic base direction still follows the first strong character of the
+block. Custom renderers using explicit RichTextKit style directions should
+expect those spans to behave as directional isolates. Adjacent Arabic text
+can therefore shape differently across a style direction boundary.
+
 ## Events
 
 TextChanged observes text updates. TextCompositionChanged reports the current composition session separately from committed text.
