@@ -12,6 +12,58 @@ namespace ModernFormsNext.WindowKit.Backend.Android.Tests;
 [Collection(AndroidTextInputUiCollection.Name)]
 public sealed class AndroidWindowingContractTests
 {
+    [Fact]
+    public void DotMatrixUsesLiveAndroidDensityThemeAndPassiveTextBesideTouchTarget()
+    {
+        using var f = new Fixture();
+        using var form = new Form();
+        var display = form.Controls.Add(new DotMatrixDisplay {
+            Text = "-2٫5 שלום 😀", FixedCells = 2, Bounds = new(5, 5, 160, 75),
+            ScalePolicy = DotMatrixScaling.Text, TextAlign = ContentAlignment.TopLeft,
+            DotShape = DotMatrixShape.Square
+        });
+        var button = form.Controls.Add(new Button { Bounds = new(5, 100, 140, 40) });
+        int taps = 0;
+        button.Click += (_, _) => taps++;
+        form.Show();
+        var window = (AndroidWindowImpl)form.window;
+        f.Host.Geometry(window, new(400, 300), 2.25);
+        display.Style.FontSize = 28;
+        Assert.Equal(193.5f, display.MatrixBounds.Width);
+        var saved = Theme.GetValueSnapshot();
+        try {
+            using var bitmap = new SkiaSharp.SKBitmap(360, 168);
+            using var canvas = new SkiaSharp.SKCanvas(bitmap);
+            foreach (var theme in new[] { BuiltInTheme.Dark, BuiltInTheme.Light }) {
+                Theme.SetBuiltInTheme(theme);
+                display.RaisePaint(new PaintEventArgs(bitmap.Info, canvas, 2.25), includeBackground: true);
+                Assert.Equal(Theme.ForegroundColor, bitmap.GetPixel(6, 60));
+                Assert.Equal(193.5f, display.MatrixBounds.Width);
+            }
+        } finally {
+            Theme.ReplaceValuesWithoutNotification(saved);
+            Theme.NotifyChanged();
+        }
+        var host = (WindowKit.Platform.Accessibility.IPlatformAccessibilityHost)window.InputRoot!;
+        using var session = new Accessibility.AndroidAccessibilitySession(host);
+        session.Attach();
+        var node = host.AccessibilityRoot!.GetChild(0)!;
+        Assert.NotEqual(Accessibility.AndroidAccessibilitySession.InvalidId, session.Register(node));
+        var properties = Accessibility.AndroidAccessibilityMapper.Read(node);
+        Assert.Equal("android.widget.TextView", properties.ClassName);
+        Assert.Equal(display.Text, properties.Text);
+        Assert.False(properties.Editable || properties.Focusable);
+        Assert.Empty(Accessibility.AndroidAccessibilityMapper.Actions(node));
+        var input = (IWindowSurfaceInput)window.InputRoot!;
+        foreach (int y in new[] { 20, 115 }) {
+            input.Pointer(3, WindowSurfacePointerAction.Down, new(20, y));
+            input.Pointer(3, WindowSurfacePointerAction.Up, new(20, y));
+            Assert.False(display.Focused);
+            Assert.Equal(y == 20 ? 0 : 1, taps);
+        }
+        Assert.True(button.Focused);
+    }
+
     [Theory]
     [InlineData(ApplicationLifetimeMode.MainWindowClosed)]
     [InlineData(ApplicationLifetimeMode.LastWindowClosed)]

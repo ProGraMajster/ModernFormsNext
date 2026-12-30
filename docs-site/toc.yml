@@ -50,6 +50,8 @@
     items:
     - name: DateTimePicker
       href: content/docs/controls/date-time-picker.md
+    - name: DotMatrixDisplay
+      href: content/docs/controls/dot-matrix-display.md
     - name: Label
       href: content/docs/controls/label.md
     - name: LinkLabel

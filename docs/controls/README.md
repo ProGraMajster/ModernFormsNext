@@ -37,6 +37,7 @@ type.
 | Public type | Base type | Runtime path | Guide |
 | --- | --- | --- | --- |
 | `ModernFormsNext.DateTimePicker` | `Control` | Windows / experimental Android host | [DateTimePicker](date-time-picker.md) |
+| `ModernFormsNext.DotMatrixDisplay` | `Control` | Windows / experimental Android | [DotMatrixDisplay](dot-matrix-display.md) |
 | `ModernFormsNext.Label` | `Control` | Windows / experimental Android | [Label](label.md) |
 | `ModernFormsNext.LinkLabel` | `Label` | Windows / experimental Android | [LinkLabel](link-label.md) |
 | `ModernFormsNext.MarkdownEditor` | `Panel` | Windows / experimental Android | [MarkdownEditor](markdown-editor.md) |
