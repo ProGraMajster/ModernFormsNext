@@ -8,18 +8,22 @@ namespace ModernFormsNext.Tests;
 public sealed class TextBoxBidiTests
 {
     [Theory]
-    [InlineData(9, 16)]
-    [InlineData(16, 9)]
-    public void CopyPreservesLogicalOrder(int start, int end)
+    [InlineData(9, 16, "שלום 34")]
+    [InlineData(16, 9, "שלום 34")]
+    [InlineData(14, 16, "34")]
+    [InlineData(16, 14, "34")]
+    [InlineData(20, 23, "٤٥٦")]
+    [InlineData(23, 20, "٤٥٦")]
+    public void CopyPreservesLogicalOrder(int start, int end, string expected)
     {
         var clipboard = new ClipboardTestService.InMemoryClipboard();
         using var scope = AvaloniaGlobals.PushServiceForTesting<IClipboard>(clipboard);
-        const string text = "MTD 12 | שלום 34 | OK (1)";
+        string text = expected == "٤٥٦" ? "Zażółć 123 | שלום | ٤٥٦ | عالم (1)" : "MTD 12 | שלום 34 | OK (1)";
         using var box = new TextBox { ReadOnly = true, MultiLine = true, Text = text };
         box.SelectionStart = start;
         box.SelectionEnd = end;
         box.Copy();
-        Assert.Equal("שלום 34", clipboard.Text);
+        Assert.Equal(expected, clipboard.Text);
         Assert.Equal(text, box.Text);
     }
 
