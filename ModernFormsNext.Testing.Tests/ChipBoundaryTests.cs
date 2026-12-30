@@ -10,6 +10,135 @@ namespace ModernFormsNext.Testing.Tests;
 
 public sealed class ChipBoundaryTests
 {
+    [Fact]
+    public void DisplacementVetoPreventsInvalidationAndRetryPublishesInOrder()
+    {
+        using var host = ModernFormsTestHost.Create();
+        var group = new ChipGroup { SelectionRequired = true };
+        var a = group.Controls.Add(new Chip { Key = "a", Kind = ChipKind.Choice });
+        var b = group.Controls.Add(new Chip { Key = "b", Kind = ChipKind.Choice });
+        host.Show(group, 400, 120);
+        var events = new List<string>();
+        bool veto = true;
+        b.CheckedChanging += (_, _) => events.Add("approve b");
+        a.CheckedChanging += (_, e) => { events.Add("approve a"); e.Cancel = veto; };
+        a.Invalidated += (_, _) => events.Add("invalidate a");
+        b.Invalidated += (_, _) => events.Add("invalidate b");
+        a.CheckedChanged += (_, _) => events.Add("changed a");
+        b.CheckedChanged += (_, _) => events.Add("changed b");
+        Assert.False(b.Activate());
+        Assert.Equal(["approve b", "approve a"], events);
+        Assert.Equal("a", Assert.Single(group.SelectedKeys));
+        events.Clear();
+        veto = false;
+        Assert.True(b.Activate());
+        Assert.Equal(["approve b", "approve a", "invalidate a", "invalidate b", "changed a", "changed b"], events);
+        Assert.Equal("b", Assert.Single(group.SelectedKeys));
+    }
+
+    [Theory]
+    [InlineData("activate")]
+    [InlineData("disable")]
+    [InlineData("hide")]
+    public void InvalidatedSeesCommittedRequiredSelection(string action)
+    {
+        using var host = ModernFormsTestHost.Create();
+        var group = new ChipGroup { SelectionRequired = true };
+        var a = group.Controls.Add(new Chip { Key = "a", Kind = ChipKind.Filter });
+        var b = group.Controls.Add(new Chip { Key = "b", Kind = ChipKind.Filter });
+        host.Show(group, 400, 120);
+        Assert.Equal("a", Assert.Single(group.SelectedKeys));
+        var observed = new List<string[]>();
+        a.Invalidated += (_, _) => observed.Add(group.SelectedKeys.ToArray());
+        if (action == "activate") Assert.True(b.Activate());
+        else if (action == "disable") a.Enabled = false;
+        else a.Visible = false;
+        Assert.NotEmpty(observed);
+        Assert.All(observed, keys => Assert.Equal("b", Assert.Single(keys)));
+    }
+
+    [Theory]
+    [InlineData("activate")]
+    [InlineData("disable")]
+    [InlineData("hide")]
+    public void InvalidatedFailureKeepsCommitAndAllowsRetry(string action)
+    {
+        using var host = ModernFormsTestHost.Create();
+        var group = new ChipGroup { SelectionRequired = true };
+        var a = group.Controls.Add(new Chip { Key = "a", Kind = ChipKind.Filter });
+        var b = group.Controls.Add(new Chip { Key = "b", Kind = ChipKind.Filter });
+        host.Show(group, 400, 120);
+        var failure = new InvalidOperationException("observer");
+        bool armed = true;
+        a.Invalidated += (_, _) =>
+        {
+            if (!armed) return;
+            armed = false;
+            throw failure;
+        };
+        Assert.Same(failure, Record.Exception(() =>
+        {
+            if (action == "activate") b.Activate();
+            else if (action == "disable") a.Enabled = false;
+            else a.Visible = false;
+        }));
+        Assert.Equal("b", Assert.Single(group.SelectedKeys));
+        a.Enabled = a.Visible = true;
+        Assert.True(a.Activate());
+        Assert.Equal("a", Assert.Single(group.SelectedKeys));
+    }
+
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    [InlineData(true, true)]
+    public void InvalidatedCanRemoveCommittedTargetWithoutStaleNotification(bool repair, bool fail)
+    {
+        using var host = ModernFormsTestHost.Create();
+        var group = new ChipGroup { SelectionRequired = true };
+        var a = group.Controls.Add(new Chip { Key = "a", Kind = ChipKind.Filter });
+        using var b = group.Controls.Add(new Chip { Key = "b", Kind = ChipKind.Filter });
+        var c = group.Controls.Add(new Chip { Key = "c", Kind = ChipKind.Filter });
+        host.Show(group, 400, 120);
+        var failure = new InvalidOperationException("after removal");
+        string expected = repair ? "c" : "a";
+        int stale = 0;
+        b.CheckedChanged += (_, _) => stale++;
+        bool retry = false;
+        a.CheckedChanged += (_, _) =>
+        {
+            if (retry) return;
+            Assert.Equal(expected, Assert.Single(group.SelectedKeys));
+            if (!repair && !a.Checked) stale++;
+        };
+        bool armed = true;
+        a.Invalidated += (_, _) =>
+        {
+            if (!armed) return;
+            armed = false;
+            Assert.Equal("b", Assert.Single(group.SelectedKeys));
+            Assert.False(c.Activate());
+            group.Controls.Remove(b);
+            Assert.Equal(expected, Assert.Single(group.SelectedKeys));
+            if (fail) throw failure;
+        };
+        void Change()
+        {
+            if (repair) a.Enabled = false;
+            else Assert.True(b.Activate());
+        }
+        if (fail) Assert.Same(failure, Record.Exception(Change));
+        else Change();
+        Assert.False(armed);
+        Assert.Null(b.Parent);
+        Assert.Equal(0, stale);
+        Assert.Equal(expected, Assert.Single(group.SelectedKeys));
+        retry = true;
+        a.Enabled = true;
+        Assert.True((repair ? a : c).Activate());
+    }
+
     [Theory]
     [InlineData(false)]
     [InlineData(true)]

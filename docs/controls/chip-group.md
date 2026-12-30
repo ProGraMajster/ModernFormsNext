@@ -82,6 +82,14 @@ run after publication and see the committed tree.
 
 Observe CheckedChanged on each chip and read SelectedKeys. Required repair cannot be
 vetoed. During ordinary changes a CheckedChanging handler may veto the transaction.
+The group commits all affected Checked values before invalidating any chip for that
+selection change. Invalidated observers can read the new keys immediately. If an
+observer removes the selected chip, the group repairs required selection before
+removal returns and queues the repair notifications. Nested activation cannot
+override the change. An observer exception propagates without rolling back the
+committed selection. It can interrupt CheckedChanged delivery, so read SelectedKeys
+after handling an exception. Subsequent selection requests remain available.
+
 Handle RemovalRequested to edit the application's collection. Without that handler an
 accepted request leaves the borrowed list untouched. See [Chip event order](chip.md#events).
 

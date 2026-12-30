@@ -1,5 +1,6 @@
 using System.Collections.Specialized;
 using System.ComponentModel;
+using System.Runtime.ExceptionServices;
 
 namespace ModernFormsNext;
 
@@ -18,7 +19,8 @@ public sealed record ChipItem(string Key, Func<Chip> Create);
 /// </code></example>
 public sealed class ChipGroup : FlowLayoutPanel
 {
-    private bool multiple, required, roving, changing, repairing, dirty, replacing, retiring, arranging;
+    private bool multiple, required, roving, changing, publishingSelection, replacing, retiring, arranging;
+    private List<(Chip Chip, bool Value)>? pendingRepairs;
     internal bool Publishing { get; private set; }
     private int spacing = 6, generation;
     private string? anchor;
@@ -116,7 +118,7 @@ public sealed class ChipGroup : FlowLayoutPanel
                     throw new InvalidOperationException("A chip factory must return a fresh chip.");
                 prepared.Add(chip);
                 chip.Key = item.Key;
-                if (states.TryGetValue(item.Key, out bool value)) chip.SetChecked(value, false);
+                if (states.TryGetValue(item.Key, out bool value)) chip.CommitChecked(value);
             }
 
             ObjectDisposedException.ThrowIf(retiring || IsDisposed, this);
@@ -284,7 +286,7 @@ public sealed class ChipGroup : FlowLayoutPanel
 
     internal bool Change(Chip chip, bool value)
     {
-        if (changing || repairing || replacing || retiring || !chip.Eligible) return false;
+        if (changing || publishingSelection || replacing || retiring || !chip.Eligible) return false;
         var others = Chips.Where(c => c != chip && c.Checked && c.Eligible).ToArray();
         if (!value && required && others.Length == 0) return false;
         var clear = others.Where(c => value && (!multiple || (chip.Kind == ChipKind.Choice && c.Kind == ChipKind.Choice))).ToArray();
@@ -295,53 +297,90 @@ public sealed class ChipGroup : FlowLayoutPanel
             if (!chip.ApproveChange() || generation != version) return false;
             foreach (var previous in clear)
                 if (!previous.ApproveChange() || generation != version) return false;
-            // Commit every bit first so observers never see an intermediate empty or double choice.
-            foreach (var previous in clear) previous.SetChecked(false, false);
-            chip.SetChecked(value, false);
-            foreach (var previous in clear)
-                if (previous.Parent == this && !previous.IsDisposed && !previous.Checked) previous.NotifyChecked();
-            if (chip.Parent == this && !chip.IsDisposed && chip.Checked == value) chip.NotifyChecked();
+            var changes = new List<(Chip Chip, bool Value)>(clear.Length + 1);
+            foreach (var previous in clear) changes.Add((previous, false));
+            changes.Add((chip, value));
+            CommitSelection(changes, updateTabs: false);
             return true;
         }
         finally { changing = false; }
+    }
+
+    private void CommitSelection(List<(Chip Chip, bool Value)> changes, bool updateTabs)
+    {
+        foreach (var (chip, value) in changes) chip.CommitChecked(value);
+        // A callback may remove the new selection. Repair its replacement
+        // immediately but queue its notifications to avoid recursive publication.
+        if (publishingSelection)
+        {
+            (pendingRepairs ??= []).AddRange(changes);
+            return;
+        }
+
+        publishingSelection = true;
+        ExceptionDispatchInfo? failure = null;
+        try
+        {
+            while (true)
+            {
+                try
+                {
+                    if (updateTabs) UpdateTabs();
+                    PublishSelection(changes);
+                }
+                catch (Exception error) { failure ??= ExceptionDispatchInfo.Capture(error); }
+                if (pendingRepairs is null || retiring) break;
+                changes = pendingRepairs;
+                pendingRepairs = null;
+                updateTabs = true;
+            }
+            failure?.Throw();
+        }
+        finally
+        {
+            pendingRepairs = null;
+            publishingSelection = false;
+        }
+    }
+
+    private void PublishSelection(List<(Chip Chip, bool Value)> changes)
+    {
+        // A callback may detach an entry or trigger a newer required repair.
+        // Finish marking the surviving controls dirty even if an observer throws.
+        bool Current(Chip chip, bool value) => chip.Parent == this && !chip.IsDisposed && chip.Checked == value;
+        ExceptionDispatchInfo? failure = null;
+        foreach (var (chip, value) in changes)
+        {
+            if (!Current(chip, value)) continue;
+            try { chip.Invalidate(); }
+            catch (Exception error) { failure ??= ExceptionDispatchInfo.Capture(error); }
+        }
+        failure?.Throw();
+        foreach (var (chip, value) in changes)
+            if (Current(chip, value)) chip.NotifyChecked();
     }
 
     internal void Reconcile()
     {
         generation++;
         if (replacing || retiring || IsDisposed) return;
-        if (repairing) { dirty = true; return; }
-        repairing = true;
-        try
+        var chips = Chips.ToArray();
+        bool any = false, choice = false;
+        var changed = new List<(Chip Chip, bool Value)>();
+        foreach (var chip in chips.Where(c => c.Checked))
         {
-            do
+            if (!chip.Eligible || (!multiple && any) || (choice && chip.Kind == ChipKind.Choice))
             {
-                dirty = false;
-                var chips = Chips.ToArray();
-                bool any = false, choice = false;
-                var changed = new List<Chip>();
-                foreach (var chip in chips.Where(c => c.Checked))
-                {
-                    if (!chip.Eligible || (!multiple && any) || (choice && chip.Kind == ChipKind.Choice))
-                    {
-                        chip.SetChecked(false, false);
-                        changed.Add(chip);
-                        continue;
-                    }
-                    any = true;
-                    choice |= chip.Kind == ChipKind.Choice;
-                }
-                if (required && !any && chips.FirstOrDefault(c => c.Eligible) is { } first)
-                {
-                    first.SetChecked(true, false);
-                    changed.Add(first);
-                }
-                UpdateTabs();
-                foreach (var chip in changed)
-                    if (chip.Parent == this && !chip.IsDisposed) chip.NotifyChecked();
-            } while (dirty && !retiring);
+                changed.Add((chip, false));
+                continue;
+            }
+            any = true;
+            choice |= chip.Kind == ChipKind.Choice;
         }
-        finally { repairing = false; }
+        if (required && !any && chips.FirstOrDefault(c => c.Eligible) is { } first)
+            changed.Add((first, true));
+
+        CommitSelection(changed, updateTabs: true);
     }
 
     internal void UpdateTabs()

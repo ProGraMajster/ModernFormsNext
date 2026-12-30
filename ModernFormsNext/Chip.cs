@@ -305,12 +305,16 @@ public sealed partial class Chip : Control, ICommandBindingTargetProvider
         return !args.Cancel && Current(stamp);
     }
 
-    internal void SetChecked(bool value, bool notify = true)
+    // Invalidating a created control calls application code synchronously. A group
+    // must commit its entire selection before it can publish any part of it.
+    internal void CommitChecked(bool value) => selected = value;
+
+    private void SetChecked(bool value)
     {
         if (selected == value) return;
         selected = value;
         Invalidate();
-        if (notify) NotifyChecked();
+        NotifyChecked();
     }
 
     internal void NotifyChecked()
@@ -350,16 +354,16 @@ public sealed partial class Chip : Control, ICommandBindingTargetProvider
     protected override void OnEnabledChanged(EventArgs e)
     {
         RetireInput();
-        base.OnEnabledChanged(e);
         EligibilityChanged();
+        base.OnEnabledChanged(e);
     }
 
     /// <inheritdoc/>
     protected override void OnVisibleChanged(EventArgs e)
     {
         RetireInput();
-        base.OnVisibleChanged(e);
         EligibilityChanged();
+        base.OnVisibleChanged(e);
     }
 
     /// <inheritdoc/>
