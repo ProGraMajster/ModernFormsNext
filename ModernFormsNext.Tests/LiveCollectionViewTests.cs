@@ -15,10 +15,15 @@ public sealed class LiveCollectionViewTests
         private PropertyChangedEventHandler? handlers;
         public int Id { get; set; } = id;
         public int Score { get; set; } = score;
+        public bool FailSubscription { get; set; }
         public int Observers => handlers?.GetInvocationList().Length ?? 0;
         public event PropertyChangedEventHandler? PropertyChanged
         {
-            add => handlers += value;
+            add
+            {
+                handlers += value;
+                if (FailSubscription) throw new FormatException();
+            }
             remove => handlers -= value;
         }
         public void Signal(string? name = nameof(Score)) => handlers?.Invoke(this, new(name));
@@ -181,6 +186,188 @@ public sealed class LiveCollectionViewTests
     }
 
     [Fact]
+    public void BothEventStreamsReplayAndTrackOccurrenceAndCurrencyThroughTenThousandEdits()
+    {
+        Source source = [];
+        using var view = new LiveCollectionView<Item, int>(source, x => x.Id, []);
+        using var list = new CollectionView { ItemsSource = view };
+        using var binding = new BindingSource { DataSource = view };
+        var random = new Random(906825);
+        List<(int Token, Item Item)> model = [];
+        List<Item> collection = [], bindingList = [];
+        int token = 0, collections = 0, lists = 0;
+        bool filtered = false, sorted = false;
+
+        static void Replay(List<Item> mirror, int remove, int insert, Item? added, Item? prior)
+        {
+            if (remove >= 0)
+            {
+                if (prior is not null) Assert.Same(prior, mirror[remove]);
+                mirror.RemoveAt(remove);
+            }
+            if (insert >= 0) mirror.Insert(insert, added!);
+        }
+
+        view.CollectionChanged += (_, e) =>
+        {
+            Assert.Equal(lists, collections++);
+            if (e.Action == NotifyCollectionChangedAction.Reset) collection = [.. view];
+            else Replay(collection, e.OldStartingIndex, e.NewStartingIndex, (Item?)e.NewItems?[0], (Item?)e.OldItems?[0]);
+            Assert.True(collection.SequenceEqual(view, ReferenceEqualityComparer.Instance));
+        };
+        view.ListChanged += (_, e) =>
+        {
+            Assert.Equal(collections, ++lists);
+            int at = e.NewIndex;
+            switch (e.ListChangedType)
+            {
+                case ListChangedType.Reset: bindingList = [.. view]; break;
+                case ListChangedType.ItemAdded: bindingList.Insert(at, view[at]); break;
+                case ListChangedType.ItemDeleted: bindingList.RemoveAt(at); break;
+                case ListChangedType.ItemChanged: bindingList[at] = view[at]; break;
+                case ListChangedType.ItemMoved:
+                    var moved = bindingList[e.OldIndex];
+                    bindingList.RemoveAt(e.OldIndex);
+                    bindingList.Insert(at, moved);
+                    break;
+                default: Assert.Fail("Unexpected binding notification"); break;
+            }
+            Assert.True(bindingList.SequenceEqual(view, ReferenceEqualityComparer.Instance));
+        };
+
+        List<(int Token, Item Item)> Visible()
+        {
+            var rows = model.Where(x => !filtered || x.Item.Score > 1);
+            return (sorted ? rows.OrderByDescending(x => x.Item.Score).ThenBy(x => x.Item.Id) : rows).ToList();
+        }
+
+        for (int step = 0; step < 10_000; step++)
+        {
+            var before = Visible();
+            int position = before.Count == 0 ? -1 : random.Next(before.Count);
+            list.SelectedIndex = position;
+            if (position >= 0) binding.Position = position;
+            int selected = position < 0 ? -1 : before[position].Token;
+            int index = random.Next(model.Count);
+            int op = model.Count == 0 ? 0 : model.Count > 24 ? 2 : random.Next(10);
+            int events = collections;
+            switch (op)
+            {
+                case 0:
+                case 1:
+                    var add = op == 0 ? new Item(random.Next(5), random.Next(6)) : source[index];
+                    int at = random.Next(model.Count + 1);
+                    source.Insert(at, add);
+                    model.Insert(at, (++token, add));
+                    break;
+                case 2:
+                    source.RemoveAt(index);
+                    model.RemoveAt(index);
+                    break;
+                case 3:
+                    int destination = random.Next(model.Count);
+                    var moved = model[index];
+                    source.Move(index, destination);
+                    model.RemoveAt(index);
+                    model.Insert(destination, moved);
+                    break;
+                case 4:
+                case 5:
+                    var prior = model[index];
+                    var replacement = new Item((prior.Item.Id + op - 4) % 5, 5 - prior.Item.Score);
+                    source[index] = replacement;
+                    model[index] = (op == 4 ? prior.Token : ++token, replacement);
+                    break;
+                case 6:
+                    filtered = !filtered;
+                    view.Filter = filtered ? x => x.Score > 1 : null;
+                    break;
+                case 7:
+                    sorted = !sorted;
+                    if (sorted) view.SetSort(LiveSort<Item>.By(x => x.Score, true), LiveSort<Item>.By(x => x.Id));
+                    else view.SetSort();
+                    break;
+                case 8:
+                    source[index].Score = random.Next(6);
+                    source[index].Signal();
+                    break;
+                default:
+                    var rows = source.Reverse().ToArray();
+                    var byKey = model.ToLookup(x => x.Item.Id);
+                    model.Clear();
+                    foreach (var row in rows)
+                    {
+                        int ordinal = model.Count(x => x.Item.Id == row.Id);
+                        model.Add((byKey[row.Id].ElementAt(ordinal).Token, row));
+                    }
+                    using (view.DeferRefresh())
+                    {
+                        using (view.DeferRefresh()) source.Reset(rows);
+                        rows[0].Signal();
+                        Assert.Equal(events, collections);
+                    }
+                    break;
+            }
+            var expected = Visible();
+            int mapped = expected.FindIndex(x => x.Token == selected);
+            int currency = mapped >= 0 ? mapped : expected.Count == 0 ? -1 : Math.Clamp(position, 0, expected.Count - 1);
+            Assert.Equal(mapped, list.SelectedIndex);
+            Assert.Equal(currency, binding.Position);
+            Assert.True(expected.Select(x => x.Item).SequenceEqual(view, ReferenceEqualityComparer.Instance), $"Step {step}");
+            Assert.True(collection.SequenceEqual(view, ReferenceEqualityComparer.Instance));
+            Assert.True(bindingList.SequenceEqual(view, ReferenceEqualityComparer.Instance));
+            Assert.Equal(collections, lists);
+            bool changed = !before.Select(x => x.Token).SequenceEqual(expected.Select(x => x.Token))
+                || !before.Select(x => x.Item).SequenceEqual(expected.Select(x => x.Item), ReferenceEqualityComparer.Instance);
+            Assert.InRange(collections - events, changed || op >= 6 ? 1 : 0, 1);
+        }
+    }
+
+    [Fact]
+    public void FailedResetReleasesObsoleteObserversAndCanRetrySubscription()
+    {
+        var hidden = new Item(1, 0);
+        Source source = [hidden];
+        using var view = new LiveCollectionView<Item, int>(source, x => x.Id < 0 ? throw new FormatException() : x.Id, []);
+        view.Filter = x => x.Score > 0;
+        var next = new Item(-1, 3);
+        Assert.Throws<FormatException>(() => source.Reset([next]));
+        Assert.Equal(0, hidden.Observers);
+        next.Id = 2;
+        next.FailSubscription = true;
+        Assert.Throws<FormatException>(view.Refresh);
+        Assert.Equal(0, next.Observers);
+        next.FailSubscription = false;
+        view.Refresh();
+        Assert.Equal(1, next.Observers);
+        Assert.Same(next, Assert.Single(view));
+        Assert.Throws<FormatException>(() => view.Filter = _ => throw new FormatException());
+        Assert.Equal(0, next.Observers);
+        Assert.Same(next, Assert.Single(view));
+        view.Filter = null;
+        Assert.Equal(1, next.Observers);
+    }
+
+    [Fact]
+    public void DisposedScopeDoesNotPinDisposedView()
+    {
+        var (scope, weak) = CreateDisposedScope();
+        scope.Dispose();
+        GC.Collect();
+        GC.WaitForPendingFinalizers();
+        GC.Collect();
+        Assert.False(weak.IsAlive);
+        GC.KeepAlive(scope);
+    }
+
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static (IDisposable, WeakReference) CreateDisposedScope()
+    {
+        using var view = new LiveCollectionView<int, int>([1], i => i);
+        return (view.DeferRefresh(), new WeakReference(view));
+    }
+
+    [Fact]
     public void ThrowingAndReentrantCallbacksNeverExposePartialOrder()
     {
         Source source = [new(1, 2), new(2, 1)];
@@ -317,6 +504,68 @@ public sealed class LiveCollectionViewTests
         view.Dispose();
         scope.Dispose();
         Assert.Throws<ObjectDisposedException>(view.Refresh);
+    }
+
+    private readonly record struct ValueRow(int Id, int Score);
+    private sealed record ImmutableRow(int Id, int Score);
+
+    [Fact]
+    public void ExplicitSignalRereadsPlainImmutableRowsAndValueTypeReplacements()
+    {
+        List<ImmutableRow> rows = [new(7, 1)];
+        using var view = new LiveCollectionView<ImmutableRow, int>(rows, x => x.Id) { Filter = x => x.Score > 0 };
+        rows[0] = new(7, 0);
+        view.NotifyItemChanged(0);
+        Assert.Empty(view);
+
+        List<ValueRow> values = [new(7, 1), new(8, 2)];
+        using var sorted = new LiveCollectionView<ValueRow, int>(values, x => x.Id);
+        sorted.SetSort(LiveSort<ValueRow>.By(x => x.Score));
+        using var list = new CollectionView { ItemsSource = sorted, SelectedIndex = 0 };
+        values[0] = new(7, 3);
+        sorted.NotifyItemChanged(0);
+        Assert.Equal(1, list.SelectedIndex);
+        Assert.Equal(values[0], list.SelectedItem);
+        values[0] = new(9, 0);
+        sorted.NotifyItemChanged(0);
+        Assert.Equal(-1, list.SelectedIndex);
+        Assert.Equal(values[0], sorted[0]);
+    }
+
+    [Fact]
+    public void ExplicitReplacementTracksOldAndNewRepeatsAndDetachesLastOccurrence()
+    {
+        var old = new Item(1, 1);
+        var next = new Item(2, 0);
+        List<Item> rows = [old, old, next];
+        using var view = new LiveCollectionView<Item, int>(rows, x => x.Id, []) { Filter = x => x.Score > 0 };
+        old.Score = 0;
+        next.Score = 2;
+        rows[0] = next;
+        view.NotifyItemChanged(0);
+        Assert.Collection(view, x => Assert.Same(next, x), x => Assert.Same(next, x));
+        Assert.Equal(1, old.Observers);
+        Assert.Equal(1, next.Observers);
+        rows[1] = next;
+        view.NotifyItemChanged(1);
+        Assert.Equal(0, old.Observers);
+        Assert.Equal(1, next.Observers);
+        Assert.Equal(3, view.Count);
+    }
+
+    [Fact]
+    public void BindingListWithoutCollectionNotificationsRequiresExplicitStructuralRefresh()
+    {
+        BindingList<int> values = [1];
+        using var view = new LiveCollectionView<int, int>(values, i => i);
+        int events = 0;
+        view.ListChanged += (_, _) => events++;
+        values.Add(2);
+        Assert.Single(view);
+        Assert.Equal(0, events);
+        view.Refresh();
+        Assert.Equal([1, 2], view);
+        Assert.Equal(1, events);
     }
 
     [Fact]

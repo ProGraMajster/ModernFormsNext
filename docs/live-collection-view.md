@@ -84,14 +84,17 @@ notification throws before publication, but the underlying collection may
 already have changed. Stop the worker and call `Refresh()` on the owner.
 There is no background scheduler or locking.
 
-- Observable collections report indexed edits. For a plain list or an
-  unreported structural edit call `Refresh()`. Set `liveProperties` to an
+- The projection listens for structural edits through `INotifyCollectionChanged`.
+  For a plain list or a `BindingList<T>` that only raises `ListChanged`,
+  call `Refresh()` after additions, removals or moves. Set `liveProperties` to an
   empty array for all properties or provide exact case-sensitive names,
   including dependencies of the key, filter, sort and display. Null or empty
   property names signal all. Each observable reference is subscribed once,
   including filtered items. For trimming, use typed selectors and
-  `NotifyItemChanged(sourceIndex)` with the unsorted index. It also refreshes
-  repeated references. No property paths or member discovery are needed.
+  `NotifyItemChanged(sourceIndex)` with the unsorted index. This re-reads a
+  same-index replacement (including an immutable record or struct) and
+  refreshes repeats of both references. It cannot infer unreported moves.
+  No property paths or member discovery are needed.
 - Nested `DeferRefresh()` scopes can close in any order. Use `using` so
   exceptions release scopes. The last disposal publishes pending edits once.
   Earlier reads see the old membership and order, while borrowed objects
@@ -106,8 +109,9 @@ There is no background scheduler or locking.
   both are present. Use typed ordering on the view. BindingSource string
   filtering and property-descriptor sorting remain delegated capabilities.
 - Keep selectors and comparers pure. Failed evaluation propagates and preserves
-  the previous published order. Correct the requested settings or data and
-  refresh. Comparison exceptions may be wrapped by the runtime. Reentrant
+  the previous published order. Item observers detach on failure. Correct
+  the requested settings or data and refresh to rebuild the subscriptions.
+  Comparison exceptions may be wrapped by the runtime. Reentrant
   edits during evaluation restart the pass. Edits during callbacks wait until
   both notification paths finish. The first subscriber failure is rethrown
   after delivery. A loop that does not stabilize within 64 passes throws.

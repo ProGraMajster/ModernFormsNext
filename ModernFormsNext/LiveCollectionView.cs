@@ -77,6 +77,7 @@ public sealed class LiveCollectionView<T, TKey> : IReadOnlyList<T>, INotifyColle
     private Predicate<T>? filter;
     private LiveSort<T>[] sorts = [];
     private Row[] visible = [];
+    private (TKey Key, long Id)[]? recovery;
     private long nextId;
     private int deferrals;
     private volatile bool disposed;
@@ -84,7 +85,8 @@ public sealed class LiveCollectionView<T, TKey> : IReadOnlyList<T>, INotifyColle
     private NotifyCollectionChangedEventArgs? singleEdit;
 
     /// <summary>Creates a source-order snapshot and observes subsequent collection notifications when available.</summary>
-    /// <param name="source">Synchronous, indexed source. Call Refresh after unreported edits.</param>
+    /// <param name="source">Synchronous, indexed source. Only INotifyCollectionChanged supplies structural
+    /// notifications. For plain lists and BindingList sources without it, call Refresh after structural edits.</param>
     /// <param name="key">Pure logical key selector. Equal keys are disambiguated by occurrence.</param>
     /// <param name="liveProperties">Null disables item tracking (default). Empty observes all properties.
     /// Otherwise supply exact names used by the key, predicate, ordering and display.</param>
@@ -95,8 +97,11 @@ public sealed class LiveCollectionView<T, TKey> : IReadOnlyList<T>, INotifyColle
         this.source = source ?? throw new ArgumentNullException(nameof(source));
         this.key = key ?? throw new ArgumentNullException(nameof(key));
         properties = liveProperties is null ? null : new(liveProperties, StringComparer.Ordinal);
-        if (source is INotifyCollectionChanged changes) changes.CollectionChanged += SourceChanged;
-        try { Refresh(); }
+        try
+        {
+            if (source is INotifyCollectionChanged changes) changes.CollectionChanged += SourceChanged;
+            Refresh();
+        }
         catch { Dispose(); throw; }
     }
 
@@ -142,7 +147,9 @@ public sealed class LiveCollectionView<T, TKey> : IReadOnlyList<T>, INotifyColle
         Invalidate();
     }
 
-    /// <summary>Re-evaluates a source occurrence and all repeats of the same reference after an unobserved edit.</summary>
+    /// <summary>Re-reads one source occurrence after a property edit or same-index replacement.</summary>
+    /// <remarks>Preserves a matching key and re-evaluates repeats of both old and new references.
+    /// Use Refresh after unreported structural edits, including moves.</remarks>
     /// <param name="sourceIndex">Zero-based source index, before sorting or filtering.</param>
     /// <exception cref="ArgumentOutOfRangeException">Index outside the current source.</exception>
     public void NotifyItemChanged(int sourceIndex)
@@ -152,8 +159,13 @@ public sealed class LiveCollectionView<T, TKey> : IReadOnlyList<T>, INotifyColle
         if (!reload && slots.Count == source.Count)
         {
             var slot = slots[sourceIndex];
-            slots[sourceIndex] = slot with { Changed = true };
-            if (!typeof(T).IsValueType && slot.Item is object item) changedItems.Add(item);
+            T current = source[sourceIndex];
+            slots[sourceIndex] = new(current, slot.Previous, true);
+            if (!typeof(T).IsValueType)
+            {
+                if (slot.Item is object old) changedItems.Add(old);
+                if (current is object item) changedItems.Add(item);
+            }
         }
         else reload = true;
         Request(null);
@@ -173,10 +185,10 @@ public sealed class LiveCollectionView<T, TKey> : IReadOnlyList<T>, INotifyColle
         private LiveCollectionView<T, TKey>? target = view;
         public void Dispose()
         {
-            if (target is not { disposed: false } current) return;
-            current.Verify();
+            if (target is not { } current) return;
+            if (!current.disposed) current.Verify();
             target = null;
-            if (--current.deferrals == 0) current.Drain();
+            if (!current.disposed && --current.deferrals == 0) current.Drain();
         }
     }
 
@@ -303,7 +315,13 @@ public sealed class LiveCollectionView<T, TKey> : IReadOnlyList<T>, INotifyColle
                 }
                 catch
                 {
-                    // Keep the previous published order and retry against the actual source.
+                    // Keep only the published snapshot and key history. A failed reset may
+                    // precede observer reconciliation, or an event add accessor may throw
+                    // after attaching. Never pin removed, invisible rows until the next edit.
+                    recovery ??= Identities();
+                    slots.Clear();
+                    singleEdit = null;
+                    DetachItems();
                     dirty = reload = true;
                     throw;
                 }
@@ -317,6 +335,7 @@ public sealed class LiveCollectionView<T, TKey> : IReadOnlyList<T>, INotifyColle
                 }
                 slots.Clear();
                 slots.AddRange(input);
+                recovery = null;
                 changedItems.Clear();
                 reload = requery = false;
                 var previous = visible;
@@ -328,21 +347,24 @@ public sealed class LiveCollectionView<T, TKey> : IReadOnlyList<T>, INotifyColle
         failure?.Throw();
     }
 
+    private (TKey Key, long Id)[] Identities() => slots
+        .Where(slot => slot.Previous is not null)
+        .Select(slot => (slot.Previous!.Key, slot.Previous.Id)).ToArray();
+
     private Slot[] ReadSource()
     {
         var items = source!.ToArray();
         var input = new Slot[items.Length];
-        Dictionary<TKey, Queue<Row>> matches = [];
-        foreach (var slot in slots.ToArray())
+        Dictionary<TKey, Queue<long>> matches = [];
+        foreach (var (oldKey, id) in recovery ?? Identities())
         {
-            if (slot.Previous is not { } row) continue;
-            if (!matches.TryGetValue(row.Key, out var queue)) matches.Add(row.Key, queue = new());
-            queue.Enqueue(row);
+            if (!matches.TryGetValue(oldKey, out var queue)) matches.Add(oldKey, queue = new());
+            queue.Enqueue(id);
         }
         for (int i = 0; i < items.Length; i++)
         {
             var value = GetKey(items[i]);
-            long id = matches.TryGetValue(value, out var queue) && queue.TryDequeue(out var old) ? old.Id : ++nextId;
+            long id = matches.TryGetValue(value, out var queue) && queue.TryDequeue(out var old) ? old : ++nextId;
             input[i] = new(items[i], new(items[i], value, id, false), true);
         }
         return input;
@@ -464,6 +486,13 @@ public sealed class LiveCollectionView<T, TKey> : IReadOnlyList<T>, INotifyColle
         }
     }
 
+    private void DetachItems()
+    {
+        foreach (var item in observed) item.PropertyChanged -= PropertyChanged;
+        observed.Clear();
+        changedItems.Clear();
+    }
+
     /// <summary>Detaches observers and releases all rows, delegates and subscribers. Repeated calls have no effect.</summary>
     /// <remarks>Detach consumers first. After disposal Count is zero and mutations throw.</remarks>
     public void Dispose()
@@ -472,9 +501,8 @@ public sealed class LiveCollectionView<T, TKey> : IReadOnlyList<T>, INotifyColle
         Verify();
         disposed = true;
         if (source is INotifyCollectionChanged changes) changes.CollectionChanged -= SourceChanged;
-        foreach (var item in observed) item.PropertyChanged -= PropertyChanged;
-        observed.Clear();
-        changedItems.Clear();
+        DetachItems();
+        recovery = null;
         slots.Clear();
         visible = [];
         sorts = [];
