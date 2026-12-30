@@ -23,6 +23,9 @@
 
   <ItemGroup>
     <ProjectReference Include="..\ModernFormsNext.Testing\ModernFormsNext.Testing.csproj" />
+    <Compile Include="../samples/ControlGallery/Panels/ToolBarPanel.cs" Link="Gallery/ToolBarPanel.cs" />
+    <Compile Include="../samples/ControlGallery/ImageLoader.cs" Link="Gallery/ImageLoader.cs" />
+    <None Include="../samples/ControlGallery/Images/compress.png;../samples/ControlGallery/Images/delete-red.png;../samples/ControlGallery/Images/folder-add.png;../samples/ControlGallery/Images/folder-up.png;../samples/ControlGallery/Images/search.png" Link="Images/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <Compile Include="../scripts/tests/fixtures/SkiaQualification/TextCorpus.cs" Link="TextCorpus.cs" />
     <Compile Include="..\samples\ModernFormsNext.CrossPlatform.Sample\BindingNavigatorCertification.cs" Link="BindingNavigatorCertification.cs" />
     <Compile Include="..\samples\ModernFormsNext.CrossPlatform.Sample\ToolTipCertification.cs" Link="ToolTipCertification.cs" />

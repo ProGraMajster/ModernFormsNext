@@ -25,7 +25,8 @@ namespace ControlGallery.Panels
             more2.Items.Add ("Apps");
             more2.Items.Add ("Games");
 
-            var tb = new ToolBar ();
+            var status = Controls.Add(new Label { Dock = DockStyle.Bottom, Text = "Resize the window and open More" });
+            var tb = new ToolBar { AllowOverflow = true };
 
             tb.Items.Add (new MenuItem ("Parent Folder", ImageLoader.Get ("folder-up.png")));
             tb.Items.Add (new MenuItem ("New Folder", ImageLoader.Get ("folder-add.png")));
@@ -51,6 +52,18 @@ namespace ControlGallery.Panels
             tb.Items.Add (new MenuItem ("Email"));
             tb.Items.Add (new MenuItem ("Zip", ImageLoader.Get ("compress.png")) { Enabled = false });
 
+            tb.Items[0].OverflowPriority = int.MaxValue;
+            search.OverflowPriority = -1;
+            tb.Items.Add(new MenuSeparatorItem());
+            foreach (var name in new[] { "Preview", "Copy", "Paste", "Rename", "Properties", "Refresh" }) {
+                var action = tb.Items.Add(name);
+                action.ToolTipText = "Run " + name;
+                action.Click += (_, _) => {
+                    action.Checked = !action.Checked;
+                    status.Text = $"{name} {(action.Checked ? "on" : "off")}";
+                };
+            }
+            more.Items[2].Click += (_, _) => status.Text = "Search games";
             Controls.Add (tb);
 
         }

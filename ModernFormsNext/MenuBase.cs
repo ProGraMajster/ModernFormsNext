@@ -11,6 +11,27 @@ namespace ModernFormsNext
     public abstract class MenuBase : Control
     {
         private readonly MenuItem root_item;
+        internal MenuItem RootItem => root_item;
+        internal virtual System.Collections.Generic.IEnumerable<MenuItem> DisplayItems => Items;
+        private MenuItem? pressedItem;
+
+        internal void CancelMenuPress() => pressedItem = null;
+
+        /// <inheritdoc/>
+        protected override void OnMouseDown(MouseEventArgs e)
+        {
+            if (GetTopLevelMenu() is ToolBar { AllowOverflow: true })
+                pressedItem = GetItemAtLocation(e.Location);
+            base.OnMouseDown(e);
+        }
+
+        internal bool AcceptPress(MenuItem? item)
+        {
+            if (GetTopLevelMenu() is not ToolBar { AllowOverflow: true }) return true;
+            var pressed = pressedItem;
+            pressedItem = null;
+            return pressed != null && pressed == item;
+        }
 
         internal override void RefreshRoutedCommandSource() => root_item?.RefreshCommandContext();
 
@@ -69,7 +90,13 @@ namespace ModernFormsNext
         /// <summary>
         /// Get the MenuItem at the specified location.
         /// </summary>
-        public MenuItem? GetItemAtLocation (Point location) => Items.FirstOrDefault (item => item.Bounds.Contains (location));
+        /// <param name="location">A point in client device pixels.</param>
+        /// <returns>The displayed item, including the More button, or null outside all items.</returns>
+        public MenuItem? GetItemAtLocation (Point location)
+        {
+            if (this is ToolBar bar) bar.EnsureLayout();
+            return DisplayItems.FirstOrDefault(item => item.Bounds.Contains(location));
+        }
 
         /// <summary>
         /// Get the top level Menu control, if any.
@@ -98,7 +125,8 @@ namespace ModernFormsNext
         protected virtual bool IsTopLevelMenu => false;
 
         /// <summary>
-        /// Gets the collection of menu items contained by this Menu.
+        /// Gets this menu's items. An adaptive toolbar retains every logical item here.
+        /// The More popup exposes a read-only view of the borrowed items.
         /// </summary>
         public virtual MenuItemCollection Items => root_item.Items;
 
@@ -113,6 +141,7 @@ namespace ModernFormsNext
             base.OnClick (e);
 
             var clicked_item = GetItemAtLocation (e.Location);
+            if (!AcceptPress(clicked_item)) return;
 
             // Clicking the currently dropped down item releases the menu
             if (IsActivated && IsReleaseOnClick && clicked_item == SelectedItem) {
@@ -126,7 +155,10 @@ namespace ModernFormsNext
                     SelectedItem = clicked_item;
                     clicked_item.OnClick (e);
                     OnItemClicked (e, clicked_item);
-                    Activate ();
+                    if (this is ToolBar { AllowOverflow: true } && !clicked_item.HasItems)
+                        Deactivate();
+                    else if (this is not ToolBar { AllowOverflow: true } || clicked_item.IsDropDownOpened)
+                        Activate ();
                 }
             } else {
                 Deactivate ();
@@ -170,10 +202,11 @@ namespace ModernFormsNext
         }
 
         /// <summary>
-        /// Gets or sets the currently selected menu item.
+        /// Gets or sets the currently selected item on this surface, including More when expanded.
+        /// Returns null when no displayed item is selected.
         /// </summary>
         public MenuItem? SelectedItem {
-            get => Items.FirstOrDefault (tp => tp.Selected);
+            get => DisplayItems.FirstOrDefault (tp => tp.Selected);
             internal set {
                 var old = SelectedItem;
 
@@ -194,9 +227,9 @@ namespace ModernFormsNext
         }
 
         // Sets the specified item (or none) as the active hover.
-        private void SetHover (MenuItem? item)
+        internal void SetHover (MenuItem? item)
         {
-            var old = Items.FirstOrDefault (tp => tp.Hovered);
+            var old = DisplayItems.FirstOrDefault (tp => tp.Hovered);
 
             if (item is null || item != old) {
                 // Clear any existing hovers

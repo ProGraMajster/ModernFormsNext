@@ -590,6 +590,8 @@ public sealed partial class WindowsUiaProviderTests
             Assert.True(root.GetProperty("HasKeyboardFocus").GetBoolean());
             Assert.False(root.GetProperty("DisabledCommandIsEnabled").GetBoolean());
             Assert.True(root.GetProperty("NameEventReceived").GetBoolean());
+            Assert.True(root.GetProperty("PopupVisible").GetBoolean());
+            Assert.True(root.GetProperty("OverflowInvoked").GetBoolean());
 
             Assert.Equal("INVOKED", await ReadLineStartingWithAsync(host, "INVOKED", timeout.Token));
         }

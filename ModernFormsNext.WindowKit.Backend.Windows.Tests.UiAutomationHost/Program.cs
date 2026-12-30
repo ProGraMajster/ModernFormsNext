@@ -170,6 +170,13 @@ button.Command = new DelegateCommand(parameter =>
 });
 
 form.Controls.Add(button);
+var toolbar = form.Controls.Add(new ToolBar {
+    AllowOverflow = true, Dock = DockStyle.None, Bounds = new Rectangle(24, 160, 64, 40)
+});
+for (int i = 0; i < 12; i++) toolbar.Items.Add($"Overflow command {i}");
+int executions = 0;
+toolbar.Items[3].Click += (_, _) => toolbar.AccessibleName = $"Executed {++executions}";
+toolbar.AccessibleAutomationId = "uia.integration.toolbar";
 form.Controls.Add(new Button {
     AccessibleAutomationId = "uia.integration.disabled-command",
     Text = "Unavailable command",

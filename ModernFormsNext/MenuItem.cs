@@ -24,6 +24,58 @@ namespace ModernFormsNext
         private CommandSource? commandSource;
         private bool commandEnabled = true;
         private bool disposed;
+        private int overflowPriority;
+        private SKBitmap? image;
+        private Padding padding = new Padding(14, 3, 14, 3);
+        private Padding margin = Padding.Empty;
+        internal ToolBar? Toolbar => LogicalOwnerControl as ToolBar;
+        internal MenuDropDown? OpenMenu => dropdown is { Visible: true } ? dropdown : null;
+
+        internal MenuItem(ToolBar owner, System.Collections.Generic.List<MenuItem> borrowed)
+        {
+            Parent = owner.RootItem;
+            items = new MenuItemCollection(this, borrowed);
+        }
+
+        internal void PopupHidden()
+        {
+            selected = IsDropDownOpened = false;
+            foreach (var child in Items) {
+                if (child.ParentControl != dropdown) continue;
+                child.HideDropDown();
+                child.ParentControl = null;
+                child.SetBounds(0, 0, 0, 0);
+            }
+        }
+
+        internal void ReleasePopup()
+        {
+            if (dropdown is null) return;
+            HideDropDown();
+            dropdown.ReleaseWindow();
+            dropdown = null;
+            if (items is null) return;
+            foreach (var child in items) {
+                child.ParentControl = null;
+                child.ReleasePopup();
+            }
+        }
+
+        /// <summary>Gets or sets how strongly a toolbar should retain this command on its primary strip.</summary>
+        /// <value>Any integer. The default is zero. Higher values stay longer, with earlier items winning ties.</value>
+        /// <remarks>Set on the UI thread. Only direct commands of a <see cref="ToolBar"/> with
+        /// <see cref="ToolBar.AllowOverflow"/> enabled participate. Use <see cref="int.MaxValue"/>
+        /// to pin a command while space permits. Even pinned items move to More if necessary.</remarks>
+        [DefaultValue(0)]
+        [Category("Layout")]
+        public int OverflowPriority {
+            get => overflowPriority;
+            set {
+                if (overflowPriority == value) return;
+                overflowPriority = value;
+                Toolbar?.ItemsChanged();
+            }
+        }
         private bool IsDisposedItem => disposed || Parent?.IsDisposedItem == true;
 
         /// <summary>Gets or sets the command executed after Click through the shared action-source path.</summary>
@@ -82,6 +134,7 @@ namespace ModernFormsNext
         {
             if (commandEnabled == value) return;
             commandEnabled = value;
+            if (!value && Toolbar is { AllowOverflow: true } && IsDropDownOpened) HideDropDown();
             OwnerControl?.Invalidate();
             OwnerControl?.NotifyAccessibilityClients(Accessibility.AccessibleEvents.StateChange);
         }
@@ -102,8 +155,14 @@ namespace ModernFormsNext
         /// </remarks>
         public void Dispose()
         {
-            if (disposed) return;
+            // More is a presentation-only view. Its toolbar retires it after detaching
+            // the borrowed rows, even if a caller obtained the button through hit testing.
+            if (disposed || Toolbar?.IsMore(this) == true) return;
             disposed = true;
+            if (Toolbar is { AllowOverflow: true } bar) {
+                bar.ItemsChanged();
+                ReleasePopup();
+            }
             commandSource?.Dispose();
             if (items is not null)
                 foreach (var item in items.ToArray()) item.Dispose();
@@ -133,7 +192,8 @@ namespace ModernFormsNext
         }
 
         /// <summary>
-        /// Gets the bounding box of this menu item.
+        /// Gets the current rendering host's device-pixel bounding box.
+        /// A command in a closed toolbar overflow menu has empty bounds.
         /// </summary>
         public Rectangle Bounds { get; private set; }
 
@@ -165,10 +225,11 @@ namespace ModernFormsNext
         /// Gets or sets a value indicating whether the menu item is enabled.
         /// </summary>
         public bool Enabled {
-            get => !IsDisposedItem && enabled && commandEnabled && OwnerControl?.Enabled == true;
+            get => !IsDisposedItem && enabled && commandEnabled && OwnerControl?.Enabled == true && Toolbar is not { AllowOverflow: true, Enabled: false };
             set {
                 if (enabled != value) {
                     enabled = value;
+                    if (!value && Toolbar is { AllowOverflow: true } && IsDropDownOpened) HideDropDown();
                     OwnerControl?.Invalidate ();
                     OwnerControl?.NotifyAccessibilityClients(Accessibility.AccessibleEvents.StateChange);
                 }
@@ -228,8 +289,8 @@ namespace ModernFormsNext
             IsDropDownOpened = false;
 
             // Recursively close any child dropdowns
-            foreach (var child in Items)
-                child.HideDropDown ();
+            if (items != null)
+                foreach (var child in items) child.HideDropDown ();
         }
 
         /// <summary>
@@ -238,9 +299,12 @@ namespace ModernFormsNext
         public bool Hovered { get; internal set; }
 
         /// <summary>
-        /// Gets or sets an image to be displayed on the menu item.
+        /// Gets or sets the borrowed image, or null for no icon. Changes remeasure an adaptive toolbar.
         /// </summary>
-        public SKBitmap? Image { get; set; }
+        public SKBitmap? Image {
+            get => image;
+            set { image = value; Toolbar?.ItemsChanged(); }
+        }
 
         /// <summary>
         /// Gets a value indicating this menu item's drop down is currently open.
@@ -249,13 +313,18 @@ namespace ModernFormsNext
 
         /// <summary>
         /// Gets the collection of menu items contained by this menu item.
+        /// The toolbar More button exposes a read-only projection. Mutate the toolbar's own items instead.
         /// </summary>
         public MenuItemCollection Items => items ??= new MenuItemCollection (this);
 
         /// <summary>
-        /// Gets or sets the margin of this menu item.
+        /// Gets or sets the device-pixel margin of this menu item. Defaults to zero.
+        /// Changes remeasure an adaptive toolbar on the UI thread.
         /// </summary>
-        public Padding Margin { get; set; } = Padding.Empty;
+        public Padding Margin {
+            get => margin;
+            set { margin = value; Toolbar?.ItemsChanged(); }
+        }
 
         /// <summary>
         /// Activates the item, raising Click before executing its current command.
@@ -286,9 +355,13 @@ namespace ModernFormsNext
         internal Control? AccessibilityOwnerControl => OwnerControl;
 
         /// <summary>
-        /// Gets or sets the amount of padding to apply to the menu item.
+        /// Gets or sets logical padding, initially 14 horizontally and 3 vertically on each side.
+        /// An adaptive toolbar reserves additional room for icons and arrows.
         /// </summary>
-        public Padding Padding { get; set; } = new Padding (14, 3, 14, 3);
+        public Padding Padding {
+            get => padding;
+            set { padding = value; Toolbar?.ItemsChanged(); }
+        }
 
         /// <summary>
         /// The parent menu item this item belongs to, if any.
@@ -297,6 +370,10 @@ namespace ModernFormsNext
             get => parent;
             internal set {
                 if (ReferenceEquals(parent, value)) return;
+                if (Toolbar is { AllowOverflow: true } previous) {
+                    previous.ItemsChanged();
+                    ReleasePopup();
+                }
                 parent = value;
                 // A previously displayed popup is only a rendering host, not a logical owner.
                 ParentControl = null;
@@ -333,12 +410,22 @@ namespace ModernFormsNext
         }
 
         /// <summary>
-        /// Shows this menu items drop down, if any.
+        /// Shows the submenu at this item's current screen position.
+        /// An adaptive toolbar ignores requests for disabled or undisplayed items.
+        /// Open More before expanding a nested overflow command.
         /// </summary>
         public void ShowDropDown ()
         {
             if (HasItems && OwnerControl != null) {
-                dropdown = dropdown ??= new MenuDropDown (this);
+                if (Toolbar is { AllowOverflow: true } toolbar) {
+                    toolbar.EnsureLayout();
+                    if (Bounds.IsEmpty || !Enabled) return;
+                }
+                dropdown ??= new MenuDropDown (this);
+                if (Toolbar is { AllowOverflow: true } bar) {
+                    foreach (var child in Items) child.ParentControl = dropdown;
+                    dropdown.RightToLeft = bar.RightToLeft;
+                }
 
                 var dropdown_location = Point.Empty;
 
@@ -347,13 +434,16 @@ namespace ModernFormsNext
                 else if (OwnerControl is MenuDropDown)
                     dropdown_location = OwnerControl.PointToScreen (new Point (Bounds.Right - 1, Bounds.Top));
 
+                if (Toolbar is { AllowOverflow: true, RightToLeft: RightToLeft.Yes })
+                    dropdown_location = OwnerControl.PointToScreen(new Point(Bounds.Left, OwnerControl is ToolBar ? Bounds.Bottom : Bounds.Top));
                 dropdown.Show (OwnerControl, dropdown_location);
                 IsDropDownOpened = true;
             }
         }
 
         /// <summary>
-        /// Gets or sets the text of the menu item.
+        /// Gets or sets the menu label. Null becomes empty. Localizing a label on the UI thread
+        /// dismisses open adaptive toolbar menus and schedules remeasurement.
         /// </summary>
         public string Text
         {
@@ -365,6 +455,7 @@ namespace ModernFormsNext
                     return;
 
                 text = value;
+                Toolbar?.ItemsChanged();
                 OwnerControl?.Invalidate();
                 OwnerControl?.NotifyAccessibilityClients(Accessibility.AccessibleEvents.NameChange);
             }
@@ -372,7 +463,7 @@ namespace ModernFormsNext
 
         /// <summary>
         /// Gets or sets the explanatory text displayed when the pointer rests over this item in a
-        /// <see cref="ToolBar"/>.
+        /// <see cref="ToolBar"/> or its overflow menu.
         /// </summary>
         public string ToolTipText { get; set; } = string.Empty;
     }
