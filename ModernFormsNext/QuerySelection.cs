@@ -58,6 +58,29 @@ public sealed class QuerySelection
         Publish(CreateEmpty(query, revision, eligibleTotal, checked(expected.Version + 1)));
     }
 
+    /// <summary>Supplies a previously unknown eligible count without loading rows or changing membership.</summary>
+    /// <param name="expected">Snapshot captured before requesting the count for its exact query and revision.</param>
+    /// <param name="eligibleTotal">Authoritative nonnegative count, at least the number of stored keys.</param>
+    /// <exception cref="ArgumentOutOfRangeException">The count is negative or smaller than the stored set.</exception>
+    /// <exception cref="InvalidOperationException">The snapshot is null, foreign or stale, a handler is running,
+    /// or the count conflicts with a known total.</exception>
+    /// <remarks>
+    /// Resolution publishes one new version. Repeating the same known count is a no-op.
+    /// Changed membership or a different known count requires a new revision and <see cref="Reset"/>.
+    /// </remarks>
+    public void ResolveEligibleTotal(QuerySelectionSnapshot expected, long eligibleTotal)
+    {
+        RequireCurrent(expected, write: true);
+        ArgumentOutOfRangeException.ThrowIfLessThan(eligibleTotal, (long)expected.Keys.Count);
+        if (expected.EligibleTotal == eligibleTotal)
+            return;
+        if (expected.EligibleTotal.HasValue)
+            throw new InvalidOperationException("Changing a known total requires a new revision.");
+
+        Publish(new QuerySelectionSnapshot(expected.Query, expected.Revision, eligibleTotal,
+            checked(expected.Version + 1), expected.AllMatching, expected.Keys));
+    }
+
     /// <summary>Selects the whole pinned eligible set and removes exclusions without reading rows.</summary>
     /// <param name="expected">The snapshot the user acted on.</param>
     /// <exception cref="InvalidOperationException">The snapshot is stale, foreign or null, or a handler is running.</exception>
@@ -130,18 +153,26 @@ public sealed class QuerySelection
         var seen = new HashSet<string>(StringComparer.Ordinal);
         var eligible = new List<string>();
         long confirmed = expected.Keys.Count;
-        foreach (var row in rows)
+        // Acquiring, advancing, reading and disposing the iterator can all run caller code.
+        using (var iterator = rows.GetEnumerator())
         {
-            ArgumentException.ThrowIfNullOrWhiteSpace(row.Key);
-            if (!seen.Add(row.Key))
-                throw new ArgumentException("Each page key must be unique.", nameof(rows));
-            if (!row.IsEligible)
-                continue;
+            RequireCurrent(expected);
+            while (iterator.MoveNext())
+            {
+                RequireCurrent(expected);
+                var row = iterator.Current;
+                RequireCurrent(expected);
+                ArgumentException.ThrowIfNullOrWhiteSpace(row.Key);
+                if (!seen.Add(row.Key))
+                    throw new ArgumentException("Each page key must be unique.", nameof(rows));
+                if (!row.IsEligible)
+                    continue;
 
-            // Stored inclusions or exclusions and the page must fit in the same eligible set.
-            if (!expected.Keys.Contains(row.Key) && ++confirmed > expected.EligibleTotal)
-                throw new ArgumentException("Keys exceed the eligible total for this revision.", nameof(rows));
-            eligible.Add(row.Key);
+                // Stored inclusions or exclusions and the page must fit in the same eligible set.
+                if (!expected.Keys.Contains(row.Key) && ++confirmed > expected.EligibleTotal)
+                    throw new ArgumentException("Keys exceed the eligible total for this revision.", nameof(rows));
+                eligible.Add(row.Key);
+            }
         }
 
         // Even disposing the caller's iterator can synchronously install a newer revision.

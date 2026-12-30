@@ -116,6 +116,9 @@ var review = selection.Current;
 var header = selection.ProjectPage(review, page);
 form.Text = $"{header.State}: {review.SelectedCount} selected"; // 99,999
 selection.Reset(review, "team-7/open", "v13"); // Unknown total, empty selection.
+selection.SelectAllMatching(selection.Current);
+var countRequest = selection.Current;
+selection.ResolveEligibleTotal(countRequest, 120); // Still all matching, now 120.
 ```
 
 - Capture the snapshot for each load and discard a late response if it no
@@ -136,6 +139,12 @@ selection.Reset(review, "team-7/open", "v13"); // Unknown total, empty selection
   mode. It needs no rows. Storage tracks explicit keys or exclusions plus
   temporary page data. `SelectedCount` is exact in explicit mode. In whole-query
   mode it is the eligible total minus exclusions, or null for an unknown total.
+- For a late authoritative count, call `ResolveEligibleTotal` with the snapshot
+  captured for that count request. Resolution preserves keys, exclusions and mode
+  without reading any rows. The earlier snapshot keeps its unknown total.
+  A count below the number of stored keys is invalid. Repeating the same known
+  total has no effect. A different known count or changed membership requires
+  a new revision and `Reset`. Never attach a stale count to a newer request.
 - `Changed` delivers the committed snapshot synchronously once per change.
   Read its local `Version` for ordering. A handler can project rows but must
   defer further writes. A throwing handler stops delivery without rollback.

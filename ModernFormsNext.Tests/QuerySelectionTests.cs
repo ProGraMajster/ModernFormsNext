@@ -176,6 +176,89 @@ public sealed class QuerySelectionTests
         Assert.Equal(0L, model.Current.SelectedCount);
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void ExactTotalArrivesWithoutReloadingOrReplacingMembership(bool all)
+    {
+        int reads = 0;
+        IEnumerable<QuerySelectionRow> Page()
+        {
+            reads++;
+            yield return new("A", true);
+            reads++;
+            yield return new("B", true);
+        }
+
+        var model = new QuerySelection("q", "r");
+        if (all) model.SelectAllMatching(model.Current);
+        model.SetPage(model.Current, Page(), !all);
+        var unknown = model.Current;
+        var events = new List<QuerySelectionSnapshot>();
+        model.Changed += (_, snapshot) =>
+        {
+            Assert.Same(snapshot, model.Current);
+            events.Add(snapshot);
+            Assert.Throws<InvalidOperationException>(() => model.ResolveEligibleTotal(snapshot, 7));
+        };
+        Assert.Throws<ArgumentOutOfRangeException>(() => model.ResolveEligibleTotal(unknown, -1));
+        Assert.Throws<ArgumentOutOfRangeException>(() => model.ResolveEligibleTotal(unknown, 1));
+        Assert.Throws<InvalidOperationException>(() => model.ResolveEligibleTotal(new QuerySelection("q", "r").Current, 7));
+        Assert.Empty(events);
+        model.ResolveEligibleTotal(unknown, 7);
+        var known = model.Current;
+        Assert.Same(known, Assert.Single(events));
+        Assert.Equal(unknown.Version + 1, known.Version);
+        Assert.Equal(("q", "r", all), (known.Query, known.Revision, known.AllMatching));
+        Assert.Same(unknown.Keys, known.Keys);
+        Assert.Equal(7L, known.EligibleTotal);
+        Assert.Equal(all ? 5L : 2L, known.SelectedCount);
+        Assert.Null(unknown.EligibleTotal);
+        Assert.Equal(all ? (long?)null : 2L, unknown.SelectedCount);
+        model.ResolveEligibleTotal(known, 7);
+        Assert.Throws<InvalidOperationException>(() => model.ResolveEligibleTotal(known, 8));
+        Assert.Throws<InvalidOperationException>(() => model.ResolveEligibleTotal(unknown, 7));
+        Assert.Same(known, model.Current);
+        Assert.Single(events);
+        model.Reset(known, "q", "r2");
+        Assert.Throws<InvalidOperationException>(() => model.ResolveEligibleTotal(known, 7));
+        model.SelectAllMatching(model.Current);
+        model.ResolveEligibleTotal(model.Current, 0);
+        Assert.Equal(0L, model.Current.SelectedCount);
+        Assert.Equal(Enumerable.Range(1, 4).Select(i => unknown.Version + i), events.Select(e => e.Version));
+        Assert.Equal(2, reads);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void StaleIteratorStopsBeforeRequestingAnotherRowAndStillDisposes(bool write)
+    {
+        var model = new QuerySelection("q", "r1");
+        var initial = model.Current;
+        bool disposed = false;
+        IEnumerable<QuerySelectionRow> Page()
+        {
+            try
+            {
+                yield return new("A", true);
+                model.Reset(initial, "q", "r2");
+                yield return new("B", true);
+                throw new IOException("The stale page was advanced again.");
+            }
+            finally { disposed = true; }
+        }
+
+        if (write)
+            Assert.Throws<InvalidOperationException>(() => model.SetPage(initial, Page(), true));
+        else
+            Assert.Throws<InvalidOperationException>(() => model.ProjectPage(initial, Page()));
+        Assert.True(disposed);
+        Assert.Equal("r2", model.Current.Revision);
+        Assert.Empty(model.Current.Keys);
+        Assert.Equal(1L, model.Current.Version);
+    }
+
     [Fact]
     public void ObserversSeeOneCommittedVersionAndCannotOverwriteOrReorderIt()
     {
