@@ -305,6 +305,54 @@ public sealed class AndroidWindowingContractTests
     }
 
     [Fact]
+    public void ScaledAndroidWindowRoutesHelpOutsideDisabledDateGroup()
+    {
+        using var f = new Fixture();
+        using var form = new Form();
+        var group = form.Controls.Add(new Panel { Enabled = false, Bounds = new(8, 8, 222, 54) });
+        var date = group.Controls.Add(new DateTimePicker { Dock = DockStyle.Fill });
+        int changes = 0, requests = 0;
+        date.ValueChanged += (_, _) => changes++;
+        date.Click += (_, _) => changes++;
+        var help = form.Controls.Add(new DisabledReasonPresenter {
+            Target = date, Reason = "Choose a project", IndicatorText = "Why?",
+            Bounds = new(8, 80, 222, 58), Command = new DelegateCommand(() => requests++)
+        });
+        form.Show();
+        var window = (AndroidWindowImpl)form.window;
+        f.Host.Geometry(window, new(240, 190), 2.25);
+        f.Host.Activate(window);
+        help.Style.FontSize = 24;
+        Assert.Equal(2.25, form.Scaling);
+        Assert.Equal(216, help.DeviceDpi);
+        Assert.Equal(24, help.Style.GetFontSize());
+        Assert.False(help.Visible);
+        help.IncludeInherited = true;
+        Assert.Equal("Choose a project", date.AccessibilityObject.Description);
+        Assert.False(date.Enabled);
+        var input = (IWindowSurfaceInput)window.InputRoot!;
+        void Tap(int y)
+        {
+            input.Pointer(5, WindowSurfacePointerAction.Down, new(100, y));
+            input.Pointer(5, WindowSurfacePointerAction.Up, new(100, y));
+        }
+        Tap(30);
+        Tap(110);
+        Assert.Equal(1, requests);
+        Assert.Equal(0, changes);
+        Assert.True(help.Focused);
+        var popup = Assert.Single(f.Host.Presented, item => item != window);
+        group.Enabled = true;
+        Assert.Contains(popup, f.Host.Hidden);
+        Assert.False(help.CanSelect);
+        Assert.True(date.Focused);
+        Assert.Null(date.AccessibilityObject.Description);
+        Tap(110);
+        Assert.Equal(1, requests);
+        Assert.Equal(0, changes);
+    }
+
+    [Fact]
     public void ControlScreenBoundsIncludeNativeSafeAreaExactlyOnce()
     {
         using var f = new Fixture();

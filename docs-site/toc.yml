@@ -40,6 +40,8 @@
       href: content/docs/controls/check-box.md
     - name: ComboBox
       href: content/docs/controls/combo-box.md
+    - name: DisabledReasonPresenter
+      href: content/docs/controls/disabled-reason-presenter.md
     - name: RadioButton
       href: content/docs/controls/radio-button.md
     - name: Switch

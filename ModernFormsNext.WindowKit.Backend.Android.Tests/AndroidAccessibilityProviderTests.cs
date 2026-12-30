@@ -11,6 +11,48 @@ namespace ModernFormsNext.WindowKit.Backend.Android.Tests;
 public class AndroidAccessibilityProviderTests
 {
     [Fact]
+    public void DisabledReasonSupportsSurfaceTouchAndIndependentAccessibilityClick()
+    {
+        using var root = new Panel();
+        int commands = 0;
+        var button = root.Controls.Add(new Button {
+            Enabled = false, Command = new DelegateCommand(() => throw new InvalidOperationException())
+        });
+        var help = root.Controls.Add(new DisabledReasonPresenter {
+            Target = button, Reason = "Select a row", IndicatorText = "Why?",
+            Bounds = new(0, 52, 220, 56), Command = new DelegateCommand(() => commands++)
+        });
+        help.Style.FontSize = 24;
+        using var surface = new SkiaControlSurface(root);
+        surface.Resize(240, 180);
+        using var session = new AndroidAccessibilitySession(surface);
+        session.Attach();
+        var peer = Adapt(help.AccessibilityObject);
+        int id = session.Register(peer);
+        Assert.True(help.Visible);
+        Assert.Equal("Select a row", Read(peer).Help);
+        Assert.False(Read(Adapt(button.AccessibilityObject)).Enabled);
+        Assert.True(session.Perform(id, ActionClick, null, true));
+        Assert.Equal("Select a row", help.Text);
+        surface.ProcessPointer(7, ControlSurfacePointerAction.Down, 40, 80);
+        surface.ProcessPointer(7, ControlSurfacePointerAction.Up, 40, 80);
+        Assert.Equal(2, commands);
+        Assert.Equal("Why?", help.Text);
+        help.IndicatorText = "";
+        Assert.Equal("Why unavailable?", help.Text);
+        using var bitmap = new SkiaSharp.SKBitmap(540, 405);
+        using var canvas = new SkiaSharp.SKCanvas(bitmap);
+        canvas.Scale(2.25f);
+        surface.Render(canvas, 2.25);
+        Assert.True(session.Perform(id, ActionClick, null, true));
+        Assert.Equal("Select a row", help.Text);
+        Assert.Equal(3, commands);
+        button.Enabled = true;
+        Assert.False(help.Visible);
+        Assert.False(session.Perform(id, ActionClick, null, true));
+    }
+
+    [Fact]
     public void AttachmentExposesRootAndVirtualChildWithoutNativeViews()
     {
         var root = new TestPeer();

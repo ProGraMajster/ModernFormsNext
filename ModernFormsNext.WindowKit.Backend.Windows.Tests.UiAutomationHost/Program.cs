@@ -1,4 +1,6 @@
 using System.Drawing;
+using System.Reflection;
+using System.Runtime.InteropServices;
 using ModernFormsNext;
 if (args.Contains("--presentation-small", StringComparer.Ordinal)) { Environment.ExitCode = PresentationLifetimeScenario.Run(8); return; }
 if (args.Contains("--presentation-large", StringComparer.Ordinal)) { Environment.ExitCode = PresentationLifetimeScenario.Run(800); return; }
@@ -170,15 +172,52 @@ button.Command = new DelegateCommand(parameter =>
 });
 
 form.Controls.Add(button);
-form.Controls.Add(new Button {
+var unavailable = form.Controls.Add(new Button {
     AccessibleAutomationId = "uia.integration.disabled-command",
     Text = "Unavailable command",
     Bounds = new Rectangle(24, 90, 220, 48),
     Command = new DelegateCommand(() => throw new InvalidOperationException("Unavailable command invoked."), () => false)
 });
+var reason = form.Controls.Add(new DisabledReasonPresenter {
+    Target = unavailable, Reason = "Select a row", IndicatorText = "Why unavailable?",
+    AccessibleAutomationId = "uia.integration.reason", Bounds = new Rectangle(24, 150, 220, 48)
+});
+reason.Command = new DelegateCommand(() => {
+    if (unavailable.Enabled) throw new InvalidOperationException("Help enabled the target.");
+    Console.WriteLine("HELP_INVOKED");
+});
+var dates = form.Controls.Add(new Panel { Enabled = false, Bounds = new(260, 90, 200, 48) });
+var due = dates.Controls.Add(new DateTimePicker {
+    AccessibleAutomationId = "uia.integration.due", AccessibleName = "Due date", Dock = DockStyle.Fill
+});
+var dateHelp = form.Controls.Add(new DisabledReasonPresenter {
+    Target = due, IncludeInherited = true, Reason = "Choose a project", IndicatorText = "Why no date?",
+    AccessibleAutomationId = "uia.integration.date-help", Bounds = new(260, 150, 200, 48)
+});
+int dateActions = 0;
+due.Click += (_, _) => dateActions++;
+due.ValueChanged += (_, _) => dateActions++;
+dateHelp.Command = new DelegateCommand(() => {
+    // Inspect the production popup at the instant of the independent UIA invocation.
+    const BindingFlags flags = BindingFlags.Instance | BindingFlags.NonPublic;
+    var tip = typeof(DisabledReasonPresenter).GetField("tip", flags)!.GetValue(dateHelp);
+    var popup = (PopupWindow)typeof(ToolTip).GetField("popup", flags)!.GetValue(tip)!;
+    var handle = popup.PlatformHandle.Handle;
+    if (due.Enabled || !dateHelp.Focused || !popup.Visible || !IsWindowVisible(handle))
+        throw new InvalidOperationException("Expected an open passive help HWND and unavailable date.");
+    dates.Enabled = true;
+    if (popup.Visible || IsWindowVisible(handle) || dateHelp.CanSelect || !due.Focused || dateActions != 0)
+        throw new InvalidOperationException("Enabling the date did not synchronously retire help and restore focus.");
+    Console.WriteLine("DATE_HELP_RETIRED");
+});
 form.Shown += (_, _) =>
 {
+    form.Activate();
     Console.WriteLine($"HWND:{form.PlatformHandle.Handle.ToInt64()}");
 };
 
 Application.Run(form);
+
+[DllImport("user32.dll")]
+[return: MarshalAs(UnmanagedType.Bool)]
+static extern bool IsWindowVisible(nint hwnd);

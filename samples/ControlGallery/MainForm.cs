@@ -20,6 +20,7 @@ namespace ControlGallery
             tree.Style.Border.Right.Width = 1;
 
             tree.Items.Add ("Accessibility", ImageLoader.Get ("button.png"));
+            tree.Items.Add ("Disabled reason", ImageLoader.Get ("button.png"));
             tree.Items.Add ("Button", ImageLoader.Get ("button.png"));
             tree.Items.Add ("Command routing", ImageLoader.Get ("button.png"));
             tree.Items.Add ("Animations", ImageLoader.Get ("swatches.png"));
@@ -249,6 +250,8 @@ namespace ControlGallery
                     return new TitleBarPanel ();
                 case "ToolBar":
                     return new ToolBarPanel ();
+                case "Disabled reason":
+                    return new DisabledReasonPanel ();
                 case "ToolTip":
                     return new ToolTipPanel ();
                 case "TrackBar":

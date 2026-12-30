@@ -26,6 +26,7 @@ type.
 | Public type | Base type | Runtime path | Guide |
 | --- | --- | --- | --- |
 | `ModernFormsNext.Button` | `Control` | Windows / experimental Android | [Button](button.md) |
+| `ModernFormsNext.DisabledReasonPresenter` | `Button` | Windows / experimental Android | [DisabledReasonPresenter](disabled-reason-presenter.md) |
 | `ModernFormsNext.CheckBox` | `Control` | Windows / experimental Android | [CheckBox](check-box.md) |
 | `ModernFormsNext.ComboBox` | `Control` | Windows / experimental Android host | [ComboBox](combo-box.md) |
 | `ModernFormsNext.RadioButton` | `Control` | Windows / experimental Android | [RadioButton](radio-button.md) |

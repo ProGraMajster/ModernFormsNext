@@ -255,20 +255,26 @@ namespace ModernFormsNext
         }
 
         /// <inheritdoc/>
-        protected override void OnClick (MouseEventArgs e)
+        protected override void OnClick (MouseEventArgs e) => ActivateButton(e, null);
+
+        // A presenter can become eligible for a different target inside CanExecute or Click.
+        // Recheck that activation after callbacks without changing ordinary Button dispatch.
+        internal void ActivateButton(MouseEventArgs e, Func<bool>? stillCurrent)
         {
             if (IsDisposed || !Enabled)
                 return;
             if (e.Button == MouseButtons.Left && commandSource is not null && !commandSource.CanExecute())
                 return;
 
+            if (stillCurrent?.Invoke() == false) return;
             if (FindForm () is Form form)
                 form.DialogResult = DialogResult;
 
+            if (stillCurrent?.Invoke() == false) return;
             base.OnClick (e);
 
-            if (e.Button == MouseButtons.Left && !IsDisposed && Enabled)
-                commandSource?.Execute();
+            if (e.Button == MouseButtons.Left && !IsDisposed && Enabled && stillCurrent?.Invoke() != false)
+                commandSource?.Execute(stillCurrent);
         }
 
         /// <inheritdoc/>
