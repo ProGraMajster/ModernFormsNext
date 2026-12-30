@@ -9,6 +9,11 @@ namespace ModernFormsNext
     /// <summary>
     /// Represents a TextBox control.
     /// </summary>
+    /// <remarks>
+    /// The default renderer lays out mixed-direction text in visual order while
+    /// <see cref="Text"/> retains logical order. For example, in a Latin paragraph
+    /// a number following Hebrew text appears to its left, with its digits in reading order.
+    /// </remarks>
     public partial class TextBox : ScrollControl
     {
         internal readonly TextBoxDocument document;
@@ -597,6 +602,7 @@ namespace ModernFormsNext
         /// <summary>
         /// Gets or sets a value indicating the end of the TextBox's selected text.
         /// </summary>
+        /// <value>A zero-based UTF-16 offset in logical text order, independent of visual direction.</value>
         public int SelectionEnd {
             get => document.SelectionEnd;
             set { using var change = BeginAccessibleTextChange(); document.SelectionEnd = value; }
@@ -605,6 +611,7 @@ namespace ModernFormsNext
         /// <summary>
         /// Gets or sets a value indicating the start of the TextBox's selected text.
         /// </summary>
+        /// <value>A zero-based UTF-16 offset in logical text order, independent of visual direction.</value>
         public int SelectionStart {
             get => document.SelectionStart;
             set { using var change = BeginAccessibleTextChange(); document.SelectionStart = value; }
