@@ -229,12 +229,31 @@ public sealed class ConstrainedBox : Control
         // Actual cell bounds still constrain arrangement, including a one-pixel cell.
         if (AutoSize && Parent is TableLayoutPanel && proposedSize == new Size(1, int.MaxValue))
             w = int.MaxValue;
-        static int Hint(int cap, double scale) => cap == int.MaxValue ? 0 : Math.Max(1, (int)(cap * scale));
+        static int Hint(int cap, double scale) => cap == int.MaxValue ? 0 : Math.Max(1, (int)ScaledTarget(cap, scale));
         var desired = child.GetPreferredSize(new(Hint(w, widthScale), Hint(h, heightScale)));
         var fit = Solve(child, w, h, desired);
         // Return the slot required by the content, so layout applies each fraction only once.
-        static int Slot(int size, double scale, int cap) => (int)Math.Min(cap, Math.Ceiling(size / scale));
+        static int Slot(int size, double scale, int cap)
+        {
+            double required = size / scale;
+            if (required >= cap) return cap;
+            int lower = (int)required;
+            // Division can overshoot an exact whole slot (57 / .57). Only accept
+            // the lower integer when it recreates the supplied fraction exactly.
+            return lower > 0 && (double)size / lower == scale ? lower : (int)Math.Ceiling(required);
+        }
         return new(Limit((long)dx + Slot(fit.Width, widthScale, w)), Limit((long)dy + Slot(fit.Height, heightScale, h)));
+    }
+
+    private static double ScaledTarget(int slot, double scale)
+    {
+        if (scale == 1 || slot == 0) return slot;
+        double target = slot * scale;
+        // Every integer grid boundary or nearest tie is a multiple of half a pixel.
+        // Recover it only if the inverse ratio is exactly the caller's double.
+        // A smaller slot or the adjacent representable scale must stay distinct.
+        double boundary = Math.Round(target * 2) / 2;
+        return boundary / slot == scale ? boundary : target;
     }
 
     private void Arrange(Control child)
@@ -272,7 +291,7 @@ public sealed class ConstrainedBox : Control
         int left = Math.Min(right, Math.Max(min.Width, minimum.Width));
         int top = Math.Min(bottom, Math.Max(min.Height, minimum.Height));
         int sx = Math.Max(1, increment.Width), sy = Math.Max(1, increment.Height);
-        double tx = desired?.Width ?? w * widthScale, ty = desired?.Height ?? h * heightScale;
+        double tx = desired?.Width ?? ScaledTarget(w, widthScale), ty = desired?.Height ?? ScaledTarget(h, heightScale);
         if (!ratio.IsEmpty) {
             int gcd = Gcd(ratio.Width, ratio.Height);
             int x = ratio.Width / gcd, y = ratio.Height / gcd;

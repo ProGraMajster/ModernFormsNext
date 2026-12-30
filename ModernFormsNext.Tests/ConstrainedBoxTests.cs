@@ -266,6 +266,47 @@ public sealed class ConstrainedBoxTests
         Assert.False(incoming.IsDisposed);
     }
 
+    [Theory]
+    [InlineData(29, 100, 29)]
+    [InlineData(29, 100, 1)]
+    [InlineData(57, 100, 19)]
+    [InlineData(58, 100, 2)]
+    [InlineData(145, 1000, 5)]
+    [InlineData(69, 100, 23)]
+    public void DecimalScalePreservesMeasuredGridWithoutGrowingSmallerSlots(int pixels, int slot, int step)
+    {
+        double scale = (double)pixels / slot;
+        using var box = new ConstrainedBox { WidthScale = scale, HeightScale = scale, SizeIncrement = new(step, step),
+            Content = new Control { Size = new(pixels, pixels), Margin = Padding.Empty } };
+        box.Size = box.PreferredSize;
+        Assert.Equal(new Size(slot, slot), box.Size);
+        Assert.Equal(new Size(pixels, pixels), box.ContentRectangle.Size);
+        box.Size = new(slot - 1, slot - 1);
+        int smaller = (slot - 1) * pixels / (slot * step) * step;
+        Assert.Equal(new Size(smaller, smaller), box.ContentRectangle.Size);
+        box.Size = new(slot, slot);
+        box.WidthScale = Math.BitDecrement(scale);
+        Assert.Equal(pixels - step, box.ContentRectangle.Width);
+        Assert.Equal(pixels, box.ContentRectangle.Height);
+        box.WidthScale = scale;
+        box.AspectRatio = new(1, 1);
+        Assert.Equal(new Size(pixels, pixels), box.ContentRectangle.Size);
+    }
+
+    [Fact]
+    public void DecimalGridDistinguishesExactUpAndNearestHalfSteps()
+    {
+        using var box = new ConstrainedBox { WidthScale = .07, HeightScale = .285, Size = new(100, 100),
+            Rounding = ConstraintRounding.Up, Content = new Control { Margin = Padding.Empty } };
+        Assert.Equal(7, box.ContentRectangle.Width);
+        box.WidthScale = Math.BitIncrement(.07);
+        Assert.Equal(8, box.ContentRectangle.Width);
+        box.Rounding = ConstraintRounding.Nearest;
+        Assert.Equal(29, box.ContentRectangle.Height);
+        box.Height = 99;
+        Assert.Equal(28, box.ContentRectangle.Height);
+    }
+
     [Fact]
     public void IntegerEnumerationMatchesJointGridAndIndependentRounding()
     {

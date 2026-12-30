@@ -60,6 +60,8 @@ Use the UI thread. Set `Content` to replace or reparent. Assigning null detaches
 
 `ResetConstraints()` restores the eight writable geometry properties in one suspended layout, retaining the child and inherited settings.
 
+At integer and half-pixel boundaries, the box checks whether dividing the boundary by the slot reproduces the configured fraction exactly. For example, 29 logical pixels at a width scale of 0.29 need a 100-pixel slot. With a width increment of 29 and Down, 100 yields 29 and 99 yields zero. With an increment of one, 99 yields 28.
+
 ### Live AutoSize and sibling reflow
 
 An AutoSize box in FlowLayoutPanel or TableLayoutPanel reflows when the child requests a new preferred size. For example, changing the caption of an AutoSize GroupBox updates its width and moves the following sibling. This framework version measures Button and Label from their specified bounds. Text alone leaves those preferred sizes unchanged. Set their Size when the desired footprint changes. A custom child with changing intrinsic metrics should request parent layout when its metrics change.
