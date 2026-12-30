@@ -323,4 +323,129 @@ public sealed class AudioLevelMeterTests
         Assert.Equal(SKColors.Red, image.GetPixel(99, 10));
         Assert.Equal("Level 25% CLIP", meter.ValueText);
     }
+
+    [Fact]
+    public void DetachedHiddenAndReparentedSubtreesSuspendWorkAndKeepOnlyBufferedState()
+    {
+        using var host = ModernFormsTestHost.Create();
+        var form = new Form();
+        var left = form.Controls.Add(new Panel());
+        var nested = left.Controls.Add(new Panel());
+        var right = form.Controls.Add(new Panel());
+        var meter = nested.Controls.Add(new AudioLevelMeter { Release = 0 });
+        using var window = host.Show(form, 480, 160);
+        int invalidations = 0;
+        meter.Invalidated += (_, _) => invalidations++;
+        meter.TrySubmit(0, TimeSpan.Zero, [1]);
+        host.Dispatcher.Drain();
+        Assert.True(meter.GetChannel(0).Clipped);
+
+        nested.Controls.Remove(meter);
+        Assert.False(meter.Visible);
+        AssertSuspended(1, .25f);
+        nested.Controls.Add(meter);
+        host.Dispatcher.Drain();
+        Assert.Equal(.25f, meter.GetChannel(0).Level);
+        left.Visible = false;
+        AssertSuspended(2, .5f);
+        left.Visible = true;
+        host.Dispatcher.Drain();
+        Assert.Equal(.5f, meter.GetChannel(0).Level);
+        left.Controls.Remove(nested);
+        AssertSuspended(3, .75f);
+        right.Controls.Add(nested);
+        host.Dispatcher.Drain();
+        Assert.Equal(.75f, meter.GetChannel(0).Level);
+        form.Hide();
+        AssertSuspended(4, 0);
+        form.Show();
+        host.Dispatcher.Drain();
+        Assert.Equal(0, meter.GetChannel(0).Level);
+
+        void AssertSuspended(int time, float level)
+        {
+            host.Dispatcher.Drain();
+            var before = meter.GetChannel(0);
+            int count = invalidations;
+            int queued = host.Dispatcher.PendingWorkCount;
+            Assert.True(meter.TrySubmit(0, TimeSpan.FromSeconds(time), [level]));
+            Assert.Equal(queued, host.Dispatcher.PendingWorkCount);
+            host.Clock.Advance(TimeSpan.FromSeconds(5));
+            Assert.Equal(before, meter.GetChannel(0));
+            Assert.Equal(count, invalidations);
+        }
+    }
+
+    [Fact]
+    public void RemovalRetiresActiveDeadlineWithoutRequiringDisposal()
+    {
+        using var host = ModernFormsTestHost.Create();
+        var parent = new Panel();
+        using var window = host.Show(parent, 300, 100);
+        int baseline = host.Dispatcher.PendingWorkCount;
+        var weak = AttachThenRemove(parent, host);
+        host.Dispatcher.Drain();
+        Assert.Equal(baseline, host.Dispatcher.PendingWorkCount);
+        GC.Collect();
+        GC.WaitForPendingFinalizers();
+        GC.Collect();
+        Assert.False(weak.IsAlive);
+    }
+
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+    private static WeakReference AttachThenRemove(Panel parent, ModernFormsTestHost host)
+    {
+        var meter = parent.Controls.Add(new AudioLevelMeter { Attack = 1000 });
+        meter.TrySubmit(0, TimeSpan.Zero, [1]);
+        host.Dispatcher.Drain();
+        Assert.True(meter.GetChannel(0).Clipped);
+        parent.Controls.Remove(meter);
+        return new WeakReference(meter);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void LivePolicyChangeSnapsMotionWithoutDroppingAnImpulse(bool reduce)
+    {
+        using var host = ModernFormsTestHost.Create();
+        var meter = new AudioLevelMeter { Attack = 1000, PeakHold = 500 };
+        using var window = host.Show(meter, 240, 80);
+        meter.TrySubmit(0, TimeSpan.Zero, [1]);
+        meter.TrySubmit(0, TimeSpan.FromTicks(1), [.5f]);
+        host.Clock.Advance(TimeSpan.FromMilliseconds(100));
+        Assert.Equal(.1f, meter.GetChannel(0).Display, 5);
+        var policy = AnimationScheduler.Default.Policy;
+        if (reduce)
+            policy.ReducedMotion = true;
+        else
+            policy.AnimationsEnabled = false;
+        host.Clock.Advance(TimeSpan.FromMilliseconds(100));
+        Assert.Equal((.5f, .5f, 1f, true), meter.GetChannel(0));
+        host.Clock.Advance(TimeSpan.FromMilliseconds(300));
+        Assert.Equal((.5f, .5f, .5f, false), meter.GetChannel(0));
+        policy.ReducedMotion = false;
+        policy.AnimationsEnabled = true;
+        meter.TrySubmit(0, TimeSpan.FromTicks(2), [1]);
+        host.Clock.Advance(TimeSpan.FromMilliseconds(100));
+        Assert.Equal(.6f, meter.GetChannel(0).Display, 5);
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(1000)]
+    public void SustainedClipDoesNotRenewItsHoldOnDecorativeFrames(int attack)
+    {
+        using var host = ModernFormsTestHost.Create();
+        var meter = new AudioLevelMeter { Attack = attack, Release = 0, PeakHold = 250 };
+        using var window = host.Show(meter, 240, 60);
+        meter.TrySubmit(0, TimeSpan.Zero, [1]);
+        host.Clock.Advance(TimeSpan.FromSeconds(30));
+        Assert.Equal((1f, 1f, 1f, true), meter.GetChannel(0));
+        Assert.Equal("Level 100% CLIP", meter.ValueText);
+        meter.TrySubmit(0, TimeSpan.FromSeconds(30), [0]);
+        host.Clock.Advance(TimeSpan.FromMilliseconds(50));
+        Assert.Equal((0f, 0f, .95f, false), meter.GetChannel(0));
+        Assert.Equal("Level 0%", meter.ValueText);
+    }
 }

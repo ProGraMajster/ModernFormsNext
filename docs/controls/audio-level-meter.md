@@ -77,9 +77,11 @@ Supply exactly one value per channel and zero to 128 precomputed bands in ascend
 
 The shared render dispatcher has at most one pending drain or timer for the meter. It keeps the newest channels and bands plus the largest supplied level per channel since the last drain. A burst of 25%, 100%, 25% thus displays 25% with a held full-scale peak and CLIP. This describes the supplied metrics only. The spectrum displays instantaneous bands, with channel state still available through `GetChannel(index)` and `ValueText`.
 
-The source timestamp orders observations. The scheduler's monotonic clock measures display time, including partial frames across the hold boundary. Attack and release move linearly toward the latest target. A zero duration snaps. The last target persists until replaced, so submit zeros to indicate silence. A held peak decays toward that target. The clip marker stays visible for an above-threshold reading and a short impulse appears for at least one frame. Reduced motion, disabled animations and zero duration scale snap the bar and drop held peaks directly to the target after the hold.
+The source timestamp orders observations. The scheduler's monotonic clock measures display time, including partial frames across the hold boundary. Attack and release move linearly toward the latest target. A zero duration snaps. The last target persists until replaced, so submit zeros to indicate silence. A held peak decays toward that target. A supplied maximum meeting the inclusive clip threshold starts a hold when applied. An impulse appears for at least one frame. A steady high reading remains flagged even after the hold expires. Repainting or smoothing the bar never renews the hold. After a long idle, the first quiet reading therefore clears CLIP immediately and the peak decays toward the lower target.
 
-`Reset()` clears the display, pending data and ordering history, preserves pause and names, and returns a new token. Provide one to sixteen nonblank names of at most 64 characters to replace channels. Invalid labels throw before replacement. Hiding stops scheduled work but accepts coalesced data. Resuming or showing applies buffered data without counting suspended time. Disposal cancels pending operations.
+Each scheduled frame samples the current animation policy. Switching to reduced motion, disabling animations or setting duration scale to zero snaps the bar on the next frame and drops the peak directly to the current target when its hold ends. Clip timing and the refresh limit still apply. Restoring motion affects subsequent changes without replaying old transitions.
+
+`Reset()` clears the display, pending data and ordering history, preserves pause and names, and returns a new token. Provide one to sixteen nonblank names of at most 64 characters to replace channels. Invalid labels throw before replacement. Removing the meter or its enclosing panel, hiding an ancestor, or hiding the containing window cancels queued work and suspends the display. While hidden or detached the meter still accepts bounded observations, whereas pause rejects them. Showing, reattaching or resuming applies buffered data without counting suspended time. A standalone visible `SkiaControlSurface` needs no window. Disposal cancels pending operations and rejects further submissions.
 
 ## Events
 
@@ -95,7 +97,7 @@ The appearance, timing, threshold and pause properties expose ordinary property 
 
 ## Accessibility and practical considerations
 
-Assign a stable `AccessibleName`. The read-only graphic exposes channel text as its value and default description. Custom descriptions override the latter. It has no tab stop or editing action. Use separate keyboard and touch accessible buttons for pause and reset. Clipping is also indicated by text.
+Assign a stable `AccessibleName`. The read-only graphic exposes channel text as its value and default description. On Windows, the read-only UI Automation Value pattern exposes the same text even when a custom `AccessibleDescription` supplies separate help text. Android exposes the value as a state description. It has no tab stop or editing action. Use separate keyboard and touch accessible buttons for pause and reset. Clipping is also indicated by text.
 
 ## Related guides and API
 

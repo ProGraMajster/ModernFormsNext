@@ -40,7 +40,7 @@ if (disabledButton is null)
 AutomationElement? meter = root.FindFirst(
     TreeScope.Descendants,
     new PropertyCondition(AutomationElement.AutomationIdProperty, "uia.integration.level"));
-if (meter is null)
+if (meter is null || meter.GetCurrentPattern(ValuePattern.Pattern) is not ValuePattern levelValue)
     return 6;
 string buttonName = button.Current.Name;
 string automationId = button.Current.AutomationId;
@@ -71,7 +71,8 @@ var result = new
     MeterDescription = meter.Current.HelpText,
     MeterName = meter.Current.Name,
     MeterFocusable = meter.Current.IsKeyboardFocusable,
-    MeterEditable = meter.TryGetCurrentPattern(ValuePattern.Pattern, out _),
+    MeterReadOnly = levelValue.Current.IsReadOnly,
+    MeterValue = levelValue.Current.Value,
     RootNameBeforeInvoke = rootNameBeforeInvoke,
     RootNameAfterInvoke = root.Current.Name,
     ButtonName = buttonName,

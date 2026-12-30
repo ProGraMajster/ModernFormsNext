@@ -151,7 +151,9 @@ public sealed partial class AudioLevelMeter
         }
     } = 200;
 
-    /// <summary>Peak and clip hold time in milliseconds, from 0 to 60000.</summary>
+    /// <summary>Peak and clip hold time in milliseconds, from 0 to 60000. Defaults to 500.</summary>
+    /// <remarks>Only supplied maxima refresh the hold. A sustained above-threshold value
+    /// stays flagged until a lower reading arrives and the hold has expired.</remarks>
     /// <exception cref="ArgumentOutOfRangeException">The value is outside the supported range.</exception>
     [DefaultValue(500)]
     public int PeakHold

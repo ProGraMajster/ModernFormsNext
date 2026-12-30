@@ -180,6 +180,7 @@ var meter = form.Controls.Add(new AudioLevelMeter
 {
     AccessibleAutomationId = "uia.integration.level",
     AccessibleName = "Simulated levels",
+    AccessibleDescription = "Stereo input",
     Bounds = new Rectangle(24, 150, 240, 60)
 });
 form.Shown += (_, _) =>

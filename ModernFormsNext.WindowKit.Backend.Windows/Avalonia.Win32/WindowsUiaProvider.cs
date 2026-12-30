@@ -503,7 +503,9 @@ internal partial class WindowsUiaProvider :
         // range merely to decide whether the alternative string pattern is available.
         if (PlatformAccessibilityPrivacy.HasSensitiveAncestor(node)) return node.GetControlType() == 10;
         return ReadPayload(node, () => node.GetRangeValue() is null
-            && (HasAction(actions, ActionSetValue) || node.GetControlType() == 10 || node.GetGridCell() is not null), false);
+            && (HasAction(actions, ActionSetValue) || node.GetControlType() == 10
+                || node is IPlatformUiaAccessibleObject { HasReadOnlyValue: true }
+                || node.GetGridCell() is not null), false);
     }
 
     internal static T ReadPayload<T>(IPlatformAccessibleObject node, Func<T> read, T redacted, bool deny = false)

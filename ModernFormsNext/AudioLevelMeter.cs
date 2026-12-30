@@ -22,6 +22,9 @@ public enum AudioLevelUnit
 /// Configure and read on the UI thread. Only <see cref="TrySubmit"/> accepts worker calls.
 /// Hold and envelope times use the shared monotonic UI clock. Source timestamps order snapshots
 /// within one stream and need no synchronization with the display clock.
+/// Hiding or detaching suspends display work but still accepts buffered observations.
+/// The next active frame samples the motion policy. Reduced motion applies the latest
+/// level directly while preserving the timed peak and clipping indicators.
 /// </remarks>
 /// <example><code>
 /// var meter = form.Controls.Add(new AudioLevelMeter());
@@ -52,6 +55,7 @@ public sealed partial class AudioLevelMeter : Control
         internal readonly string Name = name;
         internal float Latest, Maximum, Current;
         internal double Display, Peak, Hold, Clip;
+        internal bool Clipped;
     }
 
     /// <summary>Initializes a silent, non-focusable single-channel meter with stream token zero.</summary>
@@ -86,7 +90,7 @@ public sealed partial class AudioLevelMeter : Control
         if ((uint)index >= channels.Length)
             throw new ArgumentOutOfRangeException(nameof(index));
         var channel = channels[index];
-        return (channel.Current, (float)channel.Display, (float)channel.Peak, channel.Clip > 0);
+        return (channel.Current, (float)channel.Display, (float)channel.Peak, channel.Clipped);
     }
 
     internal int BandCount { get; private set; }
@@ -212,10 +216,12 @@ public sealed partial class AudioLevelMeter : Control
     {
         lock (gate)
         {
-            active = !closed && !paused && Visible;
+            // ControlAdapter stays visible while its window is hidden. A standalone
+            // SkiaControlSurface supplies a visible root without a WindowBase.
+            active = !closed && !paused && Visible && FindWindow() is not { Visible: false };
             if (!active)
                 CancelWork();
-            else if (pending || notify || channels.Any(c => c.Peak > c.Current || c.Display != c.Current || c.Clip > 0))
+            else if (pending || notify || channels.Any(c => c.Peak > c.Current || c.Display != c.Current || c.Clipped))
                 RequestFrame();
         }
     }
@@ -284,9 +290,9 @@ public sealed partial class AudioLevelMeter : Control
             double after = pending ? Math.Clamp((now - received) / (double)TimeSpan.TicksPerMillisecond, 0, elapsed) : 0;
             foreach (var c in channels)
             {
-                var before = (c.Display, c.Peak, c.Clip > 0);
+                var before = (c.Display, c.Peak, c.Clipped);
                 Advance(c, elapsed - after, after, immediate);
-                changed |= before != (c.Display, c.Peak, c.Clip > 0);
+                changed |= before != (c.Display, c.Peak, c.Clipped);
                 moving |= c.Display != c.Current || c.Peak > c.Current || (c.Clip > 0 && c.Current < ClipThreshold);
             }
             pending = false;
@@ -330,8 +336,9 @@ public sealed partial class AudioLevelMeter : Control
                 c.Clip = Math.Max(1, PeakHold);
             c.Maximum = 0;
         }
-        if (c.Current >= ClipThreshold)
-            c.Clip = Math.Max(1, PeakHold);
+        // A steady high value stays flagged, but a display-only frame must never
+        // renew the deadline. Only another supplied maximum starts a fresh hold.
+        c.Clipped = c.Current >= ClipThreshold || c.Clip > 0;
         if (immediate || (c.Display < c.Current ? Attack : Release) == 0)
             c.Display = c.Current;
         if (immediate && c.Hold <= 0)
@@ -346,7 +353,7 @@ public sealed partial class AudioLevelMeter : Control
             if (textBuffer.Length > 0)
                 textBuffer.Append(", ");
             textBuffer.Append(c.Name).Append(' ').Append((int)Math.Round(c.Current * 100)).Append('%');
-            if (c.Clip > 0)
+            if (c.Clipped)
                 textBuffer.Append(" CLIP");
         }
         if (ValueText is { } previous && textBuffer.Equals(previous.AsSpan()))
