@@ -31,6 +31,15 @@ if (button is null)
     return 3;
 }
 
+var field = root.FindFirst(TreeScope.Descendants, new PropertyCondition(AutomationElement.NameProperty,
+    "Archive title, Added. Before: (missing). After: Station. Undecided"));
+var use = field?.FindFirst(TreeScope.Children, new PropertyCondition(AutomationElement.NameProperty, "Use"));
+if (use is null || use.Current.ControlType != ControlType.Button ||
+    use.GetCurrentPattern(InvokePattern.Pattern) is not InvokePattern choose) return 6;
+choose.Invoke();
+if (!SpinWait.SpinUntil(() => field!.Current.Name == "Archive title, Added. Before: (missing). After: Station. Use",
+    TimeSpan.FromSeconds(5))) return 7;
+
 string rootNameBeforeInvoke = root.Current.Name;
 AutomationElement? disabledButton = root.FindFirst(
     TreeScope.Descendants,

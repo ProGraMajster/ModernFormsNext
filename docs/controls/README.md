@@ -55,6 +55,7 @@ type.
 | `ModernFormsNext.CarouselView` | `Control` | Windows / experimental Android | [CarouselView](carousel-view.md) |
 | `ModernFormsNext.CheckedListBox` | `ListBox` | Windows / experimental Android | [CheckedListBox](checked-list-box.md) |
 | `ModernFormsNext.CollectionView` | `ItemsControl` | Windows / experimental Android | [CollectionView](collection-view.md) |
+| `ModernFormsNext.RecordComparisonView` | `Control` | Windows / experimental Android | [RecordComparisonView](record-comparison-view.md) |
 | `ModernFormsNext.DataGridView` | `Control` | Windows / experimental Android | [DataGridView](data-grid-view.md) |
 | `ModernFormsNext.ListBox` | `Control` | Windows / experimental Android | [ListBox](list-box.md) |
 | `ModernFormsNext.ListView` | `ItemsControl` | Windows / experimental Android | [ListView](list-view.md) |

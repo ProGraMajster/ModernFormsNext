@@ -8,6 +8,28 @@ namespace ModernFormsNext.WindowKit.Backend.Android.Tests;
 public sealed class AndroidCollectionViewAccessibilityTests
 {
     [Fact]
+    public void RecordComparisonActionsFollowTheProjectedFieldAndRetireOnReset()
+    {
+        using var review = new RecordComparisonView { Size = new(320, 480) };
+        review.SetRows([new("date", "Date", null, new RecordDisplayValue("1928"), RecordChangeKind.Added, true)]);
+        using var surface = new SkiaControlSurface(review);
+        surface.Resize(320, 480);
+        using var session = new AndroidAccessibilitySession((IPlatformAccessibilityHost)surface);
+        session.Attach();
+        var root = ((IPlatformAccessibilityHost)surface).AccessibilityRoot!;
+        var list = session.Find(Assert.Single(session.Children(root)))!;
+        var field = session.Find(Assert.Single(session.Children(list)))!;
+        Assert.Equal("Date, Added. Before: (missing). After: 1928. Undecided", field.Name);
+        var actions = session.Children(field);
+        Assert.Equal(2, actions.Count);
+        Assert.Equal("Keep", session.Find(actions[0])!.Name);
+        Assert.True(session.Perform(actions[0], AndroidAccessibilityMapper.ActionClick, null, true));
+        Assert.Equal(RecordChoice.Keep, review.GetChoices()["date"]);
+        review.SetRows([]);
+        Assert.Null(session.Find(actions[0]));
+    }
+
+    [Fact]
     public void ActualCollectionViewUsesBoundedNativeProjectionAndStableMutatedSelection()
     {
         var source = new ObservableCollection<object>(Enumerable.Range(0, 100_003).Select(index => (object)$"Entry {index}"));

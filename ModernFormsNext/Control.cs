@@ -2106,6 +2106,9 @@ namespace ModernFormsNext
             if (child != null)
                 return child.RaiseMouseDown (TranslateMouseEvents (e, child));
             else {
+                // Popup dismissal and focus handlers can detach and immediately reuse a row
+                // under the same parent. That new binding did not receive this hit test.
+                int hitVersion = parentAssignmentVersion;
                 // If we're clicking on a Control that isn't the active menu, 
                 // we need to close the active menu (if any)
                 if ((this as MenuBase)?.GetTopLevelMenu () != Application.ActiveMenu || Application.ActiveMenu is null)
@@ -2116,11 +2119,12 @@ namespace ModernFormsNext
                 if (FindWindow () != Application.ActivePopupWindow)
                     Application.ClosePopups (false, true);
 
+                if (hitVersion != parentAssignmentVersion) return false;
                 if (Enabled) {
                     Control? inputParent = Parent;
                     WindowBase? inputWindow = FindWindow();
                     Select ();
-                    if (!IsInputRouteCurrent(inputParent, inputWindow) || (CanSelect && !Selected))
+                    if (hitVersion != parentAssignmentVersion || !IsInputRouteCurrent(inputParent, inputWindow) || (CanSelect && !Selected))
                         return false;
                     Capture = true;
                     OnMouseDown (e);
