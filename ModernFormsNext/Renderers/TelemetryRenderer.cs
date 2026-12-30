@@ -54,7 +54,12 @@ internal static class TelemetryRenderer
             (w, h) = (h, w);
         }
 
-        int n = control.SegmentCount;
+        // A subpixel bar loses its hollow center and becomes indistinguishable from a
+        // filled bar. Reduce the displayed resolution while preserving the exact reading.
+        float extent = control is SignalIndicator { Presentation: SignalStyle.Arcs }
+            ? Math.Min(w / 2, h) : w;
+        int minimumPitch = control is SignalIndicator { Presentation: SignalStyle.Bars } ? 8 : 4;
+        int n = Math.Min(control.SegmentCount, Math.Max(1, (int)(extent / minimumPitch)));
         // Compare with each exact boundary instead of rounding an almost-integral product.
         int active = 0;
         while (active < n && control.Value > 100d * active / n) active++;
@@ -110,7 +115,7 @@ internal static class TelemetryRenderer
         {
             float pitch = w / n;
             gap = Math.Min(gap, pitch / 2);
-            float line = Math.Min(stroke, Math.Min(pitch - gap, h / n) / 3);
+            float line = Math.Min(stroke, Math.Min(pitch - gap, h / n) / 4);
             paint.StrokeWidth = line;
             for (int i = 0; i < n; i++)
             {

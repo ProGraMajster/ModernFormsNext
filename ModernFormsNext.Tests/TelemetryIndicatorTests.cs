@@ -2,6 +2,7 @@ using System.ComponentModel;
 using System.Globalization;
 using ModernFormsNext.Accessibility;
 using ModernFormsNext.DataBinding;
+using SkiaSharp;
 using Xunit;
 
 namespace ModernFormsNext.Tests;
@@ -83,15 +84,22 @@ public sealed class TelemetryIndicatorTests
             if (c.Value == 40) c.Value = 20;
         };
         c.Value = 40;
-        Assert.Equal(["reading 40", "reading 20", "ValueChange", "StateChange"], events);
+        Assert.Equal(["reading 40", "reading 20", "ValueChange", "RangeValueChanged", "StateChange"], events);
         Assert.Contains("low battery", peer.Value);
         events.Clear();
         c.State = TelemetryState.Unknown;
         c.Value = 99;
         c.Charging = true;
-        Assert.Equal(["ValueChange", "StateChange", "reading 99"], events);
+        Assert.Equal(["ValueChange", "RangeAvailabilityChanged", "StateChange", "reading 99"], events);
         Assert.Null(peer.RangeValue);
+        events.Clear();
         c.State = TelemetryState.Available;
+        Assert.Equal(["ValueChange", "RangeAvailabilityChanged", "RangeValueChanged", "StateChange"], events);
+        events.Clear();
+        c.LowBattery = true;
+        c.LowBattery = true;
+        Assert.Equal(["ValueChange", "StateChange"], events);
+        c.LowBattery = false;
         Assert.Equal(99, peer.RangeValue!.Value.Value);
         Assert.DoesNotContain("low", peer.Value);
         Assert.Contains("charging", peer.Value);
@@ -118,6 +126,61 @@ public sealed class TelemetryIndicatorTests
             }
             c.State = TelemetryState.Available;
             Assert.StartsWith(0d.ToString("P0", CultureInfo.CurrentCulture), peer.Value);
+        }
+    }
+
+    [Theory]
+    [InlineData(1, Orientation.Horizontal)]
+    [InlineData(1, Orientation.Vertical)]
+    [InlineData(32, Orientation.Horizontal)]
+    [InlineData(32, Orientation.Vertical)]
+    public void ExtremeCompactLayoutsRespectTheClipAndPreserveMissingMarkers(int segments, Orientation orientation)
+    {
+        using var image = new SKBitmap(36, 36);
+        using var canvas = new SKCanvas(image);
+        canvas.Translate(2, 2);
+        var args = new PaintEventArgs(image.Info, canvas, 1);
+        var sentinel = SKColors.Magenta;
+        foreach (var c in new TelemetryIndicator[] {
+            new BatteryIndicator { LowBattery = true, Charging = true },
+            new SignalIndicator(), new SignalIndicator { Presentation = SignalStyle.Arcs }
+        })
+        using (c)
+        {
+            c.StrokeWidth = c.Spacing = 32;
+            c.Orientation = orientation;
+            c.SegmentCount = segments;
+            c.OutlineColor = c.LowColor = c.HighColor = SKColors.Black;
+            for (int width = 2; width <= 32; width++)
+            foreach (int height in new[] { 2, width, 32, 34 - width })
+            {
+                c.Size = new(width, height);
+                var masks = new HashSet<string>();
+                foreach (var (state, level) in new[] { (TelemetryState.Available, 0), (TelemetryState.Unknown, 0),
+                    (TelemetryState.Unavailable, 0), (TelemetryState.Disconnected, 0), (TelemetryState.Available, 100) })
+                {
+                    c.Value = level;
+                    c.State = state;
+                    canvas.Clear(sentinel);
+                    c.RaisePaint(args);
+                    // Include both guard pixels around every edge, without clipping the test canvas.
+                    bool outside = false, painted = false;
+                    Span<char> mask = new char[width * height];
+                    for (int y = 0; y < 36; y++)
+                    for (int x = 0; x < 36; x++)
+                    {
+                        if (image.GetPixel(x, y) == sentinel) continue;
+                        if (x < 2 || y < 2 || x >= 2 + width || y >= 2 + height) outside = true;
+                        else { mask[(y - 2) * width + x - 2] = 'X'; painted = true; }
+                    }
+                    Assert.False(outside);
+                    if (Math.Min(width, height) >= 16)
+                    {
+                        Assert.True(painted);
+                        Assert.True(masks.Add(new string(mask)), $"{c.GetType().Name} {(c as SignalIndicator)?.Presentation} {width}x{height} {state} {c.Value}");
+                    }
+                }
+            }
         }
     }
 

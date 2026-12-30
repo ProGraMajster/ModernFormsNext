@@ -54,9 +54,11 @@ Keep finite thresholds ordered within 0–100. Invalid limits, nonfinite reading
 
 Use the [one-way binding example](battery-indicator.md#interaction-example) with the same Value and State properties. Supply a binding context and notify on the UI thread. Remove old bindings before replacing a provider. Disposing the indicator detaches bindings without disposing application data. No service, permissions or animation are required.
 
+When the requested segments would have less than eight device pixels per bar or four per arc, the graphic uses fewer steps. The limit uses the horizontal drawing extent after rotation, or the available radius for arcs. The configured count and accessible percentage stay unchanged. Very small controls may lose fine detail. Allow at least 16 pixels in both dimensions for status markers.
+
 ## Events
 
-ValueChanged, StateChanged, LowThresholdChanged and MediumThresholdChanged fire once after the corresponding input changes and invalidation starts. Equal clamped readings are silent. Accessibility ValueChange follows a new exposed reading or description, then StateChange on an availability transition. Missing readings stay hidden until Available. Nested updates expose the latest snapshot.
+ValueChanged, StateChanged, LowThresholdChanged and MediumThresholdChanged fire once after the corresponding input changes and invalidation starts. Equal clamped readings are silent. Accessibility notifications follow the committed input. ValueChange reports the description first. RangeAvailabilityChanged follows only when a numeric range appears or disappears. RangeValueChanged reports an available number that changed or just became available. StateChange comes last when availability changes. Windows UIA clients should requery RangeValuePattern on availability changes. A retained range cannot read or write missing data. Missing readings stay hidden until Available. Nested updates expose the latest snapshot.
 
 ## Platform support
 

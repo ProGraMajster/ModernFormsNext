@@ -113,6 +113,8 @@ public abstract class TelemetryIndicator : Control
     public event EventHandler? MediumThresholdChanged;
 
     /// <summary>Gets or sets the number of equal percentage steps, initially five.</summary>
+    /// <remarks>Compact graphics limit the displayed count to one step per eight device pixels for bars or four for other graphics
+    /// of drawing extent, with a minimum of one. This does not change the stored percentage.</remarks>
     /// <exception cref="ArgumentOutOfRangeException">The count is outside 1–32.</exception>
     [DefaultValue(5)]
     public int SegmentCount { get => segments; set => SetVisual(ref segments, Metric(value, 1)); }
@@ -189,8 +191,16 @@ public abstract class TelemetryIndicator : Control
         var next = (state, Value: available ? reading : 0, Low: available && Low, Charging: available && IsCharging);
         if (next == published) return;
         bool stateChange = state != published.State || next.Low != published.Low || next.Charging != published.Charging;
+        bool availabilityChange = available != (published.State == TelemetryState.Available);
+        bool numberChange = available && (availabilityChange || reading != published.Value);
         published = next;
+        // The description can change without a numeric change. Never signal a spurious
+        // range value for a charging transition or substitute zero for a missing reading.
         NotifyAccessibilityClients(AccessibleEvents.ValueChange);
+        if (availabilityChange && version == revision && !IsDisposed)
+            NotifyAccessibilityClients(AccessibleEvents.RangeAvailabilityChanged);
+        if (numberChange && version == revision && !IsDisposed)
+            NotifyAccessibilityClients(AccessibleEvents.RangeValueChanged);
         if (stateChange && version == revision && !IsDisposed)
             NotifyAccessibilityClients(AccessibleEvents.StateChange);
     }

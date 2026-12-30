@@ -446,6 +446,7 @@ internal static class WindowsUiaIds
     public const int IsPasswordProperty = 30019;
     public const int IsOffscreenProperty = 30022;
     public const int FrameworkIdProperty = 30024;
+    public const int IsRangeValuePatternAvailableProperty = 30033;
     public const int ValueProperty = 30045;
     public const int RangeValueProperty = 30047;
     public const int ExpandCollapseStateProperty = 30070;

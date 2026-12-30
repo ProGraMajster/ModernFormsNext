@@ -418,6 +418,38 @@ public sealed partial class WindowsUiaProviderTests
     }
 
     [Fact]
+    public void TelemetrySeparatesDescriptionRangeAndAvailabilityEventsForRetainedProviders()
+    {
+        var sink = new RecordingEventSink();
+        var node = Root("Battery", controlType: 21, actions: 0, state: StateReadOnly);
+        node.HasValueDescription = true;
+        node.RangeValue = new PlatformAccessibleRangeValue(12, 0, 100, 0, 0, true);
+        using var provider = WindowsUiaRootProvider.Create(new IntPtr(42), node, new InlineDispatcher(), sink);
+        provider.AdviseEventAdded(WindowsUiaEventSubscriptions.PropertyChangedEvent, null);
+        var retained = Assert.IsAssignableFrom<IRangeValueProvider>(provider.GetPatternProvider(WindowsUiaIds.RangeValuePattern));
+        Assert.True(retained.IsReadOnly);
+        node.Value = "12%, charging";
+        provider.RaiseNotification(node, 0x800E);
+        provider.RaiseNotification(node, 0x800A);
+        Assert.Contains(WindowsUiaIds.ValueProperty, sink.PropertyChanges);
+        Assert.DoesNotContain(WindowsUiaIds.RangeValueProperty, sink.PropertyChanges);
+        node.RangeValue = null;
+        provider.RaiseNotification(node, -7);
+        Assert.Equal(30033, sink.PropertyChanges.Last());
+        Assert.Equal(false, sink.Values.Last());
+        Assert.Null(provider.GetPatternProvider(WindowsUiaIds.RangeValuePattern));
+        Assert.Throws<WindowsUiaElementNotAvailableException>(() => retained.Value);
+        Assert.Throws<WindowsUiaElementNotAvailableException>(() => retained.SetValue(42));
+        Assert.DoesNotContain(WindowsUiaIds.RangeValueProperty, sink.PropertyChanges);
+        node.RangeValue = new PlatformAccessibleRangeValue(83, 0, 100, 0, 0, true);
+        provider.RaiseNotification(node, -7);
+        provider.RaiseNotification(node, -6);
+        Assert.Equal(true, sink.Values[^2]);
+        Assert.Equal(83d, sink.Values.Last());
+        Assert.Equal(83, retained.Value);
+    }
+
+    [Fact]
     public void CanonicalNotificationsMapToNativeUiaEventsWithoutSensitiveValues()
     {
         var eventSink = new RecordingEventSink();
@@ -819,6 +851,7 @@ public sealed partial class WindowsUiaProviderTests
 
         public bool IsSensitive { get; set; }
 
+        public bool HasValueDescription { get; set; }
         public PlatformAccessibleRangeValue? RangeValue { get => RangeReader is { } read ? read() : privacyRange; set => privacyRange = value; }
 
         public int SupportedActions { get; set; }

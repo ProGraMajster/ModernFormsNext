@@ -60,9 +60,11 @@ Set finite limits in order, 0 ≤ low ≤ middle ≤ 100. Raise the middle limit
 
 Bindings activate after control creation with a binding context. Marshal notifications to the UI thread before raising them. Remove a binding before replacing its source. Disposal clears bindings and leaves ownership of the provider with the application. There is no permission request, polling, timer or animation to pause.
 
+When the requested segments would have less than four device pixels per step, the graphic uses fewer steps. The limit uses the horizontal drawing extent after rotation. The configured count and accessible percentage stay unchanged. Very small controls may lose fine detail. Allow at least 16 pixels in both dimensions for status markers.
+
 ## Events
 
-Each effective setter commits its input, invalidates and raises the corresponding event once. These are ValueChanged, StateChanged, ChargingChanged, LowBatteryChanged, LowThresholdChanged and MediumThresholdChanged. Equal inputs after clamping do nothing. Crossing a threshold leaves the explicit flag unchanged. Accessibility ValueChange follows a changed exposed reading or description, then StateChange for availability or effective flag changes. A nested property handler publishes the latest snapshot. Hidden reading and flag changes still raise their property events.
+Each effective setter commits its input, invalidates and raises the corresponding event once. These are ValueChanged, StateChanged, ChargingChanged, LowBatteryChanged, LowThresholdChanged and MediumThresholdChanged. Equal inputs after clamping do nothing. Crossing a threshold leaves the explicit flag unchanged. Accessibility notifications follow the committed input. ValueChange reports the description first. RangeAvailabilityChanged follows only when a numeric range appears or disappears. RangeValueChanged reports an available number that changed or just became available. StateChange comes last when availability or effective flags change. Windows UIA clients should requery RangeValuePattern on availability changes. A retained range cannot read or write missing data. A flag change alone updates ValuePattern without reporting a numeric change. A nested property handler publishes the latest snapshot. Hidden reading and flag changes still raise their property events.
 
 ## Platform support
 

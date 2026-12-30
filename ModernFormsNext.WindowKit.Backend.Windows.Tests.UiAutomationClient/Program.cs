@@ -61,6 +61,15 @@ if (battery.Current.Name != "Peripheral battery" || battery.Current.ControlType 
     || ((ValuePattern)signal.GetCurrentPattern(ValuePattern.Pattern)).Current.Value != "Unknown")
     throw new InvalidOperationException("Unexpected initial telemetry semantics.");
 
+static bool Denied(Action action)
+{
+    try { action(); return false; }
+    catch (Exception error) when (error is InvalidOperationException or ElementNotAvailableException
+        or System.Runtime.InteropServices.COMException) { return true; }
+}
+if (!Denied(() => description.SetValue("30")) || !Denied(() => power.SetValue(30)) || power.Current.Value != 12)
+    throw new InvalidOperationException("A telemetry write was accepted.");
+
 using var chargingChanged = new ManualResetEventSlim();
 AutomationPropertyChangedEventHandler onCharging = (_, e) =>
 {
@@ -84,8 +93,22 @@ try
         throw new InvalidOperationException("Missing charging change or zero range.");
     nameEventReceived = nameChanged.Wait(TimeSpan.FromSeconds(5));
 }
-finally { Automation.RemoveAutomationPropertyChangedEventHandler(root, onNameChanged); }
-Automation.RemoveAutomationPropertyChangedEventHandler(battery, onCharging);
+finally
+{
+    Automation.RemoveAutomationPropertyChangedEventHandler(root, onNameChanged);
+    Automation.RemoveAutomationPropertyChangedEventHandler(battery, onCharging);
+}
+var connection = (InvokePattern)Indicator("uia.telemetry.toggle").GetCurrentPattern(InvokePattern.Pattern);
+connection.Invoke();
+if (description.Current.Value != "Disconnected"
+    || battery.TryGetCurrentPattern(RangeValuePattern.Pattern, out _)
+    || !Denied(() => _ = power.Current.Value)
+    || !Denied(() => power.SetValue(40)))
+    throw new InvalidOperationException("A disconnected indicator retained its numeric range.");
+connection.Invoke();
+if (((RangeValuePattern)battery.GetCurrentPattern(RangeValuePattern.Pattern)).Current.Value != 83
+    || description.Current.Value.Contains("charging") || description.Current.Value.Contains("low battery"))
+    throw new InvalidOperationException("The restored range or flags were stale.");
 button.SetFocus();
 
 var result = new

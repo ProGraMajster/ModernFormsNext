@@ -166,6 +166,21 @@ var signal = form.Controls.Add(new SignalIndicator {
     Bounds = new Rectangle(210, 154, 160, 40)
 });
 
+var connection = form.Controls.Add(new Button {
+    AccessibleAutomationId = "uia.telemetry.toggle", Text = "Connection",
+    Bounds = new Rectangle(24, 202, 160, 32)
+});
+connection.Click += (_, _) =>
+{
+    if (battery.State == TelemetryState.Available)
+    {
+        battery.State = TelemetryState.Disconnected;
+        battery.Value = 83;
+        battery.Charging = false;
+    }
+    else battery.State = TelemetryState.Available;
+};
+
 bool clicked = false;
 button.Click += (_, _) => clicked = true;
 button.CommandParameter = "uia-command";
