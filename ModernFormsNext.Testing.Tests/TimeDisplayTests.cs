@@ -587,4 +587,117 @@ public sealed class TimeDisplayTests
         parent.Controls.Remove(clock);
         return new WeakReference(clock);
     }
+
+    [Theory]
+    [InlineData(true, false)]
+    [InlineData(false, false)]
+    [InlineData(true, true)]
+    [InlineData(false, true)]
+    public void ScheduledTickFailureStopsOnlyTheFailingRunAndCanRecover(bool provider, bool replace)
+    {
+        using var host = ModernFormsTestHost.Create();
+        var source = new ReentrantSource();
+        var timer = new CountdownView(source) { ShowSeconds = true, Separator = ":" };
+        host.Show(timer);
+        int completed = 0;
+        timer.Completed += (_, _) => completed++;
+        timer.Start(TimeSpan.FromSeconds(3));
+        // DispatcherTimer owns its asynchronous operation and captures callback
+        // faults on that task. Count the throw at its origin, then check recovery.
+        int faults = 0;
+        void Fail()
+        {
+            if (replace) timer.Start(TimeSpan.FromSeconds(12));
+            faults++;
+            throw new InvalidOperationException("scheduled callback");
+        }
+        void Observer(object? sender, EventArgs e)
+        {
+            timer.DisplayChanged -= Observer;
+            Fail();
+        }
+        if (provider) source.Stamp = Fail;
+        else timer.DisplayChanged += Observer;
+        source.Ticks = TimeSpan.TicksPerSecond;
+        host.Clock.Advance(TimeSpan.FromSeconds(1));
+        Assert.Equal(1, faults);
+        Assert.Equal(replace, timer.HasTimer);
+        Assert.Equal(replace, timer.Scheduled);
+        Assert.Equal(0, completed);
+        source.Ticks += TimeSpan.TicksPerSecond;
+        host.Clock.Advance(TimeSpan.FromSeconds(1));
+        if (replace) Assert.Equal("00:00:11", timer.DisplayText);
+        else
+        {
+            Assert.Equal(provider ? "00:00:03" : "00:00:02", timer.DisplayText);
+            timer.RefreshTime();
+            Assert.True(timer.Scheduled);
+            Assert.Equal("00:00:01", timer.DisplayText);
+        }
+        source.Ticks += TimeSpan.TicksPerMinute;
+        host.Clock.Advance(TimeSpan.FromMinutes(1));
+        Assert.Equal(1, completed);
+        Assert.False(timer.Scheduled);
+        Assert.Equal(1, faults);
+    }
+
+    [Theory]
+    [InlineData("stop", true)]
+    [InlineData("dispose", true)]
+    [InlineData("replace", true)]
+    [InlineData("stop", false)]
+    [InlineData("dispose", false)]
+    [InlineData("replace", false)]
+    public void InvalidatedDuringFlipCannotReviveTheSupersededFrame(string action, bool settling)
+    {
+        using var host = ModernFormsTestHost.Create();
+        var panel = new Panel();
+        var source = new Source();
+        var timer = panel.Controls.Add(new CountdownView(source)
+        {
+            ShowSeconds = true, Presentation = TimePresentation.Flip, Separator = ":", Bounds = new(10, 12, 220, 52)
+        });
+        var window = host.Show(panel, 320, 160);
+        Animations.AnimationScheduler.Default.Policy.DurationScale = 10;
+        int completed = 0;
+        timer.Completed += (_, _) => completed++;
+        timer.Start(TimeSpan.FromSeconds(2));
+        void Step()
+        {
+            source.Stamp += TimeSpan.TicksPerSecond;
+            host.Clock.Advance(TimeSpan.FromSeconds(1));
+        }
+        if (settling)
+        {
+            Step();
+            Assert.True(timer.IsFlipping);
+        }
+        using var surface = new HighDpiRegressionTests.PersistentSurface(window);
+        surface.PaintFull();
+        window.Backend.ConsumePendingInvalidations();
+        bool invoked = false;
+        timer.Invalidated += (_, _) =>
+        {
+            if (invoked || timer.IsFlipping == settling) return;
+            invoked = true;
+            if (action == "stop") timer.Stop();
+            else if (action == "dispose") timer.Dispose();
+            else timer.Start(TimeSpan.FromSeconds(30));
+        };
+        Step();
+        Assert.True(invoked);
+        Assert.Equal(0, completed);
+        Assert.False(timer.IsFlipping);
+        Assert.Equal(0, host.GetDiagnostics().ActiveAnimationCount);
+        Assert.Equal(action == "replace", timer.Scheduled);
+        surface.Paint(Assert.IsType<WindowKit.Rect>(window.Backend.PendingInvalidationRegion));
+        var retained = surface.Bitmap.Bytes;
+        if (action != "dispose") timer.Invalidate();
+        panel.Invalidate();
+        surface.PaintFull();
+        Assert.True(surface.Bitmap.Bytes.AsSpan().SequenceEqual(retained));
+        Step();
+        Assert.Equal(0, completed);
+        if (action == "replace") Assert.Equal("00:00:29", timer.DisplayText);
+    }
 }

@@ -30,8 +30,10 @@ public sealed partial class WindowsUiaProviderTests
         Assert.Throws<WindowsUiaAccessDeniedException>(() => value.Value);
     }
 
-    [Fact]
-    public async Task TimeDisplaysExposeLiveReadOnlyTextToExternalClientOnOwnedHwnd()
+    [Theory]
+    [InlineData(100)]
+    [InlineData(225)]
+    public async Task TimeDisplaysExposeLiveReadOnlyTextToExternalClientOnOwnedHwnd(int percent)
     {
         if (!OperatingSystem.IsWindows()) return;
 #if DEBUG
@@ -41,7 +43,7 @@ public sealed partial class WindowsUiaProviderTests
 #endif
         string Tool(string name) => System.IO.Path.Combine(FindRepositoryRoot(), name, "bin", configuration, "net10.0-windows", name + ".dll");
         using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(40));
-        using Process host = StartGridProcess(Tool("ModernFormsNext.WindowKit.Backend.Windows.Tests.UiAutomationHost"), "--time-displays");
+        using Process host = StartGridProcess(Tool("ModernFormsNext.WindowKit.Backend.Windows.Tests.UiAutomationHost"), "--time-displays", $"--{percent}");
         var errors = host.StandardError.ReadToEndAsync();
         nint hwnd = 0;
         try

@@ -75,8 +75,10 @@ Narrow bounds clip without changing the complete accessible value.
 Identical samples are quiet. Switching style alone leaves the value unchanged.
 Use the UI thread for all changes and callbacks. A provider that changes the zone,
 refreshes, reparents or disposes the clock during a read supersedes that sample.
-If sampling or a display observer throws, the exception propagates and scheduling
-stops. Correct the cause and call `RefreshTime()` to resume. A later presentation
+If sampling or a display observer throws, scheduling stops for the failing
+operation. Direct calls propagate the exception to the caller. A scheduled tick
+uses the dispatcher operation's fault handling. A replacement run started by the
+observer keeps its own schedule. Correct the cause and call `RefreshTime()` to resume. A later presentation
 or format change also refreshes the display.
 
 ## Platform support

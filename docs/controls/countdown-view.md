@@ -80,7 +80,9 @@ it until presentation. A Completed handler can stop or start another run.
 An opted-in notification follows only if the run remains current and visible.
 Provider reads that synchronously start, pause or cancel a run discard the obsolete
 sample. A failed initial timestamp read in Start or Resume preserves the prior
-state. An exception during display refresh propagates and stops scheduling.
+state. A failed refresh releases its timer unless the callback already replaced the
+run. Direct refreshes propagate exceptions. Scheduled callbacks follow dispatcher
+operation fault handling.
 After fixing the cause, call `RefreshTime()` to resample. If DisplayChanged threw
 at zero, this delivers the pending completion once. A throwing Completed handler
 does not cause another completion.

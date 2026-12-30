@@ -3,7 +3,7 @@ using ModernFormsNext.WindowKit.Threading;
 
 internal static class TimeDisplayScenario
 {
-    internal static void Run()
+    internal static void Run(double scale)
     {
         using var form = new Form { ClientSize = new(440, 240), Text = "Time displays" };
         var source = new Source();
@@ -28,7 +28,18 @@ internal static class TimeDisplayScenario
             clock.RefreshTime();
             countdown.RefreshTime();
         };
-        form.Shown += (_, _) => Dispatcher.UIThread.Post(() => Console.WriteLine($"HWND:{form.PlatformHandle.Handle.ToInt64()}"));
+        form.Shown += (_, _) => Dispatcher.UIThread.Post(() =>
+        {
+            var hwnd = form.PlatformHandle.Handle;
+            HighDpiScenario.SetDpiAndClient(hwnd, scale, (int)(440 * scale), (int)(240 * scale));
+            if (form.Scaling != scale || clock.Scaling != scale || countdown.Scaling != scale)
+            {
+                Console.Error.WriteLine("Time display DPI transition did not commit.");
+                form.Close();
+                return;
+            }
+            Console.WriteLine($"HWND:{hwnd.ToInt64()}");
+        });
         Application.Run(form);
     }
 

@@ -26,6 +26,7 @@ public abstract partial class TimeDisplayView
     private string[]? previous;
     private float progress;
     private AnimationHandle? animation;
+    private long animationVersion;
 
     /// <inheritdoc/>
     protected override Size DefaultSize => new(220, 48);
@@ -89,6 +90,7 @@ public abstract partial class TimeDisplayView
 
     private void Settle()
     {
+        animationVersion++;
         var handle = animation;
         animation = null;
         handle?.Cancel();
@@ -97,19 +99,26 @@ public abstract partial class TimeDisplayView
         Invalidate();
     }
 
-    private void Flip(string[] old)
+    private void Flip(string[] old, long operation)
     {
         Settle();
-        if (!motion || presentation != TimePresentation.Flip || old.Length != runs.Length ||
+        // Settling an earlier frame can raise Invalidated synchronously. A handler
+        // may dispose, stop, or replace the run before the next flip is admitted.
+        if (!IsCurrent(operation) || !motion || presentation != TimePresentation.Flip || old.Length != runs.Length ||
             HighContrast || AnimationScheduler.Default.Policy.ShouldCompleteImmediately) return;
+        if (!IsCurrent(operation)) return;
+        long version = ++animationVersion;
         previous = old;
         progress = 0;
-        animation = AnimationScheduler.Default.Start(this, "TimeFlip", value =>
+        var handle = AnimationScheduler.Default.Start(this, "TimeFlip", value =>
         {
+            if (version != animationVersion) return;
             progress = value;
             if (value >= 1) previous = null;
             Invalidate();
         }, new AnimationOptions { Duration = TimeSpan.FromMilliseconds(240) });
+        if (version == animationVersion && IsCurrent(operation)) animation = handle;
+        else handle.Cancel();
     }
 
     /// <inheritdoc/>

@@ -37,6 +37,7 @@ public abstract partial class TimeDisplayView : Control
 
     internal TimeProvider Source { get; }
     internal long Precision => seconds ? TimeSpan.TicksPerSecond : TimeSpan.TicksPerMinute;
+    internal bool HasTimer => timer is not null;
     internal bool Scheduled => timer?.Enabled == true;
     internal bool Unavailable => retired || IsDisposed || Disposing || DesignMode ||
         FindWindow()?.Site?.DesignMode == true || ancestors.Exists(c => c.Site?.DesignMode == true);
@@ -162,7 +163,7 @@ public abstract partial class TimeDisplayView : Control
             // Do not stop a replacement run started by the failing callback.
             if (operation == revision)
             {
-                timer?.Stop();
+                ReleaseTimer();
                 Settle();
             }
             throw;
@@ -201,7 +202,8 @@ public abstract partial class TimeDisplayView : Control
             var old = runs;
             runs = parts;
             DisplayText = text;
-            if (active && animate) Flip(old);
+            if (active && animate) Flip(old, operation);
+            if (operation != revision) return;
             Invalidate();
             if (changed && operation == revision) DisplayChanged?.Invoke(this, EventArgs.Empty);
         }
@@ -211,6 +213,14 @@ public abstract partial class TimeDisplayView : Control
 
     private void Tick(object? sender, EventArgs e) => UpdateDisplay(animate: true);
 
+    private void ReleaseTimer()
+    {
+        // An aborted dispatcher operation may outlive its queued slot. Dispose
+        // the component to break the callback chain before exposing failure.
+        timer?.Dispose();
+        timer = null;
+    }
+
     private bool Presented()
     {
         bool mounted = !Unavailable && Visible && (window is not null
@@ -218,10 +228,7 @@ public abstract partial class TimeDisplayView : Control
             : ancestors.Count > 0 && ancestors[^1].IsCommandRoutingRoot && ancestors[^1].IsFocusRootAvailable);
         if (!mounted)
         {
-            // An aborted dispatcher operation may outlive its queued slot.
-            // Release its callback chain immediately on hide or unmount.
-            timer?.Dispose();
-            timer = null;
+            ReleaseTimer();
             ReleaseServices();
             return false;
         }
@@ -328,7 +335,7 @@ public abstract partial class TimeDisplayView : Control
         {
             retired = true;
             revision++;
-            timer?.Dispose();
+            ReleaseTimer();
             Unbind();
             ReleaseServices();
             Settle();
