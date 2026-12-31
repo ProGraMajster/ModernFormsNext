@@ -54,6 +54,8 @@
       href: content/docs/controls/label.md
     - name: LinkLabel
       href: content/docs/controls/link-label.md
+    - name: Marquee
+      href: content/docs/controls/marquee.md
     - name: MarkdownEditor
       href: content/docs/controls/markdown-editor.md
     - name: MaskedTextBox

@@ -34,7 +34,7 @@ public partial class Control
 
     internal AnimationScheduler? AnimationSchedulerOverride { get; set; }
 
-    internal void CancelOwnedControlAnimations()
+    internal virtual void CancelOwnedControlAnimations()
     {
         VisualStateLayoutMetrics previousMetrics = CapturePresentationLayoutMetrics();
         visualStateTransitionGeneration++;
