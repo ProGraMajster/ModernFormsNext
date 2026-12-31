@@ -294,10 +294,15 @@ public class Knob : Control
             if (version == generation && !IsDisposed && !Disposing)
                 NotifyAccessibilityClients(AccessibleEvents.ValueChange);
         }
-        finally
+        catch
         {
-            if (!IsDisposed && !Disposing) Invalidate();
+            // The change already happened. Request a repaint, but keep the
+            // initiating observer exception if repaint observers also fail.
+            try { if (!IsDisposed && !Disposing) Invalidate(); }
+            catch (Exception) { }
+            throw;
         }
+        if (!IsDisposed && !Disposing) Invalidate();
     }
 
     private bool Interrupt()

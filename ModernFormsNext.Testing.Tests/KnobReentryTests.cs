@@ -14,7 +14,7 @@ public sealed class KnobReentryTests
     {
         foreach (bool surface in new[] { true, false })
             foreach (string origin in new[] { "code", "pointer", "accessibility" })
-                foreach (string action in new[] { "replace", "hide", "disable", "reparent", "dispose", "throw", "new gesture" })
+                foreach (string action in new[] { "replace", "hide", "disable", "reparent", "dispose", "throw", "new gesture", "both throw", "both throw and replace" })
                     yield return [surface, origin, action];
     }
 
@@ -48,11 +48,22 @@ public sealed class KnobReentryTests
         knob.ValueCommitted += (_, _) => events.Add($"commit {knob.Value:0}");
         bool entered = false;
         var failure = new InvalidOperationException("interrupted");
+        bool both = action.StartsWith("both", StringComparison.Ordinal);
+        bool replacement = action is "new gesture" or "both throw and replace";
+        knob.ValueChanged += (_, _) =>
+        {
+            if (both && knob.Value == 90) throw failure;
+        };
         knob.Invalidated += (_, _) =>
         {
             if (entered || knob.Value != 90) return;
             entered = true;
             events.Add("invalidate");
+            if (both)
+            {
+                if (replacement) Send(Down, 140, 80);
+                throw new InvalidOperationException("secondary repaint failure");
+            }
             switch (action)
             {
                 case "replace": knob.Value = 41; break;
@@ -75,20 +86,21 @@ public sealed class KnobReentryTests
                 Send(Move, 80, 140);
             }
         }
-        if (action == "throw") Assert.Same(failure, Assert.Throws<InvalidOperationException>(Edit));
+        if (both || action == "throw") Assert.Same(failure, Assert.Throws<InvalidOperationException>(Edit));
         else Edit();
         Assert.True(entered);
-        Assert.Equal(action == "new gesture", knob.Capture);
+        Assert.Equal(replacement, knob.Capture);
         var expected = new List<string> { "change 90", "announce 90", "invalidate" };
+        if (both) expected.Remove("announce 90");
         if (action == "replace") expected.AddRange(["change 41", "announce 41"]);
-        if (action == "new gesture")
+        if (replacement)
         {
             Send(Move, 80, 140);
             expected.AddRange(["change 180", "announce 180", "commit 180"]);
         }
         Send(Up, 80, 140);
         Assert.Equal(expected, events);
-        Assert.Equal(action == "replace" ? 41 : action == "new gesture" ? 180 : 90, source.Amount);
+        Assert.Equal(action == "replace" ? 41 : replacement ? 180 : 90, source.Amount);
         Assert.False(knob.Capture);
     }
 }
