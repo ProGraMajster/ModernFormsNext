@@ -86,6 +86,57 @@ public sealed class PaintAndGradientsPanel : Panel
             Multiline = true,
             Text = "Manual checks: resize the gallery, verify smooth gradients and stable relative geometry, then use both buttons. Changes should repaint immediately without flashes, stale shaders, or a second DPI scale."
         });
+
+        AddEllipseEditor();
+    }
+
+    private void AddEllipseEditor()
+    {
+        var glow = CreateRadialGradient();
+        var shape = Controls.Add(new Ellipse
+        {
+            Bounds = new(24, 532, 380, 180), Fill = glow, AccessibleName = "Radial gradient preview"
+        });
+        var mode = Controls.Add(new ComboBox
+        {
+            Bounds = new(432, 526, 330, 34), AccessibleName = "Gradient mapping"
+        });
+        mode.Items.AddRange(new object[] { "Relative to bounds (%)", "Absolute (logical units)" });
+        mode.SelectedIndex = 0;
+
+        TrackBar Slider(string caption, int top, int value, int maximum)
+        {
+            var label = Controls.Add(new Label { Bounds = new(432, top, 136, 36) });
+            var slider = Controls.Add(new TrackBar
+            {
+                Bounds = new(570, top, 200, 40), AccessibleName = caption,
+                Maximum = maximum, Value = value, TickStyle = TickStyle.None
+            });
+            label.Text = $"{caption} {value}";
+            slider.ValueChanged += (_, _) => label.Text = $"{caption} {slider.Value}";
+            return slider;
+        }
+
+        var x = Slider("Radius X", 574, 50, 200);
+        var y = Slider("Radius Y", 622, 40, 150);
+        var width = Slider("Width", 670, 380, 380);
+        width.Minimum = 180;
+        void UpdateGlow()
+        {
+            bool absolute = mode.SelectedIndex == 1;
+            glow.CenterPoint = absolute ? new PointF(140, 90) : new PointF(.5f, .5f);
+            glow.GradientOrigin = absolute ? new PointF(120, 80) : new PointF(.4f, .4f);
+            if (absolute)
+                glow.SetRadii(x.Value, y.Value, RadialGradientMappingMode.Absolute);
+            else
+                glow.SetRadii(x.Value / 100f, y.Value / 100f);
+        }
+
+        width.ValueChanged += (_, _) => shape.Width = width.Value;
+        x.ValueChanged += (_, _) => UpdateGlow();
+        y.ValueChanged += (_, _) => UpdateGlow();
+        mode.SelectedIndexChanged += (_, _) => UpdateGlow();
+        UpdateGlow();
     }
 
     private Panel AddCard(int left, int top, string caption, ModernFormsNext.Drawing.Brush? brush)

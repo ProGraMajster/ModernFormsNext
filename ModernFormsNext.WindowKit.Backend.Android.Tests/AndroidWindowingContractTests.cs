@@ -12,6 +12,65 @@ namespace ModernFormsNext.WindowKit.Backend.Android.Tests;
 [Collection(AndroidTextInputUiCollection.Name)]
 public sealed class AndroidWindowingContractTests
 {
+    private sealed class GradientSurface(SkiaSharp.SKBitmap pixels, double density)
+        : WindowKit.Controls.Platform.Surfaces.IFramebufferPlatformSurface
+    {
+        public ILockedFramebuffer Lock() => new LockedFramebuffer(pixels.GetPixels(),
+            new PixelSize(pixels.Width, pixels.Height), pixels.RowBytes, new Vector(96 * density, 96 * density),
+            PixelFormat.Bgra8888, () => { });
+    }
+
+    [Theory]
+    [InlineData(1)]
+    [InlineData(2.25)]
+    public void EllipticalGradientRespondsToTouchWithScaledTextAndTheme(double density)
+    {
+        using var f = new Fixture();
+        using var form = new Form();
+        var glow = new ModernFormsNext.Drawing.RadialGradientBrush
+        {
+            CenterPoint = new(60, 40),
+            GradientStops = { new ModernFormsNext.Drawing.GradientStop(Color.Black, 0),
+                new ModernFormsNext.Drawing.GradientStop(Color.White, 1) }
+        };
+        glow.SetRadii(40, 20, ModernFormsNext.Drawing.RadialGradientMappingMode.Absolute);
+        form.Controls.Add(new Ellipse { Bounds = new(20, 20, 160, 80), Fill = glow, StrokeThickness = 0 });
+        var button = form.Controls.Add(new Button { Bounds = new(20, 120, 180, 56), Text = "Widen", AccessibleName = "Widen glow" });
+        button.Click += (_, _) => glow.RadiusX = 80;
+        form.Show();
+        var window = (AndroidWindowImpl)form.window;
+        f.Host.Geometry(window, new(320, 240), density);
+        using var pixels = new SkiaSharp.SKBitmap((int)(320 * density), (int)(240 * density),
+            SkiaSharp.SKColorType.Bgra8888, SkiaSharp.SKAlphaType.Premul);
+        window.NativeSurfaces = [new GradientSurface(pixels, density)];
+        var manager = ThemeManager.Current;
+        var previous = manager.ActiveTheme ?? BuiltInThemes.Light;
+        var oldScale = manager.ActiveSnapshot?.TextScale ?? 1;
+        try
+        {
+            Assert.True(manager.Apply(BuiltInThemes.Dark, new ThemeApplyOptions { TextScale = 1.5 }).Success);
+            Assert.Equal(1.5, manager.ActiveSnapshot!.TextScale);
+            var host = (WindowKit.Platform.Accessibility.IPlatformAccessibilityHost)window.InputRoot!;
+            var root = host.AccessibilityRoot!;
+            Assert.Contains(Enumerable.Range(0, root.GetChildCount()), i => root.GetChild(i)?.Name == "Widen glow");
+            int x = (int)(100 * density), y = (int)(60 * density);
+            window.Paint!(new Rect(window.ClientSize));
+            Assert.InRange(pixels.GetPixel(x, y).Red, (byte)127, (byte)133);
+            var input = (IWindowSurfaceInput)window.InputRoot!;
+            input.Pointer(1, WindowSurfacePointerAction.Down, new(50, 140));
+            input.Pointer(1, WindowSurfacePointerAction.Up, new(50, 140));
+            Assert.Equal(80, glow.RadiusX);
+            Assert.True(manager.Apply(BuiltInThemes.Light).Success);
+            window.Paint!(new Rect(window.ClientSize));
+            Assert.InRange(pixels.GetPixel(x, y).Red, (byte)63, (byte)68);
+        }
+        finally
+        {
+            window.NativeSurfaces = [];
+            manager.Apply(previous, new ThemeApplyOptions { TextScale = oldScale });
+        }
+    }
+
     [Theory]
     [InlineData(ApplicationLifetimeMode.MainWindowClosed)]
     [InlineData(ApplicationLifetimeMode.LastWindowClosed)]

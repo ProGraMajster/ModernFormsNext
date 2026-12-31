@@ -134,10 +134,10 @@ hierarchy.
   alongside the legacy Skia adapter.
 - Linear, radial, and sweep brushes expose neutral points. Existing Skia point properties delegate
   to the same fields.
-- Relative coordinates are the only public mapping mode in this stage. Absolute coordinates are
-  deferred until the framework has a single documented logical-coordinate contract across normal,
-  Designer, export, and off-screen surfaces.
-- Radial gradients add a neutral gradient origin while retaining the compatible circular radius.
+- Radial gradients retain their circular path and support relative or logical absolute ellipses.
+  A synchronous paint scope restores the previous owner after nested rendering. Only absolute
+  radial geometry consults owner DPI. Canvas transforms remain independent of that conversion.
+  See [elliptical glow](../paint-and-gradients.md#elliptical-glow).
 - A single internal Skia adapter maps spread modes, coordinates, alpha, transforms, and stop
   snapshots to shaders. Bounds-dependent shaders are short-lived and disposed after drawing.
 

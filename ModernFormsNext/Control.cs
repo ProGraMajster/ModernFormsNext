@@ -1711,6 +1711,8 @@ namespace ModernFormsNext
             e.Canvas.Save ();
             try {
                 e.Canvas.Scale ((float)Scaling);
+                // The border canvas already consumes logical coordinates, including brush geometry.
+                using var logicalBorder = new Rendering.Skia.SkiaBrushFactory.PaintScope(null);
                 e.Canvas.DrawBorder (new Rectangle (Point.Empty, Size), CurrentStyle, EffectiveBorderBrush);
             }
             finally { e.Canvas.Restore (); }
@@ -2335,12 +2337,13 @@ namespace ModernFormsNext
         /// </summary>
         internal void RaisePaint (PaintEventArgs e, bool includeBackground = false)
         {
+            using var brushScope = new Rendering.Skia.SkiaBrushFactory.PaintScope(this);
             var content = RenderContentRevision;
             var composition = RenderCompositionRevision;
             var pixels = CachedPixelRevision;
 
             if (includeBackground)
-                RaisePaintBackground (e);
+                OnPaintBackground (e);
             RenderInteractionEffects (Animations.InteractionEffectLayer.AboveBackgroundBelowContent, e);
             OnPaint (e);
             RenderInteractionEffects (Animations.InteractionEffectLayer.AboveContent, e);
@@ -2365,7 +2368,12 @@ namespace ModernFormsNext
         /// <summary>
         /// Calls the OnPaintBackground method.
         /// </summary>
-        internal void RaisePaintBackground (PaintEventArgs e) => OnPaintBackground (e);
+        internal void RaisePaintBackground (PaintEventArgs e)
+        {
+            // Designer previews can paint just the background inside another owner's paint.
+            using var brushScope = new Rendering.Skia.SkiaBrushFactory.PaintScope(this);
+            OnPaintBackground (e);
+        }
 
         /// <summary>
         /// Gets the unscaled right boundary of the control.

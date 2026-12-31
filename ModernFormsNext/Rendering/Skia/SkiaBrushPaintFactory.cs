@@ -28,7 +28,7 @@ internal static class SkiaBrushPaintFactory
 
                 case GradientBrush gradient:
                     GradientStop[] stops = gradient.GetOrderedStops();
-                    if (stops.Length == 1 || gradient is RadialGradientBrush { Radius: 0f })
+                    if (stops.Length == 1 || gradient is RadialGradientBrush { MappingMode: RadialGradientMappingMode.Circular, Radius: 0f })
                     {
                         paint.Color = SkiaBrushFactory.ApplyOpacity(stops[^1].Color, gradient.Opacity);
                         return new SkiaBrushPaint(paint, default);

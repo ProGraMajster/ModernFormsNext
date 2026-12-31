@@ -2,6 +2,7 @@ using System.Drawing;
 using System.Runtime.InteropServices;
 using System.Reflection;
 using ModernFormsNext;
+using ModernFormsNext.Drawing;
 using ModernFormsNext.WindowKit.Threading;
 using SkiaSharp;
 
@@ -14,8 +15,9 @@ internal static class DpiChangedScenario
         try {
             using var owner = new Form { StartPosition = FormStartPosition.Manual };
             Exception? failure = null;
-            owner.Shown += (_, _) => Dispatcher.UIThread.Post(() => {
+            owner.Shown += (_, _) => Dispatcher.UIThread.Post(async () => {
                 try {
+                    await RadialDialog(owner);
                     foreach (bool systemChrome in new[] { false, true }) {
                         Transitions(systemChrome);
                         Reentrancy(systemChrome);
@@ -33,6 +35,41 @@ internal static class DpiChangedScenario
         }
         catch (Exception error) { Console.Error.WriteLine(error); return 1; }
     }
+
+    private static async Task RadialDialog(Form owner)
+    {
+        var original = new RadialGradientBrush
+        {
+            CenterPoint = new(80, 40),
+            GradientStops = { new GradientStop(Color.Black, 0), new GradientStop(Color.White, 1) }
+        };
+        original.SetRadii(40, 20, RadialGradientMappingMode.Absolute);
+        var editor = new BrushEditDialog { Brush = original };
+        var completion = editor.ShowDialog(owner);
+        if (completion.IsFaulted) await completion;
+        using var form = Application.OpenForms.Single(f => f.Name == "BrushEditDialog");
+        nint hwnd = form.PlatformHandle.Handle;
+        Require(GetWindowThreadProcessId(hwnd, out uint process) == GetCurrentThreadId() && process == Environment.ProcessId,
+            "Expected the dialog's own UI-thread HWND.");
+        var field = form.Controls.OfType<Panel>().Single().Controls.OfType<TextBox>().Single(c => c.AccessibleName == "Radius X");
+        foreach (int dpi in new[] { 96, 216 })
+        {
+            ApplyDpi(hwnd, dpi);
+            Require(field.DeviceDpi == dpi, "The editor missed its DPI change.");
+            field.Select();
+            field.Text = dpi == 96 ? "60" : "80";
+            Require(RedrawWindow(hwnd, 0, 0, 0x0001 | 0x0100), "The radial dialog did not repaint.");
+            Require(original.RadiusX == 40, "The dialog mutated the source.");
+            Console.WriteLine($"DPI_CHANGED:RADIAL:{dpi}");
+        }
+        form.Controls.OfType<Button>().Single(c => c.Text == "OK").PerformClick();
+        Require(await completion == DialogResult.OK &&
+            editor.Brush is RadialGradientBrush { RadiusX: 80, RadiusY: 20, MappingMode: RadialGradientMappingMode.Absolute },
+            "The radial dialog did not apply both axes.");
+    }
+
+    [DllImport("user32.dll")] [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool RedrawWindow(nint hwnd, nint rect, nint region, uint flags);
 
     private static void Transitions(bool systemChrome)
     {

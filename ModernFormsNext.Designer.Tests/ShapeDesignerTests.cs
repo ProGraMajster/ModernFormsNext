@@ -18,6 +18,60 @@ namespace ModernFormsNext.Designer.Tests;
 
 public sealed class ShapeDesignerTests
 {
+
+    [Theory]
+    [InlineData(RadialGradientMappingMode.Circular, false)]
+    [InlineData(RadialGradientMappingMode.Relative, true)]
+    [InlineData(RadialGradientMappingMode.Absolute, false)]
+    [InlineData(RadialGradientMappingMode.Absolute, true)]
+    [InlineData(RadialGradientMappingMode.Circular, true)]
+    public void EllipticalFillSurvivesHistoryCompilationParserAndPreview(RadialGradientMappingMode mode, bool pinned)
+    {
+        var session = CreateBlankSession();
+        var node = session.AddControl(nameof(Ellipse));
+        var source = new RadialGradientBrush
+        {
+            Radius = .65f,
+            SpreadMode = GradientSpreadMode.Reflect,
+            GradientStops = { new GradientStop(Color.Red, 0), new GradientStop(Color.Blue, 1) }
+        };
+        if (mode != RadialGradientMappingMode.Circular)
+            source.SetRadii(32.25f, 16, mode);
+        if (pinned) source.GradientOrigin = source.CenterPoint;
+        var serializer = DesignDocumentSerializer.Default;
+        string before = serializer.Serialize(session.Document);
+        session.SetPropertyValue(node, "Fill", DesignerPropertyValueEditor.ToDesignPropertyValue(source, typeof(ModernFormsNext.Drawing.Brush)));
+        string after = serializer.Serialize(session.Document);
+        Assert.True(session.Transactions.Undo());
+        Assert.Equal(before, serializer.Serialize(session.Document));
+        Assert.True(session.Transactions.Redo());
+        Assert.Equal(after, serializer.Serialize(session.Document));
+        var generator = new CSharpDesignerGenerator();
+        var generated = generator.Generate(serializer.DeserializeWithDiagnostics(after).Document);
+        Assert.True(generated.Succeeded, string.Join(" ", generated.Validation.Errors));
+        AssertGeneratedCodeCompiles(generated.Code);
+        var parser = new CSharpDesignerParser();
+        var parsed = parser.Parse(generated.Code);
+        Assert.True(parsed.Success, string.Join(" ", parsed.Diagnostics.Select(item => item.Message)));
+        Assert.Equal(generated.Code, generator.Generate(parsed.Document!).Code);
+        using var preview = new Ellipse { Size = new(120, 80) };
+        var errors = new List<string>();
+        DesignerSurfaceRenderer.ApplyPreviewProperties(preview, parsed.Document!.Controls[0], errors, includeLayout: false);
+        Assert.Empty(errors);
+        var restored = Assert.IsType<RadialGradientBrush>(preview.Fill);
+        Assert.Equal((mode, source.RadiusX, source.RadiusY, .65f, pinned),
+            (restored.MappingMode, restored.RadiusX, restored.RadiusY, restored.Radius, restored.HasExplicitOrigin));
+        Assert.Equal(2, restored.GradientStops.Count);
+        restored.CenterPoint = new(10, 20);
+        Assert.Equal(pinned ? source.CenterPoint : restored.CenterPoint, restored.GradientOrigin);
+        if (mode != RadialGradientMappingMode.Circular)
+        {
+            var unsafeSource = generated.Code.Replace("RadiusX = 32.25f", "RadiusX = Unknown.Calculate()");
+            Assert.NotEqual(generated.Code, unsafeSource);
+            var rejected = parser.Parse(unsafeSource);
+            Assert.False(rejected.Success);
+        }
+    }
     [Fact]
     public void ConcreteShapesAppearInDedicatedToolboxCategory()
     {

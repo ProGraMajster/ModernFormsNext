@@ -66,6 +66,9 @@ internal sealed class BrushAnimationPlan
                 $"Brush animation does not support the concrete type '{from.GetType().FullName}'.");
         }
 
+        if (fromSnapshot is RadialSnapshot a && toSnapshot is RadialSnapshot b && a.Mode != b.Mode)
+            throw new ArgumentException("Radial animations require matching mappings.", nameof(to));
+
         if (fromSnapshot is GradientSnapshot fromGradient &&
             toSnapshot is GradientSnapshot toGradient &&
             (fromGradient.Stops.Length != toGradient.Stops.Length ||
@@ -179,10 +182,11 @@ internal sealed class BrushAnimationPlan
                 break;
             case (RadialSnapshot start, RadialSnapshot end, RadialGradientBrush destination):
                 destination.CenterPoint = InterpolatePoint(start.Center, end.Center, progress);
-                destination.GradientOrigin = InterpolatePoint(start.Origin, end.Origin, progress);
-                destination.Radius = Math.Max(
-                    0f,
-                    InterpolateCoordinate(start.Radius, end.Radius, progress));
+                destination.SetOrigin(start.Pinned || end.Pinned
+                    ? InterpolatePoint(start.Origin, end.Origin, progress) : null);
+                destination.ApplyRadii(InterpolateCoordinate(start.Radius, end.Radius, progress),
+                    InterpolateCoordinate(start.X, end.X, progress),
+                    InterpolateCoordinate(start.Y, end.Y, progress), start.Mode);
                 ApplyGradient(start, end, destination, progress);
                 break;
             case (SweepSnapshot start, SweepSnapshot end, SweepGradientBrush destination):
@@ -217,6 +221,10 @@ internal sealed class BrushAnimationPlan
         ref BrushSnapshot to,
         bool extended)
     {
+        // Without a paint owner there is no bounds or DPI for converting unlike mappings.
+        if (from is RadialSnapshot a && to is RadialSnapshot b && a.Mode != b.Mode)
+            return false;
+
         // No-paint has no visible geometry to morph. Keep the painted endpoint's complete
         // structure and fade its opacity, retaining authored references at both endpoints.
         // Null is deliberately excluded: a control may resolve it to a fallback color.
@@ -341,7 +349,7 @@ internal sealed class BrushAnimationPlan
                 radial.SpreadMode,
                 radial.Center,
                 radial.Origin,
-                radial.Radius),
+                radial.Radius, radial.X, radial.Y, radial.Mode, radial.Pinned),
             SweepSnapshot sweep => new SweepSnapshot(
                 solid.Opacity,
                 solid.Transform,
@@ -515,13 +523,7 @@ internal sealed class BrushAnimationPlan
                 End = linear.End,
                 SpreadMode = linear.SpreadMode
             },
-            RadialSnapshot radial => new RadialGradientBrush
-            {
-                CenterPoint = radial.Center,
-                GradientOrigin = radial.Origin,
-                Radius = radial.Radius,
-                SpreadMode = radial.SpreadMode
-            },
+            RadialSnapshot radial => new RadialGradientBrush { SpreadMode = radial.SpreadMode },
             SweepSnapshot sweep => new SweepGradientBrush
             {
                 CenterPoint = sweep.Center,
@@ -538,6 +540,8 @@ internal sealed class BrushAnimationPlan
             _ => throw new InvalidOperationException("Unknown brush snapshot type.")
         };
 
+        if (snapshot is RadialSnapshot geometry && brush is RadialGradientBrush radialBrush)
+            ApplyRadial(geometry, radialBrush);
         brush.Opacity = snapshot.Opacity;
         brush.Transform = snapshot.Transform;
         if (snapshot is GradientSnapshot gradient && brush is GradientBrush destinationGradient)
@@ -550,6 +554,13 @@ internal sealed class BrushAnimationPlan
         }
 
         return brush;
+    }
+
+    private static void ApplyRadial(RadialSnapshot radial, RadialGradientBrush destination)
+    {
+        destination.CenterPoint = radial.Center;
+        destination.SetOrigin(radial.Pinned ? radial.Origin : null);
+        destination.ApplyRadii(radial.Radius, radial.X, radial.Y, radial.Mode);
     }
 
     private static void ApplySnapshot(BrushSnapshot snapshot, MfnBrush destination)
@@ -568,9 +579,7 @@ internal sealed class BrushAnimationPlan
                 ApplyGradientSnapshot(linear, linearDestination);
                 break;
             case (RadialSnapshot radial, RadialGradientBrush radialDestination):
-                radialDestination.CenterPoint = radial.Center;
-                radialDestination.GradientOrigin = radial.Origin;
-                radialDestination.Radius = radial.Radius;
+                ApplyRadial(radial, radialDestination);
                 ApplyGradientSnapshot(radial, radialDestination);
                 break;
             case (SweepSnapshot sweep, SweepGradientBrush sweepDestination):
@@ -660,7 +669,7 @@ internal sealed class BrushAnimationPlan
                     radial.SpreadMode,
                     radial.CenterPoint,
                     radial.GradientOrigin,
-                    radial.Radius),
+                    radial.Radius, radial.RadiusX, radial.RadiusY, radial.MappingMode, radial.HasExplicitOrigin),
             SweepGradientBrush sweep when sweep.GetType() == typeof(SweepGradientBrush) &&
                 sweep.GradientStops.Count <= MaximumPlannedStops =>
                 new SweepSnapshot(
@@ -738,7 +747,7 @@ internal sealed class BrushAnimationPlan
         GradientSpreadMode SpreadMode,
         PointF Center,
         PointF Origin,
-        float Radius)
+        float Radius, float X, float Y, RadialGradientMappingMode Mode, bool Pinned)
         : GradientSnapshot(Opacity, Transform, Stops, SpreadMode);
 
     private sealed record SweepSnapshot(

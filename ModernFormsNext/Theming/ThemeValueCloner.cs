@@ -62,10 +62,12 @@ internal static class ThemeValueCloner
         var clone = new RadialGradientBrush
         {
             CenterPoint = source.CenterPoint,
-            GradientOrigin = source.GradientOrigin,
             Radius = source.Radius,
             SpreadMode = source.SpreadMode
         };
+        if (source.HasExplicitOrigin)
+            clone.GradientOrigin = source.GradientOrigin;
+        clone.SetRadii(source.RadiusX, source.RadiusY, source.MappingMode);
         CopyStops(source, clone);
         return clone;
     }

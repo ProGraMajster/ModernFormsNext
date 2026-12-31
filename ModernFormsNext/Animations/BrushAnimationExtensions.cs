@@ -23,7 +23,7 @@ public static class BrushAnimationExtensions
     /// <see cref="LinearGradientBrush"/>, <see cref="RadialGradientBrush"/>, and
     /// <see cref="SweepGradientBrush"/>. Because this helper preserves and mutates the identity of
     /// <paramref name="brush"/>, source and target must have the same concrete type and gradient
-    /// stop count. Value-style transitions that can replace a brush reference use
+    /// stop count. Radial endpoints also need matching mapping modes. Value-style transitions that can replace a brush reference use
     /// <see cref="AnimationInterpolators.CreateBrushInterpolator()"/> and additionally support
     /// normalized stop counts and solid-to-gradient transitions. Type and structure validation
     /// happens before the in-place animation is scheduled.
@@ -38,7 +38,7 @@ public static class BrushAnimationExtensions
     /// </para>
     /// </remarks>
     /// <exception cref="ArgumentNullException"><paramref name="brush"/> or <paramref name="target"/> is null.</exception>
-    /// <exception cref="ArgumentException">Types or gradient stop structures are incompatible.</exception>
+    /// <exception cref="ArgumentException">Types, radial mappings or gradient stop structures are incompatible.</exception>
     /// <exception cref="NotSupportedException">The concrete brush type is not supported.</exception>
     public static AnimationHandle AnimateTo(
         this Brush brush,

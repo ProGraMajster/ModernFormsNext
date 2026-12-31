@@ -106,6 +106,22 @@ range 0–1 and `transform` as six finite `Matrix3x2` values:
 }
 ```
 
+The existing circular representation keeps its saved `radius` and explicit `origin`.
+Optional `followCenter: true` requires equal center and origin and restores tracking.
+Omitting it pins the serialized origin, including when equal. For an ellipse include
+`"mappingMode": "Relative"` or `"mappingMode": "Absolute"` and both non-negative finite
+`radiusX` and `radiusY`. The former uses width/height fractions and the latter uses logical
+units from the paint bounds. Omitting the mode selects Circular, which rejects extra axes.
+See [the rendering rules](paint-and-gradients.md#elliptical-glow).
+
+**Reader compatibility.** The schema version remains 1. The new reader accepts older radial
+JSON and treats its serialized origin as pinned. Re-saving that circular brush with a pinned
+origin preserves the old field set, so older readers can still open it. A newly created
+circular brush that follows its center writes `followCenter` even when both points are
+currently equal. Reading it requires support for that field. Ellipses likewise require a
+reader that supports `mappingMode`, `radiusX` and `radiusY`. Earlier strict readers reject
+these unknown properties. Check reader capabilities before sharing a theme across versions.
+
 ### Sweep gradient
 
 ```json
