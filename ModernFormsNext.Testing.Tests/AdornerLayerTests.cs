@@ -348,6 +348,35 @@ public sealed class AdornerLayerTests
         Assert.Equal(0, view.GetItemContainer(0)!.Adorners.Count);
     }
 
+    [Fact]
+    public void ThrowingRemovalObserverCannotKeepDetachedActionAliveOnSurface()
+    {
+        using var host = ModernFormsTestHost.Create();
+        using var field = new TextBox();
+        // The surface subscribes after application code. Its cleanup must still run.
+        field.ControlRemoved += (_, _) => throw new InvalidOperationException("observer");
+        using var surface = new SkiaControlSurface(field);
+        surface.Resize(250, 60);
+        var weak = RemoveWithFailure(field);
+        GC.Collect();
+        GC.WaitForPendingFinalizers();
+        GC.Collect();
+        Assert.False(weak.IsAlive);
+        GC.KeepAlive(surface);
+    }
+
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static WeakReference RemoveWithFailure(Control field)
+    {
+        var button = new Button { Size = new(36, 36) };
+        var registration = field.Adorners.Attach("action", button, interactive: true);
+        Assert.Equal("observer", Assert.Throws<InvalidOperationException>(registration.Dispose).Message);
+        Assert.Null(button.Parent);
+        Assert.False(registration.IsAttached);
+        Assert.Equal(0, field.Adorners.Count);
+        return new WeakReference(button);
+    }
+
     private sealed class Swatch : Control
     {
         protected override void OnPaint(PaintEventArgs e) => e.Canvas.Clear(SKColors.Lime);

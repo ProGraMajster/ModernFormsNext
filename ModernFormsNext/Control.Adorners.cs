@@ -1,4 +1,5 @@
 using System.ComponentModel;
+using ModernFormsNext.Accessibility;
 using ModernFormsNext.Layout;
 
 namespace ModernFormsNext;
@@ -54,6 +55,26 @@ public partial class Control
     internal void ForgetAdornerHover(Control content)
     {
         if (current_mouse_in == content) current_mouse_in = null;
+    }
+
+    private sealed class AdornerRemovedEventArgs(Control visual) : EventArgs<Control>(visual);
+
+    private void NotifyAdornerRemoved(EventArgs<Control> args)
+    {
+        // A surface may have subscribed after application observers. It must still
+        // retire pointer routes and references if an earlier observer throws.
+        List<Exception>? failures = null;
+        var handlers = Events[s_controlRemovedEvent] as EventHandler<EventArgs<Control>>;
+        foreach (var handler in Delegate.EnumerateInvocationList(handlers))
+        {
+            try { handler(this, args); }
+            catch (Exception error) { (failures ??= []).Add(error); }
+        }
+        try { NotifyAccessibilityClients(AccessibleEvents.Reorder); }
+        catch (Exception error) { (failures ??= []).Add(error); }
+        if (failures is { Count: 1 })
+            System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(failures[0]).Throw();
+        if (failures != null) throw new AggregateException("Decoration removal observers failed.", failures);
     }
 
     private Padding ContentPadding => ExistingAdorners?.IncludeReservation(PresentationPadding) ?? PresentationPadding;

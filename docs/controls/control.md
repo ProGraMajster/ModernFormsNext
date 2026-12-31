@@ -91,7 +91,8 @@ alias.TextChanged += (_, _) => {
 Registration precedes content ParentChanged and owner ControlAdded. Removal retires
 the key and handle first, then detaches content, raises ControlRemoved and updates the
 reservation. Focus returns to the selectable owner if the removed subtree held focus
-and a callback did not select another target. Observer exceptions propagate. A failed
+and a callback did not select another target. The default ControlRemoved implementation
+runs all decoration removal observers before propagating failures. A failed
 attachment removes only its own registration, so a callback can reuse the key safely.
 
 Use `marker.Dispose()`, `alias.Adorners.Remove(marker)` or `alias.Adorners.Remove("required")`

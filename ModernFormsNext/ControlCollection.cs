@@ -410,7 +410,7 @@ public partial class Control
             // ParentChanged may throw after the detach commits. Surface observers still
             // need removal to release their pointer routes and subscription ownership.
             try { content.AssignParent(null); }
-            finally { Owner.OnControlRemoved(new EventArgs<Control>(content)); }
+            finally { Owner.OnControlRemoved(new AdornerRemovedEventArgs(content)); }
         }
 
         /// <summary>

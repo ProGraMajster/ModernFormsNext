@@ -1424,8 +1424,16 @@ namespace ModernFormsNext
         /// <summary>
         ///  Raises the <see cref='ControlRemoved'/> event.
         /// </summary>
+        /// <param name="e">The removed child.</param>
+        /// <remarks>Call base to notify subscribers. For a decoration, all subscribers and the
+        /// accessibility reorder route run before observer failures propagate.</remarks>
         protected virtual void OnControlRemoved (EventArgs<Control> e)
         {
+            if (e is AdornerRemovedEventArgs)
+            {
+                NotifyAdornerRemoved(e);
+                return;
+            }
             (Events[s_controlRemovedEvent] as EventHandler<EventArgs<Control>>)?.Invoke(this, e);
             NotifyAccessibilityClients(AccessibleEvents.Reorder);
         }
