@@ -8,7 +8,7 @@ namespace ModernFormsNext.Designing;
 /// </summary>
 /// <remarks>
 /// The MVP intentionally supports only primitive values: strings, booleans, integers,
-/// doubles, enum member names, small structured values, and <see langword="null"/>.
+/// doubles, decimals, enum member names, small structured values, and <see langword="null"/>.
 /// Structured values are intentionally limited to named primitive child values so
 /// designer documents remain readable and deterministic.
 /// </remarks>
@@ -163,6 +163,7 @@ public sealed class DesignPropertyValue
             string stringValue => FromString(stringValue),
             bool boolValue => FromBoolean(boolValue),
             int intValue => FromInt32(intValue),
+            decimal amount => new(DesignPropertyValueKind.Decimal, amount),
             float floatValue => FromDouble(floatValue),
             double doubleValue => FromDouble(doubleValue),
             TimeOnly time => TimeOnlyDesignValue.FromTime(time),

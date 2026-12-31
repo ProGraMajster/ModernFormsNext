@@ -20,6 +20,7 @@ namespace ModernFormsNext.Renderers
             SetRenderer<DataGridView>(new DataGridViewRenderer());
             SetRenderer<FormTitleBar> (new FormTitleBarRenderer ());
             SetRenderer<GroupBox> (new GroupBoxRenderer ());
+            SetRenderer<Knob>(new KnobRenderer());
             SetRenderer<Label> (new LabelRenderer ());
             SetRenderer<LinkLabel>(new LinkLabelRenderer());
             SetRenderer<ListBox> (new ListBoxRenderer ());

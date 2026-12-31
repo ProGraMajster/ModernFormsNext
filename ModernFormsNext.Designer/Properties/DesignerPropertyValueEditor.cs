@@ -127,6 +127,20 @@ internal static class DesignerPropertyValueEditor
             return false;
         }
 
+        if (targetType == typeof(decimal))
+        {
+            if (decimal.TryParse(trimmed, NumberStyles.AllowLeadingSign | NumberStyles.AllowDecimalPoint,
+                CultureInfo.InvariantCulture, out var amount))
+            {
+                value = amount;
+                error = null;
+                return true;
+            }
+            value = null;
+            error = "Expected a decimal number using an invariant decimal point.";
+            return false;
+        }
+
         if (targetType == typeof(float))
         {
             if (float.TryParse(trimmed, NumberStyles.Float, CultureInfo.InvariantCulture, out var floatValue))
@@ -436,6 +450,8 @@ internal static class DesignerPropertyValueEditor
             DesignPropertyValueKind.Null => null,
             DesignPropertyValueKind.String => value.Value?.ToString() ?? string.Empty,
             DesignPropertyValueKind.Boolean => Convert.ToBoolean(value.Value, CultureInfo.InvariantCulture),
+            DesignPropertyValueKind.Decimal when targetType == typeof(decimal) => (decimal)value.Value!,
+            DesignPropertyValueKind.Int32 when targetType == typeof(double) => (double)(int)value.Value!,
             DesignPropertyValueKind.Int32 => Convert.ToInt32(value.Value, CultureInfo.InvariantCulture),
             DesignPropertyValueKind.Double when targetType == typeof(float) => ToFiniteSingle((double)value.Value!),
             DesignPropertyValueKind.Double => Convert.ToDouble(value.Value, CultureInfo.InvariantCulture),

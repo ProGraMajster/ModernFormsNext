@@ -15,6 +15,71 @@ public sealed class HighDpiRegressionTests
 
     [Theory]
     [MemberData(nameof(Scales))]
+    public void KnobQuarterTurnAndCaptureLossUseTheActualDeviceCircle(double scale)
+    {
+        using var host = ModernFormsTestHost.Create();
+        var root = new Panel();
+        var knob = root.Controls.Add(new Knob { Bounds = new(20, 20, 240, 160), SweepAngle = 360,
+            StartAngle = 315, Minimum = -1.5m, Maximum = 2.5m, Value = .5m });
+        var window = host.Show(root, new TestViewport(300, 220, scale));
+        window.LayoutUntilStable();
+        int commits = 0;
+        knob.ValueCommitted += (_, _) => commits++;
+        window.Input.PointerDown(new Point(30, 100));
+        Assert.False(knob.Capture);
+        window.Input.PointerUp(new Point(30, 100));
+        foreach (bool clockwise in new[] { true, false })
+        {
+            knob.Clockwise = clockwise;
+            knob.Value = .5m;
+            window.Input.PointerDown(new Point(200, 100));
+            Assert.True(knob.Capture);
+            window.Input.Move(new Point(140, 160));
+            Assert.Equal(clockwise ? 1.5m : -.5m, knob.Value);
+            window.Input.LoseCapture();
+            Assert.False(knob.Capture);
+            window.Input.PointerUp(new Point(140, 160));
+            Assert.Equal(0, commits);
+        }
+    }
+
+    [Theory]
+    [MemberData(nameof(Scales))]
+    public void KnobRetainedPixelsMatchFullFramesAcrossScaleStyleAndContrast(double scale)
+    {
+        using var host = ModernFormsTestHost.Create();
+        var root = new ColorPanel(SKColors.Navy);
+        var knob = root.Controls.Add(new Knob { Bounds = new(10, 10, 180, 120), StartAngle = 300,
+            SweepAngle = 120, Maximum = 120, Value = 59, TickFrequency = 1e-28m, ShowTicks = true });
+        var window = host.Show(root, new TestViewport(260, 200, scale));
+        window.LayoutUntilStable();
+        using var surface = new PersistentSurface(window);
+        surface.PaintFull();
+        foreach (Action change in new Action[] {
+            () => knob.Value = 90,
+            () => Assert.True(ThemeManager.Current.Apply(BuiltInThemes.Dark,
+                new ThemeApplyOptions { TextScale = 1.25, Transition = new ThemeTransitionOptions { Duration = TimeSpan.Zero } }).Success),
+            () => knob.KnobStyle = KnobStyle.Dial,
+            () => knob.Clockwise = false,
+            () => { knob.RightToLeft = RightToLeft.Yes; knob.BackColor = SKColors.Black;
+                knob.ForeColor = SKColors.Yellow; knob.Font = new Font("Arial", 15); },
+            () => knob.ShowValue = false,
+            () => knob.Size = new(11, 17) })
+        {
+            var previous = surface.Bitmap.Bytes;
+            window.Backend.ConsumePendingInvalidations();
+            change();
+            surface.Paint(Assert.IsType<Rect>(window.Backend.PendingInvalidationRegion));
+            var retained = surface.Bitmap.Bytes;
+            Assert.False(previous.AsSpan().SequenceEqual(retained));
+            InvalidateTree(root);
+            surface.PaintFull();
+            Assert.Equal(surface.Bitmap.Bytes, retained);
+        }
+    }
+
+    [Theory]
+    [MemberData(nameof(Scales))]
     public void LogicalClientLayoutTextSpacingInputAndFramebufferAgree(double scale)
     {
         using var host = ModernFormsTestHost.Create();

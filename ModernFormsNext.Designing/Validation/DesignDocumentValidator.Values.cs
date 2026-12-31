@@ -114,6 +114,7 @@ public sealed partial class DesignDocumentValidator
                     DesignPropertyValueKind.String => current.Value is string,
                     DesignPropertyValueKind.Boolean => current.Value is bool,
                     DesignPropertyValueKind.Int32 => current.Value is int,
+                    DesignPropertyValueKind.Decimal => current.Value is decimal,
                     DesignPropertyValueKind.Double => current.Value is double number && double.IsFinite(number),
                     DesignPropertyValueKind.Enum => current.Value is string,
                     DesignPropertyValueKind.Object => current.Value is null && current.ObjectProperties is not null

@@ -102,7 +102,11 @@ public sealed class DesignMetadataReader
         var browsable = property.GetCustomAttribute<BrowsableAttribute>(inherit: true);
         var serialization = property.GetCustomAttribute<DesignerSerializationVisibilityAttribute>(inherit: true);
         var hasStandardMetadata = HasStandardDesignerMetadata(property);
-        var safeByDefault = !hasStandardMetadata && CanWrite(property) && IsSimpleSerializableType(property.PropertyType);
+        // Existing decimal controls may have interdependent precision settings.
+        // Require explicit metadata before exposing an exact decimal editor.
+        var safeByDefault = !hasStandardMetadata && CanWrite(property)
+            && (Nullable.GetUnderlyingType(property.PropertyType) ?? property.PropertyType) != typeof(decimal)
+            && IsSimpleSerializableType(property.PropertyType);
         var visibility = browsable?.Browsable == false
             ? DesignPropertyVisibility.Hidden
             : hasStandardMetadata || safeByDefault
@@ -180,6 +184,7 @@ public sealed class DesignMetadataReader
             || valueType == typeof(bool)
             || valueType == typeof(int)
             || valueType == typeof(float)
+            || valueType == typeof(decimal)
             || valueType == typeof(double)
             || valueType == typeof(TimeOnly)
             || valueType == typeof(TimeSpan)

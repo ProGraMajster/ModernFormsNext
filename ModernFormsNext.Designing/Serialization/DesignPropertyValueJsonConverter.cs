@@ -40,6 +40,13 @@ internal sealed class DesignPropertyValueJsonConverter : JsonConverter<DesignPro
             case DesignPropertyValueKind.Int32:
                 writer.WriteNumberValue(value.Value is int intValue ? intValue : 0);
                 break;
+            case DesignPropertyValueKind.Decimal:
+                // Bare JSON numbers already represent Int32 or Double in existing documents.
+                writer.WriteStartObject();
+                writer.WriteString("kind", "decimal");
+                writer.WriteString("value", ((decimal)value.Value!).ToString(System.Globalization.CultureInfo.InvariantCulture));
+                writer.WriteEndObject();
+                break;
             case DesignPropertyValueKind.Double:
                 writer.WriteNumberValue(value.Value is double doubleValue ? doubleValue : Convert.ToDouble(value.Value, System.Globalization.CultureInfo.InvariantCulture));
                 break;
@@ -118,6 +125,11 @@ internal sealed class DesignPropertyValueJsonConverter : JsonConverter<DesignPro
                     break;
             }
         }
+
+        if (kind == "decimal" && decimal.TryParse(value,
+            System.Globalization.NumberStyles.AllowLeadingSign | System.Globalization.NumberStyles.AllowDecimalPoint,
+            System.Globalization.CultureInfo.InvariantCulture, out var amount))
+            return DesignPropertyValue.FromObject(amount);
 
         if (string.Equals(kind, "enum", StringComparison.OrdinalIgnoreCase))
             return DesignPropertyValue.FromEnum(typeName ?? string.Empty, value ?? string.Empty);

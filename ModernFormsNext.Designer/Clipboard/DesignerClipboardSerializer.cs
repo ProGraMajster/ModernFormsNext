@@ -127,6 +127,9 @@ internal static partial class DesignerClipboardSerializer
                 if (value.Value is not null)
                     throw new InvalidOperationException("A null Designer value contains unexpected CLR data.");
                 break;
+            case DesignPropertyValueKind.Decimal:
+                result.StringValue = ((decimal)value.Value!).ToString(System.Globalization.CultureInfo.InvariantCulture);
+                break;
             case DesignPropertyValueKind.String:
                 result.StringValue = value.Value as string
                     ?? throw new InvalidOperationException("A string Designer value does not contain a string.");
@@ -178,6 +181,9 @@ internal static partial class DesignerClipboardSerializer
         return value.Kind.Value switch
         {
             DesignPropertyValueKind.Null => DesignPropertyValue.FromNull(),
+            DesignPropertyValueKind.Decimal when decimal.TryParse(value.StringValue,
+                System.Globalization.NumberStyles.AllowLeadingSign | System.Globalization.NumberStyles.AllowDecimalPoint,
+                System.Globalization.CultureInfo.InvariantCulture, out var amount) => DesignPropertyValue.FromObject(amount),
             DesignPropertyValueKind.String when value.StringValue is not null => DesignPropertyValue.FromString(value.StringValue),
             DesignPropertyValueKind.Boolean when value.BooleanValue is not null => DesignPropertyValue.FromBoolean(value.BooleanValue.Value),
             DesignPropertyValueKind.Int32 when value.Int32Value is not null => DesignPropertyValue.FromInt32(value.Int32Value.Value),
@@ -205,7 +211,7 @@ internal static partial class DesignerClipboardSerializer
                 && value.DoubleValue is null
                 && value.TypeName is null
                 && value.Properties is null,
-            DesignPropertyValueKind.String => value.StringValue is not null
+            DesignPropertyValueKind.Decimal or DesignPropertyValueKind.String => value.StringValue is not null
                 && value.BooleanValue is null
                 && value.Int32Value is null
                 && value.DoubleValue is null
