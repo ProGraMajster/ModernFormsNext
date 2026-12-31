@@ -25,7 +25,8 @@ public sealed partial class CalendarHeatmap : Control
     private CultureInfo culture = CultureInfo.ReadOnly((CultureInfo)CultureInfo.CurrentCulture.Clone());
     private string missing = "No data";
     private bool months = true, weekdays = true, legend = true;
-    private long revision;
+    private long revision, hoverRevision;
+    private DateTimeFormatInfo? monthFormat;
     private ToolTip? tip;
 
     /// <summary>Creates an empty grid for the current local year, using the current culture.</summary>
@@ -67,6 +68,8 @@ public sealed partial class CalendarHeatmap : Control
     }
 
     /// <summary>Gets or sets a read-only snapshot used for dates, numbers and week starts.</summary>
+    /// <remarks>Month captions use a Gregorian calendar in this culture, falling back to ISO year-month.
+    /// Full day descriptions use the original calendar where its date range permits.</remarks>
     /// <exception cref="ArgumentNullException">The supplied culture is null.</exception>
     [Browsable(false), DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
     public CultureInfo Culture
@@ -76,6 +79,7 @@ public sealed partial class CalendarHeatmap : Control
         {
             ArgumentNullException.ThrowIfNull(value);
             culture = CultureInfo.ReadOnly((CultureInfo)value.Clone());
+            monthFormat = null;
             LayoutChanged();
         }
     }
@@ -170,21 +174,23 @@ public sealed partial class CalendarHeatmap : Control
         set
         {
             if (selected == value) return;
-            long token = ++revision;
+            var update = BeginUpdateGuard();
             selected = value;
-            if (hovered != value) ClearHover();
             if (value is { } day && ContainsDate(day)) cursor = day;
+            if (hovered != value) ClearHover();
+            if (!update.Current) return;
             Invalidate();
-            if (token != revision || IsDisposed) return;
+            if (!update.Current) return;
             SelectedDateChanged?.Invoke(this, EventArgs.Empty);
-            if (token == revision && !IsDisposed) NotifyAccessibilityClients(AccessibleEvents.Selection);
+            if (update.Current) NotifyAccessibilityClients(AccessibleEvents.Selection);
         }
     }
 
     /// <summary>Raised synchronously after a changed selection, before any activation.</summary>
     public event EventHandler? SelectedDateChanged;
     /// <summary>Raised on click, tap, Enter, Space or semantic invocation, including repeated activation.
-    /// Superseding selection, range changes or detachment during callbacks cancel stale activation.</summary>
+    /// A newer data, selection or layout commit, loss of focus, hiding, detachment or disposal
+    /// during callbacks cancels stale activation. Handler failures propagate after storing state.</summary>
     public event EventHandler? DateActivated;
 
     /// <summary>Formats the localized screen-reader and tooltip text.</summary>
@@ -200,15 +206,43 @@ public sealed partial class CalendarHeatmap : Control
         return label + " — " + (GetValue(date)?.ToString("G", culture) ?? missing);
     }
 
+    // Culture controls weekday order and the full localized readout. Month columns always
+    // represent Gregorian boundaries, even when the default calendar is lunar.
+    internal string MonthName(DateOnly day)
+    {
+        if (monthFormat is null)
+        {
+            var format = (DateTimeFormatInfo)culture.DateTimeFormat.Clone();
+            if (format.Calendar is not GregorianCalendar)
+            {
+                var gregorian = culture.OptionalCalendars.OfType<GregorianCalendar>().FirstOrDefault();
+                if (gregorian is null) return day.ToString("yyyy-MM", CultureInfo.InvariantCulture);
+                format.Calendar = gregorian;
+            }
+            monthFormat = format;
+        }
+        return monthFormat.GetAbbreviatedMonthName(day.Month);
+    }
+
+    // Invalidated, tooltip retirement and accessibility delivery are synchronous application
+    // boundaries. Never publish the rest of a superseded change to a different owner.
+    private readonly record struct UpdateGuard(CalendarHeatmap Map, long Token, AccessibilityControlLifetime Lifetime)
+    {
+        internal bool Current => Map.revision == Token && Lifetime.IsCurrent;
+    }
+
+    private UpdateGuard BeginUpdateGuard() => new(this, ++revision, new(this));
+
     private bool ContainsDate(DateOnly d) => d >= start && d <= end;
     private bool Interactive => Enabled && Visible && !IsDisposed && !Disposing;
     private void LayoutChanged()
     {
-        ++revision;
-        ClearHover();
+        var update = BeginUpdateGuard();
         firstWeek = firstRow = 0;
+        ClearHover();
+        if (!update.Current) return;
         Invalidate();
-        NotifyAccessibilityClients(AccessibleEvents.Reorder);
+        if (update.Current) NotifyAccessibilityClients(AccessibleEvents.Reorder);
     }
 
     private bool Activate(DateOnly date, bool invoke)
@@ -229,12 +263,13 @@ public sealed partial class CalendarHeatmap : Control
     private void MoveCursor(int number)
     {
         var previous = Grid;
-        ClearHover();
+        var update = BeginUpdateGuard();
         cursor = DateOnly.FromDayNumber(Math.Clamp(number, start.DayNumber, end.DayNumber));
-        ++revision;
+        ClearHover();
+        if (!update.Current) return;
         Invalidate();
-        if (!IsDisposed && previous != Grid) NotifyAccessibilityClients(AccessibleEvents.Reorder);
-        if (!IsDisposed) NotifyAccessibilityClients(AccessibleEvents.Focus);
+        if (update.Current && previous != Grid) NotifyAccessibilityClients(AccessibleEvents.Reorder);
+        if (update.Current && Interactive && Focused) NotifyAccessibilityClients(AccessibleEvents.Focus);
     }
 
     /// <inheritdoc/>
@@ -274,8 +309,8 @@ public sealed partial class CalendarHeatmap : Control
     protected override void OnMouseMove(MouseEventArgs e)
     {
         // Attach before raising MouseMove so the framework schedules even the first stationary hover.
-        if (Interactive) Hover(HitTestDate(e.Location));
-        if (!IsDisposed) base.OnMouseMove(e);
+        if (!Interactive) return;
+        if (Hover(HitTestDate(e.Location))) base.OnMouseMove(e);
     }
 
     /// <inheritdoc/>
@@ -285,18 +320,30 @@ public sealed partial class CalendarHeatmap : Control
         if (!IsDisposed) Hover(null);
     }
 
-    private void Hover(DateOnly? date)
+    private bool Hover(DateOnly? date)
     {
-        if (hovered == date) return;
+        if (hovered == date) return true;
+        long token = ++hoverRevision;
+        var update = new UpdateGuard(this, revision, new(this));
         var old = hovered;
         hovered = date;
-        if (old.HasValue) InvalidateDay(old.Value);
-        if (date.HasValue) InvalidateDay(date.Value);
-        RefreshTip();
+        try
+        {
+            RefreshTip();
+            if (old.HasValue && update.Current && token == hoverRevision) InvalidateDay(old.Value);
+            if (date.HasValue && update.Current && token == hoverRevision) InvalidateDay(date.Value);
+            return update.Current && token == hoverRevision && Interactive;
+        }
+        catch
+        {
+            if (token == hoverRevision) ClearHover();
+            throw;
+        }
     }
 
     private void ClearHover()
     {
+        ++hoverRevision;
         hovered = null;
         tip?.SetToolTip(this, null);
     }
@@ -305,13 +352,47 @@ public sealed partial class CalendarHeatmap : Control
     {
         if (IsDisposed || Disposing || FindWindow() is null) return;
         tip?.SetToolTip(this, null);
-        if (hovered is { } date) (tip ??= new ToolTip()).SetToolTip(this, DescribeDay(date));
+        if (Interactive && hovered is { } date) (tip ??= new ToolTip()).SetToolTip(this, DescribeDay(date));
+    }
+
+    private void RetireInteraction()
+    {
+        ++revision;
+        ClearHover();
+    }
+
+    /// <inheritdoc/>
+    protected override void OnParentChanged(EventArgs e)
+    {
+        RetireInteraction();
+        base.OnParentChanged(e);
+    }
+
+    /// <inheritdoc/>
+    protected override void OnVisibleChanged(EventArgs e)
+    {
+        RetireInteraction();
+        base.OnVisibleChanged(e);
+    }
+
+    /// <inheritdoc/>
+    protected override void OnEnabledChanged(EventArgs e)
+    {
+        RetireInteraction();
+        base.OnEnabledChanged(e);
+    }
+
+    /// <inheritdoc/>
+    protected override void OnRightToLeftChanged(EventArgs e)
+    {
+        RetireInteraction();
+        base.OnRightToLeftChanged(e);
     }
 
     /// <inheritdoc/>
     protected override void OnResize(EventArgs e)
     {
-        ClearHover();
+        RetireInteraction();
         base.OnResize(e);
     }
 
@@ -331,7 +412,7 @@ public sealed partial class CalendarHeatmap : Control
     /// <inheritdoc/>
     protected override void Dispose(bool disposing)
     {
-        if (disposing) { tip?.Dispose(); tip = null; }
+        if (disposing) { ++revision; ++hoverRevision; hovered = null; tip?.Dispose(); tip = null; }
         base.Dispose(disposing);
     }
 }

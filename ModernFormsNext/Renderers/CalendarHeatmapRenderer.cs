@@ -103,12 +103,16 @@ internal sealed class CalendarHeatmapRenderer : Renderer<CalendarHeatmap>
             float last = float.NegativeInfinity;
             for (int w = 0; w < grid.Weeks; ++w)
             {
-                int number = Math.Max(grid.Start, grid.Origin + w * 7);
-                if (number > grid.End) break;
+                // Anchor the incoming month in the week containing its first visible day,
+                // including partial weeks and a clipped weekday axis.
+                int first = grid.Origin + w * 7;
+                if (first > grid.End) break;
+                int number = Math.Min(grid.End, first + grid.Days - 1);
+                if (number < grid.Start) continue;
                 var date = DateOnly.FromDayNumber(number);
                 if (date.Month == previous) continue;
                 previous = date.Month;
-                string label = control.Culture.DateTimeFormat.GetAbbreviatedMonthName(date.Month);
+                string label = control.MonthName(date);
                 var cell = grid.Square(w, 0);
                 float width = font.MeasureText(label);
                 float position = w * grid.Pitch;
@@ -139,7 +143,13 @@ internal sealed class CalendarHeatmapRenderer : Renderer<CalendarHeatmap>
         Caption(control.NoDataText, X(unit + missingWidth / 2) + unit / 2, center, missingWidth);
         Sample(X(missingWidth + 2 * unit), center - unit / 2, unit, 0);
         Caption("0", X(missingWidth + 3.5f * unit) + unit / 2, center, unit);
+        string intervals = control.IntervalText;
+        if (intervals.Length == 0) return;
         for (int i = 0; i < 4; ++i)
             Sample(X(missingWidth + (5 + i * 1.5f) * unit), center - unit / 2, unit, i + 1);
+        float intervalWidth = font.MeasureText(intervals);
+        if (length + intervalWidth <= area.Width)
+            Caption(intervals, grid.Rtl ? area.Right - length - intervalWidth / 2 : area.Left + length + intervalWidth / 2,
+                center, intervalWidth);
     }
 }

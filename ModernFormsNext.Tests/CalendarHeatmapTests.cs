@@ -97,4 +97,96 @@ public sealed class CalendarHeatmapTests
         Assert.Null(map.HitTestDate(new(0, 0)));
         Assert.Equal(DateOnly.MaxValue, map.SelectedDate);
     }
+
+    [Fact]
+    public void EveryWeekStartMatchesDailyWalkAcrossYearAndLeapBoundaries()
+    {
+        using var map = new CalendarHeatmap { ShowMonths = false, ShowWeekdays = false,
+            ShowLegend = false, CellSize = 12, CellGap = 3 };
+        using var surface = new SkiaControlSurface(map);
+        surface.Resize(900, 900);
+        var start = new DateOnly(2023, 12, 30);
+        var end = new DateOnly(2024, 3, 3);
+        map.SetRange(start, end);
+        foreach (var first in Enum.GetValues<DayOfWeek>())
+        foreach (var orientation in Enum.GetValues<Orientation>())
+        foreach (bool rtl in new[] { false, true })
+        {
+            map.FirstDayOfWeek = first;
+            map.Orientation = orientation;
+            map.RightToLeft = rtl ? RightToLeft.Yes : RightToLeft.No;
+            int week = 0, weekday = 0;
+            while (start.AddDays(-weekday).DayOfWeek != first) ++weekday;
+            var grid = map.AccessibilityObject.GridProvider!;
+            for (var d = start; d <= end; d = d.AddDays(1))
+            {
+                if (d != start && d.DayOfWeek == first) { ++week; weekday = 0; }
+                int column = orientation == Orientation.Horizontal ? week : weekday;
+                int row = orientation == Orientation.Horizontal ? weekday : week;
+                int x = rtl ? 900 - 12 - 15 * column : 15 * column;
+                var box = new System.Drawing.Rectangle(x, row * 15, 12, 12);
+                Assert.Equal(box, map.GetDayBounds(d));
+                Assert.Equal(d, map.HitTestDate(box.Location));
+                Assert.Null(map.HitTestDate(new(box.Right, box.Top)));
+                var cell = grid.GetItem(row, rtl ? grid.ColumnCount - column - 1 : column)!;
+                Assert.Equal(box, cell.Bounds);
+                Assert.Equal(map.DescribeDay(d), cell.Name);
+                ++weekday;
+            }
+        }
+    }
+
+    [Fact]
+    public void ScaleIncludesOffRangeMaxAndPreservesSubnormalBoundaries()
+    {
+        using var map = new CalendarHeatmap { Year = 2024, Culture = new("fr-FR"), NoDataText = "Absent" };
+        using var surface = new SkiaControlSurface(map);
+        surface.Resize(600, 240);
+        var root = map.AccessibilityObject;
+        var day = map.StartDate;
+        var peer = root.GetChild(0)!;
+        Assert.Equal("Absent   0", root.Description);
+        Assert.EndsWith("Absent", peer.Name);
+        map.SelectedDate = day;
+        map.SetValue(day, 0);
+        Assert.Same(peer, root.GetSelected());
+        Assert.EndsWith(" — 0", peer.Name);
+        map.SetValue(DateOnly.MaxValue, double.Epsilon * 4);
+        for (int i = 1; i <= 4; ++i)
+        {
+            map.SetValue(day, i * double.Epsilon);
+            Assert.Equal(i, map.GetLevel(day));
+        }
+        map.SetValue(DateOnly.MaxValue, double.MaxValue);
+        Assert.Equal(1, map.GetLevel(day));
+        Assert.Contains(double.MaxValue.ToString("R", map.Culture), root.Description);
+        map.SetValue(day, double.MaxValue / 2);
+        Assert.Equal(2, map.GetLevel(day));
+        map.SetValue(day, Math.BitIncrement(double.MaxValue / 2));
+        Assert.Equal(3, map.GetLevel(day));
+        map.SetValue(DateOnly.MaxValue, null);
+        Assert.Equal(4, map.GetLevel(day));
+        map.SetScale([0.1, 0.25, 0.5]);
+        Assert.Equal("Absent   0   (0; 0,1]  (0,1; 0,25]  (0,25; 0,5]  > 0,5", root.Description);
+        map.SetDays([]);
+        Assert.Same(peer, root.GetSelected());
+        Assert.EndsWith("Absent", peer.Name);
+    }
+
+    [Fact]
+    public void EnumeratingSourceCannotOverwriteNewerChangeOrCommitFailedSequence()
+    {
+        using var map = new CalendarHeatmap();
+        var key = map.StartDate;
+        IEnumerable<CalendarHeatmapDay> Source(bool fail)
+        {
+            yield return new(key, 8);
+            map.SetValue(key, fail ? 44 : 42);
+            if (fail) throw new FormatException("Invalid input");
+        }
+        Assert.Throws<InvalidOperationException>(() => map.SetDays(Source(false)));
+        Assert.Equal(42, map.GetValue(key));
+        Assert.Throws<FormatException>(() => map.SetDays(Source(true)));
+        Assert.Equal(44, map.GetValue(key));
+    }
 }

@@ -12,18 +12,24 @@ public sealed partial class CalendarHeatmap
     private Dictionary<DateOnly, double> values = [];
     private SortedSet<(double Value, DateOnly Date)> ordered = [];
     private double[]? thresholds;
+    private long sourceVersion;
     internal SKColor[]? Palette { get; private set; }
-    private double Maximum => ordered.Max.Value;
+    // Resolve once per source mutation, never once per painted day.
+    private double Maximum { get; set; }
 
     /// <summary>Replaces all observations atomically on the UI thread without changing selection.</summary>
     /// <param name="days">Unique dates including explicit zeroes. Missing dates have no data.</param>
     /// <exception cref="ArgumentNullException">The sequence is null.</exception>
     /// <exception cref="ArgumentException">A date occurs twice or a value is negative or nonfinite.</exception>
+    /// <exception cref="InvalidOperationException">Enumeration reentered a source change, detached
+    /// the control or disposed it. The newer state wins and the pending replacement is discarded.</exception>
     /// <remarks>The control copies entries. Weekends, future dates and dates outside the view
     /// are ordinary observations. No conversion, querying or summation takes place.</remarks>
     public void SetDays(IEnumerable<CalendarHeatmapDay> days)
     {
         ArgumentNullException.ThrowIfNull(days);
+        long version = sourceVersion;
+        var lifetime = new Accessibility.AccessibilityControlLifetime(this);
         Dictionary<DateOnly, double> next = [];
         SortedSet<(double, DateOnly)> sorted = [];
         foreach (var day in days)
@@ -32,8 +38,13 @@ public sealed partial class CalendarHeatmap
             next.Add(day.Date, day.Value);
             sorted.Add((day.Value, day.Date));
         }
+        // GetEnumerator, MoveNext, Current and Dispose may all call application code.
+        if (version != sourceVersion || !lifetime.IsCurrent)
+            throw new InvalidOperationException("Source or ownership changed while enumerating heatmap days.");
+        ++sourceVersion;
         values = next;
         ordered = sorted;
+        Maximum = ordered.Max.Value;
         RefreshData();
     }
 
@@ -45,6 +56,7 @@ public sealed partial class CalendarHeatmap
     {
         if (value is double number) ValidateValue(number);
         if (GetValue(date) == value) return;
+        ++sourceVersion;
         double previous = Maximum;
         if (values.Remove(date, out var old)) ordered.Remove((old, date));
         if (value is double current)
@@ -52,13 +64,8 @@ public sealed partial class CalendarHeatmap
             values.Add(date, current);
             ordered.Add((current, date));
         }
-        if (thresholds is null && Maximum != previous) RefreshData();
-        else
-        {
-            if (hovered == date) RefreshTip();
-            InvalidateDay(date);
-            NotifyAccessibilityClients(Accessibility.AccessibleEvents.ValueChange);
-        }
+        Maximum = ordered.Max.Value;
+        RefreshData(thresholds is null && Maximum != previous ? null : date);
     }
 
     private static void ValidateValue(double value)
@@ -85,7 +92,7 @@ public sealed partial class CalendarHeatmap
             throw new ArgumentException("Expected four distinct opaque colors.", nameof(colors));
         thresholds = upperBounds?.ToArray();
         Palette = colors?.ToArray();
-        Invalidate();
+        RefreshData();
     }
 
     /// <summary>Resolves the same inclusive intervals as the legend.</summary>
@@ -95,15 +102,46 @@ public sealed partial class CalendarHeatmap
     {
         if (!values.TryGetValue(date, out double value)) return null;
         if (value == 0) return 0;
-        for (int i = 0; i < 3; ++i)
-            if (thresholds is null ? value / Maximum <= (i + 1) * .25 : value <= thresholds[i]) return i + 1;
-        return 4;
+        if (thresholds is not null)
+            return value <= thresholds[0] ? 1 : value <= thresholds[1] ? 2 : value <= thresholds[2] ? 3 : 4;
+
+        // Normalize before quartering to keep subnormal and near-MaxValue boundaries.
+        // Fused subtraction compares against the exact third quarter without rounding it first.
+        double maximum = Maximum;
+        int exponent = -Math.ILogB(maximum);
+        double quarter = Math.ScaleB(maximum, exponent - 2);
+        double scaled = Math.ScaleB(value, exponent);
+        return scaled <= quarter ? 1 : scaled <= 2 * quarter ? 2
+            : Math.FusedMultiplyAdd(3, quarter, -scaled) >= 0 ? 3 : 4;
     }
 
-    private void RefreshData()
+    /// <summary>Gets the localized absence, zero and positive intervals exposed to assistive technology.</summary>
+    /// <value>Automatic mode gives fractions of the current maximum. With no positive observations
+    /// it reports missing or zero only. Custom bounds use round-trip precision.</value>
+    [System.ComponentModel.Browsable(false)]
+    public string LegendText => missing + "   0" + (IntervalText is { Length: > 0 } scale ? "   " + scale : "");
+
+    internal string IntervalText
     {
-        RefreshTip();
-        Invalidate();
-        NotifyAccessibilityClients(Accessibility.AccessibleEvents.ValueChange);
+        get
+        {
+            string Number(double value) => value.ToString("R", culture);
+            if (thresholds is { } bounds)
+            {
+                string a = Number(bounds[0]), b = Number(bounds[1]), c = Number(bounds[2]);
+                return $"(0; {a}]  ({a}; {b}]  ({b}; {c}]  > {c}";
+            }
+            return Maximum == 0 ? "" : $"(0; ¼]  (¼; ½]  (½; ¾]  (¾; 1]  × {Number(Maximum)}";
+        }
+    }
+
+    private void RefreshData(DateOnly? changed = null)
+    {
+        var update = BeginUpdateGuard();
+        if (!changed.HasValue || changed == hovered) RefreshTip();
+        if (!update.Current) return;
+        if (changed is { } date) InvalidateDay(date);
+        else Invalidate();
+        if (update.Current) NotifyAccessibilityClients(Accessibility.AccessibleEvents.ValueChange);
     }
 }

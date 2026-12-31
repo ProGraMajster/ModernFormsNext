@@ -133,4 +133,203 @@ public sealed class CalendarHeatmapHostTests
         if (dispose) Assert.Null(peer.Name);
         else Assert.Equal(new DateOnly(2024, 1, 3), map.SelectedDate);
     }
+
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    [InlineData(true, true)]
+    public void CaptionsAnchorFebruaryInJanuary29WeekWithScaledFont(bool rtl, bool vertical)
+    {
+        using var host = ModernFormsTestHost.Create();
+        var map = new CalendarHeatmap { Year = 2024, Culture = new("en-GB"), CellSize = 20, CellGap = 2,
+            ShowWeekdays = false, FirstDayOfWeek = DayOfWeek.Monday, Dock = DockStyle.Fill,
+            Orientation = vertical ? Orientation.Vertical : Orientation.Horizontal,
+            RightToLeft = rtl ? RightToLeft.Yes : RightToLeft.No };
+        var window = host.Show(map, 700, 400);
+        Assert.True(ThemeManager.Current.Apply(BuiltInThemes.Light, new ThemeApplyOptions { TextScale = 1.5 }).Success);
+        map.BackColor = SKColors.White;
+        map.ForeColor = SKColors.Black;
+        using var image = window.CaptureRenderedSnapshot();
+        Assert.Equal(21, map.Grid.Font);
+        Assert.Equal(4 * 22, vertical ? map.GetDayBounds(new(2024, 2, 1)).Y :
+            rtl ? 700 - map.GetDayBounds(new(2024, 2, 1)).Right : map.GetDayBounds(new(2024, 2, 1)).Left);
+        bool Ink(int from, int to)
+        {
+            for (int along = from; along < to; ++along)
+            for (int across = 0; across < (vertical ? 84 : 42); ++across)
+            {
+                int x = vertical ? across : along;
+                int y = vertical ? along : across;
+                if (image.GetPixel(rtl ? 699 - x : x, y).Red < 160) return true;
+            }
+            return false;
+        }
+        Assert.True(Ink(88, 110));
+        Assert.False(Ink(58, 76));
+        var arabic = new System.Globalization.CultureInfo("ar-SA");
+        arabic.DateTimeFormat.Calendar = new System.Globalization.UmAlQuraCalendar();
+        map.Culture = arabic;
+        Assert.DoesNotContain(map.MonthName(new(2024, 2, 1)), arabic.DateTimeFormat.AbbreviatedMonthNames);
+        window.Resize(vertical ? 115 : 300, vertical ? 300 : 68);
+        using var sparse = window.CaptureRenderedSnapshot();
+        Assert.Equal(1, map.Grid.Days);
+        Assert.Equal(map.StartDate, map.HitTestDate(map.GetDayBounds(map.StartDate).Location));
+    }
+
+    [Theory]
+    [InlineData("replace")]
+    [InlineData("hide")]
+    [InlineData("dispose")]
+    [InlineData("reparent")]
+    [InlineData("throw")]
+    public void MountedInvalidationCannotPublishStaleData(string action)
+    {
+        using var host = ModernFormsTestHost.Create();
+        var panel = new Panel { Dock = DockStyle.Fill };
+        var other = panel.Controls.Add(new Panel { Top = 250 });
+        var map = panel.Controls.Add(new CalendarHeatmap { Year = 2024 });
+        host.Show(panel);
+        map.SetScale([1, 2, 3]);
+        var root = map.AccessibilityObject;
+        int events = 0;
+        root.ClientNotification += (_, e) => { if (e.EventId == AccessibleEvents.ValueChange) ++events; };
+        bool fired = false;
+        map.Invalidated += (_, _) =>
+        {
+            if (fired) return;
+            fired = true;
+            switch (action)
+            {
+                case "replace": map.SetDays([new(map.StartDate, 42)]); break;
+                case "hide": map.Hide(); break;
+                case "dispose": map.Dispose(); break;
+                case "reparent": map.Parent = other; break;
+                case "throw": throw new FormatException("Observer failed");
+            }
+        };
+        if (action == "throw") Assert.Throws<FormatException>(() => map.SetValue(map.StartDate, 1));
+        else map.SetValue(map.StartDate, 1);
+        Assert.True(fired);
+        Assert.Equal(action == "replace" ? 1 : 0, events);
+        if (!map.IsDisposed) Assert.Equal(action == "replace" ? 42 : 1, map.GetValue(map.StartDate));
+    }
+
+    [Fact]
+    public void InvalidatedReentryCancelsStaleFocusSelectionAndActivation()
+    {
+        using var host = ModernFormsTestHost.Create();
+        var map = new CalendarHeatmap { Year = 2024, Dock = DockStyle.Fill };
+        host.Show(map, 320, 200);
+        host.Input.Focus(map);
+        var events = new List<AccessibleEvents>();
+        var root = map.AccessibilityObject;
+        root.ClientNotification += (_, e) => events.Add(e.EventId);
+        int selections = 0, activations = 0;
+        map.SelectedDateChanged += (_, _) => ++selections;
+        map.DateActivated += (_, _) => ++activations;
+        Action? callback = () => map.Year = 2025;
+        map.Invalidated += (_, _) =>
+        {
+            var current = callback;
+            callback = null;
+            current?.Invoke();
+        };
+        Assert.False(root.GetChild(0)!.PerformAction(AccessibleActions.Invoke));
+        Assert.Equal(0, selections);
+        Assert.Equal(0, activations);
+        Assert.Equal(2025, map.Year);
+        Assert.DoesNotContain(AccessibleEvents.Selection, events);
+        events.Clear();
+        callback = () => map.Year = 2026;
+        host.Input.PressKey(Keys.End);
+        Assert.Equal(new DateOnly(2026, 1, 1), map.FocusedDate);
+        Assert.DoesNotContain(AccessibleEvents.Focus, events);
+        Assert.Single(events, id => id == AccessibleEvents.Reorder);
+        events.Clear();
+        callback = () => map.SelectedDate = new(2026, 3, 1);
+        map.CellSize = 18;
+        Assert.DoesNotContain(AccessibleEvents.Reorder, events);
+        Assert.Equal(1, selections);
+    }
+
+    [Fact]
+    public void HoverRetiresWhenInvalidationHidesOrThrows()
+    {
+        using var host = ModernFormsTestHost.Create();
+        var map = new CalendarHeatmap { Year = 2024, Dock = DockStyle.Fill };
+        host.Show(map);
+        var bounds = map.GetDayBounds(map.StartDate);
+        var point = new Point(bounds.X + 3, bounds.Y + 3);
+        bool throwing = true;
+        map.Invalidated += (_, _) =>
+        {
+            if (map.HoveredDate is null) return;
+            if (throwing) throw new FormatException("Interrupted hover");
+            map.Hide();
+        };
+        Assert.Throws<FormatException>(() => host.Input.Move(point));
+        Assert.Null(map.HoveredDate);
+        throwing = false;
+        host.Input.Move(new Point(point.X + 1, point.Y));
+        Assert.False(map.Visible);
+        Assert.Null(map.HoveredDate);
+    }
+
+    [Fact]
+    public void HighContrastLegendRendersIntervalsAndTracksOffscreenMaximum()
+    {
+        using var host = ModernFormsTestHost.Create();
+        host.Services.Settings.SetPreferences(new PlatformColorValues {
+            ContrastPreference = ColorContrastPreference.High, BackgroundColor = Color.Black, ForegroundColor = Color.White });
+        var map = new CalendarHeatmap { Year = 2024, Culture = new("en-US"), Dock = DockStyle.Fill };
+        var window = host.Show(map, 950, 260);
+        using var empty = window.CaptureRenderedSnapshot();
+        map.SetValue(DateOnly.MaxValue, 120);
+        using var auto = window.CaptureRenderedSnapshot();
+        Assert.EndsWith("× 120", map.AccessibilityObject.Description);
+        int Pixels(RenderedSnapshot image, int left, int right)
+        {
+            int count = 0;
+            for (int x = left; x < right; x++)
+            for (int y = 232; y < 260; y++)
+                if (image.GetPixel(x, y).Red > 160) ++count;
+            return count;
+        }
+        Assert.True(Pixels(empty, 0, 135) > 10);
+        Assert.Equal(0, Pixels(empty, 245, 900));
+        Assert.True(Pixels(auto, 245, 900) > 40);
+        map.SetScale([1, 2, 4]);
+        using var custom = window.CaptureRenderedSnapshot();
+        Assert.True(Pixels(custom, 245, 900) > 40);
+        Assert.DoesNotContain("120", map.AccessibilityObject.Description);
+        Assert.EndsWith("> 4", map.AccessibilityObject.Description);
+        map.RightToLeft = RightToLeft.Yes;
+        using var rtl = window.CaptureRenderedSnapshot();
+        Assert.True(Pixels(rtl, 30, 705) > 40);
+    }
+
+    [Fact]
+    public void SurfaceSourceReplacementDuringFullRefreshNotifiesOnce()
+    {
+        using var map = new CalendarHeatmap { Year = 2024 };
+        using var surface = new SkiaControlSurface(map);
+        surface.Resize(600, 230);
+        var root = map.AccessibilityObject;
+        var peer = root.GetChild(0)!;
+        int updates = 0;
+        root.ClientNotification += (_, e) => { if (e.EventId == AccessibleEvents.ValueChange) ++updates; };
+        bool nested = false;
+        surface.Invalidated += (_, _) =>
+        {
+            if (nested) return;
+            nested = true;
+            map.SetValue(map.StartDate, 91);
+        };
+        map.SetDays([new(map.StartDate, 12)]);
+        Assert.True(nested);
+        Assert.Equal(1, updates);
+        Assert.Same(peer, root.GetChild(0));
+        Assert.EndsWith(" — 91", peer.Name);
+    }
 }

@@ -50,6 +50,9 @@ public sealed partial class CalendarHeatmap
 
         public override AccessibleControlType ControlType => AccessibleControlType.Calendar;
         public override AccessibleRole Role => AccessibleRole.Table;
+        public override string? Description => Live is { } map
+            ? string.IsNullOrWhiteSpace(map.AccessibleDescription) ? map.LegendText : map.AccessibleDescription + " — " + map.LegendText
+            : null;
         public override AccessibleGridProvider? GridProvider => Live is null ? null : provider ??= new(this);
         public override int GetChildCount() { _ = Current; return children.Count; }
         public override AccessibleObject? GetChild(int index) => (uint)index < GetChildCount() ? children[index] : null;
@@ -115,9 +118,9 @@ public sealed partial class CalendarHeatmap
             var lifetime = new AccessibilityControlLifetime(map);
             long token = map.revision;
             map.Select();
-            if (!lifetime.IsCurrent || Map != map || !map.Interactive || token != map.revision) return false;
+            if (!lifetime.IsCurrent || Map != map || !map.Interactive || !map.Focused || token != map.revision) return false;
             map.MoveCursor(date.DayNumber);
-            return lifetime.IsCurrent && Map == map && map.cursor == date;
+            return lifetime.IsCurrent && Map == map && map.Focused && map.cursor == date && map.revision == token + 1;
         }
         public override void DoDefaultAction() => PerformAction(AccessibleActions.Invoke);
         public override void Select(AccessibleSelection flags) => PerformAction((flags & AccessibleSelection.TakeFocus) != 0
