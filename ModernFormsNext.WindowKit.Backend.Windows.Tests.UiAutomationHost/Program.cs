@@ -131,6 +131,12 @@ if (args.Contains("--text", StringComparer.Ordinal))
     return;
 }
 
+if (args.Length == 2 && args[0] == "--pips")
+{
+    HighDpiScenario.RunPips(int.Parse(args[1]));
+    return;
+}
+
 if (args.Contains("--scroll", StringComparer.Ordinal))
 {
     ScrollScenario.Run();

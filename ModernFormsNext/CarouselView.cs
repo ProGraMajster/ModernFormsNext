@@ -28,17 +28,108 @@ public class CarouselView : Control
     // emitted during replacement. Only explicit newer requests suppress initial selection.
     private long explicitSelectionRequest;
     private bool snapping;
+    internal event EventHandler? PagesChanged;
+    internal long PageGeneration => pages.OccurrenceGeneration;
+    private readonly DelegateCommand previousCommand, nextCommand;
+    private Button? previousArrow, nextArrow;
+    private bool showArrows, updatingArrows, arrowsPending;
 
     /// <summary>Creates an empty horizontal carousel using shared collection virtualization.</summary>
     public CarouselView()
     {
         pages = new PageCollection(this);
         Controls.AddImplicitControl(pages);
+        previousCommand = new DelegateCommand(() => MovePrevious());
+        nextCommand = new DelegateCommand(() => MoveNext());
         pages.SelectedIndexChanged += HandleSelectionChanged;
         pages.ItemInvoked += (_, e) => ItemInvoked?.Invoke(this, e);
         SetControlBehavior(ControlBehaviors.Selectable, true);
-        InputBindings.Add(new KeyBinding(new DelegateCommand(() => MovePrevious()), new(Keys.PageUp, KeyModifiers.Control)));
-        InputBindings.Add(new KeyBinding(new DelegateCommand(() => MoveNext()), new(Keys.PageDown, KeyModifiers.Control)));
+        InputBindings.Add(new KeyBinding(previousCommand, new(Keys.PageUp, KeyModifiers.Control)));
+        InputBindings.Add(new KeyBinding(nextCommand, new(Keys.PageDown, KeyModifiers.Control)));
+    }
+
+    /// <summary>Gets or sets whether to overlay previous and next command buttons at the page edges.</summary>
+    /// <remarks>Off by default. Uses the existing nonwrapping page commands on the UI thread.
+    /// The buttons use 44 logical pixels and disappear when fewer than three targets fit along
+    /// the page axis or the source has fewer than two pages. The page viewport remains unchanged.</remarks>
+    [DefaultValue(false)]
+    public bool ShowNavigationButtons
+    {
+        get => showArrows;
+        set
+        {
+            VerifyAccess();
+            if (showArrows == value) return;
+            showArrows = value;
+            UpdateArrows();
+        }
+    }
+
+    private Button AddArrow(string name, DelegateCommand command)
+    {
+        var button = new Button
+        {
+            Visible = false, AccessibleName = name, Command = command,
+            TextAlign = ContentAlignment.MiddleCenter
+        };
+        try { Controls.AddDynamicImplicitControl(button); }
+        finally
+        {
+            if (!ReferenceEquals(button.Parent, this) && !button.IsDisposed) button.Dispose();
+        }
+        return button;
+    }
+
+    private void UpdateArrows()
+    {
+        if (IsDisposed || Disposing || !showArrows && previousArrow is null && !updatingArrows) return;
+        // Each child mutation can synchronously run layout, navigation or user code. Coalesce
+        // nested changes, abandon the old geometry and restart from the committed owner state.
+        if (updatingArrows) { arrowsPending = true; return; }
+        updatingArrows = true;
+        try
+        {
+            // Create each child only when needed. Never leave a second, unparented button
+            // holding a command if the first ControlAdded handler closes the carousel.
+            previousArrow ??= AddArrow("Previous page", previousCommand);
+            if (IsDisposed || Disposing) return;
+            nextArrow ??= AddArrow("Next page", nextCommand);
+            for (int pass = 0; pass < 64 && !IsDisposed && !Disposing; pass++)
+            {
+                if (previousArrow.IsDisposed || nextArrow.IsDisposed) return;
+                arrowsPending = false;
+                var area = LogicalPaddedClientRectangle;
+                bool vertical = PageOrientation == Orientation.Vertical;
+                bool rtl = !vertical && RightToLeft == RightToLeft.Yes;
+                const int side = 44;
+                bool show = showArrows && ItemCount > 1 && (vertical ? area.Height : area.Width) >= 3 * side &&
+                    (vertical ? area.Width : area.Height) >= side;
+                if (show)
+                {
+                    int x = area.X + (area.Width - side) / 2, y = area.Y + (area.Height - side) / 2;
+                    previousArrow.Bounds = vertical ? new(x, area.Top, side, side) : new(rtl ? area.Right - side : area.Left, y, side, side);
+                    if (Restart()) continue;
+                    nextArrow.Bounds = vertical ? new(x, area.Bottom - side, side, side) : new(rtl ? area.Left : area.Right - side, y, side, side);
+                    if (Restart()) continue;
+                    previousArrow.Text = vertical ? "↑" : rtl ? "→" : "←";
+                    if (Restart()) continue;
+                    nextArrow.Text = vertical ? "↓" : rtl ? "←" : "→";
+                    if (Restart()) continue;
+                    previousArrow.Enabled = SelectedIndex > 0;
+                    if (Restart()) continue;
+                    nextArrow.Enabled = SelectedIndex < ItemCount - 1;
+                    if (Restart()) continue;
+                }
+                previousArrow.Visible = show;
+                if (Restart()) continue;
+                nextArrow.Visible = show;
+                if (!Restart()) return;
+            }
+            if (!IsDisposed && !Disposing) throw new InvalidOperationException("Carousel arrows did not stabilize after 64 callbacks.");
+        }
+        finally { updatingArrows = false; }
+
+        bool Restart() => arrowsPending || IsDisposed || Disposing || previousArrow.IsDisposed || nextArrow.IsDisposed;
     }
 
     /// <summary>Gets or sets the borrowed indexed page source, or null for an empty carousel.</summary>
@@ -108,7 +199,7 @@ public class CarouselView : Control
     public Orientation PageOrientation
     {
         get => pages.ItemOrientation;
-        set { VerifyAccess(); requestVersion++; pages.ItemOrientation = value; SnapSelectedPage(); }
+        set { VerifyAccess(); requestVersion++; pages.ItemOrientation = value; UpdateArrows(); SnapSelectedPage(); }
     }
 
     /// <summary>Gets or sets the shared nonnegative cache size on either side of the viewport.</summary>
@@ -176,7 +267,9 @@ public class CarouselView : Control
         requestVersion++;
         var lifetime = new AccessibilityControlLifetime(this);
         long request = requestVersion;
-        SelectedIndexChanged?.Invoke(this, e);
+        // Publish the genuine commit before overlay callbacks can redirect it.
+        try { SelectedIndexChanged?.Invoke(this, e); }
+        finally { UpdateArrows(); }
         if (lifetime.IsCurrent && request == requestVersion) SnapSelectedPage();
     }
 
@@ -217,6 +310,7 @@ public class CarouselView : Control
     {
         if (pages is not null && !pages.IsDisposed) pages.Bounds = LogicalPaddedClientRectangle;
         base.OnLayout(e);
+        UpdateArrows();
     }
 
     /// <inheritdoc/>
@@ -224,6 +318,7 @@ public class CarouselView : Control
     {
         requestVersion++;
         base.OnVisibleChanged(e);
+        UpdateArrows();
         if (!IsDisposed && Visible) SnapSelectedPage();
     }
 
@@ -232,6 +327,7 @@ public class CarouselView : Control
     {
         requestVersion++;
         base.OnEnabledChanged(e);
+        UpdateArrows();
     }
 
     /// <inheritdoc/>
@@ -253,6 +349,11 @@ public class CarouselView : Control
         protected override IEnumerable<AccessibleObject> GetAccessibilityChildren()
         {
             if (Owner is CarouselView { IsDisposed: false } current) yield return current.pages.AccessibilityObject;
+            if (Owner is CarouselView { IsDisposed: false } host && host.previousArrow is { Visible: true } && host.nextArrow is { Visible: true })
+            {
+                yield return host.previousArrow.AccessibilityObject;
+                yield return host.nextArrow.AccessibilityObject;
+            }
             foreach (var child in base.GetAccessibilityChildren()) yield return child;
         }
     }
@@ -280,6 +381,14 @@ public class CarouselView : Control
                 if (ItemSize != size) ItemSize = size;
             }
             base.OnLayout(e);
+        }
+
+        protected override void OnItemsChanged(ItemIndexChange change)
+        {
+            base.OnItemsChanged(change);
+            if (owner is not { IsDisposed: false, Disposing: false }) return;
+            try { owner.PagesChanged?.Invoke(owner, EventArgs.Empty); }
+            finally { owner.UpdateArrows(); }
         }
 
         internal override void OnLayoutCompleted()
@@ -383,6 +492,9 @@ public class CarouselView : Control
             if (navigation != owner.requestVersion) { owner.SnapSelectedPage(); return false; }
             int position = ItemOrientation == Orientation.Horizontal ? TouchScrollPosition.X : TouchScrollPosition.Y;
             int expected = NearestPage(position);
+            // ScrollToItem reveals its row through accessible ancestors. During an existing
+            // snap that confirmation must not submit the committed page a second time.
+            if (owner.snapping && SelectedIndex == expected) return true;
             owner.SelectedIndex = expected;
             return lifetime.IsCurrent && version == ItemsGeneration && SelectedIndex == expected;
         }

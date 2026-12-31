@@ -16,6 +16,21 @@ internal static class DesignerVirtualizationPropertyValidator
         string property = path.Split('.', 2)[0];
         try
         {
+            if (controlType == typeof(PipsPager))
+            {
+                using var pager = new PipsPager();
+                pager.PageCount = Read(node, "PageCount", pager.PageCount);
+                pager.Orientation = Read(node, "Orientation", pager.Orientation);
+                pager.MaxVisibleIndicators = Read(node, "MaxVisibleIndicators", pager.MaxVisibleIndicators);
+                pager.Spacing = Read(node, "Spacing", pager.Spacing);
+                pager.IndicatorSize = Read(node, "IndicatorSize", pager.IndicatorSize);
+                pager.SelectedIndicatorSize = Read(node, "SelectedIndicatorSize", pager.SelectedIndicatorSize);
+                pager.PreviousButton = Read(node, "PreviousButton", pager.PreviousButton);
+                pager.NextButton = Read(node, "NextButton", pager.NextButton);
+                pager.IndicatorShape = Read(node, "IndicatorShape", pager.IndicatorShape);
+                pager.SelectedIndicatorShape = Read(node, "SelectedIndicatorShape", pager.SelectedIndicatorShape);
+                return true;
+            }
             if (controlType == typeof(CarouselView))
             {
                 if (property is not ("CacheItemCount" or "PageOrientation")) return true;

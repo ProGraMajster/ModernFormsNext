@@ -53,6 +53,7 @@ type.
 | --- | --- | --- | --- |
 | `ModernFormsNext.DataBinding.BindingNavigator` | `FlowLayoutPanel` | Windows / experimental Android | [BindingNavigator](binding-navigator.md) |
 | `ModernFormsNext.CarouselView` | `Control` | Windows / experimental Android | [CarouselView](carousel-view.md) |
+| `ModernFormsNext.PipsPager` | `Control` | Windows / experimental Android | [PipsPager](pips-pager.md) |
 | `ModernFormsNext.CheckedListBox` | `ListBox` | Windows / experimental Android | [CheckedListBox](checked-list-box.md) |
 | `ModernFormsNext.CollectionView` | `ItemsControl` | Windows / experimental Android | [CollectionView](collection-view.md) |
 | `ModernFormsNext.DataGridView` | `Control` | Windows / experimental Android | [DataGridView](data-grid-view.md) |

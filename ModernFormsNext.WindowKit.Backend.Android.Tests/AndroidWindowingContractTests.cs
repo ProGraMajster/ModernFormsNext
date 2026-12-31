@@ -439,6 +439,46 @@ public sealed class AndroidWindowingContractTests
         Assert.Null(form.Image);
     }
 
+    [Theory]
+    [InlineData(1d, BuiltInTheme.Light)]
+    [InlineData(2.25d, BuiltInTheme.Dark)]
+    public void PipsPagerUsesAndroidWindowTouchDensityAndLogicalAccessibility(double density, BuiltInTheme theme)
+    {
+        using var fixture = new Fixture();
+        using var form = new Form();
+        var pager = form.Controls.Add(new PipsPager { Bounds = new(0, 0, 220, 44), PageCount = 10000,
+            Spacing = 0, SelectedIndex = 4999, MaxVisibleIndicators = 5 });
+        form.Show();
+        var window = (AndroidWindowImpl)form.window;
+        fixture.Host.Geometry(window, new(320, 240), density);
+        try
+        {
+            Theme.SetBuiltInTheme(theme);
+            pager.Style.FontSize = 28;
+            Assert.Equal(density, form.Scaling);
+            var host = (WindowKit.Platform.Accessibility.IPlatformAccessibilityHost)window.InputRoot!;
+            using var session = new Accessibility.AndroidAccessibilitySession(host);
+            session.Attach();
+            var list = session.Find(Assert.Single(session.Children(host.AccessibilityRoot!)))!;
+            Assert.Equal(5, list.GetChildCount());
+            var target = list.GetChild(3)!;
+            Assert.Equal("Page 5001 of 10000", target.Name);
+            Assert.Equal(5001, target.PositionInSet);
+            Assert.Equal(10000, target.SizeOfSet);
+            Assert.Equal(44 * density, target.Bounds.Width);
+            Assert.NotEqual(Accessibility.AndroidAccessibilitySession.InvalidId, session.Register(target));
+            var input = (IWindowSurfaceInput)window.InputRoot!;
+            input.Pointer(3, WindowSurfacePointerAction.Down, new(154, 22));
+            input.Pointer(3, WindowSurfacePointerAction.Up, new(154, 22));
+            Assert.Equal(5000, pager.SelectedIndex);
+            Assert.True(pager.Focused);
+            int id = session.Register(list.GetChild(1)!);
+            Assert.True(session.Perform(id, Accessibility.AndroidAccessibilityMapper.ActionClick, null, true));
+            Assert.Equal(4999, pager.SelectedIndex);
+        }
+        finally { Theme.SetBuiltInTheme(BuiltInTheme.Default); }
+    }
+
     [Fact]
     public void FormAccessibilityProjectsCanonicalOmittedContainerWithoutChangingParents()
     {

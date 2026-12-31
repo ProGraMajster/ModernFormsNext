@@ -72,7 +72,7 @@ internal sealed partial class DesignerPropertyGridState
         if (type is null) return true;
         if (!DesignerTypographyPropertyValidator.TryValidate(node?.Properties ?? playgroundState.Document.Properties, type, out error)) return false;
         if (node is null) return true;
-        if ((type == typeof(ListView) || type == typeof(CollectionView) || type == typeof(CarouselView) || type == typeof(RefreshView))
+        if ((type == typeof(ListView) || type == typeof(CollectionView) || type == typeof(CarouselView) || type == typeof(PipsPager) || type == typeof(RefreshView))
             && !DesignerVirtualizationPropertyValidator.TryValidate(node, identity, type, out error)) return false;
         if ((type == typeof(SearchBar) || type == typeof(TimePicker))
             && !DesignerSearchTimePropertyValidator.TryValidate(node, type, out error)) return false;

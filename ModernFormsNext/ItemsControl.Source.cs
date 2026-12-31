@@ -173,8 +173,13 @@ public abstract partial class ItemsControl
         }
     }
 
+    // Unlike ItemsGeneration this advances only at a committed occurrence mapping.
+    // A template, cache or layout change alone must not invalidate a bound page identity.
+    internal long OccurrenceGeneration { get; private set; }
+
     private void UpdateItemAccessibility(in ItemIndexChange change)
     {
+        OccurrenceGeneration++;
         // Update only already requested canonical peers, before native/template callbacks can
         // observe the new collection. No per-source identity array or second semantic tree.
         if (IsAccessibilityObjectCreated && AccessibilityObject is ControlAccessibleObject peer)

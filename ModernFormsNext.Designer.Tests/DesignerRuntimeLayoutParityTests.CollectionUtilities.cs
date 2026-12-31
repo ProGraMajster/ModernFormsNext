@@ -15,6 +15,7 @@ public sealed partial class DesignerRuntimeLayoutParityTests
     [Theory]
     [InlineData(nameof(CarouselView))]
     [InlineData(nameof(RefreshView))]
+    [InlineData(nameof(PipsPager))]
     public void CollectionUtilitySettingsRoundTripThroughGridMfdesignCodeAndRuntime(string type)
     {
         var document = BasicDocument();
@@ -28,6 +29,23 @@ public sealed partial class DesignerRuntimeLayoutParityTests
         {
             Commit(grid, "PageOrientation", "Vertical");
             Commit(grid, "CacheItemCount", "4");
+            Commit(grid, "ShowNavigationButtons", "True");
+        }
+        else if (type == nameof(PipsPager))
+        {
+            Commit(grid, "PageCount", "10000");
+            Commit(grid, "MaxVisibleIndicators", "5");
+            Commit(grid, "Orientation", "Vertical");
+            Commit(grid, "Wrap", "True");
+            Commit(grid, "PreviousButton", "Always");
+            Commit(grid, "NextButton", "Auto");
+            Commit(grid, "IndicatorShape", "Square");
+            Commit(grid, "SelectedIndicatorShape", "Diamond");
+            Commit(grid, "IndicatorSize", "10");
+            Commit(grid, "SelectedIndicatorSize", "18");
+            Commit(grid, "Spacing", "6");
+            Assert.DoesNotContain(grid.Properties, p => p.Name is "Carousel" or "IndicatorPresenter" or
+                "IndicatorBrush" or "SelectedIndicatorBrush");
         }
         else
         {
@@ -62,12 +80,24 @@ public sealed partial class DesignerRuntimeLayoutParityTests
             {
                 Assert.Equal(Orientation.Vertical, carousel.PageOrientation);
                 Assert.Equal(4, carousel.CacheItemCount);
+                Assert.True(carousel.ShowNavigationButtons);
                 Assert.Null(carousel.ItemsSource);
                 Assert.Null(carousel.ItemTemplate);
                 carousel.ItemsSource = Enumerable.Range(0, 100_003).ToArray();
                 carousel.SelectedIndex = 90_000;
                 Assert.Equal(100_003, carousel.ItemCount);
                 Assert.Equal(90_000, carousel.SelectedItem);
+            }
+            else if (utility is PipsPager pager)
+            {
+                Assert.Equal((10000, -1, 5), (pager.PageCount, pager.SelectedIndex, pager.MaxVisibleIndicators));
+                Assert.Equal(Orientation.Vertical, pager.Orientation);
+                Assert.True(pager.Wrap);
+                Assert.Equal((PipButtonPolicy.Always, PipButtonPolicy.Auto), (pager.PreviousButton, pager.NextButton));
+                Assert.Equal((PipShape.Square, PipShape.Diamond), (pager.IndicatorShape, pager.SelectedIndicatorShape));
+                Assert.Equal((10, 18, 6), (pager.IndicatorSize, pager.SelectedIndicatorSize, pager.Spacing));
+                Assert.Null(pager.Carousel);
+                Assert.Null(pager.IndicatorPresenter);
             }
             else
             {
@@ -83,6 +113,9 @@ public sealed partial class DesignerRuntimeLayoutParityTests
     }
 
     [Theory]
+    [InlineData(nameof(PipsPager), "MaxVisibleIndicators", "65")]
+    [InlineData(nameof(PipsPager), "PageCount", "-1")]
+    [InlineData(nameof(PipsPager), "IndicatorSize", "0")]
     [InlineData(nameof(CarouselView), "CacheItemCount", "-1")]
     [InlineData(nameof(CarouselView), "PageOrientation", "42")]
     [InlineData(nameof(RefreshView), "PullThreshold", "0")]

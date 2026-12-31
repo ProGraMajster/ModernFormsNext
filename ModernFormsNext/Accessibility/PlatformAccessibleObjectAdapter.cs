@@ -29,6 +29,9 @@ internal sealed partial class PlatformAccessibleObjectAdapter : IPlatformUiaAcce
             AccessibilityNotification?.Invoke((int)e.EventId, e.ObjectId, e.ChildId);
     }
 
+    public int? PositionInSet => accessible_object.PositionInSet;
+    public int? SizeOfSet => accessible_object.SizeOfSet;
+
     public event Action<int, int, int>? AccessibilityNotification;
 
     // Only the existing ListBox logical peer implements independent removal in its selection
