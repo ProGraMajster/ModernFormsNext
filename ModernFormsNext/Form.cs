@@ -29,7 +29,7 @@ namespace ModernFormsNext
         private System.Drawing.Size maximum_size;
         private readonly FormClientArea client_area;
 
-        private bool has_window_icon;
+        private bool window_icon_needs_clear;
         private bool setting_window_icon;
         private bool show_focus_cues;
         private string text = string.Empty;
@@ -383,6 +383,8 @@ namespace ModernFormsNext
         /// Windows synchronously copies the pixels into a per-window native icon. Assign
         /// again to refresh changed pixels. Replacement, clearing and teardown release the
         /// native copy without disposing your source. Hiding keeps the icon installed.
+        /// If a native callback interrupts installation, Windows retains potentially
+        /// installed handles until a confirmed change or final window destruction.
         /// Backend support varies; Android does not support a per-Form launcher icon.
         /// </remarks>
         /// <example><code>
@@ -403,8 +405,11 @@ namespace ModernFormsNext
 
                 setting_window_icon = true;
                 try {
+                    // Even a failed send can have installed the first native copy.
+                    // Keep a pending clear until the backend confirms removal.
+                    if (value is not null) window_icon_needs_clear = true;
                     Window.SetIcon (value);
-                    has_window_icon = value is not null;
+                    if (value is null) window_icon_needs_clear = false;
                 }
                 finally {
                     setting_window_icon = false;
@@ -421,9 +426,9 @@ namespace ModernFormsNext
         // TitleBar.Image is independently writable, so it cannot track native ownership.
         internal void ReleaseWindowIcon()
         {
-            if (!has_window_icon || setting_window_icon || IsBackendClosed) return;
+            if (!window_icon_needs_clear || setting_window_icon || IsBackendClosed) return;
             Window.SetIcon(null);
-            has_window_icon = false;
+            window_icon_needs_clear = false;
             TitleBar.Image = null;
         }
 

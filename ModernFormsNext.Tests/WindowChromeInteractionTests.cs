@@ -34,6 +34,28 @@ public sealed class WindowChromeInteractionTests
     }
 
     [Fact]
+    public void DisposalClearsEvenAnUnconfirmedFirstIcon()
+    {
+        var implementation = DispatchProxy.Create<IWindowImpl, RecordingWindowProxy>();
+        var recording = (RecordingWindowProxy)(object)implementation;
+        using var factory = TestWindowFactoryScope.Push(() => implementation);
+        using var source = new SkiaSharp.SKBitmap(2, 2);
+        using var form = new Form();
+        var failure = new InvalidOperationException("Installation interrupted");
+        var changes = new List<object?>();
+        recording.OnIcon = value =>
+        {
+            changes.Add(value);
+            if (value is not null) throw failure;
+        };
+
+        Assert.Same(failure, Assert.Throws<InvalidOperationException>(() => form.Image = source));
+        Assert.Null(form.Image);
+        form.Dispose();
+        Assert.Equal(new object?[] { source, null }, changes);
+    }
+
+    [Fact]
     public void TitleBarMoveDragIsAllowedForNormalAndStandaloneButSuppressedForEmbeddedChild()
     {
         var implementation = DispatchProxy.Create<IWindowImpl, RecordingWindowProxy>();

@@ -103,8 +103,13 @@ internal static class WindowIconScenario
         Require(worker.Join(TimeSpan.FromSeconds(3)) && crossThread is InvalidOperationException,
             "Off-thread icon change was not rejected");
         CheckColor(Current(first), true);
+        nint visibleIcon = Current(first);
         first.Hide();
+        Require(!IsWindowVisible(first.PlatformHandle.Handle) && Current(first) == visibleIcon,
+            "Hiding a live window discarded its icon");
+        CheckColor(visibleIcon, true);
         first.Show();
+        Require(Current(first) == visibleIcon, "Showing a hidden form replaced its icon");
         CheckColor(Current(first), true);
         for (int i = 0; i < 8; i++)
         {
@@ -175,11 +180,11 @@ internal static class WindowIconScenario
         CheckColor(initial, true);
         unused.Dispose();
         CheckReleased(initial);
-        if (IsWindow(hidden))
-        {
-            Require(Current(unused) == 0, "Disposed form retained an icon");
-            SendMessage(hidden, 0x10, 0, 0);
-        }
+        Require(IsWindow(hidden) && Current(unused) == 0, "Direct disposal did not clear the live HWND");
+        try { unused.Image = shared; throw new InvalidOperationException("Disposed form accepted an icon"); }
+        catch (ObjectDisposedException) { }
+        SendMessage(hidden, 0x10, 0, 0);
+        Require(!IsWindow(hidden), "Hidden window did not close");
         CheckColor(Current(first), true);
     }
 

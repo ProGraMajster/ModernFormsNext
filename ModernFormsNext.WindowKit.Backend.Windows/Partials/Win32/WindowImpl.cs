@@ -40,6 +40,7 @@ namespace ModernFormsNext.WindowKit.Backend.Windows.Win32
             // Zero is a valid return even on success. Read back the window slot.
             public void Install(nint icon) => SendMessageW(hwnd, WindowsMessage.WM_SETICON, (nint)Icons.ICON_BIG, icon);
             public nint Current => SendMessageW(hwnd, WindowsMessage.WM_GETICON, (nint)Icons.ICON_BIG, 0);
+            public nint Small => SendMessageW(hwnd, WindowsMessage.WM_GETICON, (nint)Icons.ICON_SMALL, 0);
             public void Release(nint icon) => DestroyIcon(icon);
         }
 
