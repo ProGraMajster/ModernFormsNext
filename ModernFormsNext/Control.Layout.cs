@@ -176,7 +176,7 @@ public partial class Control
     // derived flow/table engine arrange that chrome would add it to the content extent and
     // could keep a scrollbar visible after the explicit content no longer overflows.
     bool IArrangedElement.ParticipatesInLayout
-        => GetState (States.Visible)
+        => GetState (States.Visible) && !IsAdorner
             && !(Parent is ScrollableControl scrollable && scrollable.IsInternalScrollControl (this));
 
     void IArrangedElement.PerformLayout (IArrangedElement affectedElement, string? affectedProperty)

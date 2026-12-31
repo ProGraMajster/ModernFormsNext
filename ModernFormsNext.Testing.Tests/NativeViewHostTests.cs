@@ -413,7 +413,44 @@ public sealed class NativeViewHostTests(Xunit.Abstractions.ITestOutputHelper out
         internal void FinalizeForTest() => Dispose(false);
     }
 
-    private sealed class Factory : INativeViewFactory
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void DecorationRejectsLateNativeIslandBeforeChangingEitherTree(bool interactive)
+    {
+        using var app = ModernFormsTestHost.Create();
+        using var form = new Form();
+        var field = form.Controls.Add(new TextBox { Bounds = new(10, 10, 240, 60) });
+        var visual = new Panel { Size = new(64, 48) };
+        var nested = visual.Controls.Add(new Panel { Dock = DockStyle.Fill });
+        field.Adorners.Attach("panel", visual, interactive: interactive);
+        var window = app.Show(form);
+        var factory = new Factory();
+        using var native = new NativeViewHost { Size = new(32, 32), PeerFactory = factory };
+        Assert.Throws<InvalidOperationException>(() => nested.Controls.Add(native));
+        Assert.Null(native.Parent);
+        using var detached = new Panel { Size = new(40, 40) };
+        detached.Controls.Add(native);
+        Assert.Throws<InvalidOperationException>(() => nested.Controls.Add(detached));
+        Assert.Null(detached.Parent);
+        Assert.Same(detached, native.Parent);
+        using var source = new Panel();
+        using var incoming = source.Controls.Add(new Panel());
+        source.ControlRemoved += (_, _) => incoming.Controls.Add(detached);
+        Assert.Throws<InvalidOperationException>(() => nested.Controls.Add(incoming));
+        Assert.Null(incoming.Parent);
+        Assert.Same(incoming, detached.Parent);
+        Assert.Empty(nested.Controls);
+        Assert.Empty(window.NativeViews.Sessions);
+        Assert.Equal(0, factory.Created);
+        if (!interactive)
+        {
+            window.Input.Click(visual);
+            Assert.True(field.Focused);
+        }
+    }
+
+    internal sealed class Factory : INativeViewFactory
     {
         internal int Created, Disposed;
         internal Action? Creating;

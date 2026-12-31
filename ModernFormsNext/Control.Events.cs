@@ -104,7 +104,7 @@ public partial class Control
     }
 
     /// <summary>
-    ///  Raised when a new control is added.
+    ///  Raised when a new control is added, including a registered decoration after parent assignment.
     /// </summary>
     public event EventHandler<EventArgs<Control>>? ControlAdded {
         add => Events.AddHandler (s_controlAddedEvent, value);
@@ -112,7 +112,7 @@ public partial class Control
     }
 
     /// <summary>
-    ///  Raised when a control is removed.
+    ///  Raised when a control is removed. Decoration handles have already retired when this event runs.
     /// </summary>
     public event EventHandler<EventArgs<Control>>? ControlRemoved {
         add => Events.AddHandler (s_controlRemovedEvent, value);

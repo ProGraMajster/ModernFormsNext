@@ -62,13 +62,8 @@ namespace ModernFormsNext
         /// <inheritdoc/>
         public override Rectangle PaddedClientRectangle {
             get {
-                var client_rect = ClientRectangle;
-                var padding = LogicalToDeviceUnits (PresentationPadding);
-
-                var x = client_rect.Left + padding.Left;
-                var y = client_rect.Top + padding.Top;
-                var w = client_rect.Width - padding.Horizontal;
-                var h = client_rect.Height - padding.Vertical;
+                var viewport = base.PaddedClientRectangle;
+                int w = viewport.Width, h = viewport.Height;
 
                 if (hscrollbar.Visible)
                     h -= hscrollbar.ScaledHeight;
@@ -76,7 +71,7 @@ namespace ModernFormsNext
                 if (vscrollbar.Visible)
                     w -= vscrollbar.ScaledWidth;
 
-                return new Rectangle (x, y, Math.Max(0, w), Math.Max(0, h));
+                return new Rectangle (viewport.X, viewport.Y, Math.Max(0, w), Math.Max(0, h));
             }
         }
 

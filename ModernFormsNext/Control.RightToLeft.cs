@@ -67,6 +67,7 @@ public partial class Control
     protected virtual void OnRightToLeftChanged(EventArgs e)
     {
         int revision = Properties.GetInteger(s_rightToLeftRevisionProperty);
+        ExistingAdorners?.Arrange();
         PerformLayout(this, nameof(RightToLeft));
         if (IsDisposed || Disposing || revision != Properties.GetInteger(s_rightToLeftRevisionProperty)) return;
         Invalidate();

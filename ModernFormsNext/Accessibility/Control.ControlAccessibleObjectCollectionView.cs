@@ -91,7 +91,7 @@ public partial class Control
 
         private IEnumerable<AccessibleObject> GetCollectionVisualChildren(CollectionView owner)
         {
-            foreach (Control row in owner.Controls)
+            foreach (Control row in AccessibleVisuals(owner))
             {
                 if (owner.OwnsItemContainer(row)) continue;
                 var peer = row.AccessibilityObject;

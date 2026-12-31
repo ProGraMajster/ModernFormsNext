@@ -324,6 +324,58 @@ public sealed class AndroidWindowingContractTests
     }
 
     [Fact]
+    public void AdornerTouchAndAccessibilityUseOneScaledTargetAcrossThemeChanges()
+    {
+        using var f = new Fixture();
+        using var form = new Form();
+        var field = form.Controls.Add(new TextBox { Bounds = new(10, 10, 240, 60) });
+        var help = new Button { Text = "?", Size = new(48, 48), AccessibleName = "Field help" };
+        var action = field.Adorners.Attach("help", help, interactive: true);
+        field.Adorners.Attach("hint", new Label { Text = "!", Size = new(24, 24) });
+        int calls = 0;
+        help.Click += (_, _) => calls++;
+        form.Show();
+        var window = (AndroidWindowImpl)form.window;
+        f.Host.Geometry(window, new(320, 200), 2.25);
+        var input = (IWindowSurfaceInput)window.InputRoot!;
+        var host = (WindowKit.Platform.Accessibility.IPlatformAccessibilityHost)input;
+        using var session = new Accessibility.AndroidAccessibilitySession(host);
+        session.Attach();
+        var editor = host.AccessibilityRoot!.GetChild(0)!;
+        int id = Assert.Single(session.Children(editor));
+        var theme = ThemeManager.Current.ActiveTheme ?? BuiltInThemes.Light;
+        double scale = ThemeManager.Current.ActiveSnapshot?.TextScale ?? 1;
+        void Apply(ThemeDefinition definition, double textScale)
+        {
+            var result = ThemeManager.Current.Apply(definition, new ThemeApplyOptions {
+                TextScale = textScale, Transition = new ThemeTransitionOptions { Enabled = false }
+            });
+            Assert.True(result.Success, result.Exception?.ToString());
+        }
+        try
+        {
+            Apply(BuiltInThemes.Light, 1);
+            Apply(BuiltInThemes.Dark, 1.5);
+            Assert.Equal(1.5, ThemeManager.Current.ActiveSnapshot!.TextScale);
+            Assert.Equal(216, help.DeviceDpi);
+            Assert.Equal(id, Assert.Single(session.Children(editor)));
+            Assert.Equal("Field help", session.Find(id)!.Name);
+            input.Pointer(1, WindowSurfacePointerAction.Down, new(226, 40));
+            input.Pointer(1, WindowSurfacePointerAction.Up, new(226, 40));
+            Assert.Equal(1, calls);
+            Assert.True(session.Perform(id, Accessibility.AndroidAccessibilityMapper.ActionClick, null, visible: true));
+            Assert.Equal(2, calls);
+            action.Dispose();
+            Assert.Empty(session.Children(editor));
+            Assert.False(session.Perform(id, Accessibility.AndroidAccessibilityMapper.ActionClick, null, visible: true));
+            Assert.Equal(2, calls);
+            Assert.False(help.Capture);
+            help.Dispose();
+        }
+        finally { Apply(theme, scale); }
+    }
+
+    [Fact]
     public void CanonicalValidationCancelsNativeTouchAndRetiresOldTextSession()
     {
         using var f = new Fixture();

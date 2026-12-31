@@ -26,6 +26,8 @@ public partial class Control
             for (int index = 0; index < children.Length; index++)
                 children[index] = (Controls[index], Controls[index].parentAssignmentVersion);
         List<Exception>? failures = null;
+        try { ExistingAdorners?.Retire(); }
+        catch (Exception error) { (failures ??= []).Add(error); }
         try
         {
             if (Properties.TryGetValue(s_bindingsProperty, out ControlBindingsCollection? bindings)) bindings?.Clear();

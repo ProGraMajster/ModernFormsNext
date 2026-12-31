@@ -723,7 +723,10 @@ public sealed partial class SkiaControlSurface : IDisposable, IPlatformAccessibi
     }
 
     private void OnControlAdded(object? sender, EventArgs<Control> e)
-        => ObserveTree(e.Value);
+    {
+        // An earlier observer can remove a newly added decoration in the same event.
+        if (ReferenceEquals(e.Value.Parent, sender)) ObserveTree(e.Value);
+    }
 
     private void OnControlAvailabilityChanged(object? sender, EventArgs e)
     {
@@ -741,7 +744,10 @@ public sealed partial class SkiaControlSurface : IDisposable, IPlatformAccessibi
             CancelPointersOwnedBy(e.Value);
             if (e.Value is TextBox textBox) textBox.document.FinishComposition();
         }
-        finally { UnobserveTree(e.Value); }
+        finally
+        {
+            if (!surfaceRoot.Contains(e.Value)) UnobserveTree(e.Value);
+        }
     }
 
     private void CancelPointersOwnedBy(Control control, Control? alreadyCanceled = null)

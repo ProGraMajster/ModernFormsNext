@@ -53,6 +53,8 @@ public partial class Control
         ///  control in the child control list. If the control is already a child of another
         ///  control it is first removed from that control.
         /// </summary>
+        /// <exception cref="InvalidOperationException">The content is a registered decoration,
+        /// or a native view would be placed inside a decoration.</exception>
         public virtual T Add<T> (T value) where T : Control
         {
             Insert (control_list.Count, value);
@@ -81,6 +83,10 @@ public partial class Control
         // AddImplicitControl path above. Both kinds remain in the one real control tree.
         internal void AddDynamicImplicitControl(Control item)
             => InsertChild(implicit_control_list.Count, item, implicit_control_list, implicitChild: true);
+
+        internal void InsertAdorner(Control item, Control? before)
+            => InsertChild(before == null ? implicit_control_list.Count : implicit_control_list.IndexOf(before),
+                item, implicit_control_list, implicitChild: true);
 
         /// <summary>
         /// Adds multiple child controls to this control. This suspends layouts until all
@@ -273,6 +279,8 @@ public partial class Control
         /// <summary>
         /// Adds the specified control at the specified index in the collection.
         /// </summary>
+        /// <exception cref="InvalidOperationException">The content is a registered decoration,
+        /// or a native view would be placed inside a decoration.</exception>
         public virtual void Insert (int index, Control value)
             => InsertChild(index, value, control_list, implicitChild: false);
 
@@ -281,6 +289,13 @@ public partial class Control
             if (value is null)
                 return;
 
+            // Validate the entire incoming branch before removing it from another parent.
+            // Only a destination inside a decoration needs the native-island scan.
+            if (Owner.InDecoration && AdornerLayer.HasNativeHost(value))
+                throw new InvalidOperationException("Native views cannot be embedded in a decoration.");
+            var registration = value.Registration;
+            if (registration != null && (!implicitChild || value.Parent != null))
+                throw new InvalidOperationException("Remove the decoration before reparenting its content.");
             CheckParentingCycle (Owner, value);
 
             if (value.parent == Owner && children.Contains(value)) {
@@ -289,7 +304,8 @@ public partial class Control
             }
 
             // Remove the new control from its old parent (if any)
-            value.parent?.Controls.Remove (value);
+            var previousParent = value.parent;
+            previousParent?.Controls.Remove (value);
 
             // Removal can finish IME composition and run application callbacks. A callback
             // may already have installed the child here or in another parent; keep that newer
@@ -297,6 +313,10 @@ public partial class Control
             if (value.parent is { } currentParent && currentParent.Controls.GetAllControls().Contains(value))
                 return;
             CheckParentingCycle (Owner, value);
+
+            // A removal observer may have added a native descendant to the incoming branch.
+            if (previousParent != null && Owner.InDecoration && AdornerLayer.HasNativeHost(value))
+                throw new InvalidOperationException("Native views cannot be embedded in a decoration.");
 
             // Find the next highest tab index
             if (value.tab_index == -1)
@@ -319,12 +339,13 @@ public partial class Control
                     // you could end up with a control half reparented.
                     value.AssignParent (Owner);
                 } finally {
-                    if (value.Visible) {
+                    if (value.Visible && (registration == null || registration.IsAttached)) {
                         value.CreateControl ();
                         value.OnVisibleChanged (EventArgs.Empty);
                     }
                 }
 
+                if (registration is { IsAttached: false }) return;
                 value.InitLayout ();
             } finally {
                 Owner.ResumeLayout (false);
@@ -333,7 +354,8 @@ public partial class Control
             // Not putting in the finally block, as it would eat the original
             // exception thrown from AssignParent if the following throws an exception.
             LayoutTransaction.DoLayout (Owner, value, PropertyNames.Parent);
-            Owner.OnControlAdded (new EventArgs<Control> (value));
+            if (registration == null || registration.IsAttached)
+                Owner.OnControlAdded (new EventArgs<Control> (value));
 
             return;
         }
@@ -395,6 +417,15 @@ public partial class Control
         /// </summary>
         public Control Owner { get; }
 
+        internal void DetachAdorner(Control content)
+        {
+            if (!implicit_control_list.Remove(content)) return;
+            // ParentChanged may throw after the detach commits. Surface observers still
+            // need removal to release their pointer routes and subscription ownership.
+            try { content.AssignParent(null); }
+            finally { Owner.OnControlRemoved(new AdornerRemovedEventArgs(content)); }
+        }
+
         /// <summary>
         ///  Removes control from this control. Inheriting controls should call
         ///  base.remove to ensure that the control is removed.
@@ -402,12 +433,16 @@ public partial class Control
         /// <remarks>
         /// Invalidates the owner's composition so its background and remaining children
         /// replace the removed child's pixels, including transformed presentation bounds.
+        /// Removing registered decoration content also retires its handle without disposing it.
         /// </remarks>
         public virtual bool Remove (Control value)
         {
             // Sanity check parameter
             if (value is null)
                 return false;     // Don't do anything
+
+            if (value.Parent == Owner && value.Registration is { } registration)
+                return Owner.Adorners.Remove(registration);
 
             if (value.Parent == Owner && (control_list.Remove(value) || implicit_control_list.Remove(value))) {
 
