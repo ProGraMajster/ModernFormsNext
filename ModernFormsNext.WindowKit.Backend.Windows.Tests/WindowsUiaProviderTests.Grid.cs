@@ -9,6 +9,38 @@ namespace ModernFormsNext.WindowKit.Backend.Windows.Tests;
 public sealed partial class WindowsUiaProviderTests
 {
     [Fact]
+    public void CalendarViewUiaSelectionIncludesOffPageItemsAndRetiresOldPatterns()
+    {
+        using var calendar = new CalendarView {
+            Culture = System.Globalization.CultureInfo.GetCultureInfo("en-US"),
+            SelectionMode = CalendarSelectionMode.Multiple, DisplayDate = new(2024, 2, 1)
+        };
+        using var surface = new SkiaControlSurface(calendar);
+        using var root = WindowsUiaRootProvider.Create(new IntPtr(42), ((IPlatformAccessibilityHost)surface).AccessibilityRoot!, new InlineDispatcher());
+        var pattern = (ISelectionProvider)root;
+        Assert.True(pattern.CanSelectMultiple);
+        ISelectionItemProvider Item(int column) => (ISelectionItemProvider)((IGridProvider)root).GetItem(4, column)!;
+        var first = Item(3);
+        first.Select();
+        Assert.Throws<WindowsUiaElementNotAvailableException>(first.Select);
+        Item(4).AddToSelection();
+        var both = pattern.GetSelection();
+        Assert.Equal(2, both.Length);
+        Assert.Same(Item(3), both[0]);
+        Assert.Same(Item(4), both[1]);
+        Item(3).RemoveFromSelection();
+        Assert.Same(Item(4), Assert.Single(pattern.GetSelection()));
+        calendar.DisplayDate = new(2024, 5, 1);
+        var offPage = (ISelectionItemProvider)Assert.Single(pattern.GetSelection());
+        Assert.True(offPage.IsSelected);
+        Assert.Same(root, offPage.SelectionContainer);
+        offPage.RemoveFromSelection();
+        Assert.Empty(pattern.GetSelection());
+        Assert.Empty(calendar.SelectedPeriods);
+        Assert.Throws<WindowsUiaElementNotAvailableException>(offPage.Select);
+    }
+
+    [Fact]
     public void OversizedTableAxisIsRejectedBeforeExtractingCanonicalHeaders()
     {
         using var control = new OversizedTableControl();

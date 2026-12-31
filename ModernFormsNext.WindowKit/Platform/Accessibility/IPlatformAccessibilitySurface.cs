@@ -25,6 +25,10 @@ internal interface IPlatformAccessibilityNotifications
 internal interface IPlatformAccessibilitySelection
 {
     bool CanClearSelection { get; }
+
+    // Null uses ordinary tree traversal. Paged controls can return off-page
+    // selection items without realizing additional rows in the visual tree.
+    IReadOnlyList<IPlatformAccessibleObject>? SelectedItems { get; }
 }
 
 /// <summary>Answers canonical child membership without enumerating a large logical collection.</summary>

@@ -9,10 +9,12 @@ public partial class CalendarView
     /// <inheritdoc/>
     protected override AccessibleObject CreateAccessibilityInstance() => new CalendarAccessibleObject(this);
 
-    private sealed class CalendarAccessibleObject(CalendarView calendar) : ControlAccessibleObject(calendar)
+    private sealed class CalendarAccessibleObject(CalendarView calendar) : ControlAccessibleObject(calendar), IAccessibleSelectedItems
     {
         private readonly Dictionary<int, CalendarPartAccessibleObject> parts = [];
         private long observedVersion = -1;
+        private bool checkingPrivacy;
+        private AccessibleObject[]? selection;
         private CalendarGridProvider? provider;
         // Popup disposal retires its input/tree ownership but need not dispose every child.
         // A retained provider belongs to this exact picker session, not merely a live control.
@@ -23,23 +25,21 @@ public partial class CalendarView
             get
             {
                 if (Calendar is not { } current) return true;
-                if (current.owner is null) return base.IsSensitive;
+                if (checkingPrivacy) return true;
+                checkingPrivacy = true;
                 try
                 {
-                    // The popup has its own real semantic root. Carry only privacy from the
-                    // logical picker owner, using the existing resolver rather than changing
-                    // Parent or caching a classification that can change while it is open.
-                    var lifetime = new AccessibilityControlLifetime(current.owner);
-                    bool sensitive = PlatformAccessibilityPrivacy.HasSensitiveAncestor(
-                        PlatformAccessibleObjectAdapter.From(current.owner.AccessibilityObject)!);
-                    return sensitive || !lifetime.IsCurrent || !ReferenceEquals(Calendar, current);
+                    // A popup has a separate semantic root. For an inline calendar start
+                    // with the real parent to avoid recursively querying this same peer.
+                    var lifetime = new AccessibilityControlLifetime((Control?)current.owner ?? current);
+                    long version = current.calendarViewVersion;
+                    var ancestor = PlatformAccessibleObjectAdapter.From(current.owner?.AccessibilityObject ?? Parent);
+                    bool sensitive = ancestor != null && PlatformAccessibilityPrivacy.HasSensitiveAncestor(ancestor);
+                    return sensitive || !lifetime.IsCurrent || !ReferenceEquals(Calendar, current)
+                        || current.calendarViewVersion != version;
                 }
-                catch
-                {
-                    // Custom owner privacy getters are application callbacks. Failure to
-                    // establish the classification must never authorize payload disclosure.
-                    return true;
-                }
+                catch { return true; }
+                finally { checkingPrivacy = false; }
             }
         }
         internal CalendarView? ReadableCalendar
@@ -57,7 +57,7 @@ public partial class CalendarView
         public override string? Name { get => ReadableCalendar is { } current ? current.AccessibleName ?? current.owner?.AccessibleName ?? "Calendar" : null; set { if (Calendar is { } owner) owner.AccessibleName = value; } }
         public override string? Value { get => ReadableCalendar is { } owner ? string.Join(", ", owner.SelectedPeriods.Select(owner.FormatPeriod)) : null; set { } }
         public override AccessibleGridProvider? GridProvider => ReadableCalendar is not null ? provider ??= new(this) : null;
-        internal CalendarPartAccessibleObject Part(int kind)
+        private void RefreshPeers()
         {
             Calendar!.UpdateLayoutRects();
             if (observedVersion != Calendar!.calendarViewVersion)
@@ -66,7 +66,30 @@ public partial class CalendarView
                 // their captured date/view identity and become inert, never reused for another date.
                 observedVersion = Calendar.calendarViewVersion;
                 parts.Clear();
+                selection = null;
             }
+        }
+
+        public IReadOnlyList<AccessibleObject> GetSelectedItems()
+        {
+            if (ReadableCalendar is not { } owner) return [];
+            RefreshPeers();
+            // Materialize only on a selection query. An off-page result must never
+            // borrow a grid coordinate from the currently displayed month.
+            if (selection != null) return selection;
+            var result = new AccessibleObject[owner.SelectedPeriods.Count];
+            for (int i = 0; i < result.Length; i++)
+            {
+                var period = owner.SelectedPeriods[i];
+                int index = owner.cells.IndexOf(period);
+                result[i] = index >= 0 ? Part(12 + index) : new OffPageSelection(this, period, observedVersion);
+            }
+            return selection = result;
+        }
+
+        internal CalendarPartAccessibleObject Part(int kind)
+        {
+            RefreshPeers();
             if (!parts.TryGetValue(kind, out var part)) parts.Add(kind, part = new(this, kind, observedVersion));
             return part;
         }
@@ -97,6 +120,34 @@ public partial class CalendarView
         }
     }
 
+    private sealed class OffPageSelection(CalendarAccessibleObject root, CalendarPeriod item, long version) : AccessibleObject
+    {
+        private CalendarView? Current => root.ReadableCalendar is { } view && view.calendarViewVersion == version ? view : null;
+        public override AccessibleObject? Parent => Current != null ? root : null;
+        public override AccessibleControlType ControlType => AccessibleControlType.DataItem;
+        public override AccessibleRole Role => AccessibleRole.Cell;
+        public override bool IsSensitive => root.IsSensitive;
+        public override string? Name { get => Current?.FormatPeriod(item); set { } }
+        public override AccessibleStates State => Current is { } view
+            ? AccessibleStates.Offscreen | AccessibleStates.Selected | AccessibleStates.Selectable
+                | (view.CanInteract ? AccessibleStates.None : AccessibleStates.Unavailable)
+            : AccessibleStates.Unavailable | AccessibleStates.Invisible | AccessibleStates.Offscreen;
+        public override AccessibleActions SupportedActions => Current is { CanInteract: true } ? AccessibleActions.Select : AccessibleActions.None;
+        public override bool PerformAction(AccessibleActions action, object? parameter = null)
+        {
+            if (action != AccessibleActions.Select || parameter != null || Current is not { CanInteract: true, notifying: false } view)
+                return false;
+            view.SetSelection([item.Start]);
+            return true;
+        }
+        public override void Select(AccessibleSelection flags)
+        {
+            if (flags == AccessibleSelection.TakeSelection) PerformAction(AccessibleActions.Select);
+            else if (flags == AccessibleSelection.RemoveSelection && Current is { CanInteract: true, notifying: false, mode: CalendarSelectionMode.Multiple } view)
+                view.RefreshPolicy(view.SelectedPeriods.Except([item]));
+        }
+    }
+
     private sealed class CalendarGridProvider(CalendarAccessibleObject root) : AccessibleGridProvider
     {
         public override int RowCount => root.ReadableCalendar is not { } owner ? 0 : owner.viewMode == CalendarUnit.Day ? 6 : (owner.CellCount + 3) / 4;
@@ -121,7 +172,8 @@ public partial class CalendarView
         private bool Attached => Calendar is { IsDisposed: false } owner && owner.calendarViewVersion == version;
         private bool IsCell => kind >= 12;
         private bool IsHeader => kind is >= 5 and < 12;
-        private bool Available => Attached && Calendar!.CanInteract && root.View != AccessibilityView.Hidden;
+        private bool Available => Attached && Calendar!.CanInteract && root.View != AccessibilityView.Hidden
+            && (Calendar.owner != null || root.ReadableCalendar != null) && Attached;
         public override AccessibleObject? Parent => Attached ? root : null;
         public override AccessibilityView View => Attached ? root.View : AccessibilityView.Hidden;
         public override bool IsSensitive => root.IsSensitive;
@@ -131,8 +183,7 @@ public partial class CalendarView
         {
             get
             {
-                if (!Attached) return null;
-                var owner = Calendar!;
+                if (!Attached || root.ReadableCalendar is not { } owner || !Attached) return null;
                 if (IsCell) return owner.Cell(kind - 12) is { } item ? owner.FormatPeriod(item) : null;
                 if (IsHeader) return owner.Culture.DateTimeFormat.GetDayName((DayOfWeek)(((int)owner.WeekStart + kind - 5) % 7));
                 return kind switch { 0 => "Previous", 1 => "Next", 2 => owner.MonthLabel, 3 => owner.YearLabel, _ => "Today" };
@@ -170,8 +221,10 @@ public partial class CalendarView
                 if (Bounds.IsEmpty) state |= AccessibleStates.Offscreen;
                 if (IsCell)
                 {
-                    state |= AccessibleStates.Selectable | AccessibleStates.Focusable;
-                    if (owner.IsSelected(kind - 12)) state |= AccessibleStates.Selected;
+                    if (!Attached || owner.Cell(kind - 12) is not { } item || !owner.Supported(item.Start.ToDateTime(TimeOnly.MinValue)))
+                        return state | AccessibleStates.Unavailable | AccessibleStates.Invisible | AccessibleStates.Offscreen;
+                    if (owner.CanActivateCell(kind - 12)) state |= AccessibleStates.Selectable | AccessibleStates.Focusable;
+                    if (root.ReadableCalendar != null && Attached && owner.IsSelected(kind - 12)) state |= AccessibleStates.Selected;
                     if (ReferenceEquals(root.GetFocused(), this)) state |= AccessibleStates.Focused;
                     if (!owner.CanActivateCell(kind - 12)) state |= AccessibleStates.Unavailable;
                 }
@@ -193,7 +246,8 @@ public partial class CalendarView
         public override bool PerformAction(AccessibleActions action, object? parameter = null)
         {
             if (parameter is not null || action == 0 || (((int)action & ((int)action - 1)) != 0) || (SupportedActions & action) == 0) return false;
-            var owner = Calendar!;
+            if (!Attached || Calendar is not { } owner || owner.notifying) return false;
+            if (IsCell && action != AccessibleActions.Focus && (root.ReadableCalendar == null || !Attached)) return false;
             if (IsCell)
             {
                 if (action != AccessibleActions.Focus)
@@ -220,7 +274,7 @@ public partial class CalendarView
         public override void Select(AccessibleSelection flags)
         {
             if ((flags & AccessibleSelection.TakeFocus) != 0 && !PerformAction(AccessibleActions.Focus)) return;
-            if (!IsCell || !Available || Calendar is not { } owner) return;
+            if (!IsCell || !Available || root.ReadableCalendar is not { } owner || !Attached) return;
             var operation = flags & ~AccessibleSelection.TakeFocus;
             if (operation == AccessibleSelection.TakeSelection) PerformAction(AccessibleActions.Select);
             else if (operation is AccessibleSelection.AddSelection or AccessibleSelection.RemoveSelection

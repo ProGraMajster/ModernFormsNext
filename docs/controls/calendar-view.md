@@ -75,8 +75,8 @@ calendars. The control intersects the calendar's supported civil dates with
 the supplied bounds, ignoring times and time zones. An empty intersection
 throws before changing state. Changing culture clears selections. Bounds and
 blackout changes prune invalid results. Presets outside the supported
-calendar range throw. Adjacent dates beyond that range use ISO names and
-cannot be selected.
+calendar range throw. Inline cells beyond that range are blank and inert.
+The picker preserves its ISO labels for unavailable adjacent dates.
 
 Periods run from the first through the last supported day with the same
 era and year, and for months the same month number. A new era therefore
@@ -92,8 +92,16 @@ thirteen months gets a fourth grid row. The day grid always uses six weeks.
 effective change on the UI thread. Focus moves and unchanged selections are
 silent. Read the committed snapshot in the handler. Selection, bounds, mode,
 unit, blackout and culture mutations during notification throw
-InvalidOperationException. Handler failures propagate and leave the
-committed snapshot available for the next update.
+InvalidOperationException. The page and snapshot are
+committed before invalidation. Accessibility receives Reorder and then
+SelectionWithin for multiple selection or Selection otherwise. The control
+then calls each SelectionChanged handler. Failures are propagated after
+delivery, aggregated when necessary, and leave the new snapshot in place.
+
+Both batch methods copy the caller's sequence before applying it. A throwing
+iterator aborts the outer write. A nested selection, policy or page change
+during enumeration wins and causes the outer call to throw
+InvalidOperationException. Disposal aborts it with ObjectDisposedException.
 
 ## Platform support
 
@@ -117,9 +125,19 @@ layout mirrors columns and horizontal keys. Each date or period has a
 localized name. Accessible Select replaces the selection. In Multiple mode,
 Invoke toggles a cell and explicit AddSelection and RemoveSelection flags
 change only that cell. Repeating Add or Remove is safe. A focus handler
-that changes the page cancels the pending click.
+that changes the page cancels the pending click. A second contact, capture
+loss or geometry change also cancels a pending inline choice. The picker
+retains its existing mouse-down commit. Browsing years preserves the month
+number and day when possible, clamping to the target calendar period.
 
-Give the control enough logical width for long month and
+Windows UI Automation selection queries include off-page results. The
+control realizes those selection peers on demand and gives them no grid
+coordinates. The visual grid stays bounded. Protected ancestors suppress
+selection payloads and prevent retained inline peers from changing dates.
+
+Below 100 logical pixels wide or 144 high the inline control suspends its
+grid and hit targets. The default 226 by 264 suits short labels at normal
+text sizes. Give the control enough logical width for long month and
 era names, especially at larger text sizes. The renderer clips to cells.
 
 ## Related guides and API

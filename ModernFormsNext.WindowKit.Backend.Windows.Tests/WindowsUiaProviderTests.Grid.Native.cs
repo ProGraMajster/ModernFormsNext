@@ -46,7 +46,7 @@ public sealed partial class WindowsUiaProviderTests
             string output = await outputTask, error = await errorTask;
             Assert.True(client.ExitCode == 0, $"Native Grid/Calendar client failed: {error}\n{output}");
             using var result = JsonDocument.Parse(output);
-            foreach (string property in dpi.HasValue ? new[] { "DayName", "Keyboard", "PeriodName", "Committed", "Retired" } : new[] {
+            foreach (string property in dpi.HasValue ? new[] { "DayName", "Keyboard", "Multiple", "PeriodName", "Committed", "Retired" } : new[] {
                 "Counts", "HeaderMetadata", "ItemMetadata", "EditCommitted", "Selection", "TailInitiallyOffscreen", "Revealed",
                 "IdentityAfterSort", "ReadOnly", "RemovedPeerDenied", "UncheckedStillEnabled", "CheckboxReenabled", "Expanded",
                 "NoDuplicateCalendar", "CalendarMetadata", "CalendarCommitted", "RetiredCalendarDenied" })

@@ -24,7 +24,7 @@ public partial class CalendarView
         finally { base.OnVisibleChanged(e); }
     }
 
-    private bool CanInteract => !IsDisposed && !Disposing && Enabled && Visible
+    private bool CanInteract => (owner != null || HasGridSpace) && !IsDisposed && !Disposing && Enabled && Visible
         && (owner is null ? FindWindow()?.InputBindingsClosed != true :
             !owner.IsDisposed && !owner.Disposing && owner.Enabled && owner.Visible && owner.Checked
             && owner.IsCurrentCalendar(this) && FindWindow() is { Visible: true, InputBindingsClosed: false });
@@ -36,6 +36,7 @@ public partial class CalendarView
 
     private void ShowPage(DateTime date, CalendarUnit mode)
     {
+        EnsureMutable();
         focusedDate = ClampDate(date);
         viewMode = mode;
         PublishCalendarView();
@@ -43,7 +44,7 @@ public partial class CalendarView
 
     private void ShowCalendarView(CalendarUnit mode) => ShowPage(focusedDate, mode);
 
-    private void PublishCalendarView()
+    private void PublishCalendarView(CalendarSelectionChangedEventArgs? delta = null)
     {
         ++calendarViewVersion;
         press = null;
@@ -58,6 +59,8 @@ public partial class CalendarView
             {
                 int number = firstDayNumber + i;
                 if (number < 0 || number > DateOnly.MaxValue.DayNumber
+                    || (owner == null && (number < DateOnly.FromDateTime(SystemCalendar.MinSupportedDateTime).DayNumber
+                        || number > DateOnly.FromDateTime(SystemCalendar.MaxSupportedDateTime).DayNumber))
                     || (!showAdjacent && (number < page.Start.DayNumber || number > page.End.DayNumber)))
                     cells.Add(null);
                 else
@@ -83,8 +86,7 @@ public partial class CalendarView
         }
         FocusedCell = cells.FindIndex(p => p is { } item && item.Start <= anchor && item.End >= anchor);
         UpdateLayoutRects();
-        Invalidate();
-        NotifyAccessibilityClients(AccessibleEvents.Reorder);
+        NotifyProjection(delta);
     }
 
     private bool CanNavigate(int direction) => direction < 0 ? page.Start > DateOnly.FromDateTime(Lower)
@@ -92,7 +94,7 @@ public partial class CalendarView
 
     private bool NavigateCalendar(int direction)
     {
-        if (!CanInteract || !CanNavigate(direction)) return false;
+        if (notifying || !CanInteract || !CanNavigate(direction)) return false;
         var next = direction < 0 ? page.Start.AddDays(-1) : page.End.AddDays(1);
         if (viewMode == CalendarUnit.Year && direction < 0)
         {
@@ -104,8 +106,7 @@ public partial class CalendarView
             }
         }
         var target = Period(next, page.Unit);
-        int offset = viewMode == CalendarUnit.Day ? SystemCalendar.GetDayOfMonth(focusedDate) - 1 : 0;
-        ShowPage(target.Start.AddDays(Math.Min(offset, target.End.DayNumber - target.Start.DayNumber)).ToDateTime(TimeOnly.MinValue), viewMode);
+        ShowPage(ProjectFocus(target), viewMode);
         return true;
     }
 
@@ -136,11 +137,36 @@ public partial class CalendarView
             && (item.Unit != CalendarUnit.Day || allowAdjacent || IsCurrentMonth(index));
     }
 
+    // Keep month and day when browsing. A leap month or an era fragment may not
+    // contain the requested coordinates, so resolve only inside the target run.
+    private DateTime ProjectFocus(CalendarPeriod item)
+    {
+        var first = item.Start.ToDateTime(TimeOnly.MinValue);
+        var last = item.End.ToDateTime(TimeOnly.MinValue);
+        var calendar = SystemCalendar;
+        if (item.Unit == CalendarUnit.Year)
+        {
+            int month = calendar.GetMonth(focusedDate);
+            if (month < calendar.GetMonth(first)) return first;
+            if (month > calendar.GetMonth(last)) return last;
+            int left = item.Start.DayNumber, right = item.End.DayNumber;
+            while (left < right)
+            {
+                int mid = (left + right) / 2;
+                if (calendar.GetMonth(DateOnly.FromDayNumber(mid).ToDateTime(TimeOnly.MinValue)) < month) left = mid + 1;
+                else right = mid;
+            }
+            return ProjectFocus(Period(DateOnly.FromDayNumber(left), CalendarUnit.Month));
+        }
+        int offset = calendar.GetDayOfMonth(focusedDate) - calendar.GetDayOfMonth(first);
+        return first.AddDays(Math.Clamp(offset, 0, item.End.DayNumber - item.Start.DayNumber));
+    }
+
     private void FocusCell(int index)
     {
         if (Cell(index) is not { } item) return;
         FocusedCell = index;
-        focusedDate = ClampDate(item.Start.ToDateTime(TimeOnly.MinValue));
+        focusedDate = ClampDate(ProjectFocus(item));
         Invalidate();
     }
 
@@ -149,9 +175,7 @@ public partial class CalendarView
         if (notifying || !CanInteract || !CanActivateCell(index) || Cell(index) is not { } item) return false;
         if (item.Unit != unit)
         {
-            int offset = viewMode == CalendarUnit.Month ? SystemCalendar.GetDayOfMonth(focusedDate) - 1 : 0;
-            var target = item.Start.AddDays(Math.Min(offset, item.End.DayNumber - item.Start.DayNumber));
-            ShowPage(target.ToDateTime(TimeOnly.MinValue), viewMode == CalendarUnit.Year ? CalendarUnit.Month : CalendarUnit.Day);
+            ShowPage(ProjectFocus(item), viewMode == CalendarUnit.Year ? CalendarUnit.Month : CalendarUnit.Day);
         }
         else if (owner is not null) owner.ApplyDropDownValue(item.Start.ToDateTime(TimeOnly.MinValue));
         else
@@ -171,7 +195,7 @@ public partial class CalendarView
 
     private void HandleCalendarPointer(MouseEventArgs e)
     {
-        if (!CanInteract || e.Button != MouseButtons.Left) return;
+        if (notifying || !CanInteract || e.Button != MouseButtons.Left) return;
         if (prevButtonRect.Contains(e.Location)) { NavigateCalendar(-1); return; }
         if (nextButtonRect.Contains(e.Location)) { NavigateCalendar(1); return; }
         if (viewMode == CalendarUnit.Day && monthTitleRect.Contains(e.Location)) { ShowCalendarView(CalendarUnit.Month); return; }
@@ -184,7 +208,7 @@ public partial class CalendarView
 
     private void HandleCalendarKey(KeyEventArgs e)
     {
-        if (e.Handled || !CanInteract) return;
+        if (notifying || e.Handled || !CanInteract) return;
         if (e.KeyCode == Keys.Escape)
         {
             if (viewMode == CalendarUnit.Day && owner is not null) owner.CloseDropDown();

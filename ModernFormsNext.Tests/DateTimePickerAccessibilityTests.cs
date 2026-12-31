@@ -248,6 +248,44 @@ public sealed class DateTimePickerAccessibilityTests
         => node.GetType().GetProperty("GridInfo")!.GetValue(node);
 
     [Fact]
+    public void CapturedPopupPressCannotRetargetAndYearNavigationPreservesMonthAndDay()
+    {
+        using var fixture = new PopupFixture();
+        fixture.Picker.Value = new(2024, 2, 29, 13, 21, 52);
+        var view = fixture.Open();
+        view.Dock = DockStyle.None;
+        view.Size = new Size(232, 268);
+        var original = fixture.Picker.Value;
+        var cell = view.DayCellRectangles[view.FocusedCell];
+        void Replace(object? sender, MouseEventArgs args)
+        {
+            Assert.True(view.Capture);
+            view.DisplayDate = new(2024, 3, 1);
+        }
+        view.MouseDown += Replace;
+        var press = new MouseEventArgs(MouseButtons.Left, 1, cell.Left + 5, cell.Top + 5, Point.Empty);
+        Assert.True(view.RaiseMouseDown(press));
+        view.RaiseMouseUp(press);
+        Assert.Equal(original, fixture.Picker.Value);
+        Assert.NotNull(fixture.Picker.PopupWindow);
+        view.MouseDown -= Replace;
+        view.DisplayDate = original;
+        var root = view.AccessibilityObject;
+        Assert.True(root.GetChild(3)!.PerformAction(AccessibleActions.Invoke));
+        Assert.True(root.GridProvider!.GetItem(0, 1)!.PerformAction(AccessibleActions.Invoke));
+        Assert.Equal(CalendarUnit.Month, view.DisplayUnit);
+        Assert.Equal(new DateTime(2025, 2, 28), view.DisplayDate);
+        Assert.Equal(original, fixture.Picker.Value);
+        Assert.True(root.GridProvider.GetItem(0, 1)!.PerformAction(AccessibleActions.Invoke));
+        Assert.Equal(new DateTime(2025, 2, 28), view.DisplayDate);
+        var target = view.DayCellRectangles[view.FocusedCell];
+        Assert.True(target.Width > 10 && target.Height > 10);
+        view.RaiseMouseDown(new MouseEventArgs(MouseButtons.Left, 1, target.Left + 5, target.Top + 5, Point.Empty));
+        Assert.Equal(new DateTime(2025, 2, 28, 13, 21, 52), fixture.Picker.Value);
+        Assert.Null(fixture.Picker.PopupWindow);
+    }
+
+    [Fact]
     public void CalendarSelectionPreservesTimeTicksKindAndClampsBoundaryTime()
     {
         using var fixture = new PopupFixture();

@@ -434,10 +434,13 @@ namespace ModernFormsNext
         /// <summary>
         /// Gets or sets a value indicating the control is currently getting system mouse events.
         /// </summary>
+        /// <remarks>Releasing capture cancels an in-progress calendar press, even if capture is reacquired.</remarks>
         public bool Capture {
             get => is_captured || Controls.GetAllControls (true).Any (c => c.Capture);
             set {
+                bool released = is_captured && !value;
                 is_captured = value;
+                if (released) OnPointerCaptureReleased();
 
                 if (Parent != null)
                     Parent.Capture = value;
@@ -2100,6 +2103,9 @@ namespace ModernFormsNext
         // dismissal or focus validation, before OnMouseDown can capture that item.
         internal virtual long PointerTargetVersion => 0;
 
+        // A direct Capture=false can occur without an Up or a platform cancel.
+        internal virtual void OnPointerCaptureReleased() { }
+
         /// <summary>
         /// Finds the correct control and calls its OnMouseDown method.
         /// </summary>
@@ -2125,7 +2131,7 @@ namespace ModernFormsNext
                     Control? inputParent = Parent;
                     WindowBase? inputWindow = FindWindow();
                     Select ();
-                    if (targetVersion != PointerTargetVersion || !IsInputRouteCurrent(inputParent, inputWindow) || (CanSelect && !Selected))
+                    if (!IsInputRouteCurrent(inputParent, inputWindow) || targetVersion != PointerTargetVersion || (CanSelect && !Selected))
                         return false;
                     Capture = true;
                     OnMouseDown (e);

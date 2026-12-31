@@ -49,6 +49,7 @@ namespace ModernFormsNext.Renderers
             canvas.DrawRect (new SKRect (0, 0, control.ScaledWidth, control.ScaledHeight), backgroundPaint);
             canvas.DrawRect (new SKRect (0, 0, control.ScaledWidth, control.ScaledHeight), borderPaint);
 
+            if (!control.HasGridSpace) return;
             DrawHeader (control, canvas, textPaint, hoverPaint);
 
             switch (control.DisplayUnit) {
@@ -148,9 +149,13 @@ namespace ModernFormsNext.Renderers
                 DrawCenteredText (canvas, label, rect, cellPaint);
                 if (control.Marker(item.Start) is { } color)
                 {
+                    float radius = Math.Min(2 * control.ScaleFactor.Height, Math.Min(rect.Width, rect.Height) / 5f);
+                    float x = rect.Left + rect.Width / 2f, y = rect.Bottom - 2 * radius;
+                    // Keep an authored color legible even when it matches the theme or selection.
+                    marker.Color = color.Red * 299 + color.Green * 587 + color.Blue * 114 > 128000 ? SKColors.Black : SKColors.White;
+                    canvas.DrawCircle(x, y, radius * 1.5f, marker);
                     marker.Color = color;
-                    canvas.DrawCircle(rect.Left + rect.Width / 2f, rect.Bottom - 4 * control.ScaleFactor.Height,
-                        2 * control.ScaleFactor.Height, marker);
+                    canvas.DrawCircle(x, y, radius, marker);
                 }
             }
         }

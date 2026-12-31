@@ -5,6 +5,11 @@ using ModernFormsNext.WindowKit.Platform.Accessibility;
 
 namespace ModernFormsNext.Accessibility;
 
+internal interface IAccessibleSelectedItems
+{
+    IReadOnlyList<AccessibleObject> GetSelectedItems();
+}
+
 /// <summary>
 /// Adapts a ModernFormsNext <see cref="AccessibleObject"/> to the WindowKit accessibility bridge.
 /// </summary>
@@ -30,6 +35,10 @@ internal sealed partial class PlatformAccessibleObjectAdapter : IPlatformUiaAcce
     }
 
     public event Action<int, int, int>? AccessibilityNotification;
+
+    public IReadOnlyList<IPlatformAccessibleObject>? SelectedItems
+        => accessible_object is IAccessibleSelectedItems source
+            ? source.GetSelectedItems().Select(item => From(item)!).ToArray() : null;
 
     // Only the existing ListBox logical peer implements independent removal in its selection
     // flags override. Do not infer that capability from a custom peer's role or class name.

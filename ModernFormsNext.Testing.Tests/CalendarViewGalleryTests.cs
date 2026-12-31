@@ -1,4 +1,6 @@
 using ControlGallery.Panels;
+using System.Drawing;
+using SkiaSharp;
 using ModernFormsNext.Accessibility;
 using Xunit;
 
@@ -6,6 +8,67 @@ namespace ModernFormsNext.Testing.Tests;
 
 public sealed class CalendarViewGalleryTests
 {
+    [Theory]
+    [InlineData(1)]
+    [InlineData(2.25)]
+    public void NarrowLayoutSuspendsHitTargetsAndWideLayoutAlignsPixelsAndPeers(double scale)
+    {
+        using var host = ModernFormsTestHost.Create();
+        var panel = new Panel();
+        var calendar = panel.Controls.Add(new CalendarView {
+            Culture = System.Globalization.CultureInfo.GetCultureInfo("es-ES"),
+            DisplayDate = new(2024, 9, 12), FirstDayOfWeek = DayOfWeek.Sunday
+        });
+        var window = host.Show(panel, new TestViewport(760, 430, scale));
+        var root = calendar.AccessibilityObject;
+        foreach (var size in new Size[] { Size.Empty, new(40, 60), new(90, 320), new(716, 80) })
+        {
+            calendar.Size = size;
+            window.LayoutUntilStable();
+            using var small = window.CaptureRenderedSnapshot();
+            for (int i = 0; i < root.GetChildCount(); i++)
+            {
+                Assert.True(root.GetChild(i)!.Bounds.IsEmpty);
+                Assert.Equal(AccessibleActions.None, root.GetChild(i)!.SupportedActions);
+            }
+            window.Input.Click(new Point(20, 20));
+            Assert.Empty(calendar.SelectedPeriods);
+            Assert.Equal(new DateTime(2024, 9, 12), calendar.DisplayDate);
+        }
+
+        // 700 logical content pixels give seven 100 px columns. The six 50 px
+        // rows begin at y=60. September 1, 2024 was a Sunday.
+        calendar.Size = new(716, 396);
+        calendar.Style.FontSize = 21;
+        window.LayoutUntilStable();
+        int Px(int logical) => (int)(logical * scale);
+        var point = new Point(458, 135);
+        var peer = root.GridProvider!.GetItem(1, 4)!;
+        Assert.Equal("septiembre", root.GetChild(2)!.Name);
+        Assert.Contains("12", peer.Name);
+        var screen = calendar.PointToScreen(new(Px(point.X), Px(point.Y)));
+        Assert.True(peer.Bounds.Contains(screen));
+        Assert.Same(peer, root.HitTest(screen.X, screen.Y));
+        Assert.InRange(peer.Bounds.Width, Px(100) - 1, Px(100) + 1);
+        Assert.InRange(peer.Bounds.Height, Px(50) - 1, Px(50) + 1);
+        var date = new DateOnly(2024, 9, 12);
+        foreach (var color in new[] { SKColors.White, SKColors.Black })
+        {
+            calendar.Style.BackgroundColor = color;
+            calendar.Style.ForegroundColor = color == SKColors.White ? SKColors.Black : SKColors.White;
+            calendar.SetDayMarker(date, color);
+            using var snapshot = window.CaptureRenderedSnapshot();
+            var center = snapshot.GetPixel(Px(458), Px(160) - Px(4));
+            Assert.Equal(color, center);
+            // A contrasting ring must separate the marker from an identical background.
+            var ring = Enumerable.Range(Px(458) - Px(4), Px(8))
+                .Select(x => snapshot.GetPixel(x, Px(160) - Px(4)));
+            Assert.Contains(ring, pixel => Math.Abs(pixel.Red - color.Red) > 80);
+        }
+        window.Input.Click(point);
+        Assert.Equal(date, Assert.Single(calendar.SelectedPeriods).Start);
+    }
+
     [Fact]
     public void FocusCallbackCannotRetargetThePressToAnotherMonth()
     {

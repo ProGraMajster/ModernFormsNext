@@ -417,6 +417,8 @@ internal partial class WindowsUiaProvider :
     {
         return Read(node =>
         {
+            if (node is IPlatformAccessibilitySelection { SelectedItems: { } items })
+                return items.Select(item => (IRawElementProviderSimple)Context.GetOrCreate(item)).ToArray();
             var selected = new List<IRawElementProviderSimple>();
             if (!HasState(node.State, StateMultiSelectable) && (node.GetGridInfo() is not null ||
                 node is IPlatformAccessibilityVirtualizedChildren virtualized && virtualized.TryGetVirtualizedChildren(out var projection) &&

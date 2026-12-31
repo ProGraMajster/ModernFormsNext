@@ -10,11 +10,11 @@ internal static class GridCalendarScenario
         CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo("en-US");
         using var form = new Form { ClientSize = new(760, 460), Text = "Inline calendar UIA" };
         var view = form.Controls.Add(new CalendarView {
-            AccessibleAutomationId = "booking", AccessibleName = "Booking",
+            AccessibleAutomationId = "booking", AccessibleName = "Booking", SelectionMode = CalendarSelectionMode.Multiple,
             DisplayDate = new(2024, 2, 28), Bounds = new(10, 10, 300, 292) });
         var status = form.Controls.Add(new Label { AccessibleAutomationId = "result", Bounds = new(10, 310, 300, 32) });
         view.SelectionChanged += (_, _) => status.AccessibleName = view.SelectedPeriods.Count == 0
-            ? "Empty" : view.FormatPeriod(view.SelectedPeriods.Single());
+            ? "Empty" : string.Join(", ", view.SelectedPeriods.Select(view.FormatPeriod));
         var months = form.Controls.Add(new Button { AccessibleAutomationId = "months", Text = "Month", Bounds = new(10, 350, 200, 34) });
         months.Click += (_, _) => view.SelectionUnit = CalendarUnit.Month;
         form.Shown += (_, _) => Dispatcher.UIThread.Post(() => {

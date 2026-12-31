@@ -106,8 +106,8 @@ namespace ModernFormsNext
         /// <inheritdoc/>
         protected override void OnResize (EventArgs e)
         {
-            base.OnResize (e);
             UpdateLayoutRects ();
+            base.OnResize (e);
         }
 
         /// <inheritdoc/>
@@ -139,6 +139,12 @@ namespace ModernFormsNext
             get { UpdateLayoutRects(); return calendarViewVersion; }
         }
 
+        internal override void OnPointerCaptureReleased()
+        {
+            ++gestureVersion;
+            press = null;
+        }
+
         internal override void CancelPointerInteraction(int? pointerId = null)
         {
             if (pointerId is null || press?.Id == pointerId)
@@ -157,8 +163,10 @@ namespace ModernFormsNext
             var pageVersion = calendarViewVersion;
             var cell = HitTestInteractiveRectangle(e.Location);
             var lifetime = new AccessibilityControlLifetime(this);
+            bool competing = press is { } previous && previous.Id != e.PointerId;
             press = null;
             base.OnMouseDown(e);
+            if (competing || !Capture) return;
             if (e.Button != MouseButtons.Left || cell.IsEmpty || !CanInteract || !lifetime.IsCurrent) return;
             UpdateLayoutRects();
             if (version != gestureVersion || pageVersion != calendarViewVersion || !lifetime.IsCurrent || !CanInteract) return;
@@ -174,7 +182,7 @@ namespace ModernFormsNext
             press = null;
             base.OnClick(e);
             UpdateLayoutRects();
-            if (version == gestureVersion && pending is { } start && start.Version == calendarViewVersion && start.Id == e.PointerId
+            if (Capture && version == gestureVersion && pending is { } start && start.Version == calendarViewVersion && start.Id == e.PointerId
                 && start.Lifetime.IsCurrent && start.Cell.Contains(e.Location)) HandleCalendarPointer(e);
         }
 
@@ -203,8 +211,10 @@ namespace ModernFormsNext
 
         internal DateTime GetFirstVisibleDate() => DateOnly.FromDayNumber(Math.Max(0, firstDayNumber)).ToDateTime(TimeOnly.MinValue);
 
+        internal bool HasGridSpace => Width >= 100 && Height >= 144;
+
         internal Rectangle DayHeaderRectangle(int column)
-            => GridRect(column, 7, PaddingSize + HeaderHeight, DayHeaderHeight);
+            => HasGridSpace ? GridRect(column, 7, PaddingSize + HeaderHeight, DayHeaderHeight) : Rectangle.Empty;
 
         private Rectangle GridRect(int column, int columns, int y, int height)
         {
@@ -226,6 +236,16 @@ namespace ModernFormsNext
             mirrored = rtl;
             ++calendarViewVersion;
             press = null;
+            // During docking a host can briefly offer zero or negative content
+            // space. Never let navigation targets overlap the grid or each other.
+            if (!HasGridSpace)
+            {
+                prevButtonRect = nextButtonRect = monthTitleRect = yearTitleRect = todayButtonRect = Rectangle.Empty;
+                dayCellRects = new Rectangle[42];
+                monthCellRects = new Rectangle[count];
+                yearCellRects = new Rectangle[12];
+                return;
+            }
             var left = ScaleCalendarRectangle(new(PaddingSize, PaddingSize, 24, HeaderHeight));
             var right = ScaleCalendarRectangle(new(Width - PaddingSize - 24, PaddingSize, 24, HeaderHeight));
             (prevButtonRect, nextButtonRect) = rtl ? (right, left) : (left, right);
