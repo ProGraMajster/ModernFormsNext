@@ -8,6 +8,88 @@ Windows is currently the primary and best-supported runtime target. When a backe
 provide a platform feature, the public framework API should fail clearly instead of pretending
 that the feature worked.
 
+## App-private directories
+
+Use `AppPrivateDirectories.Resolve` once per application session after backend startup.
+Keep the immutable result with that session. Pickers still handle user-selected documents.
+Lookup runs synchronously on the calling thread, has no UI or layout effects and needs
+no window. Run file I/O away from the UI thread. The native providers require no UI thread.
+
+Choose a unique, stable ID such as `example-reader`. Use 1–64 lowercase ASCII letters or
+digits with optional internal hyphens. Uppercase, Unicode, whitespace, dots, separators,
+drive and stream syntax and device names (including CON, PRN, AUX, NUL, COM0–9 and LPT0–9)
+are rejected with `ArgumentException`. Null throws `ArgumentNullException`. The resolver
+never folds case, trims, hashes or derives an ID from a display name. Changing it selects
+different paths without migrating anything.
+
+| Backend | Data | Cache |
+| --- | --- | --- |
+| Windows | Current user's LocalApplicationData / ModernFormsNext / Data / ID | Current user's LocalApplicationData / ModernFormsNext / Cache / ID |
+| Android (experimental) | Application FilesDir / ID | Application CacheDir / ID |
+| Explicit provider | Data parent / ID | Cache parent / ID |
+
+The resolver does not create app directories, probe write access, copy, migrate, delete or
+back up files. Android may provision the package parents when queried. No Activity, SAF
+grant or broad storage permission is needed. Resolve again after process restart because
+package locations can change. Android may include files in backup or device transfer
+according to manifest rules and OS policy. Cache is excluded from Android Auto Backup.
+Uninstall can remove both. On Windows the per-user local convention provides no backup
+guarantee or protection against other programs running as that user. Apps using the same
+ID and parents intentionally share paths. Treat cache as disposable at every read and
+keep the only copy of valuable data elsewhere.
+
+This example explicitly creates a durable directory on a write. A missing or read-only
+location may resolve successfully. Catch actual I/O errors where the operation takes place.
+Report only a safe status to diagnostics.
+
+```csharp
+using System;
+using System.IO;
+using ModernFormsNext.WindowKit.Platform.Services;
+using ModernFormsNext.WindowKit.Platform.Storage;
+
+static class Preferences
+{
+    public static bool Save(string text, IAppPrivateStorageProvider? provider = null)
+    {
+        try
+        {
+            var roots = AppPrivateDirectories.Resolve("example-reader", provider);
+            Directory.CreateDirectory(roots.Data);
+            File.WriteAllText(System.IO.Path.Combine(roots.Data, "settings.txt"), text);
+            return true;
+        }
+        catch (PlatformServiceException) { return false; }
+        catch (UnauthorizedAccessException) { return false; }
+        catch (IOException) { return false; }
+    }
+}
+
+sealed class Portable(string baseDirectory) : IAppPrivateStorageProvider
+{
+    public (string? Data, string? Cache) GetParents() =>
+        (System.IO.Path.Combine(baseDirectory, "settings"),
+         System.IO.Path.Combine(baseDirectory, "thumbnails"));
+}
+```
+
+Pass `new Portable(absoluteDirectory)` as the second argument to `Preferences.Save` to
+bypass platform selection for that call. An explicit provider remains caller-owned.
+For a headless session set `host.Services.PrivateStorage.Provider` before use. Its default
+is unavailable and host disposal revokes the override.
+
+Use canonical, fully qualified local parents with native separators, no dot segments,
+trailing dots or spaces, device names, volume roots or UNC/device prefixes. Equal and
+nested parents are rejected even across case differences. The check compares path text
+only. Providers must avoid filesystem aliases including short names, junctions, symbolic
+links and Unicode aliases, and supply trusted locations. A later filesystem change can
+invalidate isolation. Never infer that recursive deletion or untrusted child paths are safe.
+
+Inspect `PlatformServiceException.Status` for `NotSupported` (no provider),
+`PermissionDenied` (lookup threw `UnauthorizedAccessException`) or `Unavailable`
+(missing or invalid parent value or another operational provider error). The framework
+omits provider messages and paths. File operations by the app can include paths in errors.
+
 ## Accessibility
 
 The [canonical AccessibleObject model](accessibility/semantic-model.md) describes control

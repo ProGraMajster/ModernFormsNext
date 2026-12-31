@@ -46,6 +46,7 @@ public sealed class TestPlatformServices
         Settings = new TestPlatformSettings(dispatcher);
         ApplicationServices = new TestApplicationServices(dispatcher);
         Storage = new TestStorageProvider(dispatcher);
+        PrivateStorage = new TestAppPrivateStorageProvider();
         MessageDialogs = new TestMessageDialogService(dispatcher);
         platformDispatcher = new TestPlatformDispatcher(dispatcher);
         try
@@ -54,6 +55,7 @@ public sealed class TestPlatformServices
             scopes.Add(AvaloniaGlobals.PushServiceForTesting<WindowKit.Platform.Services.IPlatformShareService>(ApplicationServices));
             scopes.Add(AvaloniaGlobals.PushServiceForTesting<WindowKit.Platform.Services.IPlatformNotificationService>(ApplicationServices));
             scopes.Add(AvaloniaGlobals.PushServiceForTesting<WindowKit.Platform.Storage.IStorageProvider>(Storage));
+            scopes.Add(AvaloniaGlobals.PushServiceForTesting<WindowKit.Platform.Storage.IAppPrivateStorageProvider>(PrivateStorage));
             scopes.Add(AvaloniaGlobals.PushServiceForTesting<WindowKit.Platform.Services.IPlatformMessageDialogService>(MessageDialogs));
             scopes.Add(AvaloniaGlobals.PushServiceForTesting<IClipboard>(Clipboard));
             scopes.Add(AvaloniaGlobals.PushServiceForTesting<IPlatformSettings>(Settings));
@@ -97,6 +99,10 @@ public sealed class TestPlatformServices
     /// <summary>Gets storage selections used by production file/folder dialogs.</summary>
     public TestStorageProvider Storage { get; }
 
+    /// <summary>Gets the host-scoped private storage provider, initially unavailable.</summary>
+    /// <value>The provider owned and revoked by this host.</value>
+    public TestAppPrivateStorageProvider PrivateStorage { get; }
+
     internal void Dispose()
     {
         if (disposed)
@@ -111,6 +117,7 @@ public sealed class TestPlatformServices
         ApplicationServices.Dispose();
         MessageDialogs.Dispose();
         Storage.Dispose();
+        PrivateStorage.Dispose();
         platformDispatcher.Dispose();
         SystemNotifications.DisposeAsync().GetAwaiter().GetResult();
         Lifecycle.Dispose();

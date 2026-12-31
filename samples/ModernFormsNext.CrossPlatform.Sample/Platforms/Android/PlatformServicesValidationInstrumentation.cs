@@ -45,6 +45,18 @@ public sealed class PlatformServicesValidationInstrumentation : Instrumentation
         try
         {
             _ = UiAutomation;
+            AppPrivateDirectories? beforeLaunch = null;
+            if (!messagesOnly)
+            {
+                stage = "private-storage-before-activity";
+                Check(Ui(() => AndroidWindowKit.Current.ActivityTracker.CurrentActivity is null), "no-activity");
+                beforeLaunch = AppPrivateDirectories.Resolve("validation-reader");
+                var context = TargetContext!.ApplicationContext!;
+                Check(beforeLaunch.Data == System.IO.Path.Combine(context.FilesDir!.AbsolutePath, "validation-reader"),
+                    "private-data-under-files");
+                Check(beforeLaunch.Cache == System.IO.Path.Combine(context.CacheDir!.AbsolutePath, "validation-reader"),
+                    "private-cache-under-cache");
+            }
             using var launch = new Intent(TargetContext!, typeof(MainActivity));
             launch.AddFlags(ActivityFlags.NewTask);
             activity = (MainActivity)StartActivitySync(launch)!;
@@ -159,6 +171,9 @@ public sealed class PlatformServicesValidationInstrumentation : Instrumentation
             catch (PlatformServiceException e) { Check(e.Status == PlatformServiceStatus.HostLost, "recreation-request-HostLost"); }
             Resume();
             Check(!ReferenceEquals(activity, old), "replacement-Activity");
+            var recreated = AppPrivateDirectories.Resolve("validation-reader");
+            Check(recreated.Data == beforeLaunch!.Data && recreated.Cache == beforeLaunch.Cache,
+                "private-storage-after-recreation");
             Check(!Ui(() => AndroidWindowKit.HandleActivityResult(old, 8192, Result.Ok, null)), "old-Activity-stale-result-rejected");
 
             stage = "launcher";

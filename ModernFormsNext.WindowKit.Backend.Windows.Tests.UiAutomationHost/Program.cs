@@ -1,5 +1,25 @@
 using System.Drawing;
 using ModernFormsNext;
+using ModernFormsNext.WindowKit.Backend.Windows;
+using ModernFormsNext.WindowKit.Platform.Storage;
+
+if (args is ["--private-directories"])
+{
+    WindowsPlatformBootstrap.Initialize();
+    // Compare in the child so profile paths never appear in arguments, logs or assertion output.
+    using var input = new BinaryReader(Console.OpenStandardInput());
+    foreach (string identity in new[] { "reader", "editor" })
+    {
+        var directories = AppPrivateDirectories.Resolve(identity);
+        if (directories.Data != input.ReadString() || directories.Cache != input.ReadString())
+        {
+            Environment.ExitCode = 1;
+            return;
+        }
+    }
+    return;
+}
+
 if (args.Contains("--presentation-small", StringComparer.Ordinal)) { Environment.ExitCode = PresentationLifetimeScenario.Run(8); return; }
 if (args.Contains("--presentation-large", StringComparer.Ordinal)) { Environment.ExitCode = PresentationLifetimeScenario.Run(800); return; }
 

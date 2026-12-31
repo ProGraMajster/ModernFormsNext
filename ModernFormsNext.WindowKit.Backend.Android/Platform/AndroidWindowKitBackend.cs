@@ -172,6 +172,11 @@ public sealed class AndroidWindowKitBackend : IWindowKitBackend
             ServiceRequests = new Services.AndroidActivityResultCoordinator(ActivityTracker, Dispatcher);
             AvaloniaGlobals.AddService<ModernFormsNext.WindowKit.Platform.Services.IPlatformMessageDialogService>(
                 new Services.AndroidMessageDialogService(ActivityTracker, Dispatcher, ServiceRequests));
+            // Capture only the normalized application, never the backend or Activity tracker.
+            var application = ApplicationContext.Application;
+            AvaloniaGlobals.AddService<ModernFormsNext.WindowKit.Platform.Storage.IAppPrivateStorageProvider>(
+                new AndroidAppPrivateStorageProvider(
+                    () => application.FilesDir?.AbsolutePath, () => application.CacheDir?.AbsolutePath));
             Windowing.StorageProvider = new Services.AndroidStorageProvider(ApplicationContext.Context, ServiceRequests);
             AvaloniaGlobals.AddService<ModernFormsNext.WindowKit.Platform.Storage.IStorageProvider>(Windowing.StorageProvider);
             notifications = new Services.AndroidNotificationService(ApplicationContext.Context);
