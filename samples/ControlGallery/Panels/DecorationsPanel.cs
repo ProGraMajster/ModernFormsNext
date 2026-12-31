@@ -30,6 +30,15 @@ internal sealed class DecorationsPanel : BasePanel
         };
         field.Adorners.Attach("help", help, offset: new Point(-24, 0), zIndex: 1,
             interactive: true, reserve: new Padding(0, 0, 72, 0));
+        // The navigation tree consumes 250 logical units even on a narrow high-DPI client.
+        // Keep the help target and its expanded text inside the remaining panel.
+        void FitField()
+        {
+            field.Width = System.Math.Clamp(Width - 40, 120, 320);
+            details.Width = field.Width - 92;
+        }
+        SizeChanged += (_, _) => FitField();
+        FitField();
         help.Click += (_, _) =>
         {
             details.Visible = !details.Visible;

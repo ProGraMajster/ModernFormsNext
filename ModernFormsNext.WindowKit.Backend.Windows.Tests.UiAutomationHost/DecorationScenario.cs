@@ -17,6 +17,8 @@ internal static class DecorationScenario
                 .OfType<TextBox>().Single(control => control.AccessibleAutomationId == "alias");
             if (field.DeviceDpi != dpi || field.Adorners.Count != 3)
                 throw new InvalidOperationException("Gallery decoration initialization or injected DPI failed.");
+            if (field.Right > field.Parent!.Width || field.AccessibilityObject.GetChildCount() != 1)
+                throw new InvalidOperationException($"Expected one visible action at {dpi} DPI. Field {field.Bounds}, panel {field.Parent.Bounds}, children {field.AccessibilityObject.GetChildCount()}.");
             Console.WriteLine("HWND:" + hwnd.ToInt64());
         });
         Application.Run(gallery);
