@@ -48,6 +48,8 @@
       href: content/docs/controls/track-bar.md
   - name: Text and input
     items:
+    - name: CalendarView
+      href: content/docs/controls/calendar-view.md
     - name: DateTimePicker
       href: content/docs/controls/date-time-picker.md
     - name: Label

@@ -1,13 +1,12 @@
 ﻿using System;
 using System.Drawing;
-using System.Globalization;
 using SkiaSharp;
 
 namespace ModernFormsNext.Renderers
 {
-    internal class DateTimePickerCalendarRenderer : Renderer<DateTimePickerCalendar>
+    internal class CalendarViewRenderer : Renderer<CalendarView>
     {
-        protected override void Render (DateTimePickerCalendar control, PaintEventArgs e)
+        protected override void Render (CalendarView control, PaintEventArgs e)
         {
             var canvas = e.Canvas;
 
@@ -24,7 +23,7 @@ namespace ModernFormsNext.Renderers
                 Color = control.CurrentStyle.Border.Color ?? new SKColor (180, 180, 180)
             };
 
-            using var textPaint = CreateTextPaint (control, control.DisplayMonth.ToString ("Y", CultureInfo.CurrentCulture));
+            using var textPaint = CreateTextPaint (control, control.MonthLabel);
             using var mutedTextPaint = CreateTextPaint (control, "pon.");
             mutedTextPaint.Paint.Color = mutedTextPaint.Paint.Color.WithAlpha (150);
 
@@ -43,7 +42,7 @@ namespace ModernFormsNext.Renderers
             using var todayOutlinePaint = new SKPaint {
                 IsAntialias = true,
                 Style = SKPaintStyle.Stroke,
-                StrokeWidth = 2,
+                StrokeWidth = 2 * control.ScaleFactor.Height,
                 Color = Theme.AccentColor
             };
 
@@ -52,34 +51,28 @@ namespace ModernFormsNext.Renderers
 
             DrawHeader (control, canvas, textPaint, hoverPaint);
 
-            switch (control.ViewMode) {
-                case DateTimePickerCalendarViewMode.Days:
-                    DrawDayHeaders (control, canvas, mutedTextPaint);
+            switch (control.DisplayUnit) {
+                case CalendarUnit.Day:
+                    if (control.ShowGroupLabels) DrawDayHeaders (control, canvas, mutedTextPaint);
                     DrawDayCells (control, canvas, textPaint, mutedTextPaint, accentPaint, hoverPaint, borderPaint, todayOutlinePaint);
                     DrawTodayButton (control, canvas, textPaint, hoverPaint, borderPaint);
                     break;
 
-                case DateTimePickerCalendarViewMode.Months:
-                    DrawMonthCells (control, canvas, textPaint, hoverPaint, borderPaint, accentPaint);
-                    break;
-
-                case DateTimePickerCalendarViewMode.Years:
-                    DrawYearCells (control, canvas, textPaint, hoverPaint, borderPaint, accentPaint);
+                case CalendarUnit.Month:
+                case CalendarUnit.Year:
+                    DrawPeriods(control, canvas, textPaint, hoverPaint, borderPaint, accentPaint);
                     break;
             }
             DrawKeyboardFocus(control, canvas);
         }
 
-        private static void DrawHeader (DateTimePickerCalendar control, SKCanvas canvas, TextPaintResources textPaint, SKPaint hoverPaint)
+        private static void DrawHeader (CalendarView control, SKCanvas canvas, TextPaintResources textPaint, SKPaint hoverPaint)
         {
-            DrawButton (canvas, "<", control.PreviousButtonRectangle, textPaint, hoverPaint, control.HoveredRectangle == control.PreviousButtonRectangle);
-            DrawButton (canvas, ">", control.NextButtonRectangle, textPaint, hoverPaint, control.HoveredRectangle == control.NextButtonRectangle);
+            DrawButton (canvas, control.RightToLeft == RightToLeft.Yes ? ">" : "<", control.PreviousButtonRectangle, textPaint, hoverPaint, control.HoveredRectangle == control.PreviousButtonRectangle);
+            DrawButton (canvas, control.RightToLeft == RightToLeft.Yes ? "<" : ">", control.NextButtonRectangle, textPaint, hoverPaint, control.HoveredRectangle == control.NextButtonRectangle);
 
-            string monthText = CultureInfo.CurrentCulture.DateTimeFormat.GetMonthName (control.DisplayMonth.Month);
-            if (!string.IsNullOrEmpty (monthText))
-                monthText = char.ToUpper (monthText[0], CultureInfo.CurrentCulture) + monthText.Substring (1);
-
-            string yearText = control.DisplayMonth.Year.ToString (CultureInfo.CurrentCulture);
+            string monthText = control.MonthLabel;
+            string yearText = control.YearLabel;
 
             if (control.HoveredRectangle == control.MonthTitleRectangle)
                 canvas.DrawRect (ToSKRect (control.MonthTitleRectangle), hoverPaint);
@@ -94,12 +87,11 @@ namespace ModernFormsNext.Renderers
             DrawCenteredText (canvas, yearText, control.YearTitleRectangle, yearPaint);
         }
 
-        private static void DrawDayHeaders (DateTimePickerCalendar control, SKCanvas canvas, TextPaintResources textPaint)
+        private static void DrawDayHeaders (CalendarView control, SKCanvas canvas, TextPaintResources textPaint)
         {
-            var names = GetDayNames();
-            int y = control.MonthTitleRectangle.Bottom;
+            var names = control.Culture.DateTimeFormat.ShortestDayNames;
 
-            int firstDay = (int)CultureInfo.CurrentCulture.DateTimeFormat.FirstDayOfWeek;
+            int firstDay = (int)control.WeekStart;
 
             for (int i = 0; i < 7; i++) {
                 int index = (firstDay + i) % 7;
@@ -108,16 +100,8 @@ namespace ModernFormsNext.Renderers
             }
         }
 
-        private static string[] GetDayNames ()
-        {
-            if (CultureInfo.CurrentCulture.TwoLetterISOLanguageName == "pl")
-                return new[] { "nd", "pn", "wt", "śr", "cz", "pt", "sb" };
-
-            return CultureInfo.CurrentCulture.DateTimeFormat.ShortestDayNames;
-        }
-
         private static void DrawDayCells (
-            DateTimePickerCalendar control,
+            CalendarView control,
             SKCanvas canvas,
             TextPaintResources textPaint,
             TextPaintResources mutedTextPaint,
@@ -126,17 +110,20 @@ namespace ModernFormsNext.Renderers
             SKPaint borderPaint,
             SKPaint todayOutlinePaint)
         {
-            var firstVisible = control.GetFirstVisibleDate ();
-            var today = DateTime.Today;
-
-            for (int i = 0; i < control.DayCellRectangles.Length; i++) {
+            var today = DateOnly.FromDateTime(DateTime.Today);
+            using var marker = new SKPaint { IsAntialias = true };
+            for (int i = 0; i < control.CellCount; i++) {
+                if (control.Cell(i) is not { } item) continue;
                 var rect = control.DayCellRectangles[i];
-                var date = firstVisible.AddDays (i);
-
-                bool isCurrentMonth = date.Month == control.DisplayMonth.Month && date.Year == control.DisplayMonth.Year;
-                bool isSelected = date.Date == control.Value.Date;
-                bool isToday = date.Date == today;
-                bool isEnabled = date >= control.MinDate.Date && date <= control.MaxDate.Date;
+                var date = item.Start.ToDateTime(TimeOnly.MinValue);
+                var calendar = control.Culture.DateTimeFormat.Calendar;
+                int day = date >= calendar.MinSupportedDateTime.Date && date <= calendar.MaxSupportedDateTime.Date
+                    ? calendar.GetDayOfMonth(date) : date.Day;
+                string label = day.ToString(control.Culture);
+                bool isCurrentMonth = control.IsCurrentMonth(i);
+                bool isSelected = control.IsSelected(i);
+                bool isToday = item.Start == today;
+                bool isEnabled = control.IsCalendarCellEnabled(i);
                 bool isHovered = control.HoveredRectangle == rect;
 
                 if (isHovered && !isSelected)
@@ -148,75 +135,47 @@ namespace ModernFormsNext.Renderers
                 canvas.DrawRect (ToSKRect (rect), borderPaint);
 
                 if (isToday && !isSelected)
-                    canvas.DrawRect (ToSKRect (rect).Deflate (2, 2), todayOutlinePaint);
+                    canvas.DrawRect (ToSKRect (rect).Deflate (2 * control.ScaleFactor.Width, 2 * control.ScaleFactor.Height), todayOutlinePaint);
 
                 var basePaint = isCurrentMonth ? textPaint : mutedTextPaint;
-                using var cellPaint = CreateTextPaintFrom (basePaint, date.Day.ToString (CultureInfo.CurrentCulture));
+                using var cellPaint = CreateTextPaintFrom (basePaint, label);
 
                 if (!isEnabled)
                     cellPaint.Paint.Color = cellPaint.Paint.Color.WithAlpha (90);
                 else if (isSelected)
                     cellPaint.Paint.Color = SKColors.White;
 
-                DrawCenteredText (canvas, date.Day.ToString (CultureInfo.CurrentCulture), rect, cellPaint);
+                DrawCenteredText (canvas, label, rect, cellPaint);
+                if (control.Marker(item.Start) is { } color)
+                {
+                    marker.Color = color;
+                    canvas.DrawCircle(rect.Left + rect.Width / 2f, rect.Bottom - 4 * control.ScaleFactor.Height,
+                        2 * control.ScaleFactor.Height, marker);
+                }
             }
         }
 
-        private static void DrawMonthCells (DateTimePickerCalendar control, SKCanvas canvas, TextPaintResources textPaint, SKPaint hoverPaint, SKPaint borderPaint, SKPaint accentPaint)
+        private static void DrawPeriods(CalendarView control, SKCanvas canvas, TextPaintResources textPaint, SKPaint hoverPaint, SKPaint borderPaint, SKPaint accentPaint)
         {
-            var dtf = CultureInfo.CurrentCulture.DateTimeFormat;
-
-            for (int i = 0; i < control.MonthCellRectangles.Length; i++) {
-                var rect = control.MonthCellRectangles[i];
-                int month = i + 1;
-                bool isSelected = month == control.Value.Month && control.DisplayMonth.Year == control.Value.Year;
-                bool isHovered = control.HoveredRectangle == rect;
-
-                if (isHovered && !isSelected)
-                    canvas.DrawRect (ToSKRect (rect), hoverPaint);
-
-                if (isSelected)
-                    canvas.DrawRect (ToSKRect (rect), accentPaint);
-
-                canvas.DrawRect (ToSKRect (rect), borderPaint);
-
-                string text = dtf.AbbreviatedMonthNames[i];
-                using var paint = CreateTextPaintFrom (textPaint, text);
-                if (isSelected)
-                    paint.Paint.Color = SKColors.White;
+            bool months = control.DisplayUnit == CalendarUnit.Month;
+            var bounds = months ? control.MonthCellRectangles : control.YearCellRectangles;
+            for (int i = 0; i < control.CellCount; i++)
+            {
+                if (control.Cell(i) is not { } item) continue;
+                var rect = bounds[i];
+                bool selected = control.IsSelected(i);
+                if (selected || control.HoveredRectangle == rect)
+                    canvas.DrawRect(ToSKRect(rect), selected ? accentPaint : hoverPaint);
+                canvas.DrawRect(ToSKRect(rect), borderPaint);
+                string text = months ? item.Start.ToDateTime(TimeOnly.MinValue).ToString("MMM", control.Culture) : control.FormatPeriod(item);
+                using var paint = CreateTextPaintFrom(textPaint, text);
+                if (selected) paint.Paint.Color = SKColors.White;
                 if (!control.IsCalendarCellEnabled(i)) paint.Paint.Color = paint.Paint.Color.WithAlpha(90);
-
-                DrawCenteredText (canvas, text, rect, paint);
+                DrawCenteredText(canvas, text, rect, paint);
             }
         }
 
-        private static void DrawYearCells (DateTimePickerCalendar control, SKCanvas canvas, TextPaintResources textPaint, SKPaint hoverPaint, SKPaint borderPaint, SKPaint accentPaint)
-        {
-            for (int i = 0; i < control.YearCellRectangles.Length; i++) {
-                var rect = control.YearCellRectangles[i];
-                int year = control.YearRangeStart + i;
-                bool isSelected = year == control.Value.Year;
-                bool isHovered = control.HoveredRectangle == rect;
-
-                if (isHovered && !isSelected)
-                    canvas.DrawRect (ToSKRect (rect), hoverPaint);
-
-                if (isSelected)
-                    canvas.DrawRect (ToSKRect (rect), accentPaint);
-
-                canvas.DrawRect (ToSKRect (rect), borderPaint);
-
-                string text = year.ToString (CultureInfo.CurrentCulture);
-                using var paint = CreateTextPaintFrom (textPaint, text);
-                if (isSelected)
-                    paint.Paint.Color = SKColors.White;
-                if (!control.IsCalendarCellEnabled(i)) paint.Paint.Color = paint.Paint.Color.WithAlpha(90);
-
-                DrawCenteredText (canvas, text, rect, paint);
-            }
-        }
-
-        private static void DrawTodayButton (DateTimePickerCalendar control, SKCanvas canvas, TextPaintResources textPaint, SKPaint hoverPaint, SKPaint borderPaint)
+        private static void DrawTodayButton (CalendarView control, SKCanvas canvas, TextPaintResources textPaint, SKPaint hoverPaint, SKPaint borderPaint)
         {
             bool hovered = control.HoveredRectangle == control.TodayButtonRectangle;
 
@@ -225,7 +184,7 @@ namespace ModernFormsNext.Renderers
 
             canvas.DrawRect (ToSKRect (control.TodayButtonRectangle), borderPaint);
 
-            const string text = "Dzisiaj";
+            string text = control.Culture.TwoLetterISOLanguageName == "pl" ? "Dzisiaj" : "Today";
             using var paint = CreateTextPaintFrom (textPaint, text);
             DrawCenteredText (canvas, text, control.TodayButtonRectangle, paint);
         }
@@ -239,7 +198,7 @@ namespace ModernFormsNext.Renderers
             DrawCenteredText (canvas, text, rect, paint);
         }
 
-        private static TextPaintResources CreateTextPaint (DateTimePickerCalendar control, string sampleText)
+        private static TextPaintResources CreateTextPaint (CalendarView control, string sampleText)
         {
             var paint = new SKPaint {
                 IsAntialias = true,
@@ -251,13 +210,12 @@ namespace ModernFormsNext.Renderers
             return new TextPaintResources (paint, font);
         }
 
-        private static void DrawKeyboardFocus(DateTimePickerCalendar control, SKCanvas canvas)
+        private static void DrawKeyboardFocus(CalendarView control, SKCanvas canvas)
         {
             if (!control.Focused || !control.ShowFocusCues) return;
-            int index = control.ViewMode == DateTimePickerCalendarViewMode.Days
-                ? (control.FocusedDate - control.GetFirstVisibleDate()).Days : control.FocusedCell;
-            var cells = control.ViewMode == DateTimePickerCalendarViewMode.Days ? control.DayCellRectangles
-                : control.ViewMode == DateTimePickerCalendarViewMode.Months ? control.MonthCellRectangles : control.YearCellRectangles;
+            int index = control.FocusedCell;
+            var cells = control.DisplayUnit == CalendarUnit.Day ? control.DayCellRectangles
+                : control.DisplayUnit == CalendarUnit.Month ? control.MonthCellRectangles : control.YearCellRectangles;
             if (index < 0 || index >= cells.Length) return;
             using var dash = SKPathEffect.CreateDash([2 * control.ScaleFactor.Width, 2 * control.ScaleFactor.Width], 0);
             using var paint = new SKPaint { Color = control.CurrentStyle.ForegroundColor ?? Theme.ForegroundColor,
@@ -307,6 +265,9 @@ namespace ModernFormsNext.Renderers
 
         private static void DrawCenteredText (SKCanvas canvas, string text, Rectangle rect, TextPaintResources textPaint)
         {
+            if (rect.Width <= 0 || rect.Height <= 0) return;
+            using var clip = new SKAutoCanvasRestore(canvas);
+            canvas.ClipRect(ToSKRect(rect));
             var metrics = textPaint.Font.Metrics;
             float x = rect.Left + (rect.Width - textPaint.Font.MeasureText (text)) / 2f;
             float y = rect.Top + ((rect.Height - (metrics.Descent - metrics.Ascent)) / 2f) - metrics.Ascent;

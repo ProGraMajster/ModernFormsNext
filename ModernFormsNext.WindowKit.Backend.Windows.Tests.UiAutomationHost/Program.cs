@@ -119,6 +119,12 @@ if (args.Contains("--performance", StringComparer.Ordinal))
     return;
 }
 
+if (args.Length == 2 && args[0] == "--inline-calendar")
+{
+    GridCalendarScenario.RunInline(int.Parse(args[1], System.Globalization.CultureInfo.InvariantCulture));
+    return;
+}
+
 if (args.Contains("--grid-calendar", StringComparer.Ordinal))
 {
     GridCalendarScenario.Run();

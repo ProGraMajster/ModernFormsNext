@@ -50,7 +50,7 @@ namespace ModernFormsNext.Renderers
             SetRenderer<ColorBox> (new ColorBoxRenderer ());
             SetRenderer<HueSlider> (new HueSliderRenderer ());
             SetRenderer<DateTimePicker> (new DateTimePickerRenderer ());
-            SetRenderer<DateTimePickerCalendar> (new DateTimePickerCalendarRenderer ());
+            SetRenderer<CalendarView> (new CalendarViewRenderer ());
             SetRenderer<DocumentViewer> (new DocumentViewerRenderer ());
             SetRenderer<NumericUpDown> (new NumericUpDownRenderer ());
         }

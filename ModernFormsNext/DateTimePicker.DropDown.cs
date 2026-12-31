@@ -5,7 +5,7 @@ namespace ModernFormsNext;
 public partial class DateTimePicker
 {
     private bool retiringDatePicker;
-    internal bool IsCurrentCalendar(DateTimePickerCalendar calendar) => ReferenceEquals(popupCalendar, calendar) && isDroppedDown;
+    internal bool IsCurrentCalendar(CalendarView calendar) => ReferenceEquals(popupCalendar, calendar) && isDroppedDown;
     private bool CanUseDatePicker => !retiringDatePicker && !IsDisposed && !Disposing && Enabled && Visible
         && FindWindow()?.InputBindingsClosed != true;
 

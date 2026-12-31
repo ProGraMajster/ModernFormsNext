@@ -1,28 +1,29 @@
 using System.Drawing;
-using System.Globalization;
 using ModernFormsNext.Accessibility;
 using ModernFormsNext.WindowKit.Platform.Accessibility;
 
 namespace ModernFormsNext;
 
-internal partial class DateTimePickerCalendar
+public partial class CalendarView
 {
+    /// <inheritdoc/>
     protected override AccessibleObject CreateAccessibilityInstance() => new CalendarAccessibleObject(this);
 
-    private sealed class CalendarAccessibleObject(DateTimePickerCalendar calendar) : ControlAccessibleObject(calendar)
+    private sealed class CalendarAccessibleObject(CalendarView calendar) : ControlAccessibleObject(calendar)
     {
         private readonly Dictionary<int, CalendarPartAccessibleObject> parts = [];
         private long observedVersion = -1;
         private CalendarGridProvider? provider;
         // Popup disposal retires its input/tree ownership but need not dispose every child.
         // A retained provider belongs to this exact picker session, not merely a live control.
-        internal DateTimePickerCalendar? Calendar => Owner is DateTimePickerCalendar { IsDisposed: false, Disposing: false } value
-            && value.owner.IsCurrentCalendar(value) ? value : null;
+        internal CalendarView? Calendar => Owner is CalendarView { IsDisposed: false, Disposing: false } value
+            && value.owner?.IsCurrentCalendar(value) != false ? value : null;
         public override bool IsSensitive
         {
             get
             {
                 if (Calendar is not { } current) return true;
+                if (current.owner is null) return base.IsSensitive;
                 try
                 {
                     // The popup has its own real semantic root. Carry only privacy from the
@@ -41,7 +42,7 @@ internal partial class DateTimePickerCalendar
                 }
             }
         }
-        internal DateTimePickerCalendar? ReadableCalendar
+        internal CalendarView? ReadableCalendar
         {
             get
             {
@@ -50,12 +51,15 @@ internal partial class DateTimePickerCalendar
             }
         }
         public override AccessibleControlType ControlType => AccessibleControlType.Calendar;
+        public override AccessibleStates State => Calendar?.SelectionMode == CalendarSelectionMode.Multiple
+            ? base.State | AccessibleStates.MultiSelectable : base.State;
         public override AccessibleRole Role => AccessibleRole.Table;
-        public override string? Name { get => ReadableCalendar is { } current ? current.AccessibleName ?? current.owner.AccessibleName ?? "Calendar" : null; set { if (Calendar is { } owner) owner.AccessibleName = value; } }
-        public override string? Value { get => ReadableCalendar is { } owner ? owner.Value.ToString("D", CultureInfo.CurrentCulture) : null; set { } }
+        public override string? Name { get => ReadableCalendar is { } current ? current.AccessibleName ?? current.owner?.AccessibleName ?? "Calendar" : null; set { if (Calendar is { } owner) owner.AccessibleName = value; } }
+        public override string? Value { get => ReadableCalendar is { } owner ? string.Join(", ", owner.SelectedPeriods.Select(owner.FormatPeriod)) : null; set { } }
         public override AccessibleGridProvider? GridProvider => ReadableCalendar is not null ? provider ??= new(this) : null;
         internal CalendarPartAccessibleObject Part(int kind)
         {
+            Calendar!.UpdateLayoutRects();
             if (observedVersion != Calendar!.calendarViewVersion)
             {
                 // Only current presentation peers are cached (at most 54). Retained peers carry
@@ -67,29 +71,23 @@ internal partial class DateTimePickerCalendar
             return part;
         }
         public override int GetChildCount() => Calendar is null || View == AccessibilityView.Hidden ? 0
-            : Calendar?.viewMode == DateTimePickerCalendarViewMode.Days ? 54 : 16;
+            : Calendar?.viewMode == CalendarUnit.Day ? 54 : 4 + Calendar!.CellCount;
         public override AccessibleObject? GetChild(int index)
         {
             if (index < 0 || index >= GetChildCount()) return null;
-            return Part(Calendar?.viewMode == DateTimePickerCalendarViewMode.Days || index < 4 ? index : index + 8);
+            return Part(Calendar?.viewMode == CalendarUnit.Day || index < 4 ? index : index + 8);
         }
         public override AccessibleObject? GetSelected()
         {
             if (ReadableCalendar is not { } owner) return null;
-            int index = owner.viewMode switch
-            {
-                DateTimePickerCalendarViewMode.Days => (owner.Value - owner.GetFirstVisibleDate()).Days,
-                DateTimePickerCalendarViewMode.Months when owner.Value.Year == owner.DisplayMonth.Year => owner.Value.Month - 1,
-                DateTimePickerCalendarViewMode.Years => owner.Value.Year - owner.yearRangeStart,
-                _ => -1
-            };
-            return index >= 0 && index < (owner.viewMode == DateTimePickerCalendarViewMode.Days ? 42 : 12) ? Part(12 + index) : null;
+            for (int i = 0; i < owner.CellCount; i++)
+                if (owner.IsSelected(i)) return Part(12 + i);
+            return null;
         }
         public override AccessibleObject? GetFocused()
         {
             if (Calendar is not { IsDisposed: false, Focused: true } owner) return null;
-            int index = owner.viewMode == DateTimePickerCalendarViewMode.Days ? (owner.focusedDate - owner.GetFirstVisibleDate()).Days : owner.focusedCell;
-            return index >= 0 && index < (owner.viewMode == DateTimePickerCalendarViewMode.Days ? 42 : 12) ? Part(12 + index) : this;
+            return owner.FocusedCell >= 0 ? Part(12 + owner.FocusedCell) : this;
         }
         public override AccessibleObject? HitTest(int x, int y)
         {
@@ -101,25 +99,25 @@ internal partial class DateTimePickerCalendar
 
     private sealed class CalendarGridProvider(CalendarAccessibleObject root) : AccessibleGridProvider
     {
-        public override int RowCount => root.ReadableCalendar is not { } owner ? 0 : owner.viewMode == DateTimePickerCalendarViewMode.Days ? 6 : 3;
-        public override int ColumnCount => root.ReadableCalendar is not { } owner ? 0 : owner.viewMode == DateTimePickerCalendarViewMode.Days ? 7 : 4;
-        public override bool IsTable => root.ReadableCalendar?.viewMode == DateTimePickerCalendarViewMode.Days;
+        public override int RowCount => root.ReadableCalendar is not { } owner ? 0 : owner.viewMode == CalendarUnit.Day ? 6 : (owner.CellCount + 3) / 4;
+        public override int ColumnCount => root.ReadableCalendar is not { } owner ? 0 : owner.viewMode == CalendarUnit.Day ? 7 : 4;
+        public override bool IsTable => root.ReadableCalendar?.viewMode == CalendarUnit.Day;
         public override AccessibleObject? GetItem(int row, int column)
         {
             if (root.ReadableCalendar is not { } owner) return null;
-            int rows = owner.viewMode == DateTimePickerCalendarViewMode.Days ? 6 : 3;
-            int columns = owner.viewMode == DateTimePickerCalendarViewMode.Days ? 7 : 4;
-            return row >= 0 && column >= 0 && row < rows && column < columns
+            int rows = owner.viewMode == CalendarUnit.Day ? 6 : (owner.CellCount + 3) / 4;
+            int columns = owner.viewMode == CalendarUnit.Day ? 7 : 4;
+            return row >= 0 && column >= 0 && row < rows && column < columns && row * columns + column < owner.CellCount
                 ? root.Part(12 + row * columns + column) : null;
         }
         public override IReadOnlyList<AccessibleObject> GetColumnHeaders()
-            => root.ReadableCalendar?.viewMode != DateTimePickerCalendarViewMode.Days ? []
+            => root.ReadableCalendar?.viewMode != CalendarUnit.Day ? []
                 : Enumerable.Range(5, 7).Select(i => (AccessibleObject)root.Part(i)).ToArray();
     }
 
     private sealed class CalendarPartAccessibleObject(CalendarAccessibleObject root, int kind, long version) : AccessibleObject
     {
-        private DateTimePickerCalendar? Calendar => root.Calendar;
+        private CalendarView? Calendar => root.Calendar;
         private bool Attached => Calendar is { IsDisposed: false } owner && owner.calendarViewVersion == version;
         private bool IsCell => kind >= 12;
         private bool IsHeader => kind is >= 5 and < 12;
@@ -135,35 +133,19 @@ internal partial class DateTimePickerCalendar
             {
                 if (!Attached) return null;
                 var owner = Calendar!;
-                var culture = CultureInfo.CurrentCulture;
-                if (IsCell) return owner.viewMode switch
-                {
-                    DateTimePickerCalendarViewMode.Days => FormatDateName(owner.GetFirstVisibleDate().AddDays(kind - 12), "D", "yyyy-MM-dd", culture),
-                    DateTimePickerCalendarViewMode.Months => FormatDateName(new DateTime(owner.DisplayMonth.Year, kind - 11, 1), "Y", "yyyy-MM", culture),
-                    _ => (owner.yearRangeStart + kind - 12).ToString(culture)
-                };
-                if (IsHeader) return culture.DateTimeFormat.GetDayName((DayOfWeek)(((int)owner.FirstDayOfWeek + kind - 5) % 7));
-                return kind switch { 0 => "Previous", 1 => "Next", 2 => culture.DateTimeFormat.GetMonthName(owner.DisplayMonth.Month),
-                    3 => owner.DisplayMonth.Year.ToString(culture), _ => "Today" };
+                if (IsCell) return owner.Cell(kind - 12) is { } item ? owner.FormatPeriod(item) : null;
+                if (IsHeader) return owner.Culture.DateTimeFormat.GetDayName((DayOfWeek)(((int)owner.WeekStart + kind - 5) % 7));
+                return kind switch { 0 => "Previous", 1 => "Next", 2 => owner.MonthLabel, 3 => owner.YearLabel, _ => "Today" };
             }
             set { }
-        }
-        private static string FormatDateName(DateTime date, string format, string fallback, CultureInfo culture)
-        {
-            // Adjacent, unavailable cells still represent real Gregorian dates. Some culture
-            // calendars (for example UmAlQura) cover only part of their first/last month. Keep
-            // those labels unambiguous without asking that calendar to format an invalid date.
-            var calendar = culture.DateTimeFormat.Calendar;
-            return date < calendar.MinSupportedDateTime || date > calendar.MaxSupportedDateTime
-                ? date.ToString(fallback, CultureInfo.InvariantCulture) : date.ToString(format, culture);
         }
         public override Rectangle Bounds
         {
             get
             {
                 if (!Attached || Calendar is not { Visible: true } owner) return Rectangle.Empty;
-                var bounds = IsCell ? (owner.viewMode == DateTimePickerCalendarViewMode.Days ? owner.DayCellRectangles
-                    : owner.viewMode == DateTimePickerCalendarViewMode.Months ? owner.MonthCellRectangles : owner.YearCellRectangles)[kind - 12]
+                var bounds = IsCell ? (owner.viewMode == CalendarUnit.Day ? owner.DayCellRectangles
+                    : owner.viewMode == CalendarUnit.Month ? owner.MonthCellRectangles : owner.YearCellRectangles)[kind - 12]
                     : IsHeader ? owner.DayHeaderRectangle(kind - 5) : kind switch
                     { 0 => owner.PreviousButtonRectangle, 1 => owner.NextButtonRectangle, 2 => owner.MonthTitleRectangle, 3 => owner.YearTitleRectangle, _ => owner.TodayButtonRectangle };
                 return CalendarAccessibleGeometry.ToScreen(owner, bounds);
@@ -174,9 +156,9 @@ internal partial class DateTimePickerCalendar
             get
             {
                 if (!Attached || !IsCell || root.ReadableCalendar is not { } owner || !Attached) return null;
-                int columns = owner.viewMode == DateTimePickerCalendarViewMode.Days ? 7 : 4;
+                int columns = owner.viewMode == CalendarUnit.Day ? 7 : 4;
                 return new(root, (kind - 12) / columns, (kind - 12) % columns,
-                    columnHeaders: owner.viewMode == DateTimePickerCalendarViewMode.Days ? [root.Part(5 + (kind - 12) % 7)] : null);
+                    columnHeaders: owner.viewMode == CalendarUnit.Day ? [root.Part(5 + (kind - 12) % 7)] : null);
             }
         }
         public override AccessibleStates State
@@ -189,7 +171,7 @@ internal partial class DateTimePickerCalendar
                 if (IsCell)
                 {
                     state |= AccessibleStates.Selectable | AccessibleStates.Focusable;
-                    if (ReferenceEquals(root.GetSelected(), this)) state |= AccessibleStates.Selected;
+                    if (owner.IsSelected(kind - 12)) state |= AccessibleStates.Selected;
                     if (ReferenceEquals(root.GetFocused(), this)) state |= AccessibleStates.Focused;
                     if (!owner.CanActivateCell(kind - 12)) state |= AccessibleStates.Unavailable;
                 }
@@ -203,9 +185,9 @@ internal partial class DateTimePickerCalendar
             {
                 0 when Calendar!.CanNavigate(-1) => AccessibleActions.Invoke,
                 1 when Calendar!.CanNavigate(1) => AccessibleActions.Invoke,
-                2 when Calendar!.viewMode == DateTimePickerCalendarViewMode.Days => AccessibleActions.Invoke,
-                3 when Calendar!.viewMode != DateTimePickerCalendarViewMode.Years => AccessibleActions.Invoke,
-                4 when Calendar!.viewMode == DateTimePickerCalendarViewMode.Days => AccessibleActions.Invoke,
+                2 when Calendar!.viewMode == CalendarUnit.Day => AccessibleActions.Invoke,
+                3 when Calendar!.viewMode != CalendarUnit.Year => AccessibleActions.Invoke,
+                4 when Calendar!.viewMode == CalendarUnit.Day => AccessibleActions.Invoke,
                 _ => AccessibleActions.None
             };
         public override bool PerformAction(AccessibleActions action, object? parameter = null)
@@ -218,9 +200,7 @@ internal partial class DateTimePickerCalendar
                 var lifetime = new AccessibilityControlLifetime(owner);
                 owner.Select();
                 if (!lifetime.IsCurrent || !Available) return false;
-                if (owner.viewMode == DateTimePickerCalendarViewMode.Days) owner.focusedDate = owner.GetFirstVisibleDate().AddDays(kind - 12);
-                else owner.focusedCell = kind - 12;
-                owner.Invalidate();
+                owner.FocusCell(kind - 12);
                 NotifyClients(AccessibleEvents.Focus);
                 return true;
             }
@@ -228,8 +208,8 @@ internal partial class DateTimePickerCalendar
             {
                 case 0: return owner.NavigateCalendar(-1);
                 case 1: return owner.NavigateCalendar(1);
-                case 2: owner.ShowCalendarView(DateTimePickerCalendarViewMode.Months); return true;
-                case 3: owner.ShowCalendarView(DateTimePickerCalendarViewMode.Years); return true;
+                case 2: owner.ShowCalendarView(CalendarUnit.Month); return true;
+                case 3: owner.ShowCalendarView(CalendarUnit.Year); return true;
                 case 4: owner.GoToToday(); return true;
                 default: return false;
             }

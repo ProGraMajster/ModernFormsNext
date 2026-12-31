@@ -6,12 +6,55 @@ using ModernFormsNext.WindowKit.Input;
 using System.Drawing;
 using WSize = ModernFormsNext.WindowKit.Size;
 using ModernFormsNext.Animations;
+using ModernFormsNext.WindowKit.Platform.Accessibility;
+using ModernFormsNext.WindowKit.Backend.Android.Accessibility;
 
 namespace ModernFormsNext.WindowKit.Backend.Android.Tests;
 
 [Collection(AndroidTextInputUiCollection.Name)]
 public sealed class AndroidWindowingContractTests
 {
+    [Theory]
+    [InlineData(1)]
+    [InlineData(2.25)]
+    public void CalendarWindowRoutesTouchAndRetiresAccessibilityCellsAcrossThemeChanges(double density)
+    {
+        using var f = new Fixture();
+        using var form = new Form();
+        var calendar = form.Controls.Add(new CalendarView {
+            Bounds = new(0, 0, 226, 254), Culture = System.Globalization.CultureInfo.GetCultureInfo("en-US"),
+            DisplayDate = new(2024, 2, 1), SelectionMode = CalendarSelectionMode.Multiple
+        });
+        form.Show();
+        var window = (AndroidWindowImpl)form.window;
+        f.Host.Geometry(window, new(400, 300), density);
+        Assert.Equal(density, window.RenderScaling);
+        var input = (IWindowSurfaceInput)window.InputRoot!;
+        var root = ((IPlatformAccessibilityHost)input).AccessibilityRoot!.GetChild(0)!;
+        Assert.Equal("android.widget.CalendarView", AndroidAccessibilityMapper.Read(root).ClassName);
+        var grid = (IPlatformAccessibilityGrid)root;
+        var leap = grid.GetGridItem(4, 4)!;
+        Assert.Equal("Thursday, February 29, 2024", AndroidAccessibilityMapper.Read(leap).Label);
+        calendar.Style.FontSize = 18;
+        var previous = ThemeManager.Current.ActiveVariant;
+        try
+        {
+            Theme.SetBuiltInTheme(BuiltInTheme.Dark);
+            input.Pointer(5, WindowSurfacePointerAction.Down, new(143, 186));
+            input.Pointer(5, WindowSurfacePointerAction.Up, new(143, 186));
+            Assert.Equal(new DateOnly(2024, 2, 29), Assert.Single(calendar.SelectedPeriods).Start);
+            Assert.False(AndroidAccessibilityMapper.PerformAction(leap, AndroidAccessibilityMapper.ActionSelect, null));
+            Theme.SetBuiltInTheme(BuiltInTheme.Light);
+            calendar.SelectionUnit = CalendarUnit.Month;
+            var february = grid.GetGridItem(0, 1)!;
+            Assert.Equal("February 2024", AndroidAccessibilityMapper.Read(february).Label);
+            Assert.True(AndroidAccessibilityMapper.PerformAction(february, AndroidAccessibilityMapper.ActionSelect, null));
+            Assert.Equal(new CalendarPeriod(CalendarUnit.Month, new(2024, 2, 1), new(2024, 2, 29)),
+                Assert.Single(calendar.SelectedPeriods));
+        }
+        finally { Theme.SetBuiltInTheme(previous == ThemeVariant.Dark ? BuiltInTheme.Dark : BuiltInTheme.Light); }
+    }
+
     [Theory]
     [InlineData(ApplicationLifetimeMode.MainWindowClosed)]
     [InlineData(ApplicationLifetimeMode.LastWindowClosed)]
