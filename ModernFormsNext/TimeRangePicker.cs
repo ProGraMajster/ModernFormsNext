@@ -174,16 +174,28 @@ public sealed partial class TimeRangePicker : Control
         long ticket = changed ? ++revision : revision;
         committed = pending = pair;
         rejection = error;
-        ClosePopup();
-        if (retiring || ticket != revision) return;
-        RefreshDraft(resetUnchecked: pending == committed);
-        if (!changed || ValueChanged is null) return;
-        // A handler can publish a replacement or dispose the picker. Do not deliver
-        // a second notification for that replacement via the original invocation list.
-        foreach (EventHandler handler in ValueChanged.GetInvocationList())
+        List<Exception>? failures = null;
+        void Attempt(Action step)
         {
-            if (retiring || ticket != revision) break;
-            handler(this, EventArgs.Empty);
+            try { step(); }
+            catch (Exception failure) { (failures ??= []).Add(failure); }
         }
+        // Closure, projection and notification are independent after the atomic
+        // assignment. A failing close observer must not strand the old feedback
+        // or prevent a binding from observing the new committed pair.
+        Attempt(ClosePopup);
+        if (!retiring && ticket == revision)
+            Attempt(() => RefreshDraft(resetUnchecked: pending == committed));
+        if (changed && !retiring && ticket == revision && ValueChanged is { } handlers)
+        {
+            foreach (EventHandler handler in handlers.GetInvocationList())
+            {
+                // A handler can publish a replacement or dispose the picker.
+                if (retiring || ticket != revision) break;
+                Attempt(() => handler(this, EventArgs.Empty));
+            }
+        }
+        if (failures is { Count: 1 }) System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(failures[0]).Throw();
+        if (failures is not null) throw new AggregateException(failures);
     }
 }

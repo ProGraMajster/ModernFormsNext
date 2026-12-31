@@ -12,6 +12,9 @@ public sealed partial class TimeRangePicker
     private string startPrompt = "Start", endPrompt = "End", separator = "–";
     private bool popupMode;
     private int refreshing;
+    private long presentationVersion;
+
+    private bool IsCurrent(long version) => !retiring && version == presentationVersion;
 
     /// <summary>Gets or sets the visible and accessible start prompt, default Start.</summary>
     [DefaultValue("Start")]
@@ -46,6 +49,7 @@ public sealed partial class TimeRangePicker
             Cancel();
             if (retiring || popupMode != value) return;
             inline.Visible = !value;
+            if (retiring || popupMode != value) return;
             open.Visible = value;
             PerformLayout();
         }
@@ -62,27 +66,44 @@ public sealed partial class TimeRangePicker
         return (end ? view.End : view.Start).FocusEditor();
     }
 
-    private void RefreshDraft(bool resetUnchecked = false)
+    private void RefreshDraft(bool resetUnchecked = false, bool recover = true)
     {
         if (retiring || FindWindow() is { IsBackendClosed: true } or { InputBindingsClosed: true }) return;
+        // Every child property can run application code synchronously. Nested edits
+        // synchronize immediately and invalidate the older writer, even when the
+        // committed pair is unchanged (for example, after a rules change).
+        long version = ++presentationVersion;
         refreshing++;
         try
         {
             string? error = rules.Evaluate(pending, out bool nextDay);
             string status = rejection ?? error ?? (nextDay ? "Next day" : pending == default ? "No times" :
                 pending.Start is null || pending.End is null ? "Open end" : "Same day");
-            inline.Sync(pending, status);
+            inline.Sync(pending, status, version);
+            if (!IsCurrent(version)) return;
             if (resetUnchecked)
             {
                 inline.Start.Editor.ResetUncheckedReading();
+                if (!IsCurrent(version)) return;
                 inline.End.Editor.ResetUncheckedReading();
+                if (!IsCurrent(version)) return;
             }
-            popup?.View.Sync(pending, status);
-            if (!PopupMode) return;
+            popup?.View.Sync(pending, status, version);
+            if (!IsCurrent(version) || !PopupMode) return;
             var culture = CultureName is null ? CultureInfo.CurrentCulture : CultureInfo.GetCultureInfo(CultureName);
             string Display(TimeOnly? time, string prompt) => time?.ToString(Format ?? "t", culture) ?? prompt;
             open.Text = $"{Display(pending.Start, StartPrompt)} {Separator} {Display(pending.End, EndPrompt)} · {status}";
-            open.AccessibleName = $"{StartPrompt}, {EndPrompt}: {open.Text}";
+            if (!IsCurrent(version)) return;
+            string state = pending == committed ? "Committed" : "Pending";
+            open.AccessibleName = $"{StartPrompt}, {EndPrompt}: {state} {open.Text}";
+        }
+        catch (Exception original) when (recover && IsCurrent(version))
+        {
+            // A setter can commit before its observer throws. Finish projecting
+            // that state once, without replaying a failed edit or publishing again.
+            try { RefreshDraft(resetUnchecked, recover: false); }
+            catch (Exception cleanup) { throw new AggregateException(original, cleanup); }
+            throw;
         }
         finally { refreshing--; }
     }
@@ -164,22 +185,33 @@ public sealed partial class TimeRangePicker
             if (Current && owner.refreshing == 0) owner.Edit(new(Start.Time, End.Time));
         }
 
-        internal void Sync(TimeRange pair, string status)
+        internal void Sync(TimeRange pair, string status, long version)
         {
-            void Configure(TimePicker field, string prompt, TimeOnly? time)
+            bool Live() => owner.IsCurrent(version) && !IsDisposed;
+            bool Configure(TimePicker field, string prompt, TimeOnly? time)
             {
                 field.CultureName = owner.CultureName;
+                if (!Live()) return false;
                 field.Format = owner.Format;
+                if (!Live()) return false;
                 field.StepSeconds = owner.StepSeconds;
-                field.AccessibleName = field.Editor.AccessibleName = prompt;
+                field.AccessibleName = prompt;
+                if (!Live()) return false;
+                field.Editor.AccessibleName = prompt;
+                if (!Live()) return false;
                 if (field.Time != time) field.Time = time;
+                return Live();
             }
-            Configure(Start, owner.StartPrompt, pair.Start);
-            Configure(End, owner.EndPrompt, pair.End);
+            if (!Configure(Start, owner.StartPrompt, pair.Start) ||
+                !Configure(End, owner.EndPrompt, pair.End)) return;
             first.Text = owner.StartPrompt;
+            if (!Live()) return;
             second.Text = owner.EndPrompt;
+            if (!Live()) return;
             divider.Text = owner.Separator;
-            feedback.Text = feedback.AccessibleName = status;
+            if (!Live()) return;
+            feedback.AccessibleName = status;
+            if (Live()) feedback.Text = status;
         }
 
         /// <inheritdoc/>

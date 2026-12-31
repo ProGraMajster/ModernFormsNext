@@ -79,6 +79,10 @@ Bind to `Value` with `ValueChanged`. Editing updates the draft and its feedback.
 Successful confirmation installs both readings, dismisses the popup, restores
 opener focus when available, refreshes feedback and raises one event if changed.
 A newer committed change or disposal in a handler stops the older delivery.
+A reentrant edit replaces older work before the next field or status update.
+If a close observer throws after commitment, the picker still refreshes the
+surviving editor and notifies bindings. It propagates one original exception
+or an aggregate of multiple failures.
 Failed confirmation and cancellation never write to the binding. Escape, outside
 popup dismissal, disabling, hiding, reparenting and switching modes cancel the
 draft. Within one draft, toggling a field off and on retains its reading.
@@ -107,8 +111,10 @@ apply and Escape to cancel. Touch either spinner or a command button. The
 spinner peers expose the prompts and accessible time entry. A separate status
 reports Next day, Same day, open or empty state, or validation errors.
 The default inline size is 480 × 156 logical units. Below 400 wide, allocate
-at least 234 height for stacked fields. Allow more room for large text or long
-labels. Resize preserves the draft and focus. For a compact popup opener use
+at least 234 height for stacked fields. For 1.5× text, provide 360 × 324
+logical units for the default labels. In a smaller host, place the editor in
+a scrolling container with that content size so all commands stay reachable.
+Allow more room for longer translations. Resize preserves the draft and focus. For a compact popup opener use
 a height around 48 and call `OpenPopup()` or `FocusEndpoint(true)` for the end.
 
 ## Related guides and API
