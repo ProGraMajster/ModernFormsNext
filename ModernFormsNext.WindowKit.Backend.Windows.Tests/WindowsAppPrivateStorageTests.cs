@@ -89,11 +89,13 @@ public sealed class WindowsAppPrivateStorageTests
             {
                 using (var writer = new BinaryWriter(process.StandardInput.BaseStream))
                 {
-                    foreach (string id in new[] { "reader", "editor" })
+                    foreach (string id in new[] { "r", new string('e', 64) })
                     {
                         writer.Write(IOPath.Combine(local, "ModernFormsNext", "Data", id));
                         writer.Write(IOPath.Combine(local, "ModernFormsNext", "Cache", id));
                     }
+                    writer.Write(IOPath.Combine(local, "ModernFormsNext", "Data"));
+                    writer.Write(IOPath.Combine(local, "ModernFormsNext", "Cache"));
                 }
                 await process.WaitForExitAsync(timeout.Token);
                 Assert.Equal(0, process.ExitCode);

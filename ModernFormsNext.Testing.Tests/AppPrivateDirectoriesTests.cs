@@ -45,12 +45,19 @@ public sealed class AppPrivateDirectoriesTests
         foreach (string? other in new[] { null, "", "relative", data, data.ToUpperInvariant(), Base,
                      data + IOPath.DirectorySeparatorChar, IOPath.Combine(data, "nested"), IOPath.Combine(Base, "..", "cache"),
                      IOPath.Combine(Base, "cache."), IOPath.Combine(Base, "cache "), IOPath.Combine(Base, "nul"),
+                     IOPath.Combine(Base, "aux.txt"), IOPath.Combine(Base, "COM¹.log"),
+                     IOPath.Combine(Base, "stream:cache"), IOPath.Combine(Base, "bad\nname"),
+                     IOPath.Combine(Base, "bad\0name"), IOPath.Combine(Base, "cafe\u0301"),
+                     IOPath.Combine(Base, "a") + new string(IOPath.DirectorySeparatorChar, 2) + "b",
+                     IOPath.Combine(Base, "cache") + new string(IOPath.DirectorySeparatorChar, 2),
                      IOPath.GetPathRoot(data), @"\\server\share\cache", @"\\?\C:\cache" })
         {
             Expect(new Parents(data, other), PlatformServiceStatus.Unavailable);
             Expect(new Parents(other, data), PlatformServiceStatus.Unavailable);
         }
-        Expect(new Failure(new IOException(data)), PlatformServiceStatus.Unavailable);
+        Expect(new Parents(IOPath.Combine(Base, "CAFÉ"), IOPath.Combine(Base, "café")),
+            PlatformServiceStatus.Unavailable);
+        Expect(new Failure(new IOException(data, new Exception(data))), PlatformServiceStatus.Unavailable);
         Expect(new Failure(new UnauthorizedAccessException(data)), PlatformServiceStatus.PermissionDenied);
 
         static void Expect(IAppPrivateStorageProvider provider, PlatformServiceStatus expected)
@@ -59,6 +66,49 @@ public sealed class AppPrivateDirectoriesTests
             Assert.Equal(expected, error.Status);
             Assert.Null(error.InnerException);
             Assert.DoesNotContain("private-value", error.ToString());
+        }
+    }
+
+    [Fact]
+    public void PreservesOnlyStorageStatusOrCancellationWithoutProviderDetails()
+    {
+        foreach (var status in new[] { PlatformServiceStatus.NotSupported, PlatformServiceStatus.PermissionDenied,
+                     PlatformServiceStatus.Unavailable, PlatformServiceStatus.Busy, PlatformServiceStatus.Success,
+                     (PlatformServiceStatus)999 })
+        {
+            var failure = new PlatformServiceException(status);
+            failure.Data["secret"] = "private-value";
+            var error = Assert.Throws<PlatformServiceException>(() =>
+                AppPrivateDirectories.Resolve("reader", new Failure(failure)));
+            Assert.NotSame(failure, error);
+            Assert.Equal(status is PlatformServiceStatus.PermissionDenied or PlatformServiceStatus.NotSupported
+                ? status : PlatformServiceStatus.Unavailable, error.Status);
+            Assert.Empty(error.Data);
+            Assert.Null(error.InnerException);
+        }
+
+        using var source = new CancellationTokenSource();
+        source.Cancel();
+        var canceled = new OperationCanceledException("private-value", new IOException("private-value"), source.Token);
+        var result = Assert.Throws<OperationCanceledException>(() =>
+            AppPrivateDirectories.Resolve("reader", new Failure(canceled)));
+        Assert.Equal(source.Token, result.CancellationToken);
+        Assert.Null(result.InnerException);
+        Assert.DoesNotContain("private-value", result.ToString());
+    }
+
+    [Fact]
+    public void SingleTrailingSeparatorAndBoundaryIdentitiesRemainStableAcrossSessions()
+    {
+        foreach (string id in new[] { "x", new string('x', 64) })
+        {
+            string data = IOPath.Combine(Base, "data");
+            string cache = IOPath.Combine(Base, "cache");
+            var first = AppPrivateDirectories.Resolve(id, new Parents(data, cache));
+            var next = AppPrivateDirectories.Resolve(id,
+                new Parents(data + IOPath.DirectorySeparatorChar, cache + IOPath.DirectorySeparatorChar));
+            Assert.True(first.Data == IOPath.Combine(data, id) && first.Data == next.Data);
+            Assert.True(first.Cache == IOPath.Combine(cache, id) && first.Cache == next.Cache);
         }
     }
 
@@ -114,6 +164,22 @@ public sealed class AppPrivateDirectoriesTests
             var roots = AppPrivateDirectories.Resolve("reader", provider);
             Assert.Empty(temporary.EnumerateFileSystemInfos());
             Directory.CreateDirectory(roots.Data);
+            // On Windows a directory's ReadOnly attribute does not deny writes. Avoid
+            // changing ACLs and exercise a real unwritable parent on unprivileged Unix hosts.
+            if (!OperatingSystem.IsWindows() && Environment.UserName != "root")
+            {
+                var mode = File.GetUnixFileMode(roots.Data);
+                File.SetUnixFileMode(roots.Data, UnixFileMode.UserRead | UnixFileMode.UserExecute);
+                try
+                {
+                    var readOnly = AppPrivateDirectories.Resolve("reader", provider);
+                    Assert.True(readOnly.Data == roots.Data);
+                    Assert.Throws<UnauthorizedAccessException>(() =>
+                        Directory.CreateDirectory(IOPath.Combine(readOnly.Data, "blocked")));
+                    Assert.Empty(Directory.EnumerateFileSystemEntries(readOnly.Data));
+                }
+                finally { File.SetUnixFileMode(roots.Data, mode); }
+            }
             string file = IOPath.Combine(roots.Data, "index");
             File.WriteAllText(file, "original");
             File.SetAttributes(file, FileAttributes.ReadOnly);

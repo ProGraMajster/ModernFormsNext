@@ -15,8 +15,8 @@ namespace ModernFormsNext.CrossPlatform.Sample;
 
 /// <summary>Runs explicit SAF/system-service acceptance checks on an Android emulator or device.</summary>
 /// <remarks>
-/// Invoke with adb instrumentation on a disposable test profile. Only synthetic documents and
-/// notifications are created. UI automation runs on the instrumentation worker, never the Looper.
+/// Invoke with adb instrumentation on a disposable test profile. Only synthetic documents,
+/// notifications and temporary private witnesses are created. UI automation runs on the instrumentation worker, never the Looper.
 /// The runner never sends shared content to a recipient. English system UI is required.
 /// </remarks>
 [Instrumentation(Name = "com.programajster.modernformsnext.sample.PlatformServicesValidationInstrumentation",
@@ -45,16 +45,22 @@ public sealed class PlatformServicesValidationInstrumentation : Instrumentation
         try
         {
             _ = UiAutomation;
+            string identity = "validation-" + Guid.NewGuid().ToString("N");
             AppPrivateDirectories? beforeLaunch = null;
             if (!messagesOnly)
             {
                 stage = "private-storage-before-activity";
+                // Synchronize with SampleApplication.OnCreate before launching any Activity.
+                Check(Ui(() => AndroidWindowKit.IsInitialized &&
+                    TargetContext!.ApplicationContext is SampleApplication application &&
+                    ReferenceEquals(AndroidWindowKit.Current.ApplicationContext.Application, application)),
+                    "private-storage-application-initialized");
                 Check(Ui(() => AndroidWindowKit.Current.ActivityTracker.CurrentActivity is null), "no-activity");
-                beforeLaunch = AppPrivateDirectories.Resolve("validation-reader");
+                beforeLaunch = AppPrivateDirectories.Resolve(identity);
                 var context = TargetContext!.ApplicationContext!;
-                Check(beforeLaunch.Data == System.IO.Path.Combine(context.FilesDir!.AbsolutePath, "validation-reader"),
+                Check(beforeLaunch.Data == System.IO.Path.Combine(context.FilesDir!.AbsolutePath, identity),
                     "private-data-under-files");
-                Check(beforeLaunch.Cache == System.IO.Path.Combine(context.CacheDir!.AbsolutePath, "validation-reader"),
+                Check(beforeLaunch.Cache == System.IO.Path.Combine(context.CacheDir!.AbsolutePath, identity),
                     "private-cache-under-cache");
             }
             using var launch = new Intent(TargetContext!, typeof(MainActivity));
@@ -171,9 +177,10 @@ public sealed class PlatformServicesValidationInstrumentation : Instrumentation
             catch (PlatformServiceException e) { Check(e.Status == PlatformServiceStatus.HostLost, "recreation-request-HostLost"); }
             Resume();
             Check(!ReferenceEquals(activity, old), "replacement-Activity");
-            var recreated = AppPrivateDirectories.Resolve("validation-reader");
+            var recreated = AppPrivateDirectories.Resolve(identity);
             Check(recreated.Data == beforeLaunch!.Data && recreated.Cache == beforeLaunch.Cache,
                 "private-storage-after-recreation");
+            VerifyCacheLoss(identity, recreated);
             Check(!Ui(() => AndroidWindowKit.HandleActivityResult(old, 8192, Result.Ok, null)), "old-Activity-stale-result-rejected");
 
             stage = "launcher";
@@ -247,6 +254,49 @@ public sealed class PlatformServicesValidationInstrumentation : Instrumentation
         bundle.PutString("stream", report + $"RESULT={(success ? "PASS" : "FAIL")} assertions={assertions}\n");
         Finish(success ? Result.Ok : Result.Canceled, bundle);
     }
+    private void VerifyCacheLoss(string identity, AppPrivateDirectories roots)
+    {
+        stage = "private-storage-cache-loss";
+        try
+        {
+            // mkdir claims only a new leaf. Never clean an existing directory or recurse.
+            using var data = new Java.IO.File(roots.Data);
+            using var cache = new Java.IO.File(roots.Cache);
+            string witness = System.IO.Path.Combine(roots.Data, "witness");
+            string thumbnail = System.IO.Path.Combine(roots.Cache, "thumbnail");
+            Check(data.Mkdir(), "private-data-leaf-was-absent");
+            try
+            {
+                File.WriteAllText(witness, "durable");
+                Check(cache.Mkdir(), "private-cache-leaf-was-absent");
+                try
+                {
+                    File.WriteAllText(thumbnail, "disposable");
+                    Check(File.ReadAllText(thumbnail) == "disposable", "private-cache-readable");
+                }
+                finally
+                {
+                    File.Delete(thumbnail);
+                    Directory.Delete(roots.Cache);
+                }
+                var next = AppPrivateDirectories.Resolve(identity);
+                Check(next.Cache == roots.Cache && !Directory.Exists(next.Cache), "private-cache-stays-absent");
+                Check(next.Data == roots.Data && File.ReadAllText(witness) == "durable",
+                    "private-durable-survives-cache-loss");
+            }
+            finally
+            {
+                File.Delete(witness);
+                Directory.Delete(roots.Data);
+            }
+        }
+        catch (Exception error) when (error is not OutOfMemoryException)
+        {
+            // The instrumentation runner prints exception messages. Never include package paths.
+            throw new InvalidOperationException("Private storage qualification failed.");
+        }
+    }
+
     private void MessageDialogs(Form main)
     {
         stage = "native-message-labels";

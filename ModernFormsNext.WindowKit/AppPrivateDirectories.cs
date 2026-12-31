@@ -47,8 +47,10 @@ public sealed class AppPrivateDirectories
     /// <returns>A snapshot of both paths. The caller controls all file operations and backup policy.</returns>
     /// <exception cref="ArgumentNullException">The identity is null.</exception>
     /// <exception cref="ArgumentException">The identity violates the identifier rules.</exception>
-    /// <exception cref="PlatformServiceException">NotSupported if no provider is registered,
+    /// <exception cref="PlatformServiceException">NotSupported for a missing or unsupported provider,
     /// PermissionDenied on denied lookup, or Unavailable for other provider or path failures.</exception>
+    /// <exception cref="OperationCanceledException">The provider canceled lookup. Only the
+    /// cancellation token is preserved.</exception>
     /// <remarks>Call after backend initialization unless supplying a provider. No UI thread is
     /// required by the native providers. Handle write errors at the point of use.</remarks>
     public static AppPrivateDirectories Resolve(string identity, IAppPrivateStorageProvider? provider = null)
@@ -72,6 +74,16 @@ public sealed class AppPrivateDirectories
                 throw new InvalidOperationException();
 
             return new(first + identity, second + identity);
+        }
+        catch (OperationCanceledException canceled)
+        {
+            throw new OperationCanceledException(canceled.CancellationToken);
+        }
+        catch (PlatformServiceException failure) when (failure.Status is
+            PlatformServiceStatus.NotSupported or PlatformServiceStatus.PermissionDenied)
+        {
+            // Preserve only storage outcomes. Exception.Data may itself contain private values.
+            throw new PlatformServiceException(failure.Status);
         }
         catch (UnauthorizedAccessException)
         {
@@ -97,14 +109,16 @@ public sealed class AppPrivateDirectories
             throw new ArgumentException();
 
         string full = IOPath.TrimEndingDirectorySeparator(path);
-        if (full.Length <= root.Length || path.Contains(separator == '/' ? '\\' : '/'))
+        if (full.Length <= root.Length || !full.IsNormalized() || path.Any(char.IsControl) ||
+            path.Contains(separator == '/' ? '\\' : '/'))
             throw new ArgumentException();
 
         var invalid = IOPath.GetInvalidFileNameChars();
         foreach (string segment in full[root.Length..].Split(separator))
         {
             if (segment.Length == 0 || segment.EndsWith('.') || segment.EndsWith(' ') ||
-                segment.IndexOfAny(invalid) >= 0 || IsDevice(segment.Split('.')[0].TrimEnd(' ')))
+                segment.Contains(':') || segment.IndexOfAny(invalid) >= 0 ||
+                IsDevice(segment.Split('.')[0].TrimEnd(' ')))
                 throw new ArgumentException();
         }
 

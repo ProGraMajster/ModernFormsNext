@@ -78,17 +78,43 @@ bypass platform selection for that call. An explicit provider remains caller-own
 For a headless session set `host.Services.PrivateStorage.Provider` before use. Its default
 is unavailable and host disposal revokes the override.
 
-Use canonical, fully qualified local parents with native separators, no dot segments,
-trailing dots or spaces, device names, volume roots or UNC/device prefixes. Equal and
-nested parents are rejected even across case differences. The check compares path text
-only. Providers must avoid filesystem aliases including short names, junctions, symbolic
-links and Unicode aliases, and supply trusted locations. A later filesystem change can
-invalidate isolation. Never infer that recursive deletion or untrusted child paths are safe.
+Use fully qualified local parents in Unicode NFC with native separators. One trailing
+separator is optional. Repeated separators, control characters, colons outside the drive
+prefix, dot segments, trailing dots or spaces, device names, volume roots and UNC/device
+prefixes are rejected. A provider must return the actual canonical spelling. Never
+normalize a path to point at a different directory. Equal and nested parents are rejected
+using ordinal case-insensitive comparison even on case-sensitive hosts. The check compares
+path text only. Providers must avoid filesystem aliases including short names, junctions,
+symbolic links and Unicode aliases, and supply trusted locations. A later filesystem
+change can invalidate isolation. Never infer that recursive deletion or untrusted child
+paths are safe.
 
-Inspect `PlatformServiceException.Status` for `NotSupported` (no provider),
-`PermissionDenied` (lookup threw `UnauthorizedAccessException`) or `Unavailable`
-(missing or invalid parent value or another operational provider error). The framework
-omits provider messages and paths. File operations by the app can include paths in errors.
+Inspect `PlatformServiceException.Status` for `NotSupported` (no provider or an explicit
+unsupported result), `PermissionDenied` (explicit denial or `UnauthorizedAccessException`)
+or `Unavailable` (missing or invalid parent value, unrelated service status or another
+operational provider error). Provider cancellation throws a fresh
+`OperationCanceledException` with the original token. The resolver discards provider
+messages, exception data and inner exceptions. File operations by the app can include
+paths in errors.
+
+### Qualifying Windows profile isolation
+
+Use only an existing isolated Windows test machine with two independently authorized
+test sessions. Never create accounts, change profiles or inspect another user's files.
+If the fixture is unavailable, record the two-profile check as outstanding.
+
+1. In each session run `TwoFreshProcessesMatchCurrentUsersNativeLocalAppData` from
+   the Windows backend tests. The parent asks the shell for the current user's LocalAppData.
+   Two fresh child processes compare both purposes for one- and 64-character identities.
+   A fresh random ID also checks that missing directories stay absent.
+2. In each test session's initialized host, resolve `AppPrivateDirectories.Resolve("r")`.
+   Use the fixture's private in-memory comparison channel to compare both absolute paths
+   against both paths from the other session using `StringComparison.OrdinalIgnoreCase`.
+   Require four distinct paths. Each process must resolve only its own session.
+3. Record only the test revision, two native test outcomes and the distinctness result.
+   Discard comparison inputs. Keep paths, account names and profile identifiers out of
+   command lines, logs, screenshots and reports. A synthetic profile run alone cannot
+   establish this result.
 
 ## Accessibility
 
