@@ -18,6 +18,7 @@
     <Compile Include="..\samples\ModernFormsNext.CrossPlatform.Sample\ShadowTypographyCertification.cs" Link="ShadowTypographyCertification.cs" />
     <Compile Include="..\samples\ModernFormsNext.CrossPlatform.Sample\VectorGeometryCertification.cs" Link="VectorGeometryCertification.cs" />
     <Compile Include="..\samples\ModernFormsNext.CrossPlatform.Sample\RtlLayoutCertification.cs" Link="RtlLayoutCertification.cs" />
+    <Compile Include="..\samples\ControlGallery\Panels\CalendarHeatmapPanel.cs" Link="Gallery\CalendarHeatmapPanel.cs" />
     <Compile Include="..\samples\ModernFormsNext.CrossPlatform.Sample\BindingNavigatorCertification.cs" Link="BindingNavigatorCertification.cs" />
     <Compile Include="..\samples\ModernFormsNext.CrossPlatform.Sample\ToolTipCertification.cs" Link="ToolTipCertification.cs" />
     <Compile Include="..\samples\ModernFormsNext.CrossPlatform.Sample\PageNavigationCertification.cs" Link="PageNavigationCertification.cs" />

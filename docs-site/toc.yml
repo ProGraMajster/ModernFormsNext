@@ -72,6 +72,8 @@
     items:
     - name: BindingNavigator
       href: content/docs/controls/binding-navigator.md
+    - name: CalendarHeatmap
+      href: content/docs/controls/calendar-heatmap.md
     - name: CarouselView
       href: content/docs/controls/carousel-view.md
     - name: CheckedListBox
