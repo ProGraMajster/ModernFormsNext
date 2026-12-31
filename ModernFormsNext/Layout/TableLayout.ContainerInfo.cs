@@ -67,7 +67,7 @@ internal partial class TableLayout
 
         internal int BoundsVersion { get; set; }
 
-        internal bool Bounded => HasBounds (ColumnStyles) || HasBounds (RowStyles);
+        internal BoundAxes Bounds => new (HasBounds (ColumnStyles), HasBounds (RowStyles));
 
         public int CellBorderWidth { get; set; }
 

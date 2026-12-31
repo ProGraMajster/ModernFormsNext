@@ -305,6 +305,62 @@ public sealed class AndroidWindowingContractTests
     }
 
     [Fact]
+    public void TableTracksFollowLiveAndroidWindowDensityThemeTextTouchAndAccessibility()
+    {
+        using var f = new Fixture();
+        using var form = new Form();
+        var table = form.Controls.Add(new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 2, RowCount = 1 });
+        table.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 1, 90, 130));
+        table.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 1));
+        table.RowStyles.Add(new RowStyle(SizeType.Percent, 1, 48, 80));
+        var button = new Button { Text = "Go", Dock = DockStyle.Fill, Margin = Padding.Empty };
+        table.Controls.Add(button, 0, 0);
+        int clicks = 0;
+        button.Click += (_, _) => clicks++;
+        form.Show();
+        var window = Assert.IsType<AndroidWindowImpl>(form.window);
+        var input = Assert.IsAssignableFrom<IWindowSurfaceInput>(window.InputRoot);
+        var accessibility = Assert.IsAssignableFrom<WindowKit.Platform.Accessibility.IPlatformAccessibilityHost>(window.InputRoot);
+        using var session = new Accessibility.AndroidAccessibilitySession(accessibility);
+        session.Attach();
+        var manager = ThemeManager.Current;
+        var original = manager.ActiveTheme ?? BuiltInThemes.Light;
+        double originalScale = manager.ActiveSnapshot?.TextScale ?? 1;
+        try
+        {
+            foreach (var (density, text, dark, width) in new[] { (1d, 1f, false, 320), (2.25d, 2f, true, 200), (1d, 1f, false, 320) })
+            {
+                f.Host.Geometry(window, new WSize(width, 240), density);
+                var preferences = AndroidAccessibilityPreferences.Create(true, text, 0, dark);
+                var theme = preferences.ColorValues!.ThemeVariant == PlatformThemeVariant.Dark ? BuiltInThemes.Dark : BuiltInThemes.Light;
+                var applied = manager.Apply(theme, new ThemeApplyOptions { TextScale = preferences.TextScale!.Value,
+                    Transition = new ThemeTransitionOptions { Enabled = false } });
+                Assert.True(applied.Success);
+                f.Loop.Drain();
+                Assert.Equal(text, applied.Snapshot!.TextScale);
+                Assert.Equal(dark ? ThemeVariant.Dark : ThemeVariant.Light, manager.ActiveVariant);
+                Assert.Equal(14 * text, applied.Snapshot.Typography[ThemeTokens.Typography.Button.Name].Size);
+                Assert.Equal(density, button.Scaling);
+                Assert.Equal(new Rectangle(0, 0, width == 320 ? 130 : 100, 80), button.Bounds);
+                var peer = ModernFormsNext.Accessibility.PlatformAccessibleObjectAdapter.From(button.AccessibilityObject)!;
+                Assert.NotEqual(Accessibility.AndroidAccessibilitySession.InvalidId, session.Register(peer));
+                int before = clicks;
+                var point = window.PointToClient(new PixelPoint((int)(60 * density), (int)(40 * density)));
+                input.Pointer(1, WindowSurfacePointerAction.Down, point);
+                input.Pointer(1, WindowSurfacePointerAction.Up, point);
+                Assert.Equal(before + 1, clicks);
+                Assert.True(Accessibility.AndroidAccessibilityMapper.PerformAction(peer, Accessibility.AndroidAccessibilityMapper.ActionClick, null));
+                Assert.Equal(before + 2, clicks);
+            }
+        }
+        finally
+        {
+            Assert.True(manager.Apply(original, new ThemeApplyOptions { TextScale = originalScale,
+                Transition = new ThemeTransitionOptions { Enabled = false } }).Success);
+        }
+    }
+
+    [Fact]
     public void ControlScreenBoundsIncludeNativeSafeAreaExactlyOnce()
     {
         using var f = new Fixture();

@@ -62,8 +62,13 @@ the maximum first. Use `SuspendLayout` and `ResumeLayout` to batch edits on
 the owning UI thread. One effective setter requests one owner layout and repaint.
 Detached styles and repeated values make no request.
 
-With all limits at their defaults, the existing allocation and final-cell expansion
-remain in effect. Setting a limit enables bounded measurement for the table.
+Each axis selects its own allocation policy. With no column bounds, columns keep
+their original allocation, including last-column expansion, even if a row is
+bounded. The converse applies to rows. The untouched axis also keeps the
+original Panel preferred size based on live child bounds. An AutoSize child in
+an AutoSize track can instead require natural measurement when the opposite
+span reaches a flexible limit, clamps a fixed declaration or contains a bounded
+nested table. This lets text wrap at its measured width.
 
 * Limits use logical pixels rounded to nearest, with ties to even. The host scales
   the result once. Extreme track lengths and aggregate measurement saturate at
@@ -88,7 +93,11 @@ remain in effect. Setting a limit enables bounded measurement for the table.
   accommodate it, limited by finite proposals where possible. A zero proposal
   is unconstrained. Measurement leaves the declared width, height and weights
   intact. A recursive preferred-size query returns the current size. A change
-  during placement gets at most one corrective pass.
+  during measurement or placement restarts that calculation, including when
+  a style is replaced or the last bound is removed. Each calculation stops
+  after eight passes. If callbacks keep changing the range, the last placement
+  stands until the next layout. Stop the changes and call `PerformLayout()`
+  to settle the final declaration.
 
 ## Events
 

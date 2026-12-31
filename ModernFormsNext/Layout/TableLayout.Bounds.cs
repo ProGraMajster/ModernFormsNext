@@ -5,6 +5,45 @@ namespace ModernFormsNext.Layout;
 
 internal partial class TableLayout
 {
+    internal readonly record struct BoundAxes (bool Columns, bool Rows)
+    {
+        internal bool Any => Columns || Rows;
+    }
+
+    // Reconcile finite callback chains in this pass. A caller which changes
+    // bounds on every probe must not keep the UI thread in a layout loop.
+    private const int MaxTrackPasses = 8;
+
+    // Keep Panel's live-bounds result on the untouched axis unless an
+    // AutoSize track depends on a child measured across a constrained span.
+    private static bool NeedsCrossMeasurement (ContainerInfo info, bool columns)
+    {
+        TableLayoutStyleCollection target = columns ? info.ColumnStyles : info.RowStyles;
+        TableLayoutStyleCollection other = columns ? info.RowStyles : info.ColumnStyles;
+        var strips = columns ? info.Rows : info.Columns;
+        foreach (var child in info.ChildrenInfo) {
+            if (!CommonProperties.GetAutoSize (child.Element)) continue;
+            int start = columns ? child.ColumnStart : child.RowStart;
+            int end = start + (columns ? child.ColumnSpan : child.RowSpan);
+            bool auto = false;
+            for (int i = start; i < end; i++)
+                if (i >= target.Count || target[i].SizeType == SizeType.AutoSize) { auto = true; break; }
+            if (!auto) continue;
+            if (child.Element is TableLayoutPanel nested && GetContainerInfo (nested).Bounds.Any) return true;
+            start = columns ? child.RowStart : child.ColumnStart;
+            end = Math.Min (Math.Min (strips.Length, other.Count), start + (columns ? child.RowSpan : child.ColumnSpan));
+            for (int i = start; i < end; i++) {
+                var style = other[i];
+                int size = strips[i].MinSize - info.CellBorderWidth;
+                if (style.SizeType == SizeType.Absolute) {
+                    if (size != Pixels (style.Size)) return true;
+                } else if ((style.Minimum > 0 && size == Pixels (style.Minimum))
+                    || (style.Maximum.HasValue && size == Limit (style))) return true;
+            }
+        }
+        return false;
+    }
+
     internal static bool HasBounds (TableLayoutStyleCollection styles)
     {
         for (int i = 0; i < styles.Count; i++)

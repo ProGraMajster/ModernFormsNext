@@ -228,4 +228,140 @@ public sealed class TableTrackConstraintTests
             Assert.Equal(new[] { 10, first, second, third }, table.GetColumnWidths());
         }
     }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void IntegerOracleChecksFractionalRangesAndMixedWeightsOnEitherAxis(bool columns)
+    {
+        var random = new Random(475);
+        for (int trial = 0; trial < 100; trial++)
+        {
+            using var table = new Root { ColumnCount = columns ? 4 : 1, RowCount = columns ? 1 : 4 };
+            int[] weights = new int[4], low = new int[4], high = new int[4];
+            for (int i = 0; i < 4; i++)
+            {
+                weights[i] = random.Next(0, 11);
+                // Half-integers around even endpoints exercise both midpoint directions.
+                low[i] = 2 * random.Next(0, 41);
+                high[i] = low[i] + 2 * random.Next(1, 66);
+                float min = low[i] + .5f, max = high[i] - .5f;
+                if (columns) table.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, weights[i], min, max));
+                else table.RowStyles.Add(new RowStyle(SizeType.Percent, weights[i], min, max));
+                if (weights[i] == 0) high[i] = low[i];
+            }
+            for (int sample = 0; sample < 20; sample++)
+            {
+                int space = random.Next(1, high.Sum() + 30);
+                if (columns) table.Width = space;
+                else table.Height = space;
+                table.PerformLayout();
+                int[] actual = columns ? table.GetColumnWidths() : table.GetRowHeights();
+                int target = Math.Clamp(space, low.Sum(), high.Sum());
+                var (shares, denominator) = ExactShares(target, weights, low, high);
+                Assert.Equal(target, actual.Sum());
+                for (int i = 0; i < actual.Length; i++)
+                {
+                    Assert.InRange(actual[i], shares[i] / denominator, high[i]);
+                    if (shares[i] == low[i] * denominator && weights[i] == 0)
+                        Assert.Equal(low[i], actual[i]);
+                }
+            }
+        }
+    }
+
+    // A solution has rational scale with denominator at most the sum of
+    // weights. Search exact integer costs, independent of the active-set solver.
+    private static (int[] Shares, int Denominator) ExactShares(int target, int[] weights, int[] low, int[] high)
+    {
+        for (int d = 1; d <= Math.Max(1, weights.Sum()); d++)
+        {
+            int left = 0, right = d * high.Max();
+            int Share(int i, int numerator) => Math.Clamp(numerator * weights[i], d * low[i], d * high[i]);
+            while (left < right)
+            {
+                int mid = (left + right) / 2;
+                int cost = 0;
+                for (int i = 0; i < weights.Length; i++) cost += Share(i, mid);
+                if (cost < target * d) left = mid + 1;
+                else right = mid;
+            }
+            int[] shares = Enumerable.Range(0, weights.Length).Select(i => Share(i, left)).ToArray();
+            if (shares.Sum() == target * d) return (shares, d);
+        }
+        throw new InvalidOperationException("No exact rational allocation.");
+    }
+
+    [Fact]
+    public void ReplacementThenRemovingFinalBoundDuringPlacementRestoresLegacyGeometry()
+    {
+        using var table = new Root { ColumnCount = 1, RowCount = 1, Width = 300 };
+        var first = new ColumnStyle(SizeType.Absolute, 200, 0, 100);
+        table.ColumnStyles.Add(first);
+        var child = new Control { Dock = DockStyle.Fill, Margin = Padding.Empty };
+        table.Controls.Add(child, 0, 0);
+        var widths = new List<int>();
+        child.SizeChanged += (_, _) =>
+        {
+            widths.Add(child.Width);
+            if (widths.Count == 1) table.ColumnStyles[0] = new ColumnStyle(SizeType.Absolute, 180, 0, 70);
+            if (widths.Count == 2) table.ColumnStyles[0].MaxWidth = null;
+        };
+        first.MaxWidth = 120;
+        Assert.Equal(new[] { 120, 70, 300 }, widths);
+        Assert.Equal(new[] { 300 }, table.GetColumnWidths());
+        Assert.Equal(180, table.ColumnStyles[0].Width);
+    }
+
+    [Fact]
+    public void NonconvergentPlacementIsBoundedAndNextStableLayoutRecovers()
+    {
+        using var table = new Root { ColumnCount = 1, RowCount = 1, Width = 300 };
+        var first = new ColumnStyle(SizeType.Absolute, 200, 0, 100);
+        table.ColumnStyles.Add(first);
+        var child = new Control { Dock = DockStyle.Fill, Margin = Padding.Empty };
+        table.Controls.Add(child, 0, 0);
+        int count = 0;
+        bool oscillate = true;
+        child.SizeChanged += (_, _) =>
+        {
+            if (!oscillate) return;
+            Assert.True(++count <= 8);
+            first.MaxWidth = child.Width == 120 ? 70 : 120;
+        };
+        first.MaxWidth = 120;
+        Assert.Equal(8, count);
+        oscillate = false;
+        table.PerformLayout();
+        Assert.Equal(first.MaxWidth, (float?)child.Width);
+    }
+
+    private sealed class MutationProbe : Control
+    {
+        internal Action? Measure;
+        public override Size GetPreferredSize(Size proposedSize)
+        {
+            Measure?.Invoke();
+            return new Size(180, 24);
+        }
+    }
+
+    [Fact]
+    public void ReplacementAndRemovalDuringMeasurementUseTheFinalRange()
+    {
+        using var table = new Root { ColumnCount = 1, RowCount = 1, Width = 300 };
+        table.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize, 0, 0, 120));
+        var child = new MutationProbe { AutoSize = true, Margin = Padding.Empty };
+        table.Controls.Add(child, 0, 0);
+        int queries = 0;
+        child.Measure = () =>
+        {
+            if (++queries == 1) table.ColumnStyles[0] = new ColumnStyle(SizeType.AutoSize, 0, 50, 70);
+            if (queries == 2) table.ColumnStyles[0].MaxWidth = null;
+        };
+        Assert.Equal(180, table.PreferredSize.Width);
+        Assert.InRange(queries, 2, 20);
+        Assert.Null(table.ColumnStyles[0].MaxWidth);
+        Assert.Equal(50, table.ColumnStyles[0].MinWidth);
+    }
 }

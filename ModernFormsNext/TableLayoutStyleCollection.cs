@@ -143,7 +143,9 @@ public abstract class TableLayoutStyleCollection : IList
 
     private void PerformLayoutIfOwned ()
     {
-        if (Owner is not null)
+        if (Owner is not null) {
+            TableLayout.GetContainerInfo (Owner).BoundsVersion++;
             LayoutTransaction.DoLayout (Owner, Owner, PropertyName);
+        }
     }
 }
