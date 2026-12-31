@@ -160,6 +160,10 @@ internal partial class WindowsUiaProvider :
                 or WindowsUiaScrollIds.Available or WindowsUiaScrollIds.Orientation)
                 return ScrollProperty(node, propertyId);
 
+            if (propertyId == WindowsUiaIds.PositionInSetProperty)
+                return ReadMetadata(node, () => node.PositionInSet, (int?)null);
+            if (propertyId == WindowsUiaIds.SizeOfSetProperty)
+                return ReadMetadata(node, () => node.SizeOfSet, (int?)null);
             if (propertyId == WindowsUiaIds.NameProperty)
                 return ReadMetadata(node, () => node.Name ?? string.Empty, string.Empty);
             if (propertyId == WindowsUiaIds.AutomationIdProperty)

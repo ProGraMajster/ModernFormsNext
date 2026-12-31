@@ -74,6 +74,8 @@
       href: content/docs/controls/binding-navigator.md
     - name: CarouselView
       href: content/docs/controls/carousel-view.md
+    - name: PipsPager
+      href: content/docs/controls/pips-pager.md
     - name: CheckedListBox
       href: content/docs/controls/checked-list-box.md
     - name: CollectionView

@@ -22,6 +22,12 @@ namespace ModernFormsNext.Accessibility;
 /// </remarks>
 public partial class AccessibleObject
 {
+    /// <summary>Gets the one-based position in the logical set, or null for an unranked object.</summary>
+    public virtual int? PositionInSet => null;
+
+    /// <summary>Gets the logical set size including unrealized siblings, or null if unknown.</summary>
+    public virtual int? SizeOfSet => null;
+
     private static long s_nextRuntimeId;
     private readonly long runtime_id = CreateRuntimeId();
 

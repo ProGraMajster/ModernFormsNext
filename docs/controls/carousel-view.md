@@ -34,10 +34,13 @@ control.SelectedIndexChanged += (_, _) => form.Text = control.SelectedItem?.ToSt
 | `ItemsSource` | `IList` | null | Items displayed as pages. |
 | `SelectedIndex` | `int` | -1 | Selected page when a source is present. |
 | `ItemTemplate` | `IItemContainerFactory<Control>` | null | Creates and binds page containers when provided. |
+| `ShowNavigationButtons` | `bool` | false | Show nonwrapping command buttons at the edges when two pages and enough space are available. |
 
 ## Methods and behavior
 
 MoveNext() and MovePrevious() request a neighboring page. GetItemContainer(index) can return null for an unrealized item.
+
+Bind a [PipsPager](pips-pager.md) to observe swipes and indexed source changes. The carousel owns the committed selection. Optional 44 logical pixel overlay buttons leave the viewport unchanged and use MovePrevious and MoveNext. They hide below 132 pixels along the axis or 44 across it. Horizontal buttons follow reading direction.
 
 ## Events
 

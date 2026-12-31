@@ -434,6 +434,8 @@ internal static class WindowsUiaIds
 
     public const int BoundingRectangleProperty = 30001;
     public const int ControlTypeProperty = 30003;
+    public const int PositionInSetProperty = 30152;
+    public const int SizeOfSetProperty = 30153;
     public const int NameProperty = 30005;
     public const int HasKeyboardFocusProperty = 30008;
     public const int IsKeyboardFocusableProperty = 30009;

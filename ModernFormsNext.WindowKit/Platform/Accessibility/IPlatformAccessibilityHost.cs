@@ -31,6 +31,12 @@ namespace ModernFormsNext.WindowKit.Platform.Accessibility
     /// </remarks>
     public interface IPlatformAccessibleObject
     {
+        /// <summary>Gets the one-based logical position, or null when unavailable.</summary>
+        int? PositionInSet => null;
+
+        /// <summary>Gets the full logical set length, or null when unavailable.</summary>
+        int? SizeOfSet => null;
+
         /// <summary>
         /// Gets the object bounds in screen coordinates, measured in logical pixels.
         /// </summary>
