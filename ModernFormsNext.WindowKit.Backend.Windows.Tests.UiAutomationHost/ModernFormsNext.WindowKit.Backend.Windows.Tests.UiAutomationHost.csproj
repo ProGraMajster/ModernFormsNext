@@ -11,6 +11,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\ModernFormsNext\ModernFormsNext.csproj" />
+    <Compile Include="../scripts/tests/fixtures/DelayedMapProvider.cs" Link="DelayedMapProvider.cs" />
     <ProjectReference Include="..\ModernFormsNext.Designer\ModernFormsNext.Designer.csproj" />
     <Compile Include="..\samples\ModernFormsNext.CrossPlatform.Sample\BrushMorphCertification.cs" Link="BrushMorphCertification.cs" />
     <Compile Include="..\samples\ModernFormsNext.CrossPlatform.Sample\LayoutPolicyCertification.cs" Link="LayoutPolicyCertification.cs" />
@@ -18,6 +19,8 @@
     <Compile Include="..\samples\ModernFormsNext.CrossPlatform.Sample\ShadowTypographyCertification.cs" Link="ShadowTypographyCertification.cs" />
     <Compile Include="..\samples\ModernFormsNext.CrossPlatform.Sample\VectorGeometryCertification.cs" Link="VectorGeometryCertification.cs" />
     <Compile Include="..\samples\ModernFormsNext.CrossPlatform.Sample\RtlLayoutCertification.cs" Link="RtlLayoutCertification.cs" />
+    <Compile Include="../samples/ControlGallery/Panels/BasePanel.cs" Link="Gallery/BasePanel.cs" />
+    <Compile Include="../samples/ControlGallery/Panels/MapViewPanel.cs" Link="Gallery/MapViewPanel.cs" />
     <Compile Include="..\samples\ModernFormsNext.CrossPlatform.Sample\BindingNavigatorCertification.cs" Link="BindingNavigatorCertification.cs" />
     <Compile Include="..\samples\ModernFormsNext.CrossPlatform.Sample\ToolTipCertification.cs" Link="ToolTipCertification.cs" />
     <Compile Include="..\samples\ModernFormsNext.CrossPlatform.Sample\PageNavigationCertification.cs" Link="PageNavigationCertification.cs" />

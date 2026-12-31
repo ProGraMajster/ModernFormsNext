@@ -128,6 +128,7 @@ type.
 | `ModernFormsNext.Form` | `WindowBase` | Windows / experimental Android host | [Form](form.md) |
 | `ModernFormsNext.FormTitleBar` | `Control` | Windows / experimental Android host | [FormTitleBar](form-title-bar.md) |
 | `ModernFormsNext.MessageBoxForm` | `Form` | Windows / experimental Android host | [MessageBoxForm](message-box-form.md) |
+| `ModernFormsNext.MapView` | `Control` | Windows / experimental Android | [MapView](map-view.md) |
 | `ModernFormsNext.NativeViewHost` | `Control` | Windows HWND / experimental Android View | [NativeViewHost](native-view-host.md) |
 | `ModernFormsNext.PopupWindow` | `WindowBase` | Windows / experimental Android host | [PopupWindow](popup-window.md) |
 | `ModernFormsNext.PrintPreviewControl` | `Control` | Windows printing | [PrintPreviewControl](print-preview-control.md) |

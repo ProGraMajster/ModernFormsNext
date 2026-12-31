@@ -74,7 +74,7 @@ internal sealed partial class DesignerPropertyGridState
         if (node is null) return true;
         if ((type == typeof(ListView) || type == typeof(CollectionView) || type == typeof(CarouselView) || type == typeof(RefreshView))
             && !DesignerVirtualizationPropertyValidator.TryValidate(node, identity, type, out error)) return false;
-        if ((type == typeof(SearchBar) || type == typeof(TimePicker))
+        if ((type == typeof(SearchBar) || type == typeof(TimePicker) || type == typeof(MapView))
             && !DesignerSearchTimePropertyValidator.TryValidate(node, type, out error)) return false;
         return !DesignerPagePropertyValidator.IsKnown(type) || DesignerPagePropertyValidator.TryValidate(node, type, out error);
     }

@@ -30,6 +30,15 @@ internal static class DesignerSearchTimePropertyValidator
                 search.SuggestionRowHeight = Read(node, nameof(SearchBar.SuggestionRowHeight), search.SuggestionRowHeight);
                 search.MaximumVisibleSuggestions = Read(node, nameof(SearchBar.MaximumVisibleSuggestions), search.MaximumVisibleSuggestions);
             }
+            else if (type == typeof(MapView))
+            {
+                using var map = new MapView();
+                map.MaximumZoom = Read(node, nameof(MapView.MaximumZoom), map.MaximumZoom);
+                map.MinimumZoom = Read(node, nameof(MapView.MinimumZoom), map.MinimumZoom);
+                map.PanLatitudeLimit = Read(node, nameof(MapView.PanLatitudeLimit), map.PanLatitudeLimit);
+                map.MapStyle = Read(node, nameof(MapView.MapStyle), map.MapStyle);
+                map.Zoom = Read(node, nameof(MapView.Zoom), map.Zoom);
+            }
             return true;
         }
         catch (Exception exception) when (exception is ArgumentException or FormatException or InvalidOperationException)

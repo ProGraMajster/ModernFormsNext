@@ -28,6 +28,7 @@ public partial class Control
             {
                 CollectionView collection when GetType() == typeof(ControlAccessibleObject) && collection.SelectedIndex >= 0
                     => GetCollectionItemObject(collection, collection.SelectedIndex),
+                MapView { SelectedMarkerId: { } id } map => GetMarkerObject(map, map.Markers[id]),
                 ListBox listBox when listBox.SelectedIndex >= 0
                     => GetListBoxItemObjects(listBox).ElementAtOrDefault(listBox.SelectedIndex),
                 ComboBox comboBox when comboBox.SelectedIndex >= 0
@@ -50,6 +51,7 @@ public partial class Control
             return owner switch
             {
                 CollectionView collection when GetType() == typeof(ControlAccessibleObject) => GetCollectionLogicalChildren(collection),
+                MapView map => map.Markers.Select(marker => GetMarkerObject(map, marker)),
                 LinkLabel label => GetLinkObjects(label),
                 NumericUpDown numeric => GetNumericChildren(numeric),
                 ListBox listBox => GetListBoxItemObjects(listBox),

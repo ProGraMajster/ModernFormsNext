@@ -184,6 +184,8 @@
       href: content/docs/controls/form-title-bar.md
     - name: MessageBoxForm
       href: content/docs/controls/message-box-form.md
+    - name: MapView
+      href: content/docs/controls/map-view.md
     - name: NativeViewHost
       href: content/docs/controls/native-view-host.md
     - name: PopupWindow

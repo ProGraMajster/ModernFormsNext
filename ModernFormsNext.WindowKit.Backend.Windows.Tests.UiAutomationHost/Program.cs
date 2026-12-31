@@ -1,5 +1,6 @@
 using System.Drawing;
 using ModernFormsNext;
+if (args.Length == 2 && args[0] == "--map") { MapScenario.Run(int.Parse(args[1])); return; }
 if (args.Contains("--presentation-small", StringComparer.Ordinal)) { Environment.ExitCode = PresentationLifetimeScenario.Run(8); return; }
 if (args.Contains("--presentation-large", StringComparer.Ordinal)) { Environment.ExitCode = PresentationLifetimeScenario.Run(800); return; }
 
