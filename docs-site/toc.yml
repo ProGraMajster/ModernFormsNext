@@ -158,6 +158,8 @@
       href: content/docs/controls/circle.md
     - name: ColorBox
       href: content/docs/controls/color-box.md
+    - name: ColorPicker
+      href: content/docs/controls/color-picker.md
     - name: DocumentViewer
       href: content/docs/controls/document-viewer.md
     - name: Ellipse

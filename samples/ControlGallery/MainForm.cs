@@ -89,6 +89,7 @@ namespace ControlGallery
             tree.Items.Add("Shadows and Typography", ImageLoader.Get("swatches.png"));
             tree.Items.Add ("TreeView", ImageLoader.Get ("button.png"));
             tree.Items.Add("ColorDialog", ImageLoader.Get("button.png"));
+            tree.Items.Add("ColorPicker", ImageLoader.Get("swatches.png"));
             tree.Items.Add("DateTimePicker" , ImageLoader.Get("button.png"));
             tree.Items.Add("NumericUpDown", ImageLoader.Get("button.png"));
 
@@ -259,6 +260,8 @@ namespace ControlGallery
                     return new ShadowTypographyPanel();
                 case "TreeView":
                     return new TreeViewPanel ();
+                case "ColorPicker":
+                    return new ColorPickerPanel();
                 case "ColorDialog":
                     return new ColorDialogPanel();
                 case "DateTimePicker":

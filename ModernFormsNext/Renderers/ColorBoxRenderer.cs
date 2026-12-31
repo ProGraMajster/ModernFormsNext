@@ -138,7 +138,7 @@ namespace ModernFormsNext.Renderers
                 IsAntialias = true,
                 Style = SKPaintStyle.Stroke,
                 StrokeWidth = 1,
-                Color = SKColors.White
+                Color = control.MarkerColor
             };
 
             e.Canvas.DrawCircle (x, y, 7, outer);

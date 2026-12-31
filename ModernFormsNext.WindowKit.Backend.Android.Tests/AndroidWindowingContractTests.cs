@@ -1,4 +1,5 @@
 using ModernFormsNext.WindowKit.Backend.Android.Windowing;
+using ModernFormsNext.WindowKit.Platform.Accessibility;
 using ModernFormsNext.WindowKit.Backend.Lifecycle;
 using ModernFormsNext.WindowKit.Platform;
 using ModernFormsNext.WindowKit.Threading;
@@ -12,6 +13,55 @@ namespace ModernFormsNext.WindowKit.Backend.Android.Tests;
 [Collection(AndroidTextInputUiCollection.Name)]
 public sealed class AndroidWindowingContractTests
 {
+    [Theory]
+    [InlineData(1)]
+    [InlineData(2.25)]
+    public void ColorPickerRingTouchThemeAndEditorAccessibility(double density)
+    {
+        using var fixture = new Fixture();
+        using var form = new Form();
+        var picker = form.Controls.Add(new ColorPicker { Dock = DockStyle.Fill, UseHueRing = true, Value = SkiaSharp.SKColors.Red });
+        form.Show();
+        var window = Assert.IsType<AndroidWindowImpl>(form.window);
+        fixture.Host.Geometry(window, new(480, 960), density);
+        Assert.Equal(density, form.Scaling);
+        Assert.True(ThemeManager.Current.Apply(BuiltInThemes.Dark, new ThemeApplyOptions { TextScale = 1.5 }).Success);
+        var viewport = picker.Controls.OfType<Panel>().Single();
+        var body = viewport.Controls.OfType<Panel>().Single();
+        var ring = body.Controls.Cast<Control>().Single(c => c.AccessibleName == "Hue ring");
+        var hex = body.Controls.OfType<TextBox>().Single(c => c.AccessibleName == "Hex");
+        var host = (WindowKit.Platform.Accessibility.IPlatformAccessibilityHost)window.InputRoot!;
+        using var session = new Accessibility.AndroidAccessibilitySession(host);
+        session.Attach();
+        static IEnumerable<IPlatformAccessibleObject> Walk(IPlatformAccessibleObject node)
+        {
+            yield return node;
+            for (int i = 0; i < node.GetChildCount(); i++)
+                foreach (var child in Walk(node.GetChild(i)!)) yield return child;
+        }
+        var peer = Walk(host.AccessibilityRoot!).Single(item => item.Name == "Hex");
+        Assert.NotEqual(Accessibility.AndroidAccessibilitySession.InvalidId, session.Register(peer));
+        Assert.Contains(Accessibility.AndroidAccessibilityMapper.ActionSetText, Accessibility.AndroidAccessibilityMapper.Actions(peer));
+        Assert.Equal("Hex", hex.AccessibilityObject.Name);
+        var input = (IWindowSurfaceInput)window.InputRoot!;
+        var center = ring.PointToScreen(new System.Drawing.Point(ring.ScaledWidth / 2, ring.ScaledHeight / 2));
+        var target = new WindowKit.Point(center.X / density - Math.Min(ring.Width, ring.Height) / 2 + 24, center.Y / density);
+        input.Pointer(1, WindowSurfacePointerAction.Down, target);
+        input.Pointer(1, WindowSurfacePointerAction.Up, target);
+        Assert.Equal(0, picker.PreviewValue!.Value.Red);
+        Assert.InRange(picker.PreviewValue.Value.Green, 250, 255);
+        Assert.InRange(picker.PreviewValue.Value.Blue, 250, 255);
+        Assert.Equal(SkiaSharp.SKColors.Red, picker.Value);
+        Assert.True(ThemeManager.Current.Apply(BuiltInThemes.Light).Success);
+        Assert.Equal(0, picker.PreviewValue.Value.Red);
+        Assert.True(hex.Height >= 36);
+        hex.Select();
+        Assert.True(Accessibility.AndroidAccessibilityMapper.PerformAction(peer,
+            Accessibility.AndroidAccessibilityMapper.ActionSetText, "00112233"));
+        picker.Commit();
+        Assert.Equal(new SkiaSharp.SKColor(17, 34, 51, 0), picker.Value);
+    }
+
     [Theory]
     [InlineData(ApplicationLifetimeMode.MainWindowClosed)]
     [InlineData(ApplicationLifetimeMode.LastWindowClosed)]

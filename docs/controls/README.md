@@ -111,6 +111,7 @@ type.
 | --- | --- | --- | --- |
 | `ModernFormsNext.Circle` | `Ellipse` | Windows / experimental Android | [Circle](circle.md) |
 | `ModernFormsNext.ColorBox` | `Control` | Windows / experimental Android | [ColorBox](color-box.md) |
+| `ModernFormsNext.ColorPicker` | `Panel` | Windows / experimental Android | [ColorPicker](color-picker.md) |
 | `ModernFormsNext.DocumentViewer` | `ScrollControl` | Windows / experimental Android | [DocumentViewer](document-viewer.md) |
 | `ModernFormsNext.Ellipse` | `Shape` | Windows / experimental Android | [Ellipse](ellipse.md) |
 | `ModernFormsNext.HueSlider` | `Control` | Windows / experimental Android | [HueSlider](hue-slider.md) |
