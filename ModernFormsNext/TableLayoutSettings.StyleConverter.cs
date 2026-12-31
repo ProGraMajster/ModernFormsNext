@@ -24,6 +24,10 @@ public sealed partial class TableLayoutSettings
         public override object? ConvertTo (ITypeDescriptorContext? context, CultureInfo? culture, object? value, Type destinationType)
         {
             if (destinationType == typeof (InstanceDescriptor) && value is TableLayoutStyle style) {
+                if (style.HasBounds)
+                    return new InstanceDescriptor (
+                        style.GetType ().GetConstructor ([typeof (SizeType), typeof (float), typeof (float), typeof (float?)]),
+                        new object?[] { style.SizeType, style.Size, style.Minimum, style.Maximum });
                 switch (style.SizeType) {
                     case SizeType.AutoSize:
                         return new InstanceDescriptor (
@@ -32,7 +36,7 @@ public sealed partial class TableLayoutSettings
                     case SizeType.Absolute:
                     case SizeType.Percent:
                         return new InstanceDescriptor (
-                            style.GetType ().GetConstructor (new Type[] { typeof (SizeType), typeof (int) }),
+                            style.GetType ().GetConstructor (new Type[] { typeof (SizeType), typeof (float) }),
                             new object[] { style.SizeType, style.Size });
                     default:
                         break;

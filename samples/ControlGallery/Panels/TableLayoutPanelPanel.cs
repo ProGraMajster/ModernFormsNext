@@ -23,10 +23,10 @@ public class TableLayoutPanelPanel : TableLayoutPanel
         ColumnCount = 2;
         RowCount = 5;
 
-        ColumnStyles.Add (new ColumnStyle (SizeType.Percent, 50));
+        ColumnStyles.Add (new ColumnStyle (SizeType.Percent, 50) { MinWidth = 120, MaxWidth = 220 });
         ColumnStyles.Add (new ColumnStyle (SizeType.Percent, 50));
 
-        RowStyles.Add (new RowStyle (SizeType.Percent, 20));
+        RowStyles.Add (new RowStyle (SizeType.Percent, 20) { MinHeight = 60, MaxHeight = 96 });
         RowStyles.Add (new RowStyle (SizeType.Percent, 20));
         RowStyles.Add (new RowStyle (SizeType.Percent, 20));
         RowStyles.Add (new RowStyle (SizeType.Percent, 20));
@@ -44,12 +44,13 @@ public class TableLayoutPanelPanel : TableLayoutPanel
     {
         var panel = new Panel { Height = 100, Width = 100, Dock = DockStyle.Fill, Margin = new Padding(3, 5, 9, 7) };
         panel.Style.BackgroundColor = color;
-        panel.Controls.Add(new Label { Dock = DockStyle.Fill, Multiline = true,
+        var label = panel.Controls.Add(new Label { Dock = DockStyle.Fill, Multiline = true,
             Text = $"logical ({row}, {col}) · مرحبا · שלום" + (row == RowCount - 1 ? "\nColumnSpan = 2" : ""),
             TextAlign = ContentAlignment.MiddleCenter });
+        label.Style.BackgroundColor = color;
         if (row == 0 && col == 0) {
             var direction = panel.Controls.Add(new Button { Dock = DockStyle.Top, Height = 36,
-                Text = "RTL / LTR", Name = "ToggleTableRtl" });
+                Text = "RTL / LTR (120–220)", Name = "ToggleTableRtl" });
             direction.Click += (_, _) => RightToLeft = RightToLeft == RightToLeft.Yes ? RightToLeft.No : RightToLeft.Yes;
         }
 

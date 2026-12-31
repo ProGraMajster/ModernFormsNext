@@ -393,6 +393,24 @@ public sealed class CSharpDesignerGenerator
                 continue;
             }
 
+            if (IsType(control, "TableLayoutPanel") && property.Key is "ColumnStyles" or "RowStyles")
+            {
+                if (property.Value.Kind != DesignPropertyValueKind.String
+                    || !TableTrackDesignValue.TryRead(property.Value.Value as string, out var tracks))
+                {
+                    validation.AddError($"Invalid {control.Name}.{property.Key}. {TableTrackDesignValue.Format}");
+                    continue;
+                }
+                foreach (var track in tracks)
+                {
+                    string maximum = track.Maximum is float limit ? FloatLiteral(limit) : "null";
+                    writer.WriteLine($"        {controlExpression}.{property.Key}.Add(new global::ModernFormsNext.{property.Key[..^1]}(global::ModernFormsNext.SizeType.{track.Mode}, {FloatLiteral(track.Size)}, {FloatLiteral(track.Minimum)}, {maximum}));");
+                }
+                continue;
+
+                static string FloatLiteral(float value) => value.ToString("R", CultureInfo.InvariantCulture) + "F";
+            }
+
             if (GeneratedControlProperties.Contains(property.Key) || DesignerOnlyProperties.Contains(property.Key))
                 continue;
 

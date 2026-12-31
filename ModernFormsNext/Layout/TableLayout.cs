@@ -107,16 +107,24 @@ internal partial class TableLayout : LayoutEngine
         containerSize.Width = Math.Max (containerSize.Width, 1);
         containerSize.Height = Math.Max (containerSize.Height, 1);
 
-        var usedSpace = ApplyStyles (containerInfo, containerSize, /*measureOnly=*/false);
-        ExpandLastElement (containerInfo, usedSpace, containerSize);
-        var displayRect = (RectangleF)container.DisplayRectangle;
-        displayRect.Inflate (-(cellBorderWidth / 2.0f), -(cellBorderWidth) / 2.0f);
-        SetElementBounds (containerInfo, displayRect);
+        // Layout requests made by a child during measurement or placement are
+        // deferred by Control. Reconcile changed ranges iteratively, without recursion.
+        var axes = containerInfo.Bounds;
+        for (int attempt = 0; attempt < MaxTrackPasses; attempt++) {
+            int version = containerInfo.BoundsVersion;
+            var usedSpace = ApplyStyles (containerInfo, containerSize, axes, measureOnly: false);
+            ExpandLastElement (containerInfo, usedSpace, containerSize, axes);
+            var displayRect = (RectangleF)container.DisplayRectangle;
+            displayRect.Inflate (-(cellBorderWidth / 2.0f), -(cellBorderWidth) / 2.0f);
+            SetElementBounds (containerInfo, displayRect, axes.Any);
+            if (version == containerInfo.BoundsVersion) break;
+            axes = containerInfo.Bounds;
+        }
 
         // ScrollableControl will first try to get the layoutbounds from the derived control when
         // trying to figure out if ScrollBars should be added.
-        CommonProperties.SetLayoutBounds (containerInfo.Container, new Size (SumStrips (containerInfo.Columns, 0, containerInfo.Columns.Length),
-                                                        SumStrips (containerInfo.Rows, 0, containerInfo.Rows.Length)));
+        CommonProperties.SetLayoutBounds (containerInfo.Container, new Size (SumStrips (containerInfo.Columns, 0, containerInfo.Columns.Length, axes.Columns),
+                                                        SumStrips (containerInfo.Rows, 0, containerInfo.Rows.Length, axes.Rows)));
 
         return CommonProperties.GetAutoSize (container);
     }
@@ -132,7 +140,11 @@ internal partial class TableLayout : LayoutEngine
     ///  caching for performance reasons.
     /// </summary>
     internal override Size GetPreferredSize (IArrangedElement container, Size proposedConstraints)
+        => MeasureTracks (container, proposedConstraints, out _);
+
+    internal Size MeasureTracks (IArrangedElement container, Size proposedConstraints, out BoundAxes measured)
     {
+        measured = default;
         var containerInfo = GetContainerInfo (container);
 
         // PERF: Optimizing nested table layouts.
@@ -140,7 +152,7 @@ internal partial class TableLayout : LayoutEngine
         // if the table layout is nested, this becomes pretty nasty, as we don't cache row, column
         // assignments in preferred size.
         // GPS(0,1) GPS(1,0) should return same as GPS(0,0)- if that's already cached return it.
-        var oldWidth = -1f;
+        float? measuredWidth = null;
         var prefSize = containerInfo.GetCachedPreferredSize (proposedConstraints, out var isCacheValid);
 
         if (isCacheValid)
@@ -154,15 +166,15 @@ internal partial class TableLayout : LayoutEngine
         var cellBorderWidth = containerInfo.CellBorderWidth;
 
         //pretend the last column is the size of the container if it is absolutely sized
-        if (containerInfo.MaxColumns == 1 && containerInfo.ColumnStyles.Count > 0 && containerInfo.ColumnStyles[0].SizeType == SizeType.Absolute) {
+        if (!containerInfo.Bounds.Any && containerInfo.MaxColumns == 1 && containerInfo.ColumnStyles.Count > 0 && containerInfo.ColumnStyles[0].SizeType == SizeType.Absolute) {
             //shrink the size of the display rectangle so that we have space to draw the border
             var containerSize = container.DisplayRectangle.Size - new Size (cellBorderWidth * 2, cellBorderWidth * 2);
 
             //make sure our sizes are non-negative
             containerSize.Width = Math.Max (containerSize.Width, 1);
             containerSize.Height = Math.Max (containerSize.Height, 1);
-            oldWidth = containerInfo.ColumnStyles[0].Size;
-            containerInfo.ColumnStyles[0].SetSize (Math.Max (oldWidth, Math.Min (proposedConstraints.Width, containerSize.Width)));
+            var oldWidth = containerInfo.ColumnStyles[0].Size;
+            measuredWidth = Math.Max (oldWidth, Math.Min (proposedConstraints.Width, containerSize.Width));
         }
 
         //notice we always assign rows and columns here since the user may change the properties of the table while the layout is
@@ -181,12 +193,19 @@ internal partial class TableLayout : LayoutEngine
         if (tempInfo.Rows is not null && containerInfo.Rows is not null && (tempInfo.Rows.Length != containerInfo.Rows.Length))
             ClearCachedAssignments (containerInfo);
 
-        prefSize = ApplyStyles (tempInfo, proposedConstraints, /*measureOnly=*/true);
-        //prefSize = MeasureStyles(tempInfo);
+        for (int attempt = 0; attempt < MaxTrackPasses; attempt++) {
+            int version = containerInfo.BoundsVersion;
+            // A bounded preferred query needs both natural dimensions for
+            // wrapping. Arrangement still selects a policy per axis.
+            bool natural = tempInfo.Bounds.Any;
+            prefSize = ApplyStyles (tempInfo, proposedConstraints, new BoundAxes (natural, natural), measureOnly: true, measuredWidth);
+            if (version == containerInfo.BoundsVersion) break;
+        }
 
-        //restores the old strip size
-        if (oldWidth >= 0)
-            containerInfo.ColumnStyles[0].SetSize (oldWidth);
+        var axes = tempInfo.Bounds;
+        if (axes.Any)
+            measured = new BoundAxes (axes.Columns || NeedsCrossMeasurement (tempInfo, columns: true),
+                axes.Rows || NeedsCrossMeasurement (tempInfo, columns: false));
 
         //add back the padding for the cell border
         return (prefSize + cellBorderSize);
@@ -207,15 +226,15 @@ internal partial class TableLayout : LayoutEngine
     /// <summary>
     ///  ExpandLastElement: expands the row/column to fill the rest of the space in the container.
     /// </summary>
-    private void ExpandLastElement (ContainerInfo containerInfo, Size usedSpace, Size totalSpace)
+    private void ExpandLastElement (ContainerInfo containerInfo, Size usedSpace, Size totalSpace, BoundAxes axes)
     {
         var rows = containerInfo.Rows;
         var cols = containerInfo.Columns;
 
-        if (cols.Length != 0 && totalSpace.Width > usedSpace.Width)
+        if (!axes.Columns && cols.Length != 0 && totalSpace.Width > usedSpace.Width)
             cols[cols.Length - 1].MinSize += totalSpace.Width - usedSpace.Width;
 
-        if (rows.Length != 0 && totalSpace.Height > usedSpace.Height)
+        if (!axes.Rows && rows.Length != 0 && totalSpace.Height > usedSpace.Height)
             rows[rows.Length - 1].MinSize += totalSpace.Height - usedSpace.Height;
     }
 
@@ -541,13 +560,13 @@ internal partial class TableLayout : LayoutEngine
         return false;
     }
 
-    private Size ApplyStyles (ContainerInfo containerInfo, Size proposedConstraints, bool measureOnly)
+    private Size ApplyStyles (ContainerInfo containerInfo, Size proposedConstraints, BoundAxes axes, bool measureOnly, float? measuredWidth = null)
     {
         var preferredSize = Size.Empty;
 
         //allocate space for all absolutely sized strips. Set the size of the rest of the strips to 0.
-        InitializeStrips (containerInfo.Columns, containerInfo.ColumnStyles);
-        InitializeStrips (containerInfo.Rows, containerInfo.RowStyles);
+        InitializeStrips (containerInfo.Columns, containerInfo.ColumnStyles, axes.Columns, measuredWidth);
+        InitializeStrips (containerInfo.Rows, containerInfo.RowStyles, axes.Rows);
 
         // perf optimization - detect if we should worry about column spans
         containerInfo.ChildHasColumnSpan = false;
@@ -566,21 +585,26 @@ internal partial class TableLayout : LayoutEngine
             }
         }
 
-        preferredSize.Width = InflateColumns (containerInfo, proposedConstraints, measureOnly);
-        var expandLastElementWidth = Math.Max (0, proposedConstraints.Width - preferredSize.Width);
-        preferredSize.Height = InflateRows (containerInfo, proposedConstraints, expandLastElementWidth, measureOnly);
+        preferredSize.Width = InflateColumns (containerInfo, proposedConstraints, measureOnly, axes);
+        var expandLastElementWidth = axes.Columns ? 0 : Math.Max (0, proposedConstraints.Width - preferredSize.Width);
+        preferredSize.Height = InflateRows (containerInfo, proposedConstraints, expandLastElementWidth, measureOnly, axes);
         return preferredSize;
     }
 
     //allocate space for all absolutely sized strips. Set the size of the rest of the strips to 0.
-    private void InitializeStrips (Strip[] strips, IList styles)
+    private void InitializeStrips (Strip[] strips, IList styles, bool bounded, float? measuredWidth = null)
     {
         Strip strip;
         for (int i = 0; i < strips.Length; i++) {
             var style = i < styles.Count ? (TableLayoutStyle)styles[i]! : null;
             strip = strips[i];
-            if (style is not null && style.SizeType == SizeType.Absolute) {
-                strip.MinSize = (int)Math.Round ((double)((TableLayoutStyle)styles[i]!).Size);
+            if (bounded) {
+                int floor = Pixels (style?.Minimum ?? 0);
+                strip.MinSize = style?.SizeType == SizeType.Absolute
+                    ? Math.Clamp (Pixels (style.Size), floor, Limit (style)) : floor;
+                strip.MaxSize = strip.MinSize;
+            } else if (style is not null && style.SizeType == SizeType.Absolute) {
+                strip.MinSize = (int)Math.Round ((double)(i == 0 ? measuredWidth ?? style.Size : style.Size));
                 strip.MaxSize = strip.MinSize;
             } else {
                 strip.MinSize = 0;
@@ -592,8 +616,9 @@ internal partial class TableLayout : LayoutEngine
         }
     }
 
-    private int InflateColumns (ContainerInfo containerInfo, Size proposedConstraints, bool measureOnly)
+    private int InflateColumns (ContainerInfo containerInfo, Size proposedConstraints, bool measureOnly, BoundAxes axes)
     {
+        bool bounded = axes.Columns;
         var dontHonorConstraint = measureOnly;
 
         var sortedChildren = containerInfo.ChildrenInfo;
@@ -628,11 +653,33 @@ internal partial class TableLayout : LayoutEngine
 
             // since InitializeStrips already allocated absolutely sized columns, we can skip over them
             if (columnSpan > 1 || !IsAbsolutelySized (layoutInfo.ColumnStart, containerInfo.ColumnStyles)) {
+                if (bounded) {
+                    var margins = CommonProperties.GetMargin (element);
+                    int height = 0;
+                    bool fixedHeight = true;
+                    int end = Math.Min (layoutInfo.RowStart + layoutInfo.RowSpan, containerInfo.Rows.Length);
+                    for (int row = layoutInfo.RowStart; row < end; row++) {
+                        var style = StyleAt (containerInfo.RowStyles, row);
+                        if (style?.SizeType != SizeType.Absolute && style?.Maximum != (style?.Minimum ?? 0)) {
+                            fixedHeight = false;
+                            break;
+                        }
+                        height = Pixels ((long)height + containerInfo.Rows[row].MinSize);
+                    }
+                    // A zero proposal means unconstrained, even for a collapsed fixed row.
+                    height = fixedHeight ? Math.Max (1, height + (end - layoutInfo.RowStart - 1) * containerInfo.CellBorderWidth - margins.Vertical) : 0;
+                    int desired = GetElementSize (element, new Size (0, height)).Width;
+                    ReserveSpan (containerInfo.ColumnStyles, containerInfo.Columns, layoutInfo.ColumnStart,
+                        Math.Min (layoutInfo.ColumnStart + columnSpan, containerInfo.Columns.Length),
+                        (long)desired + margins.Horizontal, containerInfo.CellBorderWidth);
+                    continue;
+                }
+
                 int minWidth = 0, maxWidth = 0;
                 // optimize for the case where one of the parameters is known.
                 if ((columnSpan == 1 && layoutInfo.RowSpan == 1) &&
                     (IsAbsolutelySized (layoutInfo.RowStart, containerInfo.RowStyles))) {
-                    var constrainingHeight = (int)containerInfo.RowStyles[layoutInfo.RowStart].Size;
+                    var constrainingHeight = axes.Rows ? containerInfo.Rows[layoutInfo.RowStart].MinSize : (int)containerInfo.RowStyles[layoutInfo.RowStart].Size;
                     minWidth = GetElementSize (element, new Size (0, constrainingHeight)).Width;
                     maxWidth = minWidth;
                 } else {
@@ -650,6 +697,9 @@ internal partial class TableLayout : LayoutEngine
                 DistributeSize (containerInfo.ColumnStyles, containerInfo.Columns, layoutInfo.ColumnStart, colStop, minWidth, maxWidth, containerInfo.CellBorderWidth);
             }
         }
+
+        if (bounded)
+            return AllocateBounded (containerInfo.ColumnStyles, containerInfo.Columns, proposedConstraints.Width, containerInfo.CellBorderWidth, measureOnly);
 
         var width = DistributeStyles (containerInfo.CellBorderWidth, containerInfo.ColumnStyles, containerInfo.Columns, proposedConstraints.Width, dontHonorConstraint);
 
@@ -699,8 +749,9 @@ internal partial class TableLayout : LayoutEngine
         return width;
     }
 
-    private int InflateRows (ContainerInfo containerInfo, Size proposedConstraints, int expandLastElementWidth, bool measureOnly)
+    private int InflateRows (ContainerInfo containerInfo, Size proposedConstraints, int expandLastElementWidth, bool measureOnly, BoundAxes axes)
     {
+        bool bounded = axes.Rows;
         bool dontHonorConstraint = measureOnly;
 
         var sortedChildren = containerInfo.ChildrenInfo;
@@ -736,21 +787,33 @@ internal partial class TableLayout : LayoutEngine
 
             // we can skip over absolute row styles, as they've been preallocated
             if (rowSpan > 1 || !IsAbsolutelySized (layoutInfo.RowStart, containerInfo.RowStyles)) {
-                var currentWidth = SumStrips (containerInfo.Columns, layoutInfo.ColumnStart, layoutInfo.ColumnSpan);
+                var currentWidth = SumStrips (containerInfo.Columns, layoutInfo.ColumnStart, layoutInfo.ColumnSpan, axes.Columns);
                 //make sure that the total width is the actual final width to avoid
                 //inconsistency of width between the ApplyStyles and SetElementBounds
                 // Only apply when there is one multiple percentage column
-                if (!dontHonorConstraint && layoutInfo.ColumnStart + layoutInfo.ColumnSpan >= containerInfo.MaxColumns && !multiplePercent)
+                if (!axes.Columns && !dontHonorConstraint && layoutInfo.ColumnStart + layoutInfo.ColumnSpan >= containerInfo.MaxColumns && !multiplePercent)
                     currentWidth += expandLastElementWidth;
 
                 // since we know the width at this point, use that as the constraining width.
                 var margin = CommonProperties.GetMargin (element);
-                var minHeight = GetElementSize (element, new Size (currentWidth - margin.Horizontal, 0)).Height + margin.Vertical;
+                if (bounded) {
+                    int width = Math.Max (1, currentWidth - margin.Horizontal - containerInfo.CellBorderWidth);
+                    int height = GetElementSize (element, new Size (width, 0)).Height;
+                    ReserveSpan (containerInfo.RowStyles, containerInfo.Rows, layoutInfo.RowStart,
+                        Math.Min (layoutInfo.RowStart + rowSpan, containerInfo.Rows.Length),
+                        (long)height + margin.Vertical, containerInfo.CellBorderWidth);
+                    continue;
+                }
+                int proposal = axes.Columns ? Math.Max (1, currentWidth - margin.Horizontal - containerInfo.CellBorderWidth) : currentWidth - margin.Horizontal;
+                var minHeight = GetElementSize (element, new Size (proposal, 0)).Height + margin.Vertical;
                 var maxHeight = minHeight;
                 var rowStop = Math.Min (layoutInfo.RowStart + layoutInfo.RowSpan, containerInfo.Rows.Length);
                 DistributeSize (containerInfo.RowStyles, containerInfo.Rows, layoutInfo.RowStart, rowStop, minHeight, maxHeight, containerInfo.CellBorderWidth);
             }
         }
+
+        if (bounded)
+            return AllocateBounded (containerInfo.RowStyles, containerInfo.Rows, proposedConstraints.Height, containerInfo.CellBorderWidth, measureOnly);
 
         return DistributeStyles (containerInfo.CellBorderWidth, containerInfo.RowStyles, containerInfo.Rows, proposedConstraints.Height, dontHonorConstraint);
     }
@@ -763,13 +826,13 @@ internal partial class TableLayout : LayoutEngine
             return CommonProperties.GetSpecifiedBounds (element).Size;
     }
 
-    internal int SumStrips (Strip[] strips, int start, int span)
+    internal int SumStrips (Strip[] strips, int start, int span, bool bounded = false)
     {
         var size = 0;
 
         for (var i = start; i < Math.Min (start + span, strips.Length); i++) {
             var strip = strips[i];
-            size += strip.MinSize;
+            size = bounded ? (int)Math.Min (CoordinateLimit, (long)size + strip.MinSize) : size + strip.MinSize;
         }
 
         return size;
@@ -1033,7 +1096,7 @@ internal partial class TableLayout : LayoutEngine
         return usedSpace;
     }
 
-    private void SetElementBounds (ContainerInfo containerInfo, RectangleF displayRectF)
+    private void SetElementBounds (ContainerInfo containerInfo, RectangleF displayRectF, bool bounded)
     {
         var cellBorderWidth = containerInfo.CellBorderWidth;
 
@@ -1045,7 +1108,7 @@ internal partial class TableLayout : LayoutEngine
             // Logical columns occupy the full positive content range. Mirroring around the
             // viewport alone would strand overflowing cells left of scroll position zero.
             displayRectF.Width = Math.Max(displayRectF.Width,
-                SumStrips(containerInfo.Columns, 0, containerInfo.Columns.Length));
+                SumStrips(containerInfo.Columns, 0, containerInfo.Columns.Length, bounded));
         }
         var displayRect = Rectangle.Truncate (displayRectF);
 
@@ -1087,7 +1150,8 @@ internal partial class TableLayout : LayoutEngine
             var colStop = currentCol + layoutInfo.ColumnSpan;
             var width = 0;
             for (; currentCol < colStop && currentCol < containerInfo.Columns.Length; currentCol++) {
-                width += containerInfo.Columns[currentCol].MinSize;
+                int length = containerInfo.Columns[currentCol].MinSize;
+                width = bounded ? (int)Math.Min (CoordinateLimit, (long)width + length) : width + length;
             }
 
             if (isContainerRTL) {
@@ -1099,9 +1163,15 @@ internal partial class TableLayout : LayoutEngine
             var rowStop = currentRow + layoutInfo.RowSpan;
             var height = 0;
             for (var rowIndex = currentRow; rowIndex < rowStop && rowIndex < containerInfo.Rows.Length; rowIndex++) {
-                height += containerInfo.Rows[rowIndex].MinSize;
+                int length = containerInfo.Rows[rowIndex].MinSize;
+                height = bounded ? (int)Math.Min (CoordinateLimit, (long)height + length) : height + length;
             }
 
+            // Several very large minima can put a later cell outside Int32 coordinates.
+            if (bounded) {
+                startX = Math.Clamp (startX, -CoordinateLimit, CoordinateLimit);
+                top = Math.Clamp (top, -CoordinateLimit, CoordinateLimit);
+            }
             var cellBounds = new Rectangle ((int)(startX + cellBorderWidth / 2.0f), (int)(top + cellBorderWidth / 2.0f), width - cellBorderWidth, height - cellBorderWidth);
 
             // We laid out the rows and columns with the element's margins included.

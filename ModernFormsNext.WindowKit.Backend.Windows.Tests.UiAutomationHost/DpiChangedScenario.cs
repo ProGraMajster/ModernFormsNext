@@ -22,6 +22,7 @@ internal static class DpiChangedScenario
                         RetireWindow(systemChrome, false);
                         RetireWindow(systemChrome, true);
                     }
+                    TableTracks();
                 }
                 catch (Exception error) { failure = error; }
                 finally { owner.Close(); }
@@ -32,6 +33,49 @@ internal static class DpiChangedScenario
             return 0;
         }
         catch (Exception error) { Console.Error.WriteLine(error); return 1; }
+    }
+
+    private static void TableTracks()
+    {
+        // MainForm loads the Gallery's copied Images folder relative to its process.
+        string previousDirectory = Environment.CurrentDirectory;
+        ControlGallery.MainForm gallery;
+        try {
+            Environment.CurrentDirectory = AppContext.BaseDirectory;
+            gallery = new ControlGallery.MainForm { Size = new Size(900, 650) };
+        }
+        finally { Environment.CurrentDirectory = previousDirectory; }
+        using var form = gallery;
+        var tree = form.Controls.OfType<TreeView>().Single();
+        tree.SelectedItem = tree.Items.Cast<TreeViewItem>().Single(item => item.Text == "TableLayoutPanel");
+        form.Show();
+        var table = form.Controls.OfType<ControlGallery.Panels.TableLayoutPanelPanel>().Single();
+        Require(table.Dock == DockStyle.Fill && table.Width == form.ClientSize.Width - tree.Width, "Gallery selection did not fill the content area.");
+        // Keep a known viewport even on agents whose native work area is small.
+        table.Dock = DockStyle.None;
+        table.Size = new Size(600, 400);
+        nint hwnd = form.PlatformHandle.Handle;
+        foreach (int dpi in new[] { 96, 216, 96 }) {
+            ApplyDpi(hwnd, dpi);
+            Require(table.DeviceDpi == dpi, "Gallery did not receive native scale.");
+            table.Width = 600;
+            Require(table.GetColumnWidths().SequenceEqual(new[] { 220, 380 }), "Gallery column cap failed.");
+            Require(table.GetRowHeights()[0] == 80, "Gallery row height changed with DPI.");
+            var first = table.GetControlFromPosition(0, 0)!;
+            Require(first.Width == 208, "Gallery margins changed with DPI.");
+            var toggle = first.Controls.OfType<Button>().Single();
+            toggle.PerformClick();
+            Require(table.RightToLeft == RightToLeft.Yes, "Gallery direction button did not run.");
+            Require(first.Left == 600 - 220 + 9, "Gallery RTL position failed.");
+            table.Width = 320;
+            Require(table.GetColumnWidths().SequenceEqual(new[] { 160, 160 }), "Gallery resize failed.");
+            toggle.PerformClick();
+            Require(table.RightToLeft == RightToLeft.No, "Gallery direction reset failed.");
+            table.Invalidate();
+            _ = UpdateWindow(hwnd);
+            Console.WriteLine($"DPI_CHANGED:TABLE:{dpi}");
+        }
+        form.Close();
     }
 
     private static void Transitions(bool systemChrome)

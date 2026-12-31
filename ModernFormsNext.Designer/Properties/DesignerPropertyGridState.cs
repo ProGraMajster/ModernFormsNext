@@ -948,6 +948,27 @@ internal sealed partial class DesignerPropertyGridState
     private void AddSpecialContainerDescriptors(List<DesignerPropertyDescriptor> descriptors, DesignControlNode node)
     {
         descriptors.Add(InteractionEffectsProperty(node.Properties));
+        if (DesignerSpecialContainers.IsTableLayoutPanel(node))
+        {
+            foreach (string key in new[] { "ColumnStyles", "RowStyles" })
+            {
+                descriptors.Add(new DesignerPropertyDescriptor
+                {
+                    Name = key, DisplayName = key, Category = "Layout", ValueType = typeof(string),
+                    Description = (key == "ColumnStyles" ? "Width, MinWidth, MaxWidth. " : "Height, MinHeight, MaxHeight. ")
+                        + TableTrackDesignValue.Format + " Clear to reset.",
+                    GetValue = () => node.Properties.TryGetValue(key, out var value) ? value.Value : string.Empty,
+                    CommitText = text =>
+                    {
+                        if (string.IsNullOrWhiteSpace(text)) node.Properties.Remove(key);
+                        else if (TableTrackDesignValue.TryRead(text, out var tracks))
+                            node.Properties[key] = DesignPropertyValue.FromString(string.Join(";", tracks));
+                        else return (false, TableTrackDesignValue.Format);
+                        return (true, null);
+                    }
+                });
+            }
+        }
         descriptors.Add(AnimationRecipeProperty(node.Properties));
         AddAnimationDescriptors(descriptors, node.Properties);
 

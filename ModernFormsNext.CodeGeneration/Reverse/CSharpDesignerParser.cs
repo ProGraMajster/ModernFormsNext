@@ -362,6 +362,8 @@ public sealed class CSharpDesignerParser
             return;
         }
 
+        if (TryReadTableCall(invocation)) return;
+
         if (TryProcessInteractionEffectAdd(invocation, document) || TryProcessVisualStateTransitionAdd(invocation, document))
             return;
 
@@ -372,6 +374,49 @@ public sealed class CSharpDesignerParser
         }
 
         AddUnsupported(invocation, "Unsupported method call in InitializeComponent.");
+    }
+
+    private bool TryReadTableCall(InvocationExpressionSyntax invocation)
+    {
+        if (invocation.Expression is not MemberAccessExpressionSyntax call) return false;
+        var args = invocation.ArgumentList.Arguments;
+        if (args.Any(a => a.NameColon is not null || a.RefKindKeyword.RawKind != 0)) return false;
+        string method = call.Name.Identifier.ValueText;
+        if (method is "SetColumn" or "SetRow" or "SetColumnSpan" or "SetRowSpan"
+            && syntaxReader.GetObjectReferenceName(call.Expression) is { } parent
+            && nodes.TryGetValue(parent, out var table) && IsType(table.TypeName, "TableLayoutPanel")
+            && args.Count == 2 && syntaxReader.GetObjectReferenceName(args[0].Expression) is { } child
+            && nodes.TryGetValue(child, out var node)
+            && args[1].Expression is LiteralExpressionSyntax { Token.Value: int index }
+            && index >= (method.EndsWith("Span", StringComparison.Ordinal) ? 1 : 0))
+            return node.Properties.TryAdd("Table" + method[3..], DesignPropertyValue.FromInt32(index));
+
+        if (method != "Add" || call.Expression is not MemberAccessExpressionSyntax collection
+            || collection.Name.Identifier.ValueText is not ("ColumnStyles" or "RowStyles")
+            || syntaxReader.GetObjectReferenceName(collection.Expression) is not { } owner
+            || !nodes.TryGetValue(owner, out var target) || !IsType(target.TypeName, "TableLayoutPanel")
+            || args.Count != 1 || args[0].Expression is not ObjectCreationExpressionSyntax { Initializer: null } creation)
+            return false;
+
+        string key = collection.Name.Identifier.ValueText;
+        if (creation.Type.ToString() != "global::ModernFormsNext." + key[..^1]
+            || creation.ArgumentList?.Arguments is not [var mode, var size, var min, var max]
+            || creation.ArgumentList.Arguments.Any(a => a.NameColon is not null || a.RefKindKeyword.RawKind != 0)
+            || mode.Expression is not MemberAccessExpressionSyntax policy
+            || policy.Expression.ToString() != "global::ModernFormsNext.SizeType"
+            || size.Expression is not LiteralExpressionSyntax { Token.Value: float declaration }
+            || min.Expression is not LiteralExpressionSyntax { Token.Value: float minimum }
+            || !(max.Expression.IsKind(SyntaxKind.NullLiteralExpression)
+                || max.Expression is LiteralExpressionSyntax { Token.Value: float }))
+            return false;
+
+        var track = new TableTrackDesignValue(policy.Name.Identifier.ValueText, declaration, minimum,
+            max.Expression is LiteralExpressionSyntax literal ? (float?)literal.Token.Value : null);
+        string text = track.ToString();
+        if (!TableTrackDesignValue.TryRead(text, out _)) return false;
+        if (target.Properties.TryGetValue(key, out var existing)) text = existing.Value + ";" + text;
+        target.Properties[key] = DesignPropertyValue.FromString(text);
+        return true;
     }
 
     private void ReadControlConstructor(string name, ExpressionSyntax expression, SyntaxNode syntax)

@@ -37,6 +37,35 @@ public class TableLayoutPanel : Panel, IExtenderProvider
         _tableLayoutSettings = TableLayout.CreateSettings (this);
     }
 
+    private bool measuringTracks;
+
+    /// <summary>Measures bounded tracks with their child spans and padding, or uses the original panel measurement when no limits are set.</summary>
+    /// <param name="proposedSize">Available logical pixels. Zero means unconstrained on that axis.</param>
+    /// <returns>The preferred table size. Fixed sizes and minima may exceed the proposal.</returns>
+    /// <remarks>Each unbounded axis keeps the original live-bounds result unless an AutoSize
+    /// child requires cross-axis measurement against an active limit or a bounded nested table.
+    /// A recursive query during measurement returns the current size without remeasuring children.</remarks>
+    public override Size GetPreferredSize (Size proposedSize)
+    {
+        if (_tableLayoutSettings is null || !TableLayout.GetContainerInfo (this).Bounds.Any)
+            return base.GetPreferredSize (proposedSize);
+        if (measuringTracks) return Size;
+        measuringTracks = true;
+        try {
+            var proposal = ApplySizeConstraints (LayoutUtils.ConvertZeroToUnbounded (proposedSize));
+            var inner = new Size (Math.Max (1, proposal.Width - Padding.Horizontal), Math.Max (1, proposal.Height - Padding.Vertical));
+            var preferred = ApplySizeConstraints (TableLayout.Instance.MeasureTracks (this, inner, out var axes) + Padding.Size);
+            if (!axes.Columns || !axes.Rows) {
+                var legacy = base.GetPreferredSize (proposedSize);
+                if (!axes.Columns) preferred.Width = legacy.Width;
+                if (!axes.Rows) preferred.Height = legacy.Height;
+            }
+            return preferred;
+        } finally {
+            measuringTracks = false;
+        }
+    }
+
     /// <inheritdoc/>
     public override LayoutEngine LayoutEngine => TableLayout.Instance;
 

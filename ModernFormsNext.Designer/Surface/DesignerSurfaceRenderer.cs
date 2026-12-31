@@ -791,6 +791,26 @@ internal sealed class DesignerSurfaceRenderer : IDisposable
         {
             var propertyPath = NormalizeRuntimePropertyPath(property.Key);
 
+            if (control is TableLayoutPanel table && property.Key is "RowStyles" or "ColumnStyles")
+            {
+                if (property.Value.Kind != DesignPropertyValueKind.String
+                    || !TableTrackDesignValue.TryRead(property.Value.Value as string, out var tracks))
+                {
+                    propertyErrors.Add(TableTrackDesignValue.Format);
+                    continue;
+                }
+                foreach (var track in tracks)
+                {
+                    var mode = Enum.Parse<SizeType>(track.Mode);
+                    if (property.Key == "RowStyles")
+                        table.RowStyles.Add(new RowStyle(mode, track.Size, track.Minimum, track.Maximum));
+                    else
+                        table.ColumnStyles.Add(new ColumnStyle(mode, track.Size, track.Minimum, track.Maximum));
+                }
+                appliedCount++;
+                continue;
+            }
+
             // Keep the design context installed for the entire detached instance lifetime.
             if (propertyPath is nameof(Control.Site) || propertyPath.StartsWith("Site.", StringComparison.Ordinal))
             {

@@ -100,10 +100,20 @@ internal static class DesignerTablePreviewAdmission
         // of column spans when tall spans are clipped to a small fixed row count.
         if (grow == TableLayoutPanelGrowStyle.AddColumns)
             columnBound = Math.Max(columnBound, checked(columnPosition + spanCells));
+        columnBound = Math.Max(columnBound, StyleCount(table, "ColumnStyles"));
+        rowBound = Math.Max(rowBound, StyleCount(table, "RowStyles"));
         long attempts = grow == TableLayoutPanelGrowStyle.AddColumns || columns == 0 && rows > 0 ? columnBound : 1;
         long work = checked(checked((columnBound * rowBound) + spanCells)
             * Math.Max(1, table.Children.Count) * attempts);
         return (columnBound, rowBound, work);
+    }
+
+    private static int StyleCount(DesignControlNode table, string key)
+    {
+        if (!table.Properties.TryGetValue(key, out var value)) return 0;
+        if (value.Kind != DesignPropertyValueKind.String || value.Value is not string text)
+            throw new FormatException(TableTrackDesignValue.Format);
+        return checked(1 + text.Count(c => c == ';'));
     }
 
     private static int Read(DesignControlNode node, string property, int fallback, int minimum)

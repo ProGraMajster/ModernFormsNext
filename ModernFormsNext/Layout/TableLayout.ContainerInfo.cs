@@ -65,6 +65,10 @@ internal partial class TableLayout
         /// </summary>
         public IArrangedElement Container { get; }
 
+        internal int BoundsVersion { get; set; }
+
+        internal BoundAxes Bounds => new (HasBounds (ColumnStyles), HasBounds (RowStyles));
+
         public int CellBorderWidth { get; set; }
 
         /// <summary>
