@@ -1,5 +1,6 @@
 using System.Drawing;
 using ModernFormsNext;
+if (args is ["--pie-menu", var pieDpi]) { HighDpiScenario.RunPieMenu(int.Parse(pieDpi)); return; }
 if (args.Contains("--presentation-small", StringComparer.Ordinal)) { Environment.ExitCode = PresentationLifetimeScenario.Run(8); return; }
 if (args.Contains("--presentation-large", StringComparer.Ordinal)) { Environment.ExitCode = PresentationLifetimeScenario.Run(800); return; }
 

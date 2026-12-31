@@ -2250,7 +2250,7 @@ namespace ModernFormsNext
                 if (Enabled && !IsDisposed && !Disposing) {
                     Control? inputParent = Parent;
                     WindowBase? inputWindow = FindWindow();
-                    Capture = false;
+                    ReleasePointerCapture(e);
                     OnMouseUp (e);
                     if (!IsInputRouteCurrent(inputParent, inputWindow)) {
                         // The callback may have destroyed or moved this route. Drop the
@@ -2267,6 +2267,9 @@ namespace ModernFormsNext
                 }
             }
         }
+
+        // An additional contact may release while another pointer still owns a gesture.
+        internal virtual void ReleasePointerCapture(MouseEventArgs e) => Capture = false;
 
         // Platform touch hosts can lose a pointer without receiving a normal mouse-up transition
         // (for example when Android starts scrolling, detaches a surface, or cancels a gesture).

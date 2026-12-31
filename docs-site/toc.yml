@@ -192,6 +192,8 @@
       href: content/docs/controls/print-preview-control.md
     - name: PrintPreviewDialog
       href: content/docs/controls/print-preview-dialog.md
+    - name: PieMenu
+      href: content/docs/controls/pie-menu.md
     - name: ProgressBar
       href: content/docs/controls/progress-bar.md
   - name: Components

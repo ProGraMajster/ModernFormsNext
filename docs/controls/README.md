@@ -100,6 +100,7 @@ type.
 | --- | --- | --- | --- |
 | `ModernFormsNext.ContextMenu` | `MenuDropDown` | Windows / experimental Android host | [ContextMenu](context-menu.md) |
 | `ModernFormsNext.Menu` | `MenuBase` | Windows / experimental Android | [Menu](menu.md) |
+| `ModernFormsNext.PieMenu` | `Control` | Windows / experimental Android | [PieMenu](pie-menu.md) |
 | `ModernFormsNext.MenuDropDown` | `MenuBase` | Windows / experimental Android host | [MenuDropDown](menu-drop-down.md) |
 | `ModernFormsNext.Ribbon` | `Control` | Windows / experimental Android | [Ribbon](ribbon.md) |
 | `ModernFormsNext.StatusBar` | `Control` | Windows / experimental Android | [StatusBar](status-bar.md) |

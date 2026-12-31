@@ -41,6 +41,7 @@ namespace ModernFormsNext
                 item.Parent = null;
 
             base.ClearItems();
+            (owner.AccessibilityOwnerControl as PieMenu)?.ItemsChanged();
             owner.AccessibilityOwnerControl?.NotifyAccessibilityClients(Accessibility.AccessibleEvents.Reorder);
         }
 
@@ -50,6 +51,7 @@ namespace ModernFormsNext
             base.InsertItem (index, item);
 
             item.Parent = owner;
+            (owner.AccessibilityOwnerControl as PieMenu)?.ItemsChanged();
             owner.AccessibilityOwnerControl?.NotifyAccessibilityClients(Accessibility.AccessibleEvents.Reorder);
         }
 
@@ -61,6 +63,7 @@ namespace ModernFormsNext
             base.RemoveItem (index);
 
             item.Parent = null;
+            (owner.AccessibilityOwnerControl as PieMenu)?.ItemsChanged();
             owner.AccessibilityOwnerControl?.NotifyAccessibilityClients(Accessibility.AccessibleEvents.Reorder);
         }
 
@@ -75,6 +78,7 @@ namespace ModernFormsNext
             base.SetItem (index, item);
 
             item.Parent = owner;
+            (owner.AccessibilityOwnerControl as PieMenu)?.ItemsChanged();
             owner.AccessibilityOwnerControl?.NotifyAccessibilityClients(Accessibility.AccessibleEvents.Reorder);
         }
     }

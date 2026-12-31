@@ -92,7 +92,7 @@ internal sealed class CommandSource(ICommandBindingTargetProvider owner) : IDisp
         return Refresh() && owner.Enabled;
     }
 
-    internal void Execute()
+    internal void Execute(Func<bool>? currentSelection = null)
     {
         VerifyAccess();
         if (!owner.Enabled)
@@ -103,7 +103,8 @@ internal sealed class CommandSource(ICommandBindingTargetProvider owner) : IDisp
         ICommand? current = command;
         object? currentParameter = parameter;
         int currentVersion = version;
-        if (current is not null && Refresh(out var invocation) && currentVersion == version && owner.Enabled)
+        if (current is not null && Refresh(out var invocation) && currentVersion == version && owner.Enabled &&
+            (currentSelection is null || currentSelection()))
         {
             // The sealed framework helper can consume this fresh guarded evaluation. Calling
             // its public Execute would evaluate again outside our fail-closed/version guard.
