@@ -89,7 +89,7 @@ internal static class VirtualizationCertificationScenario
         catch (Exception error) { Console.Error.WriteLine(error); return 1; }
     }
 
-    private static void ApplyDpi(nint hwnd, int dpi)
+    internal static void ApplyDpi(nint hwnd, int dpi)
     {
         if (!GetWindowRect(hwnd, out var rectangle)) throw new InvalidOperationException("Cannot read native bounds.");
         nint memory = Marshal.AllocHGlobal(Marshal.SizeOf<NativeRect>());

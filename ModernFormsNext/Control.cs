@@ -2586,21 +2586,27 @@ namespace ModernFormsNext
         {
             if (value != GetState (States.Visible)) {
                 SetState (States.Visible, value);
-                if (!value)
-                    RetireUnavailableFocus ();
-
-                // Hidden controls have no presentation surface to animate. Snap an active layout
-                // transition to its logical target so the shared scheduler does not retain idle
-                // work and showing the control later starts from current layout.
-                if (!value)
-                    ResetLayoutPresentationBounds (cancelScheduledAnimation: true);
-
-                if (Parent is not null)
-                    using (new LayoutTransaction (Parent, this, PropertyNames.Visible))
-                        OnVisibleChanged (EventArgs.Empty);
-                else
-                    OnVisibleChanged (EventArgs.Empty);
+                PublishVisibilityChange (value);
             }
+        }
+
+        // Paired surfaces commit both visibility bits before notifying focus or layout observers.
+        private protected void PublishVisibilityChange (bool value)
+        {
+            if (!value)
+                RetireUnavailableFocus ();
+
+            // Hidden controls have no presentation surface to animate. Snap an active layout
+            // transition to its logical target so the shared scheduler does not retain idle
+            // work and showing the control later starts from current layout.
+            if (!value)
+                ResetLayoutPresentationBounds (cancelScheduledAnimation: true);
+
+            if (Parent is not null)
+                using (new LayoutTransaction (Parent, this, PropertyNames.Visible))
+                    OnVisibleChanged (EventArgs.Empty);
+            else
+                OnVisibleChanged (EventArgs.Empty);
         }
 
         /// <summary>

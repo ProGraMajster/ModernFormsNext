@@ -9,6 +9,27 @@ namespace ModernFormsNext.Tests;
 public sealed class CollectionViewAccessibilityTests
 {
     [Fact]
+    public void HiddenCollectionRetiresCachedLogicalActionsAndSelectionUntilRestored()
+    {
+        using var view = new Probe { ItemsSource = new[] { "A", "B" }, SelectedIndex = 0 };
+        var root = view.AccessibilityObject;
+        var selected = root.GetSelected()!;
+        var peer = root.GetChild(1)!;
+        view.AccessibilityView = AccessibilityView.Hidden;
+        Assert.Null(root.GetSelected());
+        Assert.False(selected.State.HasFlag(AccessibleStates.Selected));
+        Assert.Null(peer.Parent);
+        Assert.Null(peer.Name);
+        Assert.Equal(AccessibleActions.None, peer.SupportedActions);
+        Assert.False(peer.PerformAction(AccessibleActions.Invoke));
+        Assert.Equal(0, view.SelectedIndex);
+        view.AccessibilityView = AccessibilityView.Default;
+        Assert.Same(peer, root.GetChild(1));
+        Assert.True(peer.PerformAction(AccessibleActions.Select));
+        Assert.Equal(1, view.SelectedIndex);
+    }
+
+    [Fact]
     public void CanonicalPeerPreservesDistinctDuplicateOccurrencesThroughIndexedMutations()
     {
         var value = new object();

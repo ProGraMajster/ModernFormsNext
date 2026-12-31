@@ -46,6 +46,7 @@ namespace ControlGallery
             tree.Items.Add ("ListView", ImageLoader.Get ("button.png"));
             tree.Items.Add ("Virtualization", ImageLoader.Get ("button.png"));
             tree.Items.Add ("CollectionView", ImageLoader.Get ("button.png"));
+            tree.Items.Add ("SemanticZoom", ImageLoader.Get ("button.png"));
             tree.Items.Add ("Carousel / Refresh", ImageLoader.Get ("button.png"));
             tree.Items.Add ("Search / Time", ImageLoader.Get ("button.png"));
             tree.Items.Add ("MarkdownEditor", ImageLoader.Get ("button.png"));
@@ -183,6 +184,8 @@ namespace ControlGallery
                     return new ListViewPanel ();
                 case "Virtualization":
                     return new VirtualizationPanel ();
+                case "SemanticZoom":
+                    return new SemanticZoomPanel ();
                 case "CollectionView":
                     return new CollectionViewPanel ();
                 case "Carousel / Refresh":

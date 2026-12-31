@@ -1,3 +1,6 @@
+using ModernFormsNext.Accessibility;
+using ModernFormsNext.WindowKit.Backend.Android.Accessibility;
+using ModernFormsNext.WindowKit.Platform.Accessibility;
 using ModernFormsNext.WindowKit.Backend.Android.Windowing;
 using ModernFormsNext.WindowKit.Backend.Lifecycle;
 using ModernFormsNext.WindowKit.Platform;
@@ -12,6 +15,62 @@ namespace ModernFormsNext.WindowKit.Backend.Android.Tests;
 [Collection(AndroidTextInputUiCollection.Name)]
 public sealed class AndroidWindowingContractTests
 {
+    [Theory]
+    [InlineData(1d)]
+    [InlineData(2.625d)]
+    public void SemanticZoomUsesAndroidTouchAndAccessibleActionsAcrossThemeAndTextChanges(double density)
+    {
+        using var f = new Fixture();
+        using var form = new Form();
+        var zoom = form.Controls.Add(new SemanticZoom { Dock = DockStyle.Fill, TransitionDuration = 130 });
+        zoom.Detail.ItemsSource = new[] { "Ada", "Ben" };
+        zoom.Overview.ItemsSource = new[] { "A", "B" };
+        zoom.Detail.SelectedIndex = 1;
+        zoom.SetMapping<int, char>(i => i, i => "AB"[i],
+            (i, _) => new(new SemanticZoomTarget<char>(i, "AB"[i])),
+            (c, _) => new(new SemanticZoomTarget<int>(c - 'A', c - 'A')));
+        AnimationScheduler.Default.Policy.ReducedMotion = true;
+        form.Show();
+        var window = Assert.IsType<AndroidWindowImpl>(form.window);
+        f.Host.Geometry(window, new(400, 300), density);
+        var input = (IWindowSurfaceInput)window.InputRoot!;
+        using var session = new AndroidAccessibilitySession((IPlatformAccessibilityHost)window.InputRoot!);
+        session.Attach();
+        var before = zoom.Detail.AccessibilityObject.GetChild(1)!;
+        int oldId = session.Register(PlatformAccessibleObjectAdapter.From(before)!);
+        Assert.True(oldId > 0);
+        var original = ThemeManager.Current.ActiveVariant;
+        try
+        {
+            Theme.SetBuiltInTheme(BuiltInTheme.Dark);
+            zoom.Font = new Font(Theme.UIFont.FamilyName, 22);
+            zoom.Detail.ItemSize = zoom.Overview.ItemSize = new(240, 52);
+            zoom.PerformLayout();
+            input.Pointer(1, WindowSurfacePointerAction.Down, new(310, 18));
+            input.Pointer(1, WindowSurfacePointerAction.Up, new(310, 18));
+            f.Loop.Drain();
+            Assert.Equal(SemanticZoomView.Overview, zoom.ActiveView);
+            Assert.Equal(1f, zoom.Overview.Opacity);
+            Assert.Equal(1, zoom.Overview.SelectedIndex);
+            Assert.True(zoom.Overview.GetItemContainer(1)!.Focused);
+            Assert.Null(before.Parent);
+            Assert.Null(session.Find(oldId));
+            Assert.Equal(density, form.Scaling);
+            Theme.SetBuiltInTheme(BuiltInTheme.Light);
+            var peer = zoom.AccessibilityObject.GetChild(2)!.GetChild(0)!;
+            Assert.Equal("A", peer.Name);
+            int id = session.Register(PlatformAccessibleObjectAdapter.From(peer)!);
+            Assert.True(id > 0);
+            Assert.True(session.Perform(id, AndroidAccessibilityMapper.ActionClick, null, visible: true));
+            Assert.True(zoom.Detail.Visible);
+            Assert.Equal("Ada", zoom.Detail.SelectedItem);
+            Assert.True(zoom.Detail.GetItemContainer(0)!.Focused);
+            Assert.False(peer.PerformAction(AccessibleActions.Invoke));
+            Assert.False(session.Perform(id, AndroidAccessibilityMapper.ActionClick, null, visible: true));
+        }
+        finally { Theme.SetBuiltInTheme(original == ThemeVariant.Dark ? BuiltInTheme.Dark : BuiltInTheme.Light); }
+    }
+
     [Theory]
     [InlineData(ApplicationLifetimeMode.MainWindowClosed)]
     [InlineData(ApplicationLifetimeMode.LastWindowClosed)]
