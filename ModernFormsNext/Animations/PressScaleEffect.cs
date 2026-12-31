@@ -12,6 +12,7 @@ public sealed class PressScaleEffect : InteractionEffect
     private Func<float, float> easing = Easings.CubicOut;
     private bool keyboardPressed;
     private float currentScale = 1f;
+    private int generation;
 
     /// <summary>Gets or sets the uniform held scale multiplier.</summary>
     public float PressedScale
@@ -40,6 +41,10 @@ public sealed class PressScaleEffect : InteractionEffect
     }
 
     /// <summary>Gets or sets the easing used in both directions.</summary>
+    /// <value>Defaults to <see cref="Easings.CubicOut"/>.</value>
+    /// <exception cref="ArgumentNullException">The assigned function is null.</exception>
+    /// <remarks>Positive finite scale overshoot is allowed. A nonpositive or overflowing
+    /// multiplier falls back to the requested press or release scale.</remarks>
     [Browsable(false)]
     public Func<float, float> Easing
     {
@@ -124,6 +129,7 @@ public sealed class PressScaleEffect : InteractionEffect
     {
         pointers.Clear();
         keyboardPressed = false;
+        generation++;
         base.CancelCore();
         currentScale = 1f;
         Target?.SetInteractionScale(this, 1f);
@@ -133,6 +139,7 @@ public sealed class PressScaleEffect : InteractionEffect
     {
         if (Target is not { Enabled: true } target)
             return;
+        int run = ++generation;
         if (target.Site?.DesignMode == true)
         {
             currentScale = targetScale;
@@ -148,13 +155,14 @@ public sealed class PressScaleEffect : InteractionEffect
             AnimationInterpolators.Float,
             value =>
             {
-                currentScale = value;
-                target.SetInteractionScale(this, value);
+                if (run != generation) return;
+                currentScale = float.IsFinite(value) && value > 0 ? value : targetScale;
+                target.SetInteractionScale(this, currentScale);
             },
             new AnimationOptions
             {
                 Duration = duration,
-                Easing = progress => ApplyEasingOrRestoreEndpoint(progress, target, targetScale),
+                Easing = progress => ApplyEasingOrRestoreEndpoint(progress, target, targetScale, run),
                 ReplacementMode = AnimationReplacementMode.Replace
             });
     }
@@ -162,7 +170,8 @@ public sealed class PressScaleEffect : InteractionEffect
     private float ApplyEasingOrRestoreEndpoint(
         float progress,
         Control target,
-        float targetScale)
+        float targetScale,
+        int run)
     {
         try
         {
@@ -173,6 +182,8 @@ public sealed class PressScaleEffect : InteractionEffect
         }
         catch
         {
+            // Easing can detach, disable or replace the run before throwing.
+            if (run != generation) throw;
             // The scheduler correctly faults custom easing, but a press effect must still leave
             // the target at the requested held/released endpoint rather than getting stuck at an
             // arbitrary previous frame.

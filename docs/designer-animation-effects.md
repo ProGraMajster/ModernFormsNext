@@ -45,6 +45,13 @@ delegate. It stores a stable identifier such as `Linear`, `EaseOut`, or `CubicOu
 maps to `ModernFormsNext.Animations.Easings.<identifier>`. An unknown identifier produces a
 controlled diagnostic and is not executed or guessed.
 
+The transition and effect editors also offer [curve presets](animations.md#parameterized-curves).
+Their data uses the exact invariant token returned by `EasingCurve.Identifier`.
+For example, `Power:In:4.5` generates the method group
+`global::ModernFormsNext.Animations.EasingCurve.Parse("Power:In:4.5").Sample`.
+Reverse import accepts a validated string literal in that shape. Variables, calls
+that compute the token and custom delegates stay outside the data grammar.
+
 ## Built-in and project-owned effects
 
 Built-in descriptors are defined once in the neutral Designing layer and are shared by the editor,
@@ -94,6 +101,18 @@ Targets are `Opacity` from 0 to 1, uniform `Scale` from 0.5 to 2, and `Rotation`
 −180 to 180 degrees. Use a decimal point. Supported IDs are `Linear`, `EaseIn`, `EaseOut`,
 `EaseInOut`, and `BlendEaseInOut`. The last takes a strength from 0 to 1. Zero selects
 linear progress and one selects the framework's ease-in-out curve.
+A step also accepts a single parameterized token from the same catalog. For example,
+use the following draft to compare a quartic scale and an elastic rotation.
+
+```text
+Click
+Scale 0.8 400 Power:InOut:4
+Rotation 45 800 Elastic:Out:0.5:3
+```
+
+Use canonical numbers such as `4` and `0.5` without redundant zeroes. Parameterized
+scale stays between its starting and target values even when the curve overshoots.
+For custom C# delegates, configure the animation directly in application code.
 
 Play runs the current draft on a stock sample. Stop resets the sample and Restart begins again
 from that baseline. Playback uses the production scheduler and respects its reduced-motion policy.

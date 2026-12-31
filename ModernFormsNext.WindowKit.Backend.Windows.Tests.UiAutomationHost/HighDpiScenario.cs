@@ -108,7 +108,7 @@ internal static partial class HighDpiScenario
         catch (Exception error) { Console.Error.WriteLine(error); return 1; }
     }
 
-    private static void SetDpiAndClient(nint hwnd, double scale, int width, int height)
+    internal static void SetDpiAndClient(nint hwnd, double scale, int width, int height)
     {
         // Size first so Windows can settle any genuine monitor transition before synthetic
         // DPI is injected. Otherwise a large rectangle crossing monitors can legitimately

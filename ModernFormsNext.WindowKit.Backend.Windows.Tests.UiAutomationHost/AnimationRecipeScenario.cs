@@ -46,6 +46,27 @@ internal static class AnimationRecipeScenario
                                 ? sample.ScaleX == 0.8f
                                 : scheduler.GetDiagnostics().ActiveAnimationCount > baseline,
                                 "Restart did not start a fresh preview.");
+                            Click(dialog, "Stop");
+                            dialog.MaximumSize = new Size(4096, 4096);
+                            var size = dialog.ClientSize;
+                            var editor = Find<TextBox>(dialog, "Text");
+                            editor.Text = "Click\nScale 0.75 1000 Power:In:4";
+                            foreach (int dpi in new[] { 96, 216 })
+                            {
+                                double scale = dpi / 96d;
+                                HighDpiScenario.SetDpiAndClient(hwnd, scale,
+                                    (int)Math.Round(size.Width * scale), (int)Math.Round(size.Height * scale));
+                                Require(sample.DeviceDpi == dpi, "Preview missed the injected DPI.");
+                                Click(dialog, "Restart");
+                                Require(immediate ? sample.ScaleX == 0.75f :
+                                    scheduler.GetDiagnostics().ActiveAnimationCount > baseline,
+                                    "Parameterized preview did not follow the shared policy.");
+                                editor.Text = "Click\nScale 0.75 1000 Elastic:Out:0.5:3";
+                                Console.WriteLine($"EASING:HWND:{dpi}:PASS:immediate={immediate}");
+                            }
+                            Click(dialog, "Stop");
+                            Require(sample.ScaleX == 1f && scheduler.GetDiagnostics().ActiveAnimationCount == baseline,
+                                "DPI changes retained the parameterized preview.");
                             Click(dialog, "Cancel");
                             Console.WriteLine($"ANIMATION_RECIPE:NATIVE_PLAY_STOP_RESTART:PASS:immediate={immediate}");
                         }

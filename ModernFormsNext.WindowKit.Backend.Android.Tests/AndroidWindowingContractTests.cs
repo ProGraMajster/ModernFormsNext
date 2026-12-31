@@ -305,6 +305,68 @@ public sealed class AndroidWindowingContractTests
     }
 
     [Fact]
+    public void EasingRecipeSurvivesTouchDensityThemeAndAccessibleReentry()
+    {
+        using var f = new Fixture();
+        using var form = new Form();
+        var button = form.Controls.Add(new Button { Text = "Spin", Bounds = new(5, 7, 100, 40) });
+        using var recipe = new AnimationRecipeEffect("Click\nRotation 160 100 Power:In:4");
+        button.InteractionEffects.Add(recipe);
+        form.Show();
+        var window = (AndroidWindowImpl)form.window;
+        var input = (IWindowSurfaceInput)window.InputRoot!;
+        var host = (WindowKit.Platform.Accessibility.IPlatformAccessibilityHost)window.InputRoot!;
+        using var session = new Accessibility.AndroidAccessibilitySession(host);
+        session.Attach();
+        int id = session.Register(session.Root!.GetChild(0)!);
+        Assert.NotEqual(Accessibility.AndroidAccessibilitySession.InvalidId, id);
+        var previous = ThemeManager.Current.ActiveTheme;
+        try
+        {
+            Touch();
+            Advance(50);
+            Assert.Equal(10, button.Rotation);
+            f.Host.Geometry(window, new(320, 240), 2.25);
+            Assert.Equal(216, button.DeviceDpi);
+            Theme.SetBuiltInTheme(BuiltInTheme.Dark);
+            Assert.Equal(ThemeVariant.Dark, ThemeManager.Current.ActiveVariant);
+            Assert.Equal(id, session.Register(session.Root!.GetChild(0)!));
+            Touch();
+            Advance(50);
+            Assert.Equal(19.375f, button.Rotation);
+            AnimationScheduler.Default.Policy.ReducedMotion = true;
+            Touch();
+            Assert.Equal(160, button.Rotation);
+            AnimationScheduler.Default.Policy.ReducedMotion = false;
+            button.Rotation = 0;
+            Touch();
+            Advance(20);
+            Assert.True(button.Rotation > 0);
+            button.InteractionEffects.Remove(recipe);
+            float detached = button.Rotation;
+            Advance(100);
+            Assert.Equal(detached, button.Rotation);
+            Assert.False(AnimationScheduler.Default.GetDiagnostics().IsTickSourceRunning);
+        }
+        finally
+        {
+            if (previous is null) Theme.SetBuiltInTheme(BuiltInTheme.Default);
+            else ThemeManager.Current.Apply(previous);
+        }
+
+        void Touch()
+        {
+            input.Pointer(1, WindowSurfacePointerAction.Down, new(20, 32));
+            input.Pointer(1, WindowSurfacePointerAction.Up, new(20, 32));
+        }
+
+        void Advance(int milliseconds)
+        {
+            for (int i = 0; i < milliseconds; i++) f.Loop.Advance();
+        }
+    }
+
+    [Fact]
     public void ControlScreenBoundsIncludeNativeSafeAreaExactlyOnce()
     {
         using var f = new Fixture();

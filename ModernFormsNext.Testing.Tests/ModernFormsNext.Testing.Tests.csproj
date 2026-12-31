@@ -24,6 +24,9 @@
   <ItemGroup>
     <ProjectReference Include="..\ModernFormsNext.Testing\ModernFormsNext.Testing.csproj" />
     <Compile Include="../scripts/tests/fixtures/SkiaQualification/TextCorpus.cs" Link="TextCorpus.cs" />
+    <Compile Include="..\samples\ControlGallery\Panels\BasePanel.cs" Link="GalleryBasePanel.cs" />
+    <Compile Include="..\samples\ControlGallery\Panels\AnimationsAndInteractionEffectsPanel.cs" Link="AnimationsAndInteractionEffectsPanel.cs" />
+    <Compile Include="..\samples\ControlGallery\Panels\EasingComparison.cs" Link="EasingComparison.cs" />
     <Compile Include="..\samples\ModernFormsNext.CrossPlatform.Sample\BindingNavigatorCertification.cs" Link="BindingNavigatorCertification.cs" />
     <Compile Include="..\samples\ModernFormsNext.CrossPlatform.Sample\ToolTipCertification.cs" Link="ToolTipCertification.cs" />
   </ItemGroup>

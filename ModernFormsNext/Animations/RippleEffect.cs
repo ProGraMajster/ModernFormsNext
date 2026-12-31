@@ -35,6 +35,11 @@ public sealed class RippleEffect : InteractionEffect
     }
 
     /// <summary>Gets or sets the radius easing. Alpha always fades linearly.</summary>
+    /// <value>Defaults to <see cref="Easings.CubicOut"/>.</value>
+    /// <exception cref="ArgumentNullException">The assigned function is null.</exception>
+    /// <remarks>Custom easing may extend the radius. Negative radii collapse to zero and
+    /// overflowing circles are skipped. With a direct <see cref="EasingCurve.Sample"/>
+    /// binding and fixed radius, the specified radius is also the maximum.</remarks>
     [Browsable(false)]
     public Func<float, float> Easing
     {
@@ -211,7 +216,11 @@ public sealed class RippleEffect : InteractionEffect
         {
             float originX = ripple.Origin.X * scale;
             float originY = ripple.Origin.Y * scale;
-            float radius = ResolveRadius(ripple.Origin, context.Target) * scale * ripple.EasedProgress;
+            float endpoint = ResolveRadius(ripple.Origin, context.Target) * scale;
+            float radius = endpoint * ripple.EasedProgress;
+            if (!(radius > 0) || !float.IsFinite(radius)) continue;
+            if (RadiusMode == RippleRadiusMode.Fixed && ripple.Bounded)
+                radius = Math.Min(radius, endpoint);
             int alpha = (int)MathF.Round(Color.A * (1f - ripple.Progress));
             paint.Color = new SKColor(Color.R, Color.G, Color.B, (byte)Math.Clamp(alpha, 0, 255));
             context.Canvas.DrawCircle(originX, originY, radius, paint);
@@ -253,7 +262,9 @@ public sealed class RippleEffect : InteractionEffect
                     ripple.Progress = progress;
                     try
                     {
-                        ripple.EasedProgress = Easing(progress);
+                        var easing = Easing;
+                        ripple.EasedProgress = easing(progress);
+                        ripple.Bounded = easing.Target is EasingCurve;
                         if (!float.IsFinite(ripple.EasedProgress))
                             throw new InvalidOperationException("Ripple easing returned NaN or infinity.");
                     }
@@ -363,6 +374,7 @@ public sealed class RippleEffect : InteractionEffect
         public PointF Origin { get; } = origin;
         public float Progress { get; set; }
         public float EasedProgress { get; set; }
+        public bool Bounded { get; set; }
         public AnimationHandle? Handle { get; set; }
     }
 }

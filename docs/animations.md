@@ -305,6 +305,84 @@ A custom easing receives raw progress between 0 and 1. Returning `NaN` or infini
 exception, faults only that animation. A finite value outside 0 through 1 is preserved for
 overshoot curves; use a target property or interpolator that can accept the resulting value.
 
+### Parameterized curves
+
+Use one immutable `EasingCurve` for a plot, a scheduled animation and a Designer
+preset. Create the curve once and pass its `Sample` method to the existing API.
+This example runs on the UI thread with an attached button.
+
+```csharp
+using ModernFormsNext;
+using ModernFormsNext.Animations;
+
+static void MoveAndRegister(Button button)
+{
+    var curve = EasingCurve.Power(EasingDirection.InOut, 4);
+    var options = new AnimationOptions
+    {
+        Duration = TimeSpan.FromMilliseconds(400),
+        Easing = curve.Sample
+    };
+    button.TranslateTo(60, 0, options).Start(button);
+    button.InteractionEffects.Add(new AnimationRecipeEffect(
+        $"Click\nRotation 90 400 {curve.Identifier}"));
+}
+```
+
+The table gives example tokens. Each family accepts `In`, `Out` and `InOut`.
+For base function F, Out is 1 − F(1 − t). InOut maps In and Out into successive
+half intervals with exactly half the distance each. All ranges are inclusive.
+
+| Factory and token | Parameters | Shape |
+| --- | --- | --- |
+| `Sine:In` | None | F(t) = 1 − cos(πt/2) |
+| `Circular:Out` | None | F(t) = 1 − √(1 − t²) |
+| `Power:InOut:4` | Exponent 1–16 | t raised to the exponent. Use 1 for linear, 4 for quartic and 5 for quintic |
+| `Exponential:In:5` | Exponent k from 0–16 | (exp(kt) − 1) / (exp(k) − 1), with linear motion at zero |
+| `Back:Out:1.7` | Amplitude a from 0–4 | t²(t − a(1 − t)). Zero gives cubic motion |
+| `Elastic:Out:0.5:3` | Amplitude a from 0–1 and integer oscillations n from 0–8 | t²(t − a sin(2πnt)). Zero for either parameter gives cubic motion |
+| `Bounce:InOut:3` | Integer rebounds n from 0–8 | Out falls quadratically in the first half, then n equal-time parabolas rebound by 1/2, 1/4 and so on. Zero gives a full-duration quadratic fall |
+
+`Sample` accepts a finite float from 0 to 1 and returns both endpoints exactly.
+It calculates intermediate values in double precision and rounds to float, so
+near-endpoint samples can round to an endpoint. Undefined directions, invalid
+progress and nonfinite or out-of-range parameters throw `ArgumentOutOfRangeException`.
+`EasingCurve.Parse(curve.Identifier)` restores a canonical token. Null, extra
+arguments, noncanonical spelling and unknown tokens throw `ArgumentException`.
+The original `Easings` methods retain their float arithmetic. In particular
+`Easings.BounceOut` retains its original timing.
+
+Back and elastic can travel outside the endpoint interval. Bounce reverses inside
+it. The scheduler preserves finite overshoot, so rotation and translation can go
+past the target. Fades use the control's 0–1 opacity limits. A custom easing returning
+1.1 can carry a layout X coordinate from 0 past 100 to 110, expand a ripple or
+produce a positive press multiplier outside the endpoint interval.
+
+- Layout preserves motion per component. A negative or unrepresentable size or an
+  edge outside integer invalidation coordinates falls back to the corresponding
+  starting component for undershoot or target component for overshoot. For example,
+  halfway through `Back:Out:4`, moving X from 0 to 100 while shrinking width from
+  160 to 10 gives X 137.5 and width 10.
+- Visual-state widths stop at zero and opacity stays in 0–1. Radius and text
+  metrics retain bounded progress. Press falls back to its requested multiplier
+  when interpolation would produce a nonpositive or nonfinite value.
+- Ripples skip nonpositive or overflowing radii. A direct `EasingCurve.Sample`
+  binding with fixed radius also caps the wave at that radius. Parameterized
+  recipe scale stays between its endpoints. Signed code-first scale remains
+  available for reflection.
+
+The shared scheduler owns time, replacement, lifetime and reduced motion. Changing
+an options object leaves active runs unchanged. Start a replacement from the
+presented value to change course. The curves themselves have no velocity or
+spring state and need no disposal. Sampling has no UI-thread requirement.
+
+In ControlGallery open **Animations and Interaction Effects** and scroll below
+**Play animation recipe**. Press **Play**, change the family, direction or enabled
+numbers while moving, then **Reverse**. Compare the two moving markers against
+the horizontal endpoint guides. The right caption shows the token to copy into
+a [Designer recipe](designer-animation-effects.md). Toggle reduced motion at the
+top of the page and repeat to check immediate completion.
+
 ## Cancellation, completion, and replacement
 
 `AnimationHandle` exposes `State`, `Completion`, `Exception`, `Cancel`, `Pause`, and `Resume`.

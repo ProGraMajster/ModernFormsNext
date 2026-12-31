@@ -40,6 +40,10 @@ public sealed class VisualStateTransition
     }
 
     /// <summary>Gets or sets the transition easing.</summary>
+    /// <value>Defaults to <see cref="Easings.CubicOut"/>.</value>
+    /// <remarks>Opacity is clipped to [0, 1] and widths cannot be negative. Valid width, opacity
+    /// and transform overshoot is preserved. Radius and text metrics use bounded progress.</remarks>
+    /// <exception cref="ArgumentNullException">The assigned function is null.</exception>
     public Func<float, float> Easing
     {
         get => easing;

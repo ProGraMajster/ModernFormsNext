@@ -48,7 +48,7 @@ Android is experimental. Use [platform status](platform-specific-features.md) an
 - [Paint and gradients](paint-and-gradients.md)
 - [Shapes and vector geometry](shapes-and-vector-geometry.md)
 - [High DPI and coordinate ownership](high-dpi.md)
-- [UI animations](animations.md)
+- [UI animations](animations.md) and [parameterized easing catalog](animations.md#parameterized-curves)
 - [Composable animations and interaction effects](composable-animations.md)
 
 ## Designer

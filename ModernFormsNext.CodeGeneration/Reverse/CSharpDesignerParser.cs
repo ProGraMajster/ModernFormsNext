@@ -579,6 +579,18 @@ public sealed class CSharpDesignerParser
 
     private static bool TryReadKnownEasing(ExpressionSyntax expression, out string easing)
     {
+        if (expression is MemberAccessExpressionSyntax { Name: IdentifierNameSyntax { Identifier.ValueText: "Sample" },
+                Expression: InvocationExpressionSyntax call }
+            && call.Expression is MemberAccessExpressionSyntax { Name: IdentifierNameSyntax { Identifier.ValueText: "Parse" } } parse
+            && IsTypeReference(parse.Expression, "EasingCurve", "ModernFormsNext.Animations.EasingCurve")
+            && call.ArgumentList.Arguments is [{ NameColon: null, RefKindKeyword.RawKind: 0,
+                Expression: LiteralExpressionSyntax literal }]
+            && literal.IsKind(SyntaxKind.StringLiteralExpression))
+        {
+            easing = literal.Token.ValueText;
+            return easing.Contains(':') && KnownEasingDesignValue.IsKnown(easing);
+        }
+
         easing = expression is MemberAccessExpressionSyntax member
             ? member.Name.Identifier.ValueText
             : string.Empty;

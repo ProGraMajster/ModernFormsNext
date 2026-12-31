@@ -404,6 +404,46 @@ public sealed class InteractionEffectTests
     }
 
     [Fact]
+    public void OvershootingRippleStaysWithinItsFixedRadius()
+    {
+        using var harness = new AnimationSchedulerTestHarness();
+        using var control = new TestButton
+        {
+            AnimationSchedulerOverride = harness.Scheduler,
+            Size = new Size(80, 40),
+            Ripple = new RippleEffect
+            {
+                StartFromPointer = false,
+                RadiusMode = RippleRadiusMode.Fixed,
+                FixedRadius = 20,
+                Duration = TimeSpan.FromMilliseconds(100),
+                Easing = EasingCurve.Back(EasingDirection.Out, 4).Sample
+            }
+        };
+        control.KeyUpForTest(Keys.Space);
+        harness.AdvanceAndTick(TimeSpan.FromMilliseconds(50));
+        using var bitmap = RenderEffect(control, InteractionEffectLayer.AboveBackgroundBelowContent);
+        Assert.NotEqual(0, bitmap.GetPixel(58, 20).Alpha);
+        Assert.Equal(0, bitmap.GetPixel(64, 20).Alpha);
+    }
+
+    [Fact]
+    public void OvershootingPressCannotInvertPositiveScale()
+    {
+        using var harness = new AnimationSchedulerTestHarness();
+        using var control = new TestButton { AnimationSchedulerOverride = harness.Scheduler };
+        control.PressEffect = new PressScaleEffect
+        {
+            PressedScale = 0.125f,
+            PressDuration = TimeSpan.FromMilliseconds(100),
+            Easing = EasingCurve.Back(EasingDirection.Out, 4).Sample
+        };
+        control.DownForTest(Mouse(5, 5, 1, PointerDeviceKind.Touch));
+        harness.AdvanceAndTick(TimeSpan.FromMilliseconds(50));
+        Assert.Equal(0.125f, control.EffectiveScaleX);
+    }
+
+    [Fact]
     public void FaultedPressEasingStillRestoresReleaseEndpoint()
     {
         using var harness = new AnimationSchedulerTestHarness();

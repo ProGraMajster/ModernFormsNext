@@ -546,16 +546,16 @@ public partial class Control
                 from.BorderBrush, to.BorderBrush, borderInterpolator, progress);
             AnimatedStyle.Padding = LayoutUtils.ClampNegativePaddingToZero(
                 AnimationInterpolators.Padding.Interpolate(from.Padding, to.Padding, progress));
-            AnimatedStyle.Border.Width = AnimationInterpolators.Int32.Interpolate(
-                from.BorderWidth, to.BorderWidth, progress);
-            AnimatedStyle.Border.Left.Width = AnimationInterpolators.Int32.Interpolate(
-                from.BorderLeftWidth, to.BorderLeftWidth, progress);
-            AnimatedStyle.Border.Top.Width = AnimationInterpolators.Int32.Interpolate(
-                from.BorderTopWidth, to.BorderTopWidth, progress);
-            AnimatedStyle.Border.Right.Width = AnimationInterpolators.Int32.Interpolate(
-                from.BorderRightWidth, to.BorderRightWidth, progress);
-            AnimatedStyle.Border.Bottom.Width = AnimationInterpolators.Int32.Interpolate(
-                from.BorderBottomWidth, to.BorderBottomWidth, progress);
+            AnimatedStyle.Border.Width = Math.Max(0, AnimationInterpolators.Int32.Interpolate(
+                from.BorderWidth, to.BorderWidth, progress));
+            AnimatedStyle.Border.Left.Width = Math.Max(0, AnimationInterpolators.Int32.Interpolate(
+                from.BorderLeftWidth, to.BorderLeftWidth, progress));
+            AnimatedStyle.Border.Top.Width = Math.Max(0, AnimationInterpolators.Int32.Interpolate(
+                from.BorderTopWidth, to.BorderTopWidth, progress));
+            AnimatedStyle.Border.Right.Width = Math.Max(0, AnimationInterpolators.Int32.Interpolate(
+                from.BorderRightWidth, to.BorderRightWidth, progress));
+            AnimatedStyle.Border.Bottom.Width = Math.Max(0, AnimationInterpolators.Int32.Interpolate(
+                from.BorderBottomWidth, to.BorderBottomWidth, progress));
             // These additional metrics must stay in their valid endpoint ranges even when
             // other visual channels intentionally use an overshooting easing.
             float metricProgress = Math.Clamp(progress, 0f, 1f);
@@ -568,7 +568,7 @@ public partial class Control
                 ? InterpolateTextMetric(from.LineHeight, to.LineHeight, metricProgress) : to.LineHeight;
             AnimatedStyle.LetterSpacing = interpolateTextMetrics
                 ? InterpolateTextMetric(from.LetterSpacing, to.LetterSpacing, metricProgress) : to.LetterSpacing;
-            control.visualStateOpacity = Lerp(from.Opacity, to.Opacity, progress);
+            control.visualStateOpacity = Math.Clamp(Lerp(from.Opacity, to.Opacity, progress), 0f, 1f);
             control.visualStateTranslationX = Lerp(from.TranslationX, to.TranslationX, progress);
             control.visualStateTranslationY = Lerp(from.TranslationY, to.TranslationY, progress);
             control.visualStateScaleX = Lerp(from.ScaleX, to.ScaleX, progress);
