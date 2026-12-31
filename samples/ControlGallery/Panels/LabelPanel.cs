@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using System.Text;
 using ModernFormsNext;
+using ModernFormsNext.WindowKit.Threading;
 using SkiaSharp;
 using MfnDrawing = ModernFormsNext.Drawing;
 
@@ -110,6 +111,46 @@ namespace ControlGallery.Panels
             gradientBackgroundLabel.Style.Border.Color = Theme.BorderLowColor;
 
             Controls.Add (gradientBackgroundLabel);
+
+            // Export only this fixed synthetic label, on an explicit user gesture.
+            var export = Controls.Add(new Button { Bounds = new(470, 170, 220, 36), Text = "Export PNG in memory" });
+            var status = Controls.Add(new Label { Bounds = new(470, 215, 280, 32), Text = "Local preview only" });
+            var preview = Controls.Add(new Label { Bounds = new(470, 255, 210, 55), AutoSize = false });
+            bool retired = false;
+            preview.Disposed += (_, _) => { retired = true; preview.Image?.Dispose(); };
+            export.Click += (_, _) =>
+            {
+                export.Enabled = false;
+                var previous = preview.Image;
+                preview.Image = null;
+                previous?.Dispose();
+                // Finish the button's own input invalidations before opening the capture.
+                Dispatcher.UIThread.Post(async () =>
+                {
+                    if (retired || export.Parent == null) return;
+                    try
+                    {
+                        using var result = await ControlCapture.CaptureAsync(gradientBackgroundLabel,
+                            new CaptureOptions { MaximumPixels = 32_768, MaximumBytes = 131_072 });
+                        await Dispatcher.UIThread.InvokeAsync(() =>
+                        {
+                            if (retired || Parent == null) return;
+                            if (result.Status == CaptureStatus.Success)
+                                preview.Image = SKBitmap.Decode(result.Png.ToArray());
+                            status.Text = result.Status == CaptureStatus.Success
+                                ? $"Local PNG ({result.Png.Length} bytes)" : $"No export ({result.Status})";
+                        });
+                    }
+                    catch (InvalidOperationException)
+                    {
+                        Dispatcher.UIThread.Post(() => { if (!retired) status.Text = "Export unavailable"; });
+                    }
+                    finally
+                    {
+                        Dispatcher.UIThread.Post(() => { if (!retired) export.Enabled = true; });
+                    }
+                });
+            };
 
             Controls.Add (new Label { Text = "Image", Image = image1, Left = 10, Top = 310, Height = 35, ImageAlign = ContentAlignment.MiddleLeft, TextAlign = ContentAlignment.MiddleCenter });
             Controls.Add (new Label { Text = "Image", Image = image1, Left = 10, Top = 350, Height = 35, Enabled = false });

@@ -625,6 +625,7 @@ public sealed partial class SkiaControlSurface : IDisposable, IPlatformAccessibi
             return;
 
         disposed = true;
+        ControlCapture.Revoke();
         if (surfaceRoot is SurfaceRootControl ownedRoot) ownedRoot.IsRetired = true;
         // Revoke surface callbacks before invoking control-owned cancellation/composition hooks.
         // They can throw or recursively dispose the surface, but cannot resurrect this adapter.
@@ -996,6 +997,7 @@ public sealed partial class SkiaControlSurface : IDisposable, IPlatformAccessibi
     private sealed class SurfaceRootControl : Control, IControlSurfaceAccessibilitySink, IControlTextInputRoot
     {
         public ControlTextInputHost? TextInputHost { get; set; }
+        internal override bool IsCaptureSurfaceRoot => true;
         public bool IsRetired { get; set; }
         public Func<Control, bool>? PreserveFocusPointer { get; set; }
         public Action<Control>? FocusOwnerLost { get; set; }

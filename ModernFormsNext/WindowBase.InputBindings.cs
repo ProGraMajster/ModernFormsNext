@@ -36,6 +36,7 @@ public abstract partial class WindowBase
     private void ReleaseInputBindings()
     {
         if (InputBindingsClosed) return;
+        ControlCapture.Revoke();
         InputBindingsClosed = true;
         ReleaseCommandBindings();
         inputBindingResolver.Reset();

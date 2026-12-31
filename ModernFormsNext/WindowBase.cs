@@ -696,6 +696,7 @@ namespace ModernFormsNext
         private bool SetVisibleCore(bool value)
         {
             if (Visible == value) return false;
+            ControlCapture.Revoke();
             Visible = value;
             SyncFramePacingVisibility();
             return true;

@@ -635,6 +635,7 @@ public partial class Control
         var newSize = Width != width || Height != height;// ||
                                                           //_clientWidth != clientWidth || _clientHeight != clientHeight;
 
+        if (newLocation || newSize) ControlCapture.Revoke();
         _x = x;
         _y = y;
         _width = width;

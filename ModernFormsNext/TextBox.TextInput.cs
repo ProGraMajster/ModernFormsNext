@@ -31,6 +31,7 @@ public partial class TextBox
             if (textInputOptions == value) return;
             FinishTextInputBeforeExternalChange();
             bool wasSensitive = IsAccessibilitySensitive;
+            ControlCapture.Revoke();
             textInputOptions = value;
             if (wasSensitive != IsAccessibilitySensitive) AccessibleTextPrivacyChanged();
             NotifyTextInputStateChanged();

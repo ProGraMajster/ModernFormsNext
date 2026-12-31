@@ -131,6 +131,7 @@ namespace ModernFormsNext
                     return;
 
                 // Update the parent
+                ControlCapture.Revoke();
                 parent = value;
                 NotifyNativePresentationChanged();
                 if (previousParent is not null && value is null)
@@ -1241,6 +1242,7 @@ namespace ModernFormsNext
 
         private void InvalidateCore (Rectangle rectangle, bool contentChanged, bool compositionChanged = false)
         {
+            ControlCapture.Revoke();
             NotifyNativePresentationInvalidated();
             if (!Created)
                 return;
@@ -2335,12 +2337,21 @@ namespace ModernFormsNext
         /// </summary>
         internal void RaisePaint (PaintEventArgs e, bool includeBackground = false)
         {
+            e.Capture?.Check();
             var content = RenderContentRevision;
             var composition = RenderCompositionRevision;
             var pixels = CachedPixelRevision;
 
             if (includeBackground)
                 RaisePaintBackground (e);
+            if (e.Capture is { } capture) {
+                // Capture has no live cache to validate. Do not consume damage or replay
+                // transient interaction/focus layers that may hold prior presentation state.
+                capture.Check();
+                OnPaint(e);
+                capture.Check();
+                return;
+            }
             RenderInteractionEffects (Animations.InteractionEffectLayer.AboveBackgroundBelowContent, e);
             OnPaint (e);
             RenderInteractionEffects (Animations.InteractionEffectLayer.AboveContent, e);
@@ -2547,6 +2558,7 @@ namespace ModernFormsNext
                 try { BeginFocusRetirement(); }
                 catch (Exception error) { failure = error; }
                 if (version == parentAssignmentVersion) {
+                    ControlCapture.Revoke();
                     parent = control;
                     if (Visible != was_visible) OnVisibleChanged (EventArgs.Empty);
                     OnParentChanged (EventArgs.Empty);
@@ -2585,6 +2597,7 @@ namespace ModernFormsNext
         protected virtual void SetVisibleCore (bool value)
         {
             if (value != GetState (States.Visible)) {
+                ControlCapture.Revoke();
                 SetState (States.Visible, value);
                 if (!value)
                     RetireUnavailableFocus ();
@@ -2819,6 +2832,7 @@ namespace ModernFormsNext
             if (Disposing || disposedValue) return;
             List<Exception>? textInputFailures = null;
             if (!disposedValue) {
+                ControlCapture.Revoke();
                 SetState(States.Disposing, true);
                 IDisposable? textInputChange = null;
                 try {

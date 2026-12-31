@@ -70,6 +70,7 @@ public partial class Control
             // - They are added in constructors so we don't need to do layouts yet
             // - They won't already be parented to other controls
             item.ImplicitControl = true;
+            ControlCapture.Revoke();
             implicit_control_list.Add (item);
             item.SetParentInternal (Owner);
 
@@ -304,6 +305,7 @@ public partial class Control
 
             // Add the control
             value.ImplicitControl = implicitChild;
+            ControlCapture.Revoke();
             children.Insert (index, value);
 
             // if we don't suspend layout, AssignParent will indirectly trigger a layout event
@@ -410,6 +412,7 @@ public partial class Control
                 return false;     // Don't do anything
 
             if (value.Parent == Owner && (control_list.Remove(value) || implicit_control_list.Remove(value))) {
+                ControlCapture.Revoke();
 
                 // A nested Add can observe the old Parent after the collection removal but
                 // before AssignParent finishes its callbacks. Do not detach that child twice.

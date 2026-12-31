@@ -29,6 +29,41 @@ internal static class NativeViewScenario
         }
         catch (Exception error) { Console.Error.WriteLine(error); return 1; }
     }
+    private static CaptureResult Export(Control target) =>
+        ControlCapture.CaptureAsync(target, new() { Scale = 2 }).WaitAsync(TimeSpan.FromSeconds(5)).GetAwaiter().GetResult();
+
+    private static void CheckControlCapture(Form form)
+    {
+        Require(IsWindow(form.PlatformHandle.Handle), "capture target has a live HWND");
+        var panel = form.Controls.Add(new Panel { Bounds = new(0, 0, 140, 90), AutoScroll = true });
+        var label = panel.Controls.Add(new Label { AutoSize = false, Bounds = new(0, 40, 100, 40),
+            Text = "ABC", BackgroundBrush = new ModernFormsNext.Drawing.SolidColorBrush(SkiaSharp.SKColors.Lime) });
+        panel.Controls.Add(new Control { Bounds = new(0, 250, 20, 20) });
+        panel.PerformLayout();
+        panel.VerticalScrollProperties.Value = 30;
+        Require(label.Top == 10, "capture scroll position");
+        using var page = Export(panel);
+        using var isolated = Export(label);
+        Require(page.Status == CaptureStatus.Success && isolated.Status == CaptureStatus.Success, "managed HWND capture");
+        using var pixels = SkiaSharp.SKBitmap.Decode(page.Png.ToArray());
+        Require(pixels.GetPixel(160, 80) == SkiaSharp.SKColors.Lime &&
+            pixels.GetPixel(5, 5) != SkiaSharp.SKColors.Lime, "scaled scrolled label inside panel");
+        using var text = SkiaSharp.SKBitmap.Decode(isolated.Png.ToArray());
+        Require(text.GetPixel(160, 60) == SkiaSharp.SKColors.Lime && text.Pixels.Any(p => p != SkiaSharp.SKColors.Lime),
+            "isolated label has background and glyphs");
+        var circle = form.Controls.Add(new Ellipse { Bounds = new(10, 10, 40, 40),
+            Fill = new ModernFormsNext.Drawing.SolidColorBrush(SkiaSharp.SKColors.Blue), Stroke = null });
+        using var alpha = Export(circle);
+        Require(alpha.Status == CaptureStatus.Success, "transparent HWND export");
+        using var image = SkiaSharp.SKBitmap.Decode(alpha.Png.ToArray());
+        Require(image.GetPixel(1, 1).Alpha == 0 && image.GetPixel(40, 40) == SkiaSharp.SKColors.Blue,
+            "isolated alpha excludes overlapping panel");
+        form.Controls.Remove(circle);
+        circle.Dispose();
+        form.Controls.Remove(panel);
+        panel.Dispose();
+    }
+
     private static void Check(HardwareRenderingBackend? hardware)
     {
         foreach (bool systemChrome in new[] { false, true })
@@ -55,6 +90,9 @@ internal static class NativeViewScenario
             Require(IsWindow(peer) && IsWindow(site.ParentWindow), "real peers and containers");
             Require(GetParent(peer) == site.ParentWindow && GetParent(site.ParentWindow) == form.PlatformHandle.Handle, "HWND parenting");
             Require(a.HostingDiagnostics.State == NativeViewHostState.Attached, "attached diagnostics");
+            using (var refused = Export(panel))
+                Require(refused.Status == CaptureStatus.Unsupported && refused.Png.IsEmpty, "HWND islands refuse all pixels");
+            CheckControlCapture(second);
             Geometry(a, site);
             a.Width += 20; a.Left += 5; Geometry(a, site);
             panel.VerticalScrollProperties.Value = 35; Geometry(a, site);

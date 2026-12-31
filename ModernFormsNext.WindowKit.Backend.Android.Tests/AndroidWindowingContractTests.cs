@@ -705,6 +705,54 @@ public sealed class AndroidWindowingContractTests
         public bool SetKeyboardVisible(bool visible) { KeyboardRequests++; return true; }
     }
 
+    [Theory]
+    [InlineData(1, false)]
+    [InlineData(2, true)]
+    public void ControlCaptureUsesAttachedAndroidWindowAndScrolledTheme(double density, bool dark)
+    {
+        using var fixture = new Fixture();
+        using var form = new Form();
+        var previous = ThemeManager.Current.ActiveTheme ?? BuiltInThemes.Light;
+        var options = new ThemeApplyOptions { Transition = new ThemeTransitionOptions { Duration = TimeSpan.Zero } };
+        try
+        {
+            Assert.True(ThemeManager.Current.Apply(dark ? BuiltInThemes.Dark : BuiltInThemes.Light, options).Success);
+            var panel = form.Controls.Add(new Panel { Bounds = new(0, 0, 160, 100), AutoScroll = true });
+            var label = panel.Controls.Add(new Label { Bounds = new(0, 40, 100, 40), AutoSize = false,
+                Text = "ABC", BackgroundBrush = new ModernFormsNext.Drawing.SolidColorBrush(SkiaSharp.SKColors.Lime) });
+            panel.Controls.Add(new Control { Bounds = new(0, 250, 20, 20) });
+            form.Show();
+            var window = Assert.IsType<AndroidWindowImpl>(form.window);
+            fixture.Host.Geometry(window, new(400, 300), density);
+            panel.PerformLayout();
+            panel.VerticalScrollProperties.Value = 30;
+            Assert.Equal(10, label.Top);
+            Assert.Equal(density, label.Scaling);
+            using var capture = Export(panel, density);
+            Assert.Equal(CaptureStatus.Success, capture.Status);
+            using var image = SkiaSharp.SKBitmap.Decode(capture.Png.ToArray());
+            Assert.Equal((int)(160 * density), image.Width);
+            Assert.Equal(SkiaSharp.SKColors.Lime, image.GetPixel((int)(80 * density), (int)(40 * density)));
+            Assert.NotEqual(SkiaSharp.SKColors.Lime, image.GetPixel(5, 5));
+            using var isolated = Export(label, 1);
+            Assert.Equal(100, isolated.PixelWidth);
+            var circle = form.Controls.Add(new Ellipse { Bounds = new(10, 10, 40, 40),
+                Fill = new ModernFormsNext.Drawing.SolidColorBrush(SkiaSharp.SKColors.Blue), Stroke = null });
+            using var alpha = Export(circle, density);
+            Assert.Equal(CaptureStatus.Success, alpha.Status);
+            using var pixels = SkiaSharp.SKBitmap.Decode(alpha.Png.ToArray());
+            Assert.Equal(0, pixels.GetPixel(1, 1).Alpha);
+            Assert.Equal(SkiaSharp.SKColors.Blue, pixels.GetPixel((int)(20 * density), (int)(20 * density)));
+            fixture.Platform.Detach(fixture.Host, fixture.Generation);
+            using var retired = Export(label, 1);
+            Assert.Equal(CaptureStatus.Unavailable, retired.Status);
+        }
+        finally { ThemeManager.Current.Apply(previous, options); }
+
+        static CaptureResult Export(Control target, double scale) =>
+            ControlCapture.CaptureAsync(target, new() { Scale = scale }).WaitAsync(TimeSpan.FromSeconds(10)).GetAwaiter().GetResult();
+    }
+
     private sealed class Fixture : IDisposable
     {
         private readonly Stack<IDisposable> scopes = [];
