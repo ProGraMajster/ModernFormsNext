@@ -450,7 +450,7 @@ public sealed class NativeViewHostTests(Xunit.Abstractions.ITestOutputHelper out
         }
     }
 
-    private sealed class Factory : INativeViewFactory
+    internal sealed class Factory : INativeViewFactory
     {
         internal int Created, Disposed;
         internal Action? Creating;

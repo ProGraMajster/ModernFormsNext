@@ -26,15 +26,21 @@ public partial class Control
     {
         if (!hasNativePresentationObservers) return;
 
-        // Preserve the first failure and the usual short circuit for native observers.
-        // Decoration handlers must still retire input even if an earlier LostFocus throws.
+        // A decoration's LostFocus failure must not prevent a sibling native view
+        // from hiding. Only an existing non-decoration observer can short-circuit
+        // that group. Decorations must always retire input. Rethrow the first error.
         Exception? failure = null;
+        bool observerFailed = false;
         var handlers = Events[s_nativePresentationChanged] as EventHandler;
         foreach (var handler in Delegate.EnumerateInvocationList(handlers))
         {
-            if (failure != null && handler.Target is not AdornerHandle) continue;
+            if (observerFailed && handler.Target is not AdornerHandle) continue;
             try { handler(this, EventArgs.Empty); }
-            catch (Exception error) { failure ??= error; }
+            catch (Exception error)
+            {
+                failure ??= error;
+                if (handler.Target is not AdornerHandle) observerFailed = true;
+            }
         }
         if (failure != null)
             System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(failure).Throw();

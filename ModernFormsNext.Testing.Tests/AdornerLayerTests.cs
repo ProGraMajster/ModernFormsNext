@@ -629,25 +629,74 @@ public sealed class AdornerLayerTests
         old.Dispose();
     }
 
-    [Fact]
-    public void ThrowingFocusObserverCannotLeaveAnotherClippedActionAvailable()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ThrowingFocusObserverCannotLeaveAnotherClippedActionAvailable(bool nativeFirst)
     {
         using var host = ModernFormsTestHost.Create();
-        var field = new TextBox();
+        using var form = new Form { UseSystemDecorations = true };
+        var panel = form.Controls.Add(new Panel { Bounds = new(0, 0, 400, 160) });
+        var field = panel.Controls.Add(new TextBox { Bounds = new(0, 0, 320, 60) });
+        var window = host.Show(form);
+        var factory = new NativeViewHostTests.Factory();
+        void MountNative() => panel.Controls.Add(new NativeViewHost {
+            Bounds = new(10, 80, 100, 48), PeerFactory = factory
+        });
+        if (nativeFirst) MountNative();
         var first = new Button { Size = new(36, 36) };
         var second = new Button { Size = new(36, 36) };
         field.Adorners.Attach("one", first, interactive: true);
         field.Adorners.Attach("two", second, ContentAlignment.MiddleLeft, interactive: true);
-        var window = host.Show(field, new TestViewport(320, 60));
+        if (!nativeFirst) MountNative();
+        window.LayoutUntilStable();
+        var session = Assert.Single(window.NativeViews.Sessions);
         window.Input.PointerDown(new Point(304, 30));
         Assert.True(first.Focused && first.Capture);
-        first.LostFocus += (_, _) => throw new InvalidOperationException("observer");
-        Assert.Equal("observer", Assert.Throws<InvalidOperationException>(() => field.Opacity = 0).Message);
+        Assert.True(session.Placement.Visible);
+        var failure = new InvalidOperationException("observer");
+        first.LostFocus += (_, _) => throw failure;
+        Assert.Same(failure, Assert.Throws<InvalidOperationException>(() => panel.Opacity = 0));
+        // Read the live peer before layout, input or a second change can resynchronize it.
+        Assert.False(session.Placement.Visible);
         Assert.False(first.Focused || first.Capture);
         Assert.False(second.CanSelect);
         Assert.False(second.AccessibilityObject.PerformAction(AccessibleActions.Invoke));
-        field.Opacity = 1;
+        panel.Opacity = 1;
         Assert.True(second.CanSelect);
+        Assert.True(session.Placement.Visible);
+        Assert.Equal(1, factory.Created);
+    }
+
+    [Fact]
+    public void NativeObserverFailureStillShortCircuitsOtherObserversAndRetiresInput()
+    {
+        using var host = ModernFormsTestHost.Create();
+        using var panel = new Panel();
+        var field = panel.Controls.Add(new TextBox { Bounds = new(0, 0, 320, 60) });
+        var window = host.Show(panel, new TestViewport(400, 160));
+        var failure = new InvalidOperationException("presentation");
+        bool laterCalled = false;
+        void Fail(object? sender, EventArgs e) { if (panel.Opacity == 0) throw failure; }
+        void Later(object? sender, EventArgs e) => laterCalled = true;
+        panel.NativePresentationChanged += Fail;
+        panel.NativePresentationChanged += Later;
+        var button = new Button { Size = new(36, 36) };
+        field.Adorners.Attach("help", button, interactive: true);
+        window.Input.PointerDown(new Point(304, 30));
+        Assert.True(button.Focused && button.Capture);
+        laterCalled = false;
+        try
+        {
+            Assert.Same(failure, Assert.Throws<InvalidOperationException>(() => panel.Opacity = 0));
+            Assert.False(laterCalled);
+            Assert.False(button.Focused || button.Capture || button.CanSelect);
+        }
+        finally
+        {
+            panel.NativePresentationChanged -= Fail;
+            panel.NativePresentationChanged -= Later;
+        }
     }
 
     private sealed class Swatch : Control
