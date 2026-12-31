@@ -4,7 +4,7 @@ using Xunit;
 
 namespace ModernFormsNext.Testing.Tests;
 
-public sealed class ColorPickerTests
+public sealed partial class ColorPickerTests
 {
     private static IEnumerable<Control> Children(Control root)
     {

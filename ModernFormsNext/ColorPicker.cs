@@ -51,7 +51,7 @@ public sealed partial class ColorPicker : Panel
     private readonly Swatch previous, current, fallback;
     private bool ready;
     private bool Alive => !retiring && !Disposing && !IsDisposed;
-    private bool CanEdit => Alive && !syncing && !notifying;
+    private bool CanEdit => Alive && !syncing && !notifying && !dismissing;
     private SKColor ColorForEdit => draft.Color ?? saved.Color ?? DefaultColor;
 
     /// <summary>Creates an expanded white picker with alpha editing enabled.</summary>
@@ -67,6 +67,14 @@ public sealed partial class ColorPicker : Panel
         Controls.Add(viewport);
         viewport.Controls.Add(body);
         trigger.Click += (_, _) => OpenPopup();
+        body.ControlRemoved += (_, e) =>
+        {
+            e.Value.KeyDown -= EditorKey;
+            e.Value.GotFocus -= RevealEditor;
+            if (e.Value is PickerButton button) button.Click -= PreviewPreset;
+            if (previewContent == e.Value) previewContent = null;
+            if (actionContent == e.Value) actionContent = null;
+        };
         body.SuspendLayout();
         foreach (Control child in new Control[] { previous, current, fallback, more, box, hue, ring })
             body.Controls.Add(child);
@@ -105,6 +113,7 @@ public sealed partial class ColorPicker : Panel
     // A release from that editor must never activate its newly focused successor.
     private sealed class PickerButton : Button
     {
+        internal SKColor? Preset { get; init; }
         private Keys pressed;
         protected override void OnKeyDown(KeyEventArgs e)
         {
@@ -130,10 +139,19 @@ public sealed partial class ColorPicker : Panel
     private void WireInput(Control child)
     {
         child.KeyDown += EditorKey;
-        child.GotFocus += (_, _) =>
-        {
-            if (Alive && child.Parent == body && child.Visible) viewport.ScrollControlIntoView(child);
-        };
+        child.GotFocus += RevealEditor;
+    }
+
+    private void RevealEditor(object? sender, EventArgs e)
+    {
+        if (Alive && sender is Control child && child.Parent == body && child.Visible)
+            viewport.ScrollControlIntoView(child);
+    }
+
+    private void PreviewPreset(object? sender, EventArgs e)
+    {
+        if (sender is PickerButton { Preset: SKColor color } button && button.Parent == body)
+            Preview(color);
     }
 
     private void AddButton(Button button, string text, Action action)
@@ -149,6 +167,9 @@ public sealed partial class ColorPicker : Panel
     /// <summary>Gets or sets the committed color. Assigning it silently replaces pending edits, even for the same value.</summary>
     /// <value>White initially. Null denotes inheritance only when <see cref="AllowEmpty"/> is enabled.</value>
     /// <exception cref="ArgumentNullException">Null was assigned while empty selection is disabled.</exception>
+    /// <exception cref="InvalidOperationException">Conflicting child observers replace the source
+    /// for eight consecutive refreshes. The latest source is retained. Remove the conflicting
+    /// observer and assign the source again to refresh all editors.</exception>
     [Browsable(false)]
     public SKColor? Value
     {
@@ -157,6 +178,9 @@ public sealed partial class ColorPicker : Panel
         {
             if (!AllowEmpty && value is null) throw new ArgumentNullException(nameof(value));
             if (!Alive) return;
+            // A binding echo during a refresh already has the requested committed and
+            // draft state. Outside a refresh even an equal assignment discards partial text.
+            if (syncing && saved.Color == value && draft == saved) return;
             revision++;
             saved = draft = saved.WithColor(value);
             Sync();
@@ -189,7 +213,9 @@ public sealed partial class ColorPicker : Panel
     public void Reset() => Preview(DefaultColor);
 
     /// <summary>Accepts the active editor, saves the preview and dismisses an open popup.</summary>
-    /// <remarks>Invalid or incomplete text is restored without changing the draft.</remarks>
+    /// <remarks>Invalid or incomplete text is restored without changing the draft.
+    /// After saving, a refresh error does not roll back the value. Notification and popup
+    /// cleanup are attempted independently. Multiple failures produce an AggregateException.</remarks>
     public void Commit()
     {
         if (!CanEdit) return;
@@ -199,17 +225,16 @@ public sealed partial class ColorPicker : Panel
         if (!CanEdit || version != revision) return;
         bool changed = saved.Color != draft.Color;
         saved = draft;
-        Sync();
-        try { if (changed && version == revision) Notify(Committed); }
-        finally { if (Alive) Dismiss(); }
+        // Saving is the point of commitment. A child observer failure cannot undo it
+        // or leave the popup alive. A replacement source suppresses the old event.
+        RunAll(Sync, () => { if (changed && version == revision) Notify(Committed); }, Dismiss);
     }
 
     /// <summary>Discards text and draft changes, restores retained HSV coordinates and dismisses a popup.</summary>
     public void Cancel()
     {
         if (!CanEdit) return;
-        try { Change(saved); }
-        finally { if (Alive) Dismiss(); }
+        RunAll(() => Change(saved), Dismiss);
     }
 
     private void Notify(EventHandler? handlers)
@@ -334,29 +359,48 @@ public sealed partial class ColorPicker : Panel
         syncing = true;
         try
         {
-            // An observer of a child property can replace the source during synchronization.
-            // Restart from that authoritative snapshot before exposing another notification.
-            int version;
-            do
+            // Each child write can synchronously replace the source. Stop the stale pass
+            // immediately. A binding that oscillates forever must release the UI thread.
+            for (int pass = 0; pass < 8 && Alive; pass++)
             {
-                version = revision;
-                var c = ColorForEdit;
-                box.SetColorComponents(draft.Hue, draft.Saturation, draft.Brightness);
-                hue.SetHueSilently(draft.Hue);
-                ring.Invalidate();
-                previous.Display(saved.Color);
-                current.Display(draft.Color);
-                fallback.Display(DefaultColor);
-                trigger.Text = saved.Color is SKColor value ? Hex(value) : "Unset";
-                for (int i = 0; i < editors.Length && Alive; i++)
-                {
-                    string formatted = Format(i);
-                    if (editors[i].Text != formatted) editors[i].Text = formatted;
-                }
-                for (int i = 0; i < tracks.Length && Alive; i++)
-                    tracks[i].Value = i switch { 0 => c.Red, 1 => c.Green, 2 => c.Blue, _ => c.Alpha };
-            } while (Alive && version != revision);
+                int version = revision;
+                SyncChildren(version);
+                if (!Alive || version == revision) return;
+            }
+            if (Alive) throw new InvalidOperationException("ColorPicker source did not settle after eight refreshes.");
         }
         finally { syncing = false; }
+    }
+
+    private void SyncChildren(int version)
+    {
+        bool Current(Control child) => Alive && revision == version && !child.IsDisposed &&
+            !child.Disposing && child.Parent == body;
+        if (!Current(box)) return;
+        box.SetColorComponents(draft.Hue, draft.Saturation, draft.Brightness);
+        if (!Current(hue)) return;
+        hue.SetHueSilently(draft.Hue);
+        if (!Current(ring)) return;
+        ring.Invalidate();
+        if (!Current(previous)) return;
+        previous.Display(saved.Color);
+        if (!Current(current)) return;
+        current.Display(draft.Color);
+        if (!Current(fallback)) return;
+        fallback.Display(DefaultColor);
+        if (!Alive || revision != version || trigger.IsDisposed || trigger.Parent != this) return;
+        trigger.Text = saved.Color is SKColor value ? Hex(value) : "Unset";
+        for (int i = 0; i < editors.Length; i++)
+        {
+            if (!Current(editors[i])) return;
+            string formatted = Format(i);
+            if (editors[i].Text != formatted) editors[i].Text = formatted;
+        }
+        var c = ColorForEdit;
+        for (int i = 0; i < tracks.Length; i++)
+        {
+            if (!Current(tracks[i])) return;
+            tracks[i].Value = i switch { 0 => c.Red, 1 => c.Green, 2 => c.Blue, _ => c.Alpha };
+        }
     }
 }

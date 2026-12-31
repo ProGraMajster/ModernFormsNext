@@ -445,7 +445,7 @@ namespace ModernFormsNext
             // remains the sole route, and menus without text clients retain existing behavior.
             if (e is RawKeyEventArgs or RawTextInputEventArgs &&
                 Application.ActivePopupWindow is PopupWindow popup && popup.Visible &&
-                ReferenceEquals(popup.ParentForm, this) && popup.TextInputClient is not null) {
+                ReferenceEquals(popup.ParentForm, this) && popup.RoutesOwnerKeyboard) {
                 ((WindowBase)popup).OnInput(e);
                 return;
             }

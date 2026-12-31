@@ -117,28 +117,50 @@ public sealed partial class ColorPicker
     /// <summary>Gets or sets optional preview content. Use an unparented control. Ownership transfers to the picker until removed.</summary>
     /// <exception cref="ArgumentException">Content is disposed, already attached or would form a cycle.</exception>
     [Browsable(false)]
-    public Control? PreviewContent { get => previewContent; set => Replace(ref previewContent, value); }
+    public Control? PreviewContent { get => previewContent; set => Replace(ref previewContent, ref previewVersion, value); }
 
     /// <summary>Gets or sets supplemental action content. Replaced content returns to its caller without disposal.</summary>
     /// <exception cref="ArgumentException">Content is disposed, already attached or would form a cycle.</exception>
     [Browsable(false)]
-    public Control? ActionContent { get => actionContent; set => Replace(ref actionContent, value); }
+    public Control? ActionContent { get => actionContent; set => Replace(ref actionContent, ref actionVersion, value); }
 
     private Control? previewContent, actionContent;
     private readonly List<(Label Label, Button[] Buttons)> groups = [];
     internal bool Modal { get; set; }
 
-    private void Replace(ref Control? slot, Control? next)
+    private int previewVersion, actionVersion;
+
+    private void Replace(ref Control? slot, ref int generation, Control? next)
     {
         ObjectDisposedException.ThrowIf(!Alive, this);
-        if (next == slot) return;
+        if (next == slot) { generation++; return; }
         if (next != null && (next.IsDisposed || next.Parent != null || next == this || next.Contains(this)))
             throw new ArgumentException("Supply a detached, live control.", nameof(next));
+        int version = ++generation;
         var old = slot;
-        slot = next;
-        if (old != null) body.Controls.Remove(old);
-        if (next != null && slot == next && Alive) body.Controls.Add(next);
-        PerformLayout();
+        slot = null;
+        if (old?.Parent == body) body.Controls.Remove(old);
+        // Remove callbacks may transfer the proposed content or assign a newer slot.
+        if (!Alive || generation != version) return;
+        if (next != null && !next.IsDisposed && !next.Disposing && next.Parent == null)
+        {
+            slot = next;
+            try { body.Controls.Add(next); }
+            catch (Exception failure)
+            {
+                if (generation == version && Alive && next.Parent == body)
+                {
+                    slot = null;
+                    RunAll(failure, () => body.Controls.Remove(next));
+                }
+                throw;
+            }
+            finally
+            {
+                if (generation == version && (next.Parent != body || next.IsDisposed)) slot = null;
+            }
+        }
+        if (Alive && generation == version) PerformLayout();
     }
 
     /// <summary>Adds a named row of preset buttons. Selecting a preset previews it until Apply.</summary>
@@ -152,25 +174,51 @@ public sealed partial class ColorPicker
         ArgumentNullException.ThrowIfNull(colors);
         if (colors.Length == 0 || colors.Any(item => string.IsNullOrWhiteSpace(item.Name)))
             throw new ArgumentException("Supply named colors.", nameof(colors));
-        var caption = body.Controls.Add(new Label { Text = group, AutoSize = false });
+        var caption = new Label { Text = group, AutoSize = false };
         var buttons = colors.Select(item =>
         {
-            var button = body.Controls.Add(new PickerButton { Text = item.Name, AccessibleName = group + " " + item.Name });
+            var button = new PickerButton { Preset = item.Color, Text = item.Name, AccessibleName = group + " " + item.Name };
             button.Style.Border.Bottom.Color = item.Color;
             button.Style.Border.Bottom.Width = 5;
-            button.Click += (_, _) => Preview(item.Color);
-            WireInput(button);
             return button;
         }).ToArray();
+        Control[] row = [caption, .. buttons];
+        try
+        {
+            foreach (var child in row)
+            {
+                if (!Alive) break;
+                body.Controls.Add(child);
+                if (child.Parent != body || child.IsDisposed) break;
+            }
+        }
+        catch (Exception failure)
+        {
+            RunAll(failure, Rollback);
+            throw;
+        }
+        if (!Alive || row.Any(c => c.Parent != body || c.IsDisposed)) { Rollback(); return; }
+        foreach (var button in buttons)
+        {
+            button.Click += PreviewPreset;
+            WireInput(button);
+        }
         groups.Add((caption, buttons));
         PerformLayout();
+
+        void Rollback() => RunAll(row.Select(child => (Action)(() =>
+        {
+            RunAll(
+                () => { if (!body.IsDisposed && child.Parent == body) body.Controls.Remove(child); },
+                () => { if (!child.IsDisposed && child.Parent == null) child.Dispose(); });
+        })).ToArray());
     }
 
     private void RefreshSections()
     {
         if (!ready || !Alive) return;
         Sync();
-        PerformLayout();
+        if (Alive) PerformLayout();
     }
 
     /// <inheritdoc/>
@@ -197,8 +245,8 @@ public sealed partial class ColorPicker
         if (ready && Alive)
         {
             trigger.Visible = Compact;
-            viewport.Visible = !Compact || popup != null;
-            Arrange(popup?.Size ?? Size);
+            if (Alive && !viewport.IsDisposed) viewport.Visible = !Compact || popup != null;
+            if (Alive && !body.IsDisposed) Arrange(popup?.Size ?? Size);
         }
         base.OnLayout(e);
     }
@@ -210,15 +258,19 @@ public sealed partial class ColorPicker
         int row = Math.Max(36, font * 2 + 8);
         int width = Math.Max(260, available.Width - 22 - 2 * gap);
         int y = gap;
+        int order = 0;
         bool restore = false;
         body.SuspendLayout();
         try
         {
             void Place(Control child, bool show, int left, int top, int w, int h)
             {
+                if (!Alive || child.IsDisposed || child.Parent != body) return;
+                child.TabIndex = order++;
+                if (!Alive || child.IsDisposed || child.Parent != body) return;
                 if (!show && child.Focused) restore = true;
                 child.Visible = show;
-                if (show) child.Bounds = new(left, top, Math.Max(1, w), h);
+                if (show && Alive && !child.IsDisposed && child.Parent == body) child.Bounds = new(left, top, Math.Max(1, w), h);
             }
 
             void Row(params (Control Control, bool Show)[] items)
@@ -291,9 +343,9 @@ public sealed partial class ColorPicker
             }
             if (actionContent != null) Row((actionContent, true));
             Row((clear, AllowEmpty), (reset, !Modal), (apply, !Modal), (cancel, !Modal));
-            body.Size = new(width + gap * 2, y);
+            if (Alive) body.Size = new(width + gap * 2, y);
         }
         finally { body.ResumeLayout(false); }
-        if (restore) (more.Visible ? more : body.Controls.Cast<Control>().FirstOrDefault(c => c.CanSelect))?.Select();
+        if (Alive && restore) (more.CanSelect ? more : FirstTabStop())?.Select();
     }
 }

@@ -18,14 +18,26 @@ public sealed partial class ColorPicker
     /// <summary>Gets or sets the alternating checkerboard tile. Null follows the theme border.</summary>
     public SKColor? CheckerColor { get; set { field = value; previous.Invalidate(); current.Invalidate(); fallback.Invalidate(); } }
 
-    private sealed class Swatch(ColorPicker owner, string caption) : Control
+    private sealed class Swatch : Control
     {
+        private readonly ColorPicker owner;
+        private readonly string caption;
+
+        internal Swatch(ColorPicker owner, string caption)
+        {
+            this.owner = owner;
+            this.caption = caption;
+            TabStop = false;
+            SetControlBehavior(ControlBehaviors.Selectable, false);
+        }
+
         private SKColor? color;
         internal void Display(SKColor? value)
         {
+            int version = owner.revision;
             color = value;
             AccessibleName = caption + " " + (value is SKColor c ? ColorHelper.ToHex(c) : "Unset");
-            Invalidate();
+            if (owner.Alive && owner.revision == version && !IsDisposed) Invalidate();
         }
 
         protected override void OnPaint(PaintEventArgs e)
@@ -55,6 +67,7 @@ public sealed partial class ColorPicker
     private sealed class HueRing : Control
     {
         private readonly ColorPicker owner;
+        private int gestureRevision;
         internal HueRing(ColorPicker picker)
         {
             owner = picker;
@@ -98,6 +111,7 @@ public sealed partial class ColorPicker
 
         protected override void OnMouseDown(MouseEventArgs e)
         {
+            gestureRevision = owner.revision;
             base.OnMouseDown(e);
             if (e.Button == MouseButtons.Left) Pick(e.Location);
         }
@@ -110,6 +124,7 @@ public sealed partial class ColorPicker
 
         private void Pick(Point location)
         {
+            if (!owner.Alive || gestureRevision != owner.revision || !Visible) return;
             var (center, radius, stroke) = Geometry();
             float x = location.X - center.X, y = location.Y - center.Y;
             if (Math.Abs(MathF.Sqrt(x * x + y * y) - radius) <= stroke / 2)

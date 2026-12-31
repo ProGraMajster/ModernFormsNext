@@ -82,6 +82,9 @@ returns the old control to the caller without disposing it.
   color and its HSV coordinates. Outside popup dismissal cancels.
 - `OpenPopup` needs a visible enabled compact picker on a form. The popup
   hosts the same editors and returns focus to the trigger on dismissal.
+  Enter on the trigger opens the popup and selects the hex text if visible.
+  Tab and Shift+Tab follow the displayed sections, including the channel
+  order, preset rows before actions and automatic scrolling to focused fields.
   For modal editing use `await new ColorDialog().ShowDialog(form)`.
   Only OK transfers a non-null result to the dialog's Color property.
 
@@ -91,7 +94,14 @@ returns the old control to the caller without disposing it.
 restoring Cancel. `Committed` follows a changed commit. An unchanged commit
 or retained hue adjustment on gray raises neither. Reentrant edit commands
 are ignored during notification. Replacing the source or disposing the picker
-stops delivery of the superseded event.
+stops delivery of the superseded event. A binding that echoes the same source
+during refresh is coalesced. Eight consecutive conflicting source replacements
+raise `InvalidOperationException` to keep the UI responsive. Resolve the conflict
+and assign the latest source again to synchronize all fields.
+
+A failure after saving leaves the committed color intact. The picker still
+attempts notification and dismissal. If several observers throw, the resulting
+`AggregateException` retains their errors in order.
 
 ## Platform support
 

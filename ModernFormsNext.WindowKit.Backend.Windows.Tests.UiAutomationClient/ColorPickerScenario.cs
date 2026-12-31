@@ -16,6 +16,12 @@ internal static class ColorPickerScenario
         {
             if (!SpinWait.SpinUntil(condition, TimeSpan.FromSeconds(5))) throw new InvalidOperationException(message);
         }
+        static void Press(nint window, int key)
+        {
+            // Target only the owned test HWND, independent of desktop foreground focus.
+            if (!PostMessage(window, 0x100, key, 1) || !PostMessage(window, 0x101, key, unchecked((int)0xC0000001)))
+                throw new InvalidOperationException("Could not send key.");
+        }
         static void Edit(AutomationElement parent, nint window, string text)
         {
             var red = Find(parent, AutomationElement.AutomationIdProperty, "ColorRed");
@@ -23,9 +29,7 @@ internal static class ColorPickerScenario
                 throw new InvalidOperationException("Missing red channel geometry or accessible name.");
             red.SetFocus();
             ((ValuePattern)red.GetCurrentPattern(ValuePattern.Pattern)).SetValue(text);
-            // Address only this test process's owned HWND, independent of foreground desktop focus.
-            if (!PostMessage(window, 0x100, 13, 1) || !PostMessage(window, 0x101, 13, unchecked((int)0xC0000001)))
-                throw new InvalidOperationException("Could not send Enter.");
+            Press(window, 13);
         }
         var status = Find(root, AutomationElement.AutomationIdProperty, "result");
         Edit(root, owner, "37");
@@ -47,7 +51,26 @@ internal static class ColorPickerScenario
             Wait(() => IsWindowEnabled(owner) && !IsWindowVisible(dialog) && status.Current.Name == expected,
                 "Modal result or owner restoration failed.");
         }
-        Console.WriteLine("""{"Keyboard":true,"OwnedModal":true}""");
+        var trigger = Find(root, AutomationElement.NameProperty, "Choose color");
+        trigger.SetFocus();
+        foreach (int key in new[] { 27, 13 })
+        {
+            Press(owner, 13);
+            Wait(() => status.Current.Name == "Compact ready", "Keyboard did not focus the popup editor.");
+            // Start each text sequence with VK_PACKET so a handled Enter cannot
+            // suppress the next character on the non-activating popup's owner.
+            foreach (char c in "#80234567")
+            {
+                if (!PostMessage(owner, 0x100, 0xE7, 1) || !PostMessage(owner, 0x102, c, 1) ||
+                    !PostMessage(owner, 0x101, 0xE7, unchecked((int)0xC0000001)))
+                    throw new InvalidOperationException("Could not send hex character.");
+            }
+            Wait(() => status.Current.Name == "Typing #80234567", "Hex input did not reach the owned popup.");
+            Press(owner, key);
+            string expected = key == 27 ? "Closed #00071729 0" : "Closed #80234567 1";
+            Wait(() => status.Current.Name == expected, "Popup focus, exact value or event count failed.");
+        }
+        Console.WriteLine("""{"Keyboard":true,"OwnedModal":true,"CompactKeyboard":true}""");
         return 0;
     }
 

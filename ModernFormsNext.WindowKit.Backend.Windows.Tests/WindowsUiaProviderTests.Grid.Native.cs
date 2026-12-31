@@ -18,7 +18,7 @@ public sealed partial class WindowsUiaProviderTests
     [InlineData("--color-100")]
     [InlineData("--color-225")]
     public Task ColorPickerExternalKeyboardAndOwnedModal(string scenario)
-        => VerifyNativeClient(scenario, ["Keyboard", "OwnedModal"]);
+        => VerifyNativeClient(scenario, ["Keyboard", "OwnedModal", "CompactKeyboard"]);
 
     private async Task VerifyNativeClient(string scenario, string[] properties)
     {
