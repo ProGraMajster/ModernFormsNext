@@ -434,10 +434,13 @@ namespace ModernFormsNext
         /// <summary>
         /// Gets or sets a value indicating the control is currently getting system mouse events.
         /// </summary>
+        /// <remarks>Releasing capture cancels an in-progress calendar press, even if capture is reacquired.</remarks>
         public bool Capture {
             get => is_captured || Controls.GetAllControls (true).Any (c => c.Capture);
             set {
+                bool released = is_captured && !value;
                 is_captured = value;
+                if (released) OnPointerCaptureReleased();
 
                 if (Parent != null)
                     Parent.Capture = value;
@@ -2096,6 +2099,13 @@ namespace ModernFormsNext
                 OnKeyPress (e);
         }
 
+        // A virtualized surface may replace the item under the pointer during popup
+        // dismissal or focus validation, before OnMouseDown can capture that item.
+        internal virtual long PointerTargetVersion => 0;
+
+        // A direct Capture=false can occur without an Up or a platform cancel.
+        internal virtual void OnPointerCaptureReleased() { }
+
         /// <summary>
         /// Finds the correct control and calls its OnMouseDown method.
         /// </summary>
@@ -2106,7 +2116,8 @@ namespace ModernFormsNext
             if (child != null)
                 return child.RaiseMouseDown (TranslateMouseEvents (e, child));
             else {
-                // If we're clicking on a Control that isn't the active menu, 
+                long targetVersion = PointerTargetVersion;
+                // If we're clicking on a Control that isn't the active menu,
                 // we need to close the active menu (if any)
                 if ((this as MenuBase)?.GetTopLevelMenu () != Application.ActiveMenu || Application.ActiveMenu is null)
                     Application.ClosePopups (true, false);
@@ -2120,7 +2131,7 @@ namespace ModernFormsNext
                     Control? inputParent = Parent;
                     WindowBase? inputWindow = FindWindow();
                     Select ();
-                    if (!IsInputRouteCurrent(inputParent, inputWindow) || (CanSelect && !Selected))
+                    if (!IsInputRouteCurrent(inputParent, inputWindow) || targetVersion != PointerTargetVersion || (CanSelect && !Selected))
                         return false;
                     Capture = true;
                     OnMouseDown (e);

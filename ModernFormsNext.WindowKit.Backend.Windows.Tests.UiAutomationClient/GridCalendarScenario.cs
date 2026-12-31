@@ -4,6 +4,55 @@ using System.Windows.Automation;
 
 internal static class GridCalendarScenario
 {
+    [DllImport("user32.dll", EntryPoint = "SendMessageW")]
+    private static extern nint SendMessage(nint hwnd, uint message, nint key, nint data);
+
+    internal static int RunInline(string handle)
+    {
+        var hwnd = new IntPtr(long.Parse(handle, System.Globalization.CultureInfo.InvariantCulture));
+        var root = AutomationElement.FromHandle(hwnd);
+        AutomationElement Find(string id) => root.FindFirst(TreeScope.Descendants,
+            new PropertyCondition(AutomationElement.AutomationIdProperty, id)) ?? throw new InvalidOperationException("Missing " + id);
+        void Press(int key)
+        {
+            SendMessage(hwnd, 0x0100, key, 1);
+            SendMessage(hwnd, 0x0101, key, unchecked((int)0xc0000001));
+        }
+        var view = Find("booking");
+        var grid = (GridPattern)view.GetCurrentPattern(GridPattern.Pattern);
+        var day = grid.GetItem(4, 4);
+        bool dayName = day.Current.Name == "Thursday, February 29, 2024" && !day.Current.BoundingRectangle.IsEmpty;
+        var retained = (SelectionItemPattern)day.GetCurrentPattern(SelectionItemPattern.Pattern);
+        Press(0x27); // Right
+        Press(0x0d); // Return
+        bool keyboard = Find("result").Current.Name == "Thursday, February 29, 2024";
+        var selection = (SelectionPattern)view.GetCurrentPattern(SelectionPattern.Pattern);
+        SelectionItemPattern Item(int column) => (SelectionItemPattern)grid.GetItem(4, column).GetCurrentPattern(SelectionItemPattern.Pattern);
+        bool Selected(params string[] names) => selection.Current.GetSelection().Select(element => element.Current.Name).SequenceEqual(names);
+        const string wed = "Wednesday, February 28, 2024", thu = "Thursday, February 29, 2024";
+        bool multiple = selection.Current.CanSelectMultiple && Selected(thu);
+        Item(3).AddToSelection();
+        multiple &= Selected(wed, thu);
+        Item(4).RemoveFromSelection();
+        multiple &= Selected(wed);
+        Item(4).Select();
+        multiple &= Selected(thu);
+        Press(0x22); // Page Down twice. February is now outside the realized six weeks.
+        Press(0x22);
+        var offPage = selection.Current.GetSelection().Single();
+        multiple &= offPage.Current.Name == thu && offPage.Current.IsOffscreen;
+        ((SelectionItemPattern)offPage.GetCurrentPattern(SelectionItemPattern.Pattern)).RemoveFromSelection();
+        multiple &= Selected();
+        ((InvokePattern)Find("months").GetCurrentPattern(InvokePattern.Pattern)).Invoke();
+        var month = grid.GetItem(0, 1);
+        bool periodName = month.Current.Name == "February 2024" && !month.Current.BoundingRectangle.IsEmpty;
+        ((SelectionItemPattern)month.GetCurrentPattern(SelectionItemPattern.Pattern)).Select();
+        bool committed = Find("result").Current.Name == "February 2024";
+        Console.WriteLine(JsonSerializer.Serialize(new { DayName = dayName, Keyboard = keyboard,
+            Multiple = multiple, PeriodName = periodName, Committed = committed, Retired = Denied(retained.Select) }));
+        return 0;
+    }
+
     internal static int Run(string handle)
     {
         if (!long.TryParse(handle, out long raw) || raw == 0) return 2;

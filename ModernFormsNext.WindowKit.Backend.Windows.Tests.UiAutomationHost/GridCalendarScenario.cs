@@ -5,6 +5,28 @@ using ModernFormsNext.WindowKit.Threading;
 /// <summary>Owns the real controls exercised by the independent Grid/Table/Calendar UIA client.</summary>
 internal static class GridCalendarScenario
 {
+    internal static void RunInline(int dpi)
+    {
+        CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo("en-US");
+        using var form = new Form { ClientSize = new(760, 460), Text = "Inline calendar UIA" };
+        var view = form.Controls.Add(new CalendarView {
+            AccessibleAutomationId = "booking", AccessibleName = "Booking", SelectionMode = CalendarSelectionMode.Multiple,
+            DisplayDate = new(2024, 2, 28), Bounds = new(10, 10, 300, 292) });
+        var status = form.Controls.Add(new Label { AccessibleAutomationId = "result", Bounds = new(10, 310, 300, 32) });
+        view.SelectionChanged += (_, _) => status.AccessibleName = view.SelectedPeriods.Count == 0
+            ? "Empty" : string.Join(", ", view.SelectedPeriods.Select(view.FormatPeriod));
+        var months = form.Controls.Add(new Button { AccessibleAutomationId = "months", Text = "Month", Bounds = new(10, 350, 200, 34) });
+        months.Click += (_, _) => view.SelectionUnit = CalendarUnit.Month;
+        form.Shown += (_, _) => Dispatcher.UIThread.Post(() => {
+            var hwnd = form.PlatformHandle.Handle;
+            DpiChangedScenario.ApplyDpi(hwnd, dpi);
+            if (view.DeviceDpi != dpi) throw new InvalidOperationException("Calendar did not receive requested DPI.");
+            view.Select();
+            Console.WriteLine($"HWND:{hwnd.ToInt64()}");
+        });
+        Application.Run(form);
+    }
+
     internal static void Run()
     {
         CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo("en-US");

@@ -14,6 +14,43 @@ namespace ModernFormsNext.Designer.Tests;
 
 public sealed class AccessibilityDesignerTests
 {
+    [Fact]
+    public void CalendarViewScalarSettingsRoundTripWithoutRuntimeSelection()
+    {
+        using var session = new DesignerSession();
+        var document = CreateDocument("CalendarView");
+        session.OpenDocument(document, "Booking.mfdesign");
+        session.SelectNode(Assert.Single(document.Controls));
+        var properties = new DesignerPropertyGridState(session).Properties;
+        Assert.DoesNotContain(properties, p => p.Name is "SelectedPeriods" or "Culture");
+        void Set(string name, string value)
+        {
+            var property = Assert.Single(properties, p => p.Name == name);
+            Assert.True(property.TryCommit(value, out var error), error);
+        }
+        Set(nameof(CalendarView.ShowAdjacentDays), "False");
+        Set(nameof(CalendarView.SelectionMode), "Multiple");
+        Set(nameof(CalendarView.SelectionUnit), "Month");
+        var serializer = DesignDocumentSerializer.Default;
+        var reopened = serializer.Deserialize(serializer.Serialize(session.Document));
+        var generator = new CSharpDesignerGenerator();
+        var generated = generator.Generate(reopened);
+        Assert.True(generated.Succeeded, string.Join(Environment.NewLine, generated.Validation.Errors));
+        Assert.DoesNotContain("SelectedPeriods", generated.Code);
+        var parsed = new CSharpDesignerParser().Parse(generated.Code);
+        Assert.True(parsed.Success, string.Join(Environment.NewLine, parsed.Diagnostics.Select(d => d.Message)));
+        var roundTrip = Assert.IsType<DesignDocument>(parsed.Document);
+        Assert.Equal(generated.Code, generator.Generate(roundTrip).Code);
+        using var preview = new CalendarView();
+        var errors = new List<string>();
+        DesignerSurfaceRenderer.ApplyPreviewProperties(preview, Assert.Single(roundTrip.Controls), errors, includeLayout: false);
+        Assert.Empty(errors);
+        Assert.False(preview.ShowAdjacentDays);
+        Assert.Equal(CalendarSelectionMode.Multiple, preview.SelectionMode);
+        Assert.Equal(CalendarUnit.Month, preview.SelectionUnit);
+        Assert.Empty(preview.SelectedPeriods);
+    }
+
     [Theory]
     [InlineData(nameof(Control.AccessibleName))]
     [InlineData(nameof(Control.AccessibleDescription))]
