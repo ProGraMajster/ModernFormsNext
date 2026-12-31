@@ -7,6 +7,7 @@ namespace ModernFormsNext.Animations;
 public sealed class InteractionEffectCollection : IList<InteractionEffect>
 {
     private readonly Control owner;
+    internal FeedbackEffect? Feedback { get; set; }
     private readonly List<InteractionEffect> effects = [];
     private InteractionEffect[] dispatchBuffer = [];
     private int dispatchDepth;

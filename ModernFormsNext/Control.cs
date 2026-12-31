@@ -1463,6 +1463,7 @@ namespace ModernFormsNext
                 pressedPointerIds?.Clear ();
                 pointerPressed = false;
                 keyboardPressed = false;
+                CancelFeedback();
                 NotifyInteractionEffectsDisabled ();
             }
             UpdateVisualState ();
@@ -1893,6 +1894,8 @@ namespace ModernFormsNext
         /// </summary>
         protected virtual void OnVisibleChanged (EventArgs e)
         {
+            if (!Visible)
+                CancelFeedback();
             NotifyNativePresentationChanged();
             CreateControl ();
             // Hidden pages do not participate in NeedsPaint. Retaining their pixel caches
@@ -2849,7 +2852,9 @@ namespace ModernFormsNext
                     disposedValue = true;
                     Parent?.NotifyAccessibilityClients(AccessibleEvents.Reorder);
                 }
-                catch (Exception failure) when (textInputFailures is not null) {
+                catch (Exception failure) {
+                    RetireFeedbackAfterFailure();
+                    if (textInputFailures is null) throw;
                     textInputFailures.Add(failure);
                 }
                 finally {

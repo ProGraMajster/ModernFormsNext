@@ -25,6 +25,15 @@ There is no independent runtime animation model in Designer and these definition
 control children in Document Outline. Existing JSON-based control copy/paste deep-copies their
 structured values.
 
+### Runtime-only feedback
+
+`FeedbackEffect` and `FeedbackOptions` have no editable Designer properties. Attach
+the effect and call `Play` from application C# after initialization. Keep the host
+and status label in the normal layout. The detached editor does not construct a
+burst, evaluate handlers, serialize a bitmap or schedule a preview. Reset playback
+with `Cancel()` and reset the status separately. See the
+[feedback example](animations.md#confetti-and-floating-feedback).
+
 ## Stable `.mfdesign` representation
 
 Interaction effects and transitions use the existing `DesignPropertyValue` structured-object shape.

@@ -2,6 +2,7 @@ using System.Drawing;
 using System.Runtime.InteropServices;
 using System.Reflection;
 using ModernFormsNext;
+using ModernFormsNext.Animations;
 using ModernFormsNext.WindowKit.Threading;
 using SkiaSharp;
 
@@ -16,6 +17,7 @@ internal static class DpiChangedScenario
             Exception? failure = null;
             owner.Shown += (_, _) => Dispatcher.UIThread.Post(() => {
                 try {
+                    Feedback();
                     foreach (bool systemChrome in new[] { false, true }) {
                         Transitions(systemChrome);
                         Reentrancy(systemChrome);
@@ -32,6 +34,39 @@ internal static class DpiChangedScenario
             return 0;
         }
         catch (Exception error) { Console.Error.WriteLine(error); return 1; }
+    }
+
+    private static void Feedback()
+    {
+        using var form = new Form { Size = new Size(520, 400), StartPosition = FormStartPosition.Manual };
+        var stage = form.Controls.Add(new Panel { Bounds = new(4, 4, 120, 80), BackColor = SKColors.White });
+        using var effect = new FeedbackEffect();
+        stage.InteractionEffects.Add(effect);
+        form.Show();
+        nint hwnd = form.PlatformHandle.Handle;
+        Require(GetWindowThreadProcessId(hwnd, out uint process) == GetCurrentThreadId() && process == Environment.ProcessId,
+            "Feedback must use an owned HWND.");
+        var options = new FeedbackOptions { Origin = new(36, 24), Count = 1, Palette = [Color.Magenta], Velocity = 0, Gravity = 0 };
+        foreach (int dpi in new[] { 96, 216 })
+        {
+            ApplyDpi(hwnd, dpi);
+            Require(stage.DeviceDpi == dpi, "Feedback stage did not receive the native scale.");
+            bool started = effect.Play(options);
+            var policy = AnimationScheduler.Default.GetPlatformDiagnostics();
+            bool reduced = policy.ReducedMotion || !policy.AnimationsEnabled || policy.PlatformDurationScale == 0;
+            Require(started == !reduced, "Feedback did not respect native motion settings.");
+            stage.Invalidate();
+            _ = UpdateWindow(hwnd);
+            var pixels = (SKBitmap?)typeof(Control).GetField("back_buffer", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(stage);
+            Require(pixels is not null, "Native feedback stage did not paint.");
+            int x = 36 * dpi / 96, y = 24 * dpi / 96;
+            Require(pixels!.GetPixel(x, y) == (started ? SKColors.Magenta : SKColors.White), "Incorrect native feedback placement.");
+            effect.Cancel();
+            _ = UpdateWindow(hwnd);
+            Require(pixels.GetPixel(x, y) == SKColors.White, "Canceled feedback remained visible.");
+            Console.WriteLine($"DPI_CHANGED:FEEDBACK:{dpi}:{started}");
+        }
+        form.Close();
     }
 
     private static void Transitions(bool systemChrome)
