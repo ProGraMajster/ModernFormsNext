@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Windows.Automation;
+if (args.Length == 2 && args[0] == "--knob") return KnobScenario.Run(args[1]);
 
 if (args.Length == 2 && args[0] == "--presentation") return PresentationLifetimeScenario.Run(args[1]);
 

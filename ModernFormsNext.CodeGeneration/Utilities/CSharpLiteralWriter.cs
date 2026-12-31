@@ -31,6 +31,7 @@ public static class CSharpLiteralWriter
             DesignPropertyValueKind.String => WriteStringLiteral((string?)value.Value),
             DesignPropertyValueKind.Boolean => value.Value is bool boolValue && boolValue ? "true" : "false",
             DesignPropertyValueKind.Int32 => Convert.ToInt32(value.Value, CultureInfo.InvariantCulture).ToString(CultureInfo.InvariantCulture),
+            DesignPropertyValueKind.Decimal => ((decimal)value.Value!).ToString(CultureInfo.InvariantCulture) + "m",
             DesignPropertyValueKind.Double => Convert.ToDouble(value.Value, CultureInfo.InvariantCulture).ToString("R", CultureInfo.InvariantCulture),
             DesignPropertyValueKind.Enum => WriteEnumValue(value),
             DesignPropertyValueKind.Object => WriteObjectValue(value),

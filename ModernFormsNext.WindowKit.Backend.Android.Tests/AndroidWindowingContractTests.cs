@@ -1,3 +1,4 @@
+using ModernFormsNext.WindowKit.Platform.Accessibility;
 using ModernFormsNext.WindowKit.Backend.Android.Windowing;
 using ModernFormsNext.WindowKit.Backend.Lifecycle;
 using ModernFormsNext.WindowKit.Platform;
@@ -12,6 +13,72 @@ namespace ModernFormsNext.WindowKit.Backend.Android.Tests;
 [Collection(AndroidTextInputUiCollection.Name)]
 public sealed class AndroidWindowingContractTests
 {
+    private sealed class KnobFrame(SkiaSharp.SKBitmap bitmap, double density)
+        : WindowKit.Controls.Platform.Surfaces.IFramebufferPlatformSurface
+    {
+        public ILockedFramebuffer Lock() => new LockedFramebuffer(bitmap.GetPixels(),
+            new PixelSize(bitmap.Width, bitmap.Height), bitmap.RowBytes,
+            new Vector(96 * density, 96 * density), PixelFormat.Bgra8888, () => { });
+    }
+
+    [Theory]
+    [InlineData(1)]
+    [InlineData(2.25)]
+    public void KnobUsesAndroidWindowTouchTextAndAccessibility(double density)
+    {
+        using var fixture = new Fixture();
+        using var form = new Form();
+        var knob = form.Controls.Add(new Knob { Size = new(160, 160), SweepAngle = 360,
+            Maximum = 360, AccessibleName = "Angle", ShowTicks = true });
+        form.Show();
+        var window = (AndroidWindowImpl)form.window;
+        fixture.Host.Geometry(window, new(320, 240), density);
+        Assert.Equal(density, knob.Scaling);
+        var input = (IWindowSurfaceInput)window.InputRoot!;
+        int commits = 0;
+        knob.ValueCommitted += (_, _) => commits++;
+        input.Pointer(7, WindowSurfacePointerAction.Down, new(140, 80));
+        Assert.True(knob.Capture);
+        input.Pointer(7, WindowSurfacePointerAction.Move, new(80, 140));
+        input.Pointer(7, WindowSurfacePointerAction.Up, new(80, 140));
+        Assert.Equal(90, knob.Value);
+        Assert.Equal(1, commits);
+        var host = (WindowKit.Platform.Accessibility.IPlatformAccessibilityHost)window.InputRoot!;
+        using var session = new Accessibility.AndroidAccessibilitySession(host);
+        session.Attach();
+        int id = Assert.Single(session.Children(host.AccessibilityRoot!));
+        var node = session.Find(id)!;
+        Assert.Equal(90, node.GetRangeValue()!.Value.Value);
+        Assert.True(session.Perform(id, Accessibility.AndroidAccessibilityMapper.ActionSetProgress, 125.5d, true));
+        Assert.Equal(125.5m, knob.Value);
+        Assert.Equal(2, commits);
+
+        using var bitmap = new SkiaSharp.SKBitmap((int)(320 * density), (int)(240 * density),
+            SkiaSharp.SKColorType.Bgra8888, SkiaSharp.SKAlphaType.Premul);
+        window.NativeSurfaces = [new KnobFrame(bitmap, density)];
+        byte[] Draw()
+        {
+            window.Paint!(new Rect(window.ClientSize));
+            return bitmap.Bytes;
+        }
+        try
+        {
+            var labeled = Draw();
+            knob.ShowValue = false;
+            var plain = Draw();
+            Assert.False(labeled.AsSpan().SequenceEqual(plain));
+            knob.ShowValue = true;
+            knob.Font = new Font("Arial", 16);
+            knob.ForeColor = SkiaSharp.SKColors.Yellow;
+            knob.BackColor = SkiaSharp.SKColors.Black;
+            Assert.False(labeled.AsSpan().SequenceEqual(Draw()));
+        }
+        finally { window.NativeSurfaces = []; }
+        knob.ReadOnly = true;
+        Assert.False(session.Perform(id, Accessibility.AndroidAccessibilityMapper.ActionSetProgress, 180d, true));
+        Assert.Equal(125.5m, knob.Value);
+    }
+
     [Theory]
     [InlineData(ApplicationLifetimeMode.MainWindowClosed)]
     [InlineData(ApplicationLifetimeMode.LastWindowClosed)]

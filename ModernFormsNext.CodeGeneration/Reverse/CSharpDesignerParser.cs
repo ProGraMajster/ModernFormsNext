@@ -1411,6 +1411,14 @@ public sealed class CSharpDesignerParser
             return true;
         }
 
+        bool negative = expression.IsKind(SyntaxKind.UnaryMinusExpression);
+        var operand = negative ? ((PrefixUnaryExpressionSyntax)expression).Operand : expression;
+        if (operand is LiteralExpressionSyntax { Token.Value: decimal amount })
+        {
+            value = DesignPropertyValue.FromObject(negative ? -amount : amount);
+            return true;
+        }
+
         if (TryReadDouble(expression, out var doubleValue))
         {
             value = DesignPropertyValue.FromDouble(doubleValue);

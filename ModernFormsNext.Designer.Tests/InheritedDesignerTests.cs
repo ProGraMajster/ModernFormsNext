@@ -14,6 +14,55 @@ namespace ModernFormsNext.Designer.Tests;
 public sealed class InheritedDesignerTests
 {
     [Fact]
+    public void InheritedKnobPersistsOnlyChangedBoundsAndDecimalSettings()
+    {
+        using var project = new Project();
+        project.WriteSource("BaseForm.cs", """
+            namespace Example;
+            public partial class BaseForm : ModernFormsNext.Form { protected ModernFormsNext.Knob gain = null!; }
+            """);
+        var codec = DesignDocumentSerializer.Default;
+        var basis = codec.Load(project.BasePath);
+        basis.Controls.Clear();
+        basis.Controls.Add(new() { Name = "gain", TypeName = "Knob", MemberVisibility = DesignerMemberVisibility.Protected,
+            Bounds = new(10, 10, 100, 100), Properties = {
+                ["Maximum"] = DesignPropertyValue.FromObject(200m),
+                ["Minimum"] = DesignPropertyValue.FromObject(110m),
+                ["Value"] = DesignPropertyValue.FromObject(120m),
+                ["SweepAngle"] = DesignPropertyValue.FromDouble(175.5) } });
+        project.SaveDesign("BaseForm.mfdesign", basis);
+        var original = File.ReadAllText(project.BasePath);
+        var document = project.Derived();
+        using var session = new DesignerSession(project);
+        session.OpenDocument(document, project.CurrentDocumentPath);
+        var knob = Assert.Single(document.Controls);
+        Assert.True(knob.IsInherited);
+        knob.Bounds = new(12, 15, 180, 140);
+        knob.Properties["Minimum"] = DesignPropertyValue.FromObject(150.25m);
+        knob.Properties["Value"] = DesignPropertyValue.FromObject(160.2500m);
+        knob.Properties["StartAngle"] = DesignPropertyValue.FromDouble(-30.5);
+        var saved = codec.Deserialize(codec.Serialize(document));
+        var patch = Assert.Single(saved.Controls);
+        Assert.Equal(knob.Bounds, patch.InheritedBounds);
+        Assert.Equal(["Minimum", "StartAngle", "Value"], patch.Properties.Keys.ToArray());
+        using var reopened = new DesignerSession(project);
+        reopened.OpenDocument(saved, project.CurrentDocumentPath);
+        var restored = Assert.Single(saved.Controls);
+        var errors = new List<string>();
+        using var preview = new Knob();
+        DesignerPreviewControl.Prepare(preview);
+        DesignerSurfaceRenderer.ApplyPreviewProperties(preview, restored, errors, includeLayout: false);
+        Assert.Empty(errors);
+        Assert.Equal((150.25m, 200m, 160.25m, 329.5, 175.5),
+            (preview.Minimum, preview.Maximum, preview.Value, preview.StartAngle, preview.SweepAngle));
+        var generated = new CSharpDesignerGenerator().Generate(saved);
+        Assert.True(generated.Succeeded, string.Join(Environment.NewLine, generated.Validation.Errors));
+        Assert.Contains("this.gain.Value = 160.2500m", generated.Code);
+        Assert.DoesNotContain("this.gain.Maximum =", generated.Code);
+        Assert.Equal(original, File.ReadAllText(project.BasePath));
+    }
+
+    [Fact]
     public void DerivedDesignKeepsOneTreeAndPersistsOnlyLocalChanges()
     {
         using var project = new Project();

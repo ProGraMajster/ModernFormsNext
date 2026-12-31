@@ -205,6 +205,9 @@ public partial class Control
                     (double)numeric.Increment, (double)numeric.Increment, isReadOnly: false),
                 ScrollBar { IsDisposed: false } bar => new AccessibleRangeValue(
                     bar.Value, bar.Minimum, bar.Maximum, bar.SmallChange, bar.LargeChange, isReadOnly: false),
+                Knob { IsDisposed: false } knob => new AccessibleRangeValue(
+                    (double)knob.Value, (double)knob.Minimum, (double)knob.Maximum,
+                    (double)knob.SmallChange, (double)knob.LargeChange, !knob.CanRotate),
                 TrackBar trackBar => new AccessibleRangeValue(
                     trackBar.Value,
                     trackBar.Minimum,
@@ -248,7 +251,7 @@ public partial class Control
                     TextBox { ReadOnly: false } => AccessibleActions.SetValue,
                     ComboBox { DroppedDown: true } => AccessibleActions.Collapse,
                     ComboBox comboBox when comboBox.FindForm() is not null => AccessibleActions.Expand,
-                    TrackBar or NumericUpDown or ScrollBar => AccessibleActions.SetValue | AccessibleActions.Increment | AccessibleActions.Decrement,
+                    Knob { CanRotate: true } or TrackBar or NumericUpDown or ScrollBar => AccessibleActions.SetValue | AccessibleActions.Increment | AccessibleActions.Decrement,
                     _ => AccessibleActions.None
                 };
 
@@ -503,6 +506,16 @@ public partial class Control
                     textBox.Text = (string?)parameter ?? string.Empty;
                     return true;
 
+                case AccessibleActions.SetValue when owner is Knob knob:
+                    return TryGetDecimalRangeActionValue(parameter, knob.Minimum, knob.Maximum, out decimal position)
+                        && knob.Edit(position);
+
+                case AccessibleActions.Increment when owner is Knob knob:
+                    return knob.Nudge(knob.SmallChange);
+
+                case AccessibleActions.Decrement when owner is Knob knob:
+                    return knob.Nudge(-knob.SmallChange);
+
                 case AccessibleActions.SetValue when owner is TrackBar trackBar:
                     if (!TryGetRangeActionValue(parameter, trackBar.Minimum, trackBar.Maximum, out int requestedValue))
                         return false;
@@ -632,7 +645,7 @@ public partial class Control
                 Switch => AccessibleRole.CheckButton,
                 TabControl => AccessibleRole.PageTabList,
                 TextBox => AccessibleRole.Text,
-                TrackBar => AccessibleRole.Slider,
+                Knob or TrackBar => AccessibleRole.Slider,
                 TreeView => AccessibleRole.Outline,
                 Menu => AccessibleRole.MenuBar,
                 MenuDropDown => AccessibleRole.MenuPopup,
@@ -653,7 +666,7 @@ public partial class Control
                 ListBox or ListView or CollectionView => AccessibleControlType.List,
                 TreeView => AccessibleControlType.Tree,
                 TabControl => AccessibleControlType.Tab,
-                TrackBar => AccessibleControlType.Slider,
+                Knob or TrackBar => AccessibleControlType.Slider,
                 ProgressBar => AccessibleControlType.ProgressBar,
                 ScrollBar => AccessibleControlType.ScrollBar,
                 NumericUpDown => AccessibleControlType.Spinner,
@@ -759,6 +772,11 @@ public partial class Control
                 if (textBox.IsAccessibilitySensitive)
                     state |= AccessibleStates.Protected;
             }
+            else if (owner is Knob knob)
+            {
+                if (!knob.CanRotate) state |= AccessibleStates.ReadOnly;
+                if (knob.Dragging) state |= AccessibleStates.Pressed;
+            }
             else if (owner is TrackBar trackBar)
             {
                 if (trackBar.ThumbPressed)
@@ -783,6 +801,7 @@ public partial class Control
                 TabControl tabControl => tabControl.SelectedTabPage?.Text,
                 TextBox textBox => textBox.IsAccessibilitySensitive ? string.Empty : textBox.Text,
                 ScrollBar bar => bar.Value.ToString(CultureInfo.CurrentCulture),
+                Knob knob => knob.DisplayValue,
                 TrackBar trackBar => trackBar.Value.ToString(CultureInfo.CurrentCulture),
                 Switch @switch => @switch.Value.ToString(CultureInfo.CurrentCulture),
                 _ => null

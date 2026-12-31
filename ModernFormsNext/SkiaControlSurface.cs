@@ -295,7 +295,8 @@ public sealed partial class SkiaControlSurface : IDisposable, IPlatformAccessibi
                     if (ReferenceEquals(hit?.Control, ownerBeforeFinish)) FinishComposingText();
                     if (disposed || !ReferenceEquals(ownerBeforeFinish, FindSelectedControl())) return;
                     var target = hit?.Control;
-                    var scrollCandidate = FindScrollableAncestor(target);
+                    // A rotary drag uses both axes, including inside a scrolling gallery.
+                    var scrollCandidate = target is Knob { CanRotate: true } ? null : FindScrollableAncestor(target);
                     var downState = new PointerState(pointerId, location, target, scrollCandidate);
                     pointers.Add(pointerId, downState);
                     processedState = downState;

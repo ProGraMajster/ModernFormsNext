@@ -40,6 +40,13 @@ internal sealed class DesignPropertyValueJsonConverter : JsonConverter<DesignPro
             case DesignPropertyValueKind.Int32:
                 writer.WriteNumberValue(value.Value is int intValue ? intValue : 0);
                 break;
+            case DesignPropertyValueKind.Decimal:
+                // Bare JSON numbers already represent Int32 or Double in existing documents.
+                writer.WriteStartObject();
+                writer.WriteString("kind", "decimal");
+                writer.WriteString("value", ((decimal)value.Value!).ToString(System.Globalization.CultureInfo.InvariantCulture));
+                writer.WriteEndObject();
+                break;
             case DesignPropertyValueKind.Double:
                 writer.WriteNumberValue(value.Value is double doubleValue ? doubleValue : Convert.ToDouble(value.Value, System.Globalization.CultureInfo.InvariantCulture));
                 break;
@@ -86,6 +93,7 @@ internal sealed class DesignPropertyValueJsonConverter : JsonConverter<DesignPro
         string? value = null;
         var properties = new SortedDictionary<string, DesignPropertyValue>(StringComparer.Ordinal);
 
+        int memberCount = 0;
         while (reader.Read())
         {
             if (reader.TokenType == JsonTokenType.EndObject)
@@ -94,6 +102,7 @@ internal sealed class DesignPropertyValueJsonConverter : JsonConverter<DesignPro
             if (reader.TokenType != JsonTokenType.PropertyName)
                 throw new JsonException("Expected a property name inside a designer property value object.");
 
+            memberCount++;
             var propertyName = reader.GetString();
 
             if (!reader.Read())
@@ -118,6 +127,9 @@ internal sealed class DesignPropertyValueJsonConverter : JsonConverter<DesignPro
                     break;
             }
         }
+
+        if (kind == "decimal" && memberCount == 2 && DesignPropertyValue.TryReadDecimal(value, out var amount))
+            return DesignPropertyValue.FromObject(amount);
 
         if (string.Equals(kind, "enum", StringComparison.OrdinalIgnoreCase))
             return DesignPropertyValue.FromEnum(typeName ?? string.Empty, value ?? string.Empty);

@@ -38,5 +38,8 @@ public enum DesignPropertyValueKind
     /// <summary>
     /// Represents a small structured value with named primitive child values.
     /// </summary>
-    Object
+    Object,
+
+    /// <summary>Represents an exact base-ten scalar, including its fractional digits.</summary>
+    Decimal
 }
