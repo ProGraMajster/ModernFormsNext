@@ -410,6 +410,7 @@ namespace ModernFormsNext
 
         /// <summary>
         /// Gets a value indicating the control can receive focus.
+        /// A passive decoration and all of its descendants are excluded.
         /// </summary>
         public bool CanSelect {
             get {
@@ -419,7 +420,7 @@ namespace ModernFormsNext
                 var parent = (Control?)this;
 
                 while (parent != null) {
-                    if (!parent.Visible || !parent.Enabled)
+                    if (parent.PassiveAdorner || !parent.Visible || !parent.Enabled)
                         return false;
 
                     parent = parent.Parent;
@@ -434,9 +435,11 @@ namespace ModernFormsNext
         /// <summary>
         /// Gets or sets a value indicating the control is currently getting system mouse events.
         /// </summary>
+        /// <remarks>Passive decoration subtrees cannot acquire capture.</remarks>
         public bool Capture {
             get => is_captured || Controls.GetAllControls (true).Any (c => c.Capture);
             set {
+                if (value && InPassiveDecoration) return;
                 is_captured = value;
 
                 if (Parent != null)
@@ -510,12 +513,12 @@ namespace ModernFormsNext
             }
         }
 
-        /// <summary>Gets the logical client bounds after subtracting the current presentation padding.</summary>
+        /// <summary>Gets logical client bounds after presentation padding and any reserved decoration insets.</summary>
         /// <remarks>Use for child layout on the UI thread. Padding transitions are reflected in the returned rectangle.</remarks>
         public virtual Rectangle LogicalPaddedClientRectangle {
             get {
                 var client = LogicalClientRectangle;
-                var padding = PresentationPadding;
+                var padding = ContentPadding;
                 return new Rectangle (client.Left + padding.Left, client.Top + padding.Top,
                     Math.Max (0, client.Width - padding.Horizontal), Math.Max (0, client.Height - padding.Vertical));
             }
@@ -1810,6 +1813,7 @@ namespace ModernFormsNext
         /// </summary>
         protected virtual void OnSizeChanged (EventArgs e)
         {
+            ExistingAdorners?.Arrange();
             OnResize (EventArgs.Empty);
 
             (Events[s_sizeChangedEvent] as EventHandler)?.Invoke (this, e);
@@ -1893,6 +1897,7 @@ namespace ModernFormsNext
         /// </summary>
         protected virtual void OnVisibleChanged (EventArgs e)
         {
+            if (IsAdorner && !Visible && Capture) CancelCapturedPointerInteractionsInSubtree();
             NotifyNativePresentationChanged();
             CreateControl ();
             // Hidden pages do not participate in NeedsPaint. Retaining their pixel caches
@@ -1916,12 +1921,12 @@ namespace ModernFormsNext
         }
 
         /// <summary>
-        /// The scaled control canvas minus any borders and Padding.
+        /// The scaled control canvas minus borders, presentation padding and reserved decoration insets.
         /// </summary>
         public virtual Rectangle PaddedClientRectangle {
             get {
                 var client_rect = ClientRectangle;
-                var padding = LogicalToDeviceUnits (PresentationPadding);
+                var padding = LogicalToDeviceUnits (ContentPadding);
 
                 var x = client_rect.Left + padding.Left;
                 var y = client_rect.Top + padding.Top;
@@ -1942,6 +1947,7 @@ namespace ModernFormsNext
         /// A newer assignment made by a callback is preserved. Parent changes also update
         /// inherited resources, input ownership and layout through the normal collection path.
         /// Observer exceptions propagate without rolling back the committed parent.
+        /// Set an attached decoration's parent to null to remove its registration before reparenting.
         /// </remarks>
         public Control? Parent {
             get => parent;
@@ -2221,6 +2227,8 @@ namespace ModernFormsNext
             if (current_mouse_in == null && child != null)
                 child.RaiseMouseEnter (TranslateMouseEvents (e, child));
 
+            // MouseEnter may have synchronously retired a decoration.
+            if (child != null && child.Parent != this) return;
             current_mouse_in = child;
 
             if (child != null)
@@ -2344,6 +2352,10 @@ namespace ModernFormsNext
             RenderInteractionEffects (Animations.InteractionEffectLayer.AboveBackgroundBelowContent, e);
             OnPaint (e);
             RenderInteractionEffects (Animations.InteractionEffectLayer.AboveContent, e);
+            // Some painters (notably TextBox) draw over base.OnPaint. Compose decorations
+            // once, after their content, using the same retained child pipeline.
+            if (ExistingAdorners is { Count: > 0 } layer)
+                PaintChildren(e, decorations: layer);
             RenderFocusOverlay (e);
 
             // A callback can request a new repaint, move another control, or replace this
@@ -2804,7 +2816,7 @@ namespace ModernFormsNext
         /// <param name="disposing"><see langword="true"/> for explicit disposal;
         /// <see langword="false"/> when called by the garbage collector.</param>
         /// <remarks>
-        /// Explicit disposal releases child controls, bindings, effects, animations, subscriptions
+        /// Explicit disposal releases attached decorations, child controls, bindings, effects, animations, subscriptions
         /// and rendering buffers. It must run on the owning UI thread and may invoke application
         /// callbacks. Overrides must call the base implementation and release managed objects only
         /// when <paramref name="disposing"/> is <see langword="true"/>. Finalization must not walk
@@ -2830,6 +2842,10 @@ namespace ModernFormsNext
                         try { textInputChange = BeginTextInputTreeChange(); }
                         catch (Exception failure) { (textInputFailures ??= []).Add(failure); }
                     }
+                    try { Registration?.Dispose(); }
+                    catch (Exception failure) { (textInputFailures ??= []).Add(failure); }
+                    try { ExistingAdorners?.Retire(); }
+                    catch (Exception failure) { (textInputFailures ??= []).Add(failure); }
                     ReleaseInputBindings();
                     ReleaseCommandBindings();
                     DisposeInteractionEffects ();

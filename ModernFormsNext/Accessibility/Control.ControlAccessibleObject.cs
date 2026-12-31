@@ -232,7 +232,7 @@ public partial class Control
                     || owner.FindWindow()?.InputBindingsClosed == true
                     || !owner.Enabled
                     || !owner.Visible
-                    || owner.AccessibilityView == AccessibilityView.Hidden)
+                    || owner.AccessibilityView == AccessibilityView.Hidden || owner.InPassiveDecoration)
                 {
                     return AccessibleActions.None;
                 }
@@ -262,7 +262,7 @@ public partial class Control
         {
             get
             {
-                if (Owner is not { IsDisposed: false } owner || !owner.Visible)
+                if (Owner is not { IsDisposed: false } owner || !owner.Visible || owner.InPassiveDecoration)
                     return AccessibilityView.Hidden;
 
                 var view = owner.AccessibilityView;
@@ -312,7 +312,7 @@ public partial class Control
         /// </summary>
         /// <returns>
         /// An on-demand sequence of accessible children. The default implementation returns the
-        /// represented control's explicit visual children.
+        /// represented control's explicit visual children followed by interactive decorations in paint order.
         /// </returns>
         /// <remarks>
         /// Override this method to insert logical children for custom-rendered or composite
@@ -328,15 +328,21 @@ public partial class Control
             foreach (AccessibleObject logicalChild in GetLogicalAccessibilityChildren(owner))
                 yield return logicalChild;
 
-            IEnumerable<Control> visualChildren = owner is ControlAdapter adapter
-                ? adapter.ParentForm.Controls
-                : owner.Controls;
-
-            foreach (Control child in visualChildren)
+            foreach (Control child in AccessibleVisuals(owner))
             {
                 if (GetType() == typeof(ControlAccessibleObject) && owner is CollectionView collection && collection.OwnsItemContainer(child)) continue;
                 yield return child.AccessibilityObject;
             }
+        }
+
+        // Virtualized projections must use the same visual sequence without enumerating
+        // logical items. Ordinary controls retain their existing collection fast path.
+        private static IEnumerable<Control> AccessibleVisuals(Control owner)
+        {
+            var visuals = owner is ControlAdapter adapter ? adapter.ParentForm.Controls : owner.Controls;
+            return owner.ExistingAdorners is { Count: > 0 } layer
+                ? visuals.Concat(layer.Visuals.Where(static child => !child.PassiveAdorner))
+                : visuals;
         }
 
         /// <inheritdoc/>

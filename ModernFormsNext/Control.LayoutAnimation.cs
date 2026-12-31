@@ -137,7 +137,7 @@ public partial class Control
 
     internal bool PresentationContains(Point parentPoint)
     {
-        if (!TryParentPresentationPointToClient(parentPoint, out PointF clientPoint))
+        if (PassiveAdorner || (IsAdorner && EffectiveOpacity <= 0) || !TryParentPresentationPointToClient(parentPoint, out PointF clientPoint))
             return false;
 
         return HitTestClient(clientPoint);

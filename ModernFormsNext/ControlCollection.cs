@@ -82,6 +82,10 @@ public partial class Control
         internal void AddDynamicImplicitControl(Control item)
             => InsertChild(implicit_control_list.Count, item, implicit_control_list, implicitChild: true);
 
+        internal void InsertAdorner(Control item, Control? before)
+            => InsertChild(before == null ? implicit_control_list.Count : implicit_control_list.IndexOf(before),
+                item, implicit_control_list, implicitChild: true);
+
         /// <summary>
         /// Adds multiple child controls to this control. This suspends layouts until all
         /// controls are adding, which is more efficient than adding controls individually.
@@ -281,6 +285,9 @@ public partial class Control
             if (value is null)
                 return;
 
+            var registration = value.Registration;
+            if (registration != null && (!implicitChild || value.Parent != null))
+                throw new InvalidOperationException("Remove the decoration before reparenting its content.");
             CheckParentingCycle (Owner, value);
 
             if (value.parent == Owner && children.Contains(value)) {
@@ -319,12 +326,13 @@ public partial class Control
                     // you could end up with a control half reparented.
                     value.AssignParent (Owner);
                 } finally {
-                    if (value.Visible) {
+                    if (value.Visible && (registration == null || registration.IsAttached)) {
                         value.CreateControl ();
                         value.OnVisibleChanged (EventArgs.Empty);
                     }
                 }
 
+                if (registration is { IsAttached: false }) return;
                 value.InitLayout ();
             } finally {
                 Owner.ResumeLayout (false);
@@ -333,7 +341,8 @@ public partial class Control
             // Not putting in the finally block, as it would eat the original
             // exception thrown from AssignParent if the following throws an exception.
             LayoutTransaction.DoLayout (Owner, value, PropertyNames.Parent);
-            Owner.OnControlAdded (new EventArgs<Control> (value));
+            if (registration == null || registration.IsAttached)
+                Owner.OnControlAdded (new EventArgs<Control> (value));
 
             return;
         }
@@ -395,6 +404,15 @@ public partial class Control
         /// </summary>
         public Control Owner { get; }
 
+        internal void DetachAdorner(Control content)
+        {
+            if (!implicit_control_list.Remove(content)) return;
+            // ParentChanged may throw after the detach commits. Surface observers still
+            // need removal to release their pointer routes and subscription ownership.
+            try { content.AssignParent(null); }
+            finally { Owner.OnControlRemoved(new EventArgs<Control>(content)); }
+        }
+
         /// <summary>
         ///  Removes control from this control. Inheriting controls should call
         ///  base.remove to ensure that the control is removed.
@@ -402,12 +420,16 @@ public partial class Control
         /// <remarks>
         /// Invalidates the owner's composition so its background and remaining children
         /// replace the removed child's pixels, including transformed presentation bounds.
+        /// Removing registered decoration content also retires its handle without disposing it.
         /// </remarks>
         public virtual bool Remove (Control value)
         {
             // Sanity check parameter
             if (value is null)
                 return false;     // Don't do anything
+
+            if (value.Parent == Owner && value.Registration is { } registration)
+                return Owner.Adorners.Remove(registration);
 
             if (value.Parent == Owner && (control_list.Remove(value) || implicit_control_list.Remove(value))) {
 

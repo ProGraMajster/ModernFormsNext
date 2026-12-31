@@ -157,7 +157,7 @@ public partial class Control
                     var peer = GetListViewItemObject(list, list.Items[index], index);
                     if (peer.View != AccessibilityView.Hidden && !peers.Contains(peer)) peers.Add(peer);
                 }
-            foreach (Control visual in list.Controls)
+            foreach (Control visual in AccessibleVisuals(list))
             {
                 var peer = visual.AccessibilityObject;
                 if (peer.View == AccessibilityView.Hidden ||
@@ -186,7 +186,7 @@ public partial class Control
             // Internal scrollbar infrastructure can have the host as Parent without belonging
             // to Controls. Confirm actual canonical enumeration, using only the bounded visual
             // collection; a Parent pointer alone must never admit a hidden/detached extra node.
-            foreach (Control candidate in list.Controls)
+            foreach (Control candidate in AccessibleVisuals(list))
                 if (ReferenceEquals(candidate.AccessibilityObject, child))
                 {
                     contains = child.View != AccessibilityView.Hidden &&
@@ -213,6 +213,9 @@ public partial class Control
                         (IsVisibilityDeterminedByView(child) || (child.State & AccessibleStates.Invisible) == 0);
                     return true;
                 }
+
+            // Interactive decorations are implicit visuals in the canonical enumeration.
+            if (owner.ExistingAdorners is { Count: > 0 }) return false;
 
             // These controls also own logical children. Preserve their canonical enumeration
             // unless the indexed virtualized ListView path above has already answered it.
@@ -242,6 +245,7 @@ public partial class Control
                 return false;
             // A custom explicitly exposed visual child prevents flat logical indexing. Recycled
             // private focus containers stay hidden and do not change the logical occurrence order.
+            if (list.ExistingAdorners is { Count: > 0 }) return false;
             for (int visual = 0; visual < list.Controls.Count; visual++)
                 if (list.Controls[visual].AccessibilityObject.View != AccessibilityView.Hidden) return false;
             if (list.Visible && View != AccessibilityView.Hidden && (uint)index < (uint)list.Items.Count)

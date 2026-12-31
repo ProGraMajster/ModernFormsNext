@@ -129,11 +129,13 @@ public partial class Control
             (damage.Width + 2) / scale, (damage.Height + 2) / scale));
     }
 
-    internal void PaintChildren(PaintEventArgs e, float offsetX = 0, float offsetY = 0)
+    internal void PaintChildren(PaintEventArgs e, float offsetX = 0, float offsetY = 0, AdornerLayer? decorations = null)
     {
         // Snapshot preserves existing mutation-during-paint semantics and back-to-front order.
-        foreach (var child in Controls.GetAllControls().Where(IsVisibleForPainting).ToArray())
+        var children = decorations?.Visuals ?? Controls.GetAllControls();
+        foreach (var child in children.Where(IsVisibleForPainting).ToArray())
         {
+            if (child.IsAdorner != (decorations != null) || child.Parent != this) continue;
             if (child.Width <= 0 || child.Height <= 0) {
                 PerformanceRecorder.Count(PerformanceCounterKind.ZeroSizeControlsSkipped, control: child);
                 continue;
@@ -176,7 +178,7 @@ public partial class Control
                 }
                 measurement.Complete();
                 // User callbacks can hide or dispose this control, retiring the bitmap.
-                if (!ReferenceEquals(child.back_buffer, buffer))
+                if (!ReferenceEquals(child.back_buffer, buffer) || child.Parent != this)
                     continue;
             } else {
                 PerformanceRecorder.Count(PerformanceCounterKind.ControlCacheHits, control: child);
