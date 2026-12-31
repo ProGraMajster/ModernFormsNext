@@ -39,6 +39,7 @@ type.
 | `ModernFormsNext.DateTimePicker` | `Control` | Windows / experimental Android host | [DateTimePicker](date-time-picker.md) |
 | `ModernFormsNext.Label` | `Control` | Windows / experimental Android | [Label](label.md) |
 | `ModernFormsNext.LinkLabel` | `Label` | Windows / experimental Android | [LinkLabel](link-label.md) |
+| `ModernFormsNext.Marquee` | `Control` | Windows / experimental Android | [Marquee](marquee.md) |
 | `ModernFormsNext.MarkdownEditor` | `Panel` | Windows / experimental Android | [MarkdownEditor](markdown-editor.md) |
 | `ModernFormsNext.MaskedTextBox` | `TextBox` | Windows / experimental Android | [MaskedTextBox](masked-text-box.md) |
 | `ModernFormsNext.NumericUpDown` | `Control` | Windows / experimental Android | [NumericUpDown](numeric-up-down.md) |

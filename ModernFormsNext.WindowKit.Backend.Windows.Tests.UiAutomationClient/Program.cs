@@ -1,6 +1,26 @@
 using System.Text.Json;
 using System.Windows.Automation;
 
+if (args.Length == 2 && args[0] == "--marquee")
+{
+    var gallery = AutomationElement.FromHandle(new IntPtr(long.Parse(args[1])));
+    AutomationElement FindStatusPart(string id) => gallery.FindFirst(TreeScope.Descendants,
+        new PropertyCondition(AutomationElement.AutomationIdProperty, "marquee." + id))
+        ?? throw new InvalidOperationException("Missing Gallery element " + id);
+    var status = FindStatusPart("status");
+    const string expected = "Platform 4 • Regional train to Gdańsk departs at 10:45";
+    if (status.Current.ControlType != ControlType.Text || status.Current.Name != expected) return 10;
+    int[] identity = status.GetRuntimeId();
+    var stationary = FindStatusPart("reading");
+    ((InvokePattern)FindStatusPart("read").GetCurrentPattern(InvokePattern.Pattern)).Invoke();
+    if (!SpinWait.SpinUntil(() => stationary.Current.Name == expected, TimeSpan.FromSeconds(5))) return 11;
+    ((InvokePattern)FindStatusPart("reverse").GetCurrentPattern(InvokePattern.Pattern)).Invoke();
+    ((InvokePattern)FindStatusPart("play").GetCurrentPattern(InvokePattern.Pattern)).Invoke();
+    if (status.Current.Name != expected || !identity.SequenceEqual(FindStatusPart("status").GetRuntimeId())) return 12;
+    Console.WriteLine("MARQUEE:PASS");
+    return 0;
+}
+
 if (args.Length == 2 && args[0] == "--presentation") return PresentationLifetimeScenario.Run(args[1]);
 
 if (args.Length == 2 && args[0] == "--grid-calendar") return GridCalendarScenario.Run(args[1]);

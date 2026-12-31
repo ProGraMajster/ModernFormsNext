@@ -46,6 +46,7 @@ namespace ControlGallery
             tree.Items.Add ("ListView", ImageLoader.Get ("button.png"));
             tree.Items.Add ("Virtualization", ImageLoader.Get ("button.png"));
             tree.Items.Add ("CollectionView", ImageLoader.Get ("button.png"));
+            tree.Items.Add ("Marquee", ImageLoader.Get ("button.png"));
             tree.Items.Add ("Carousel / Refresh", ImageLoader.Get ("button.png"));
             tree.Items.Add ("Search / Time", ImageLoader.Get ("button.png"));
             tree.Items.Add ("MarkdownEditor", ImageLoader.Get ("button.png"));
@@ -185,6 +186,8 @@ namespace ControlGallery
                     return new VirtualizationPanel ();
                 case "CollectionView":
                     return new CollectionViewPanel ();
+                case "Marquee":
+                    return new MarqueePanel ();
                 case "Carousel / Refresh":
                     return new CollectionUtilitiesPanel ();
                 case "Search / Time":

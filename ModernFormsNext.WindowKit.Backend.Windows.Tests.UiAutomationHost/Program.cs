@@ -1,5 +1,23 @@
 using System.Drawing;
 using ModernFormsNext;
+if (args.Length == 2 && args[0] == "--marquee")
+{
+    int dpi = int.Parse(args[1]);
+    using var galleryForm = new Form { ClientSize = new Size(600, 480), UseSystemDecorations = true };
+    var gallery = galleryForm.Controls.Add(new ControlGallery.Panels.MarqueePanel { Dock = DockStyle.Fill });
+    galleryForm.Shown += (_, _) => ModernFormsNext.WindowKit.Threading.Dispatcher.UIThread.Post(() =>
+    {
+        var handle = galleryForm.PlatformHandle.Handle;
+        DpiChangedScenario.ApplyDpi(handle, dpi);
+        var status = gallery.Controls.OfType<Marquee>().First();
+        if (status.DeviceDpi != dpi || status.ScaledWidth != 240 * dpi / 96)
+            throw new InvalidOperationException("Gallery did not adopt the requested scale.");
+        Console.WriteLine("HWND:" + handle.ToInt64());
+    });
+    Application.Run(galleryForm);
+    return;
+}
+
 if (args.Contains("--presentation-small", StringComparer.Ordinal)) { Environment.ExitCode = PresentationLifetimeScenario.Run(8); return; }
 if (args.Contains("--presentation-large", StringComparer.Ordinal)) { Environment.ExitCode = PresentationLifetimeScenario.Run(800); return; }
 
