@@ -68,6 +68,8 @@
       href: content/docs/controls/text-box.md
     - name: TimePicker
       href: content/docs/controls/time-picker.md
+    - name: TimeRangePicker
+      href: content/docs/controls/time-range-picker.md
   - name: Lists and data
     items:
     - name: BindingNavigator

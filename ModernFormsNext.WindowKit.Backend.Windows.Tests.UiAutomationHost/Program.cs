@@ -119,6 +119,7 @@ if (args.Contains("--performance", StringComparer.Ordinal))
     return;
 }
 
+if (args.Length == 1 && args[0] is "--range96" or "--range216") { TimeRangeScenario.Run(args[0] == "--range96" ? 96 : 216); return; }
 if (args.Contains("--grid-calendar", StringComparer.Ordinal))
 {
     GridCalendarScenario.Run();

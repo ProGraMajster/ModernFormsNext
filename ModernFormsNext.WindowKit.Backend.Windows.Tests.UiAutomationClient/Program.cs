@@ -3,6 +3,7 @@ using System.Windows.Automation;
 
 if (args.Length == 2 && args[0] == "--presentation") return PresentationLifetimeScenario.Run(args[1]);
 
+if (args.Length == 2 && args[0] is "--range96" or "--range216") return TimeRangeScenario.Run(args[1], args[0] == "--range216");
 if (args.Length == 2 && args[0] == "--grid-calendar") return GridCalendarScenario.Run(args[1]);
 
 if (args.Length == 2 && args[0] == "--text") return TextScenario.Run(args[1]);
