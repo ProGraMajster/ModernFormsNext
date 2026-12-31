@@ -74,6 +74,7 @@ public sealed class CaptureResult : IDisposable
 /// <summary>Exports explicitly selected, application-owned managed visuals without reading a display.</summary>
 public static class ControlCapture
 {
+    private static readonly Lock Publication = new();
     private static CaptureFrame? active;
 
     // A custom painter can rebuild PaintEventArgs before calling base.OnPaint. A lost
@@ -90,6 +91,10 @@ public static class ControlCapture
     /// The entire host is refused for marked subtrees, password editors or native hosts, even if hidden.
     /// Custom painters are trusted application code and must mark any privately sourced content in advance.
     /// Independent windows, siblings, outer shadows, interaction and focus overlays are excluded.
+    /// Controls that generate pages or update interactive geometry during paint can return
+    /// <see cref="CaptureStatus.Unsupported"/>. Use the original paint arguments for base calls.
+    /// Report custom privacy changes through <see cref="Control.IsCaptureProtected"/> or
+    /// synchronous accessibility notifications on the owning UI thread.
     /// No scrolling, layout, animation advancement or virtualization requests are made.
     /// Up to 2,048 mounted nodes, depth 64, 512 paints, 4,194,304 aggregate source pixels and
     /// 8,192 pixels per dimension are supported. These limits exclude application allocations.
@@ -116,8 +121,11 @@ public static class ControlCapture
         if (options.FullContent) return Task.FromResult(new CaptureResult(CaptureStatus.Unsupported));
 
         var frame = new CaptureFrame(cancellationToken);
-        if (Interlocked.CompareExchange(ref active, frame, null) != null)
-            return Task.FromResult(new CaptureResult(CaptureStatus.Busy));
+        lock (Publication)
+        {
+            if (active != null) return Task.FromResult(new CaptureResult(CaptureStatus.Busy));
+            Volatile.Write(ref active, frame);
+        }
         try
         {
             var viewport = control.CaptureViewport(frame);
@@ -168,7 +176,7 @@ public static class ControlCapture
         private long remaining = 4_194_304;
         private int paints;
 
-        internal void Revoke() { lock (Completion) revoked = true; }
+        internal void Revoke() { lock (Publication) revoked = true; }
 
         internal void Check()
         {
@@ -185,6 +193,16 @@ public static class ControlCapture
             return new((int)w, (int)h);
         }
 
+        private Control? currentPainter;
+
+        internal void VerifyPainter(Control control, PaintEventArgs args)
+        {
+            Check();
+            if (ReferenceEquals(currentPainter, control) && ReferenceEquals(args.Capture, this)) return;
+            Revoke();
+            throw new Refusal(CaptureStatus.Stale);
+        }
+
         internal SKBitmap Paint(Control control)
         {
             Check();
@@ -199,7 +217,12 @@ public static class ControlCapture
                 using var canvas = new SKCanvas(bitmap);
                 canvas.Clear(SKColors.Transparent);
                 var args = new PaintEventArgs(bitmap.Info, canvas, control.Scaling) { Capture = this };
-                control.RaisePaint(args, includeBackground: true);
+                // Keep the identity only for the synchronous paint stack. No control
+                // reference crosses into the encoding job, including on callback failure.
+                var previous = currentPainter;
+                currentPainter = control;
+                try { control.RaisePaint(args, includeBackground: true); }
+                finally { currentPainter = previous; }
                 Check();
                 canvas.Flush();
                 return bitmap;
@@ -239,17 +262,18 @@ public static class ControlCapture
 
         internal void Complete(CaptureResult? result, Exception? error)
         {
-            lock (Completion)
+            lock (Publication)
             {
                 // Linearize publication against UI revocation. Cancellation may arrive even
                 // during the last managed copy. Never expose the discarded array.
                 if (revoked || error != null) result?.Dispose();
-                Interlocked.CompareExchange(ref active, null, this);
                 if (token.IsCancellationRequested) { result?.Dispose(); Completion.SetCanceled(token); }
                 else if (revoked) Completion.SetResult(new(CaptureStatus.Stale));
                 else if (error is Refusal denied) Completion.SetResult(new(denied.Status));
                 else if (error != null) Completion.SetException(error);
                 else Completion.SetResult(result!);
+                // Continuations run asynchronously and admission takes this same lock.
+                Volatile.Write(ref active, null);
             }
         }
     }

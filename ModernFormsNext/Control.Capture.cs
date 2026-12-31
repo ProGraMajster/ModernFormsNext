@@ -36,9 +36,14 @@ public partial class Control
 
     internal virtual bool IsCaptureSurfaceRoot => false;
 
+    // With a mask provider, MaskedTextBox applies the password character to the
+    // provider itself and can leave the base TextBox password character empty.
+    private bool CaptureProtected => IsCaptureProtected || this is TextBox { IsAccessibilitySensitive: true }
+        or MaskedTextBox { UseSystemPasswordChar: true } or MaskedTextBox { PasswordChar: not '\0' };
+
     internal void CheckCapturePrivacy()
     {
-        if (IsCaptureProtected || this is TextBox { IsAccessibilitySensitive: true })
+        if (CaptureProtected)
             throw new Refusal(CaptureStatus.Protected);
         if (this is NativeViewHost) throw new Refusal(CaptureStatus.Unsupported);
         var peer = AccessibilityObject;
@@ -68,7 +73,7 @@ public partial class Control
         // Check actual mounted children, including implicit chrome, before any painter or
         // intermediate bitmap. Hidden, clipped and overlapping islands are still boundaries.
         var mounted = new HashSet<Control>(ReferenceEqualityComparer.Instance);
-        Inspect(root, 0);
+        Inspect(root, 0, false);
         if (!mounted.Contains(this)) throw new Refusal(CaptureStatus.Unavailable);
 
         // Consult custom accessibility policy only after the bounded, callback-free tree walk.
@@ -78,20 +83,26 @@ public partial class Control
             frame.Check();
             node.CheckCapturePrivacy();
         }
-        void Inspect(Control node, int depth)
+        void Inspect(Control node, int depth, bool selected)
         {
             frame.Check();
             if (depth > 64 || mounted.Count >= 2048) throw new Refusal(CaptureStatus.LimitExceeded);
             if (!mounted.Add(node) || node.IsDisposed || node.Disposing || node.focusThreadId != focusThreadId)
                 throw new Refusal(CaptureStatus.Unavailable);
-            if (node.IsCaptureProtected || node is TextBox { IsAccessibilitySensitive: true })
+            if (node.CaptureProtected)
                 throw new Refusal(CaptureStatus.Protected);
             if (node is NativeViewHost) throw new Refusal(CaptureStatus.Unsupported);
+            // These stock paths can generate document pages or change hit-test/layout
+            // geometry during paint. Reject only in the selected subtree, before paint.
+            selected |= ReferenceEquals(node, this);
+            if (selected && node is PrintPreviewControl or DocumentViewer or DataGridView or LinkLabel
+                or ListView or MenuBase or NavigationPane or Ribbon or TabStrip or TreeView or DateTimePickerCalendar)
+                throw new Refusal(CaptureStatus.Unsupported);
             if (node.Properties.GetObject(s_controlsCollectionProperty) is not ControlCollection children) return;
             foreach (Control child in children.GetAllControls())
             {
                 if (!ReferenceEquals(child.parent, node)) throw new Refusal(CaptureStatus.Stale);
-                Inspect(child, depth + 1);
+                Inspect(child, depth + 1, selected);
             }
         }
 
@@ -102,7 +113,7 @@ public partial class Control
         {
             frame.Check();
             if (!current.Visible) throw new Refusal(CaptureStatus.Unavailable);
-            if (current.HasRenderTransform || current.HasDistinctPresentationBounds || current.ClipGeometry != null)
+            if (current.HasRenderTransform || current.HasActiveLayoutTransition || current.HasDistinctPresentationBounds || current.ClipGeometry != null)
                 throw new Refusal(CaptureStatus.Unsupported);
             if (current.IsCaptureSurfaceRoot) break;
             left = Math.Max(left, -x);

@@ -242,10 +242,14 @@ public partial class AccessibleObject
     /// <remarks>
     /// Delivers synchronously to the current subscriber snapshot on the calling UI thread.
     /// A single observer failure is rethrown after delivery; multiple failures are aggregated.
-    /// Overrides should call base to preserve canonical observer delivery.
+    /// The base implementation revokes pending runtime captures on this thread before dispatch.
+    /// Overrides should call base to preserve canonical observer delivery and capture revocation.
     /// </remarks>
     public virtual void NotifyClients(AccessibleEvents accEvent, int objectID, int childID)
     {
+        // Direct peer notifications can bypass Control.NotifyAccessibilityClients.
+        // Revoke before observers can reenter or block delivery.
+        ControlCapture.Revoke();
         if (ClientNotification is not { } handlers) return;
         var args = new AccessibleObjectNotificationEventArgs(accEvent, objectID, childID);
         List<Exception>? failures = null;

@@ -923,6 +923,10 @@ namespace ModernFormsNext
         /// </summary>
         internal SKBitmap GetBackBuffer ()
         {
+            if (ControlCapture.Painting is { } capture) {
+                capture.Revoke();
+                throw new ControlCapture.Refusal(CaptureStatus.Stale);
+            }
             if (back_buffer is null || back_buffer.Width != ScaledSize.Width || back_buffer.Height != ScaledSize.Height) {
                 FreeBackBuffer ();
                 back_buffer = new SKBitmap (ScaledSize.Width, ScaledSize.Height, SKImageInfo.PlatformColorType, SKAlphaType.Premul);
@@ -2337,7 +2341,7 @@ namespace ModernFormsNext
         /// </summary>
         internal void RaisePaint (PaintEventArgs e, bool includeBackground = false)
         {
-            e.Capture?.Check();
+            ControlCapture.Painting?.VerifyPainter(this, e);
             var content = RenderContentRevision;
             var composition = RenderCompositionRevision;
             var pixels = CachedPixelRevision;

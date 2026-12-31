@@ -22,6 +22,9 @@ namespace ModernFormsNext.Renderers
         /// <summary>
         /// Renders the control.
         /// </summary>
+        /// <param name="control">The control currently being painted.</param>
+        /// <param name="e">Borrowed paint arguments. Keep the original instance when forwarding the call.</param>
+        /// <remarks>Stock renderers reject calls redirected to other controls during runtime capture.</remarks>
         public abstract void Render (object control, PaintEventArgs e);
     }
 
@@ -40,6 +43,7 @@ namespace ModernFormsNext.Renderers
             if (!(control is T c))
                 throw new ArgumentException ($"Renderer {GetType ().Name} cannot render control of type {control.GetType ().FullName}", nameof (control));
 
+            ControlCapture.Painting?.VerifyPainter(c, e);
             Render (c, e);
         }
 

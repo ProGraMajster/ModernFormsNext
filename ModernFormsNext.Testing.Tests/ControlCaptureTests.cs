@@ -171,12 +171,20 @@ public sealed class ControlCaptureTests
     [InlineData("dispose")]
     [InlineData("close")]
     [InlineData("reparent")]
+    [InlineData("password")]
+    [InlineData("keyboard")]
+    [InlineData("insertNative")]
+    [InlineData("insertPrivate")]
+    [InlineData("peer")]
+    [InlineData("state")]
     [InlineData("cancel")]
     public void RevocationAfterEncodeNeverPublishes(string action)
     {
         using var host = ModernFormsTestHost.Create();
         var parent = new Panel();
         var target = parent.Controls.Add(new Witness { Bounds = new(0, 0, 60, 60) });
+        var editor = parent.Controls.Add(new TextBox { Bounds = new(0, 70, 80, 20) });
+        var policy = parent.Controls.Add(new PolicyWitness { Bounds = new(70, 0, 20, 20) });
         var window = host.Show(parent, 100, 100);
         using var encoded = new ManualResetEventSlim();
         using var resume = new ManualResetEventSlim();
@@ -195,6 +203,18 @@ public sealed class ControlCaptureTests
                 case "dispose": target.Dispose(); break;
                 case "close": window.Close(); break;
                 case "reparent": target.Parent = null; target.Parent = parent; break;
+                case "password": editor.PasswordCharacter = '*'; break;
+                case "keyboard": editor.TextInputOptions = new() { Scope = TextInputScope.Password }; break;
+                case "insertNative": parent.Controls.Add(new NativeViewHost()); break;
+                case "insertPrivate": parent.Controls.Add(new Panel { IsCaptureProtected = true }); break;
+                case "peer":
+                    policy.Sensitive = true;
+                    policy.AccessibilityObject.NotifyClients(Accessibility.AccessibleEvents.StateChange);
+                    break;
+                case "state":
+                    policy.Protected = true;
+                    policy.NotifyAccessibilityClients(Accessibility.AccessibleEvents.StateChange);
+                    break;
                 case "cancel": cancel.Cancel(); break;
             }
         }
@@ -319,6 +339,164 @@ public sealed class ControlCaptureTests
         Control deepest = page;
         for (int i = 0; i < 66; i++) deepest = deepest.Controls.Add(new Control { Size = new(5, 5) });
         Denied(page, CaptureStatus.LimitExceeded);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void MaskProviderPasswordNeverReachesPainter(bool system)
+    {
+        using var host = ModernFormsTestHost.Create();
+        var page = new Witness();
+        var mask = page.Controls.Add(new MaskedTextBox("0000") { Text = "1234" });
+        host.Show(page, 180, 90);
+        if (system) mask.UseSystemPasswordChar = true;
+        else mask.PasswordChar = '*';
+        Denied(page, CaptureStatus.Protected);
+        Denied(mask, CaptureStatus.Protected);
+        Assert.Equal(0, page.Calls);
+    }
+
+    [Fact]
+    public void FreshStockPixelsDoNotReadOrRepairWarmLiveBuffers()
+    {
+        using var host = ModernFormsTestHost.Create();
+        var panel = new Panel();
+        using var oldImage = new SKBitmap(20, 20);
+        using var newImage = new SKBitmap(20, 20);
+        oldImage.Erase(SKColors.Magenta);
+        newImage.Erase(SKColors.Lime);
+        var picture = panel.Controls.Add(new PictureBox { Bounds = new(0, 0, 20, 20), Image = oldImage });
+        var label = panel.Controls.Add(new Label { Bounds = new(30, 0, 100, 30), AutoSize = false,
+            BackgroundBrush = new SolidColorBrush(SKColors.Magenta) });
+        var plain = panel.Controls.Add(new TextBox { Bounds = new(0, 40, 140, 36), Text = "AAA" });
+        var rich = panel.Controls.Add(new RichTextBox { Bounds = new(0, 90, 140, 48), Text = "AAA" });
+        var window = host.Show(panel, 180, 160);
+        using var warm = window.CaptureRenderedSnapshot();
+        Assert.Equal(SKColors.Magenta, warm.GetPixel(10, 10));
+        Assert.Equal(SKColors.Magenta, warm.GetPixel(80, 15));
+        var gradient = new LinearGradientBrush { Start = new(0, 0), End = new(1, 0) };
+        gradient.GradientStops.AddRange([new GradientStop(Color.Blue, 0), new GradientStop(Color.Lime, 1)]);
+        label.BackgroundBrush = gradient;
+        picture.Image = newImage;
+        plain.Text = rich.Text = "XXXXXXX";
+        Control[] targets = [panel, picture, label, plain, rich];
+        var before = targets.Select(c => (Pixels: c.GetBackBuffer().Pixels, c.CachedPixelRevision, c.NeedsPaint)).ToArray();
+        using var result = Capture(panel);
+        using var fresh = Decode(result);
+        Assert.Equal(SKColors.Lime, fresh.GetPixel(10, 10));
+        Assert.True(fresh.GetPixel(35, 15).Blue > 220);
+        Assert.True(fresh.GetPixel(125, 15).Green > 220);
+        for (int i = 0; i < targets.Length; i++)
+        {
+            Assert.Equal(before[i].Pixels, targets[i].GetBackBuffer().Pixels);
+            Assert.Equal(before[i].CachedPixelRevision, targets[i].CachedPixelRevision);
+            Assert.Equal(before[i].NeedsPaint, targets[i].NeedsPaint);
+        }
+        foreach (var editor in new Control[] { plain, rich })
+        {
+            using var encoded = Capture(editor);
+            using var rendered = Decode(encoded);
+            Assert.False(editor.GetBackBuffer().Pixels.SequenceEqual(rendered.Pixels));
+        }
+        using var after = window.CaptureRenderedSnapshot();
+        Assert.Equal(SKColors.Lime, after.GetPixel(10, 10));
+        Assert.True(after.GetPixel(35, 15).Blue > 220);
+    }
+
+    [Fact]
+    public void OtherWindowPrivacyDoesNotEnterTheSelectedHost()
+    {
+        using var host = ModernFormsTestHost.Create();
+        var secret = new Witness { IsCaptureProtected = true };
+        var unrelated = new Panel();
+        unrelated.Controls.Add(secret);
+        var other = host.Show(unrelated, 80, 80);
+        secret.Visible = false;
+        var target = new Witness { Color = SKColors.Green };
+        host.Show(target, 90, 90);
+        using var result = Capture(target);
+        using var image = Decode(result);
+        Assert.Equal(SKColors.Green, image.GetPixel(45, 45));
+        Assert.Equal(0, secret.Calls);
+        Denied(unrelated, CaptureStatus.Protected);
+        other.Close();
+    }
+
+    private sealed class PolicyWitness : Witness
+    {
+        internal bool Sensitive, Protected;
+        protected override Accessibility.AccessibleObject CreateAccessibilityInstance() => new Peer(this);
+        private sealed class Peer(PolicyWitness owner) : ControlAccessibleObject(owner)
+        {
+            public override bool IsSensitive => owner.Sensitive;
+            public override Accessibility.AccessibleStates State => owner.Protected
+                ? Accessibility.AccessibleStates.Protected : base.State;
+        }
+    }
+
+    [Fact]
+    public void PresentationAndBorderAtFractionalDensityRespectTheViewport()
+    {
+        using var host = ModernFormsTestHost.Create();
+        var page = new Panel { AutoScroll = true };
+        var label = page.Controls.Add(new Label { AutoSize = false, Bounds = new(0, 0, 80, 48),
+            Padding = new Padding(8), BackgroundBrush = new SolidColorBrush(SKColors.Lime) });
+        label.Style.Border.Width = 4;
+        label.Style.Border.Color = SKColors.Blue;
+        page.Controls.Add(new Control { Bounds = new(0, 200, 20, 20) });
+        host.Show(page, new TestViewport(160, 120, 1.25)).LayoutUntilStable();
+        page.VerticalScrollProperties.Value = 12;
+        Assert.Equal(-12, label.Top);
+        using var result = Capture(label, new() { Scale = 1.25 });
+        using var image = Decode(result);
+        Assert.Equal(100, image.Width);
+        Assert.Equal(45, image.Height);
+        Assert.Equal(SKColors.Blue, image.GetPixel(2, 20));
+        Assert.Equal(SKColors.Lime, image.GetPixel(30, 2));
+        Assert.Equal(SKColors.Blue, image.GetPixel(30, 43));
+        label.Opacity = .5f;
+        Denied(label, CaptureStatus.Unsupported);
+        label.Opacity = 1;
+        label.LayoutTransition = new LayoutTransition { Duration = TimeSpan.FromSeconds(1), Easing = Easings.Linear };
+        label.Left += 20;
+        host.Clock.Advance(TimeSpan.FromMilliseconds(500));
+        Assert.True(label.HasDistinctPresentationBounds);
+        Denied(label, CaptureStatus.Unsupported);
+    }
+
+    [Fact]
+    public void ReentrantRendererAndDirectBufferAccessCannotReadOtherControls()
+    {
+        using var host = ModernFormsTestHost.Create();
+        var page = new Panel();
+        var target = page.Controls.Add(new RedirectPainter { Bounds = new(0, 0, 40, 40) });
+        var unrelated = page.Controls.Add(new Label { Text = "synthetic", Bounds = new(50, 0, 100, 40) });
+        host.Show(page, 200, 100);
+        target.Redirect = e => Renderers.RenderManager.Render(unrelated, e);
+        Denied(target, CaptureStatus.Stale);
+        target.Redirect = e => Renderers.RenderManager.Render(target, new PaintEventArgs(e.Info, e.Canvas, e.Scaling));
+        Denied(target, CaptureStatus.Stale);
+        target.Redirect = _ => unrelated.GetBackBuffer();
+        Denied(target, CaptureStatus.Stale);
+        Assert.Equal(0u, unrelated.CachedPixelRevision);
+    }
+
+    [Fact]
+    public void StockPageGenerationIsRefusedBeforeAnyPainter()
+    {
+        using var host = ModernFormsTestHost.Create();
+        var page = new Witness();
+        page.Controls.Add(new PrintPreviewControl { Bounds = new(0, 0, 40, 40) });
+        host.Show(page, 200, 100);
+        Denied(page, CaptureStatus.Unsupported);
+        Assert.Equal(0, page.Calls);
+    }
+
+    private sealed class RedirectPainter : Panel
+    {
+        internal Action<PaintEventArgs>? Redirect;
+        protected override void OnPaint(PaintEventArgs e) => Redirect?.Invoke(e);
     }
 
     private sealed class RebuildingParent : Control

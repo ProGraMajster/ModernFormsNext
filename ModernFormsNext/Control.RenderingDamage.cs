@@ -131,12 +131,7 @@ public partial class Control
 
     internal void PaintChildren(PaintEventArgs e, float offsetX = 0, float offsetY = 0)
     {
-        if (ControlCapture.Painting is { } painting && !ReferenceEquals(e.Capture, painting))
-        {
-            painting.Revoke();
-            throw new ControlCapture.Refusal(CaptureStatus.Stale);
-        }
-        e.Capture?.Check();
+        ControlCapture.Painting?.VerifyPainter(this, e);
         // Snapshot preserves existing mutation-during-paint semantics and back-to-front order.
         foreach (var child in Controls.GetAllControls().Where(IsVisibleForPainting).ToArray())
         {

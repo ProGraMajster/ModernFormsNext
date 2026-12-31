@@ -63,7 +63,7 @@ export.Click += async (_, _) =>
 Before binding a secret, set `settingsPanel.IsCaptureProtected = true`.
 The local default is false. The policy applies to descendants even when selected
 directly. The entire mounted host is refused for a marked control, password
-character or password keyboard scope, or a sensitive/protected accessibility
+character (including a mask provider), password keyboard scope or a private accessibility
 peer. The walk includes hidden and implicit children. A `NativeViewHost`,
 including an unattached placeholder, makes the host unsupported. This avoids
 exposing content behind an island, including during scroll or overlap. No
@@ -73,7 +73,9 @@ The trusted computing boundary includes application painters, themes, data
 sources, accessibility callbacks and supplied images. Mark custom secrets
 explicitly before drawing them, including mirrored images and native overlays
 unknown to the framework. Update the explicit flag when a custom privacy policy
-changes. Capture cannot infer private data in an ordinary label or sandbox
+changes. A control or peer accessibility notification also revokes pending
+work. Custom peers must signal privacy changes synchronously on the UI thread.
+Only the selected host is inspected. Capture cannot infer private data in an ordinary label or sandbox
 application code. It never asks for a display, screen recording, other process,
 clipboard, file, network or agent access. Treat a successful PNG as private.
 The caller controls retention and any subsequent use.
@@ -88,6 +90,17 @@ opacity effects, animated bounds or geometry clips that prevent rectangular
 isolation return `Unsupported`. Descendant transforms and geometry clips use
 normal composition. The outer target shadow, transient interaction effects and
 focus overlays are omitted. Visible descendant shadows are unsupported.
+
+The selected subtree cannot contain a print preview, document viewer (including
+Markdown), data grid, link label, list view, menu, navigation pane, ribbon, tab
+strip, tree view or the date picker calendar. These painters can generate pages,
+resolve document resources or update layout and hit-test geometry during paint.
+Capture returns `Unsupported` before painting these paths. Plain, rich and
+Markdown source editors use existing scroll offsets without updating live
+scrollbars. Pictures use the assigned bitmap or current decoded animation frame.
+Pass the original paint arguments to base paint and renderer calls. Redirecting
+a stock renderer to another control or reconstructing paint arguments revokes
+capture.
 `FullContent = true` always returns `Unsupported` before traversal. There is
 no tiling or full-scroll fallback.
 
