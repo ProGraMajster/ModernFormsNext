@@ -62,7 +62,7 @@ public sealed partial class TimeRangePicker
         return (end ? view.End : view.Start).FocusEditor();
     }
 
-    private void RefreshDraft()
+    private void RefreshDraft(bool resetUnchecked = false)
     {
         if (retiring || FindWindow() is { IsBackendClosed: true } or { InputBindingsClosed: true }) return;
         refreshing++;
@@ -72,6 +72,11 @@ public sealed partial class TimeRangePicker
             string status = rejection ?? error ?? (nextDay ? "Next day" : pending == default ? "No times" :
                 pending.Start is null || pending.End is null ? "Open end" : "Same day");
             inline.Sync(pending, status);
+            if (resetUnchecked)
+            {
+                inline.Start.Editor.ResetUncheckedReading();
+                inline.End.Editor.ResetUncheckedReading();
+            }
             popup?.View.Sync(pending, status);
             if (!PopupMode) return;
             var culture = CultureName is null ? CultureInfo.CurrentCulture : CultureInfo.GetCultureInfo(CultureName);

@@ -164,4 +164,30 @@ public sealed class TimeRangePickerHostTests
         Assert.True(target.Focused);
         Assert.Null(window.ActivePopup);
     }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void ReenablingEmptyFieldsCannotResurrectDiscardedReadings(bool cancel)
+    {
+        using var host = ModernFormsTestHost.Create();
+        var picker = new TimeRangePicker();
+        var window = host.Show(picker, 480, 156);
+        int changes = 0;
+        picker.ValueChanged += (_, _) => changes++;
+        picker.ApplyPreset(Night);
+        if (cancel) picker.Cancel();
+        else
+        {
+            picker.Clear();
+            Assert.True(picker.Confirm());
+        }
+        Assert.True(picker.FocusEndpoint());
+        window.Input.PressKey(Keys.Space);
+        window.Input.PressKey(Keys.F6);
+        window.Input.PressKey(Keys.Space);
+        Assert.Equal(new TimeRange(TimeOnly.MinValue, TimeOnly.MinValue), picker.PendingValue);
+        Assert.Equal(default, picker.Value);
+        Assert.Equal(0, changes);
+    }
 }

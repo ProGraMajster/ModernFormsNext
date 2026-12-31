@@ -81,7 +81,9 @@ opener focus when available, refreshes feedback and raises one event if changed.
 A newer committed change or disposal in a handler stops the older delivery.
 Failed confirmation and cancellation never write to the binding. Escape, outside
 popup dismissal, disabling, hiding, reparenting and switching modes cancel the
-draft. The picker owns its spinners and each popup tree. Disposal retires them.
+draft. Within one draft, toggling a field off and on retains its reading.
+After cancellation or confirmation, enabling a missing endpoint starts at midnight.
+The picker owns its spinners and each popup tree. Disposal retires them.
 
 ## Platform support
 

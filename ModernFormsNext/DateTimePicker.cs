@@ -315,6 +315,13 @@ namespace ModernFormsNext
         internal virtual bool ActivateOnRangeClamp => true;
         internal virtual string CheckedAccessibleName => "Enable date and time";
 
+        // An owning range editor ends a transaction by discarding the unchecked
+        // spinner's draft too. Ordinary checkbox toggles still retain their reading.
+        internal void ResetUncheckedReading()
+        {
+            if (!Checked) SetValue(MinDate, activate: false);
+        }
+
         private void SetValue(DateTime candidate, bool activate)
         {
             if (candidate < MinDate || candidate > MaxDate)

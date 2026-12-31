@@ -176,7 +176,7 @@ public sealed partial class TimeRangePicker : Control
         rejection = error;
         ClosePopup();
         if (retiring || ticket != revision) return;
-        RefreshDraft();
+        RefreshDraft(resetUnchecked: pending == committed);
         if (!changed || ValueChanged is null) return;
         // A handler can publish a replacement or dispose the picker. Do not deliver
         // a second notification for that replacement via the original invocation list.
