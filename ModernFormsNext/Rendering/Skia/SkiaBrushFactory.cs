@@ -16,6 +16,24 @@ namespace ModernFormsNext.Rendering.Skia;
 /// </remarks>
 internal static class SkiaBrushFactory
 {
+    // Paint callbacks are synchronous. Restore the outer owner across nested surfaces and
+    // exceptions. Reading the canvas matrix here would count presentation transforms as DPI.
+    [ThreadStatic]
+    private static Control? paintOwner;
+
+    internal readonly ref struct PaintScope
+    {
+        private readonly Control? previous;
+
+        internal PaintScope(Control owner)
+        {
+            previous = paintOwner;
+            paintOwner = owner;
+        }
+
+        public void Dispose() => paintOwner = previous;
+    }
+
     public static SKShader? CreateGradientShader(GradientBrush brush, SKRect bounds)
     {
         SKShader? shader = CreateUntransformedGradientShader(brush, bounds);
@@ -153,6 +171,9 @@ internal static class SkiaBrushFactory
         float[] positions,
         SKShaderTileMode tileMode)
     {
+        if (brush.MappingMode != RadialGradientMappingMode.Circular)
+            return CreateEllipse(brush, bounds, colors, positions, tileMode);
+
         float radius = MathF.Min(bounds.Width, bounds.Height) * brush.Radius;
         if (radius <= 0f)
             return null;
@@ -163,6 +184,43 @@ internal static class SkiaBrushFactory
             return SKShader.CreateRadialGradient(center, radius, colors, positions, tileMode);
 
         return SKShader.CreateTwoPointConicalGradient(origin, 0f, center, radius, colors, positions, tileMode);
+    }
+
+    private static SKShader CreateEllipse(RadialGradientBrush brush, SKRect bounds,
+        SKColor[] colors, float[] positions, SKShaderTileMode tileMode)
+    {
+        bool absolute = brush.MappingMode == RadialGradientMappingMode.Absolute;
+        double scale = absolute ? paintOwner?.ScaleFactor.Width ?? 1f : 1f;
+        double sx = absolute ? scale : bounds.Width;
+        double sy = absolute ? scale : bounds.Height;
+        double cx = bounds.Left + sx * brush.CenterPoint.X;
+        double cy = bounds.Top + sy * brush.CenterPoint.Y;
+        double rx = sx * brush.RadiusX;
+        double ry = sy * brush.RadiusY;
+
+        // Keep the local matrix, determinant and inverse in Skia's usable float range.
+        // The same constant shader also covers border paints, which have no solid-stop branch.
+        if (rx is < 1e-6 or > 1e15 || ry is < 1e-6 or > 1e15 ||
+            Math.Abs(cx) > 1e15 || Math.Abs(cy) > 1e15)
+            return SKShader.CreateColor(colors[^1]);
+
+        double fx = ((double)brush.GradientOrigin.X - brush.CenterPoint.X) / brush.RadiusX;
+        double fy = ((double)brush.GradientOrigin.Y - brush.CenterPoint.Y) / brush.RadiusY;
+        double length = Math.Sqrt(fx * fx + fy * fy);
+        // A cone with an exterior apex leaves pixels undefined. Keep the authored focus
+        // intact and project only the shader focus just inside the unit circle.
+        if (length >= 1)
+        {
+            fx *= 0.999 / length;
+            fy *= 0.999 / length;
+        }
+
+        using var unit = length == 0
+            ? SKShader.CreateRadialGradient(SKPoint.Empty, 1f, colors, positions, tileMode)
+            : SKShader.CreateTwoPointConicalGradient(new SKPoint((float)fx, (float)fy), 0f,
+                SKPoint.Empty, 1f, colors, positions, tileMode);
+        return unit?.WithLocalMatrix(new SKMatrix((float)rx, 0, (float)cx, 0, (float)ry, (float)cy, 0, 0, 1))
+            ?? SKShader.CreateColor(colors[^1]);
     }
 
     private static SKShader CreateSweepGradient(

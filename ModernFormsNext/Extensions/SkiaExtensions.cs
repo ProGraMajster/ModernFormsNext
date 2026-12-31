@@ -80,7 +80,7 @@ namespace ModernFormsNext
 
             // A one-stop gradient is a solid fill. A zero-radius radial gradient also has no
             // spatial interval, so the final stop is the only well-defined area color.
-            if (stops.Length == 1 || brush is RadialGradientBrush { Radius: 0f })
+            if (stops.Length == 1 || brush is RadialGradientBrush { MappingMode: RadialGradientMappingMode.Circular, Radius: 0f })
             {
                 using var singlePaint = new SKPaint
                 {

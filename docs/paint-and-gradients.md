@@ -16,7 +16,7 @@ For the architectural rationale and migration analysis, see
 | --- | --- |
 | `SolidColorBrush` | One color, including alpha. |
 | `LinearGradientBrush` | A gradient between two relative points. |
-| `RadialGradientBrush` | A circular gradient with an optional separate focal origin. |
+| `RadialGradientBrush` | A circle or ellipse with an optional separate focal origin. |
 | `SweepGradientBrush` | An angular gradient around a relative center. |
 | `GlassBrush` | The existing layered glass treatment. |
 | `NoBrush` | An explicit request to paint no fill. |
@@ -73,12 +73,11 @@ panel.BackgroundBrush = gradient;
 ```
 
 Finite coordinates outside `0..1` are accepted. They are useful when positioning a repeated or
-reflected interval outside the painted area. Absolute coordinate mapping is not part of the current
-contract.
+reflected interval outside the painted area. Linear gradients always use relative coordinates.
 
 ## Radial and sweep gradients
 
-A radial radius is a non-negative multiplier of the smaller bounds dimension. A zero radius is
+The default circular radius is a non-negative multiplier of the smaller bounds dimension. A zero radius is
 valid and deterministically paints the final stop color. `GradientOrigin` defaults to following
 `CenterPoint`; assigning it explicitly creates a focal/two-point radial gradient.
 
@@ -96,6 +95,57 @@ radial.GradientStops.AddRange([
     new GradientStop(Color.MidnightBlue, 1f)
 ]);
 ```
+
+### Elliptical glow
+
+Choose the mapping before interpreting the points. Changing the mode reinterprets the numbers.
+The following example keeps a 2:1 glow the same logical size while the shape resizes.
+
+```csharp
+using System.Drawing;
+using ModernFormsNext;
+using ModernFormsNext.Drawing;
+
+var glow = new RadialGradientBrush
+{
+    CenterPoint = new PointF(100, 60),
+    GradientOrigin = new PointF(80, 50),
+    GradientStops = { new GradientStop(Color.White, 0), new GradientStop(Color.Navy, 1) }
+};
+glow.SetRadii(80, 40, RadialGradientMappingMode.Absolute);
+var shape = new Ellipse { Width = 220, Height = 120, Fill = glow };
+```
+
+| MappingMode | Center and focus | RadiusX and RadiusY |
+| --- | --- | --- |
+| Circular (default) | Fractions from the top left | Both equal the saved `Radius`, initially 0.5, times the shorter side |
+| Relative | Fractions from the top left | Width fraction and height fraction |
+| Absolute | Logical offsets from the paint bounds' top left | Logical distances |
+
+For a bounds-following glow set both points to fractions and call `glow.SetRadii(.5f, .5f)`.
+Writing either axis from Circular selects Relative and keeps the other axis at the saved value.
+Assigning `Radius`, even its current value, restores Circular and both axes. Selecting Circular
+also restores the saved preset. The points keep their numeric values in either case.
+Assigning an origin equal to the center pins it for future moves. Leave it unset for tracking.
+
+Use the UI thread. A valid change to the pair and mode raises one synchronous `Changed` event
+and repaints all owners without layout. An unchanged pair produces no event. A negative or
+nonfinite radius, undefined mode or unequal Circular pair throws before any state changes.
+An empty brush draws nothing. A single stop or a zero axis gives the final stop color.
+An ellipse uses that same fallback if either resolved radius falls outside 1e-6 through 1e15
+paint units or either center coordinate exceeds 1e15 in magnitude. An exterior or boundary
+focus projects to 99.9% of the center-to-edge distance along its ray for rendering only.
+
+Shape bounds include the stroke inset. The renderer converts logical distances once using
+the paint owner's scale, then adds the already resolved bounds offset. An unmounted logical
+canvas uses scale 1 and its host can scale the canvas. The shader maps the unit circle to
+the ellipse before applying `Brush.Transform`. Pad, Repeat and Reflect use the resulting
+focal distance. The circular compatibility path keeps its original conical shader.
+
+On **Paint & Gradients**, tab through mapping, Radius X, Radius Y and Width. Use arrow keys
+to resize the shape and compare the two modes. Brush Editor accepts invariant decimal numbers,
+disables OK on invalid geometry and previews a copy. Cancel leaves the original untouched.
+The Designer stores both axes and mapping together and omits an unpinned origin.
 
 `SweepGradientBrush` uses `CenterPoint`, `StartAngle`, and `EndAngle`. Angles are finite clockwise
 degrees. Sweep gradients use the same observable stops, opacity, and transform contract.
@@ -217,15 +267,16 @@ neutral, camel-cased, and discriminated by `type`:
 
 The supported discriminators include `solid`, `linearGradient`, `radialGradient`, `sweepGradient`,
 `glass`, and `none`. Eight-digit colors use `#AARRGGBB`; six-digit colors are opaque. A radial value adds
-`center`, `origin`, and `radius`; a sweep value adds `center`, `startAngle`, and `endAngle`. The
+`center`, `origin`, and `radius`, plus optional `followCenter` and an ellipse's
+`mappingMode`, `radiusX` and `radiusY`. A sweep value adds `center`, `startAngle`, and `endAngle`. The
 loader validates unknown or missing fields, enforces bounded collections and inheritance, reports
 path-specific errors, and never activates CLR types through reflection. See the complete
 [theme JSON schema](theme-json-schema.md) for the current allow-list and limits.
 
 ## Current limitations
 
-- Relative mapping is the only supported coordinate mode; absolute mapping is deferred.
-- Radial gradients are circular and use one radius, not independent X/Y radii.
+- Absolute mapping applies only to radial gradients. Mixed radial mappings use the existing
+  incompatible-brush fallback in state transitions.
 - Existing public Skia-compatible members remain for source compatibility; use the neutral members
   in new application, theme, and shape code.
 - Advanced color-space interpolation is not implemented. Planner-based state/theme transitions

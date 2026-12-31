@@ -282,6 +282,10 @@ public static class CSharpLiteralWriter
                 + $"Center = {ReadValue(properties, "Center", "new SkiaSharp.SKPoint(0.5f, 0.5f)")}, "
                 + $"Radius = {ReadFloat(properties, "Radius", 0.5)}"
                 + WriteOptionalProperty(properties, "GradientOrigin")
+                + (properties.ContainsKey("MappingMode")
+                    ? $", RadiusX = {ReadFloat(properties, "RadiusX")}, RadiusY = {ReadFloat(properties, "RadiusY")}"
+                        + WriteOptionalProperty(properties, "MappingMode")
+                    : string.Empty)
                 + WriteGradientBrushProperties(properties)
                 + WriteGradientStopsInitializer(properties)
                 + " }";

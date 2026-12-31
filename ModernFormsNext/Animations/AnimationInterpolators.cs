@@ -144,6 +144,7 @@ public static class AnimationInterpolators
     /// <remarks>
     /// The interpolator creates one local working brush from the start value and mutates it on
     /// subsequent intermediate calls. It supports solid, linear, radial, and sweep brushes.
+    /// Radial pairs require the same mapping mode and interpolate both axes.
     /// Gradients of the same kind may have different stop counts; their color functions are
     /// normalized once before interpolation. A solid brush can transition to or from any supported
     /// gradient by using the gradient endpoint's geometry with a constant-color representation of
@@ -162,7 +163,7 @@ public static class AnimationInterpolators
     /// <summary>Creates one animation-local brush interpolator with an explicit policy.</summary>
     /// <param name="options">The non-null policy captured for this animation.</param>
     /// <returns>A stateful interpolator for one source/target pair on the UI thread.</returns>
-    /// <remarks>Source and target remain borrowed; the working brush belongs to this animation.</remarks>
+    /// <remarks>Source and target remain borrowed. Radial pairs require matching mappings.</remarks>
     /// <exception cref="ArgumentNullException"><paramref name="options"/> is null.</exception>
     public static IAnimationInterpolator<MfnBrush> CreateBrushInterpolator(BrushInterpolationOptions options)
     {

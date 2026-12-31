@@ -17,7 +17,8 @@ namespace ModernFormsNext
     /// The dialog is implemented with ModernFormsNext controls and SkiaSharp rendering so it
     /// can be reused by the standalone designer and by Visual Studio-hosted designer tools.
     /// It supports null brushes, solid color brushes, and gradient brushes with editable
-    /// color stops, offsets, alpha values, and a live preview.
+    /// color stops, offsets, alpha values, and a live preview. Radial fields use invariant
+    /// decimal notation. Invalid geometry disables OK. Cancel leaves the original unchanged.
     /// </remarks>
     /// <example>
     /// <code>
@@ -68,6 +69,15 @@ namespace ModernFormsNext
         private readonly TextBox offsetText;
         private readonly TextBox alphaText;
         private readonly BrushPreviewPanel preview;
+        private readonly ComboBox mapping;
+        private readonly TextBox radiusX;
+        private readonly TextBox radiusY;
+        private readonly TextBox centerX;
+        private readonly TextBox centerY;
+        private readonly TextBox focusX;
+        private readonly TextBox focusY;
+        private readonly CheckBox follow;
+        private readonly Button ok;
         private readonly List<EditableGradientStop> stops = [];
         private readonly MfnBrush? initialBrush;
         private bool updatingFields;
@@ -77,7 +87,7 @@ namespace ModernFormsNext
             this.initialBrush = initialBrush;
             Text = "Brush Editor";
             Name = "BrushEditDialog";
-            Size = new Size(560, 500);
+            Size = new Size(560, 618);
             StartPosition = FormStartPosition.CenterParent;
 
             Controls.Add(new Label
@@ -217,18 +227,44 @@ namespace ModernFormsNext
                 Text = "Offset is 0..1. Alpha is 0..255 and controls color strength."
             });
 
+            var radial = initialBrush as RadialGradientBrush ?? new RadialGradientBrush();
+            mapping = Controls.Add(new ComboBox { Bounds = new(20, 310, 160, 30), AccessibleName = "Radial mapping" });
+            mapping.Items.AddRange(new object[] { "Circular", "Relative", "Absolute" });
+            mapping.SelectedIndex = (int)radial.MappingMode;
+            follow = Controls.Add(new CheckBox
+            {
+                Bounds = new(20, 352, 160, 32), Text = "Follow center", Checked = !radial.HasExplicitOrigin
+            });
+
+            TextBox Field(string caption, int x, int y, float value)
+            {
+                Controls.Add(new Label { Bounds = new(x, y + 4, 82, 26), Text = caption });
+                return Controls.Add(new TextBox
+                {
+                    Bounds = new(x + 82, y, 73, 30), AccessibleName = caption,
+                    Text = value.ToString("R", CultureInfo.InvariantCulture)
+                });
+            }
+
+            radiusX = Field("Radius X", 194, 310, radial.RadiusX);
+            radiusY = Field("Radius Y", 358, 310, radial.RadiusY);
+            centerX = Field("Center X", 194, 348, radial.CenterPoint.X);
+            centerY = Field("Center Y", 358, 348, radial.CenterPoint.Y);
+            focusX = Field("Focus X", 194, 386, radial.GradientOrigin.X);
+            focusY = Field("Focus Y", 358, 386, radial.GradientOrigin.Y);
+
             preview = Controls.Add(new BrushPreviewPanel
             {
                 Left = 20,
-                Top = 318,
+                Top = 428,
                 Width = 500,
                 Height = 90
             });
 
-            var ok = Controls.Add(new Button
+            ok = Controls.Add(new Button
             {
                 Left = 340,
-                Top = 426,
+                Top = 536,
                 Width = 86,
                 Height = 30,
                 Text = "OK"
@@ -237,7 +273,7 @@ namespace ModernFormsNext
             var cancel = Controls.Add(new Button
             {
                 Left = 434,
-                Top = 426,
+                Top = 536,
                 Width = 86,
                 Height = 30,
                 Text = "Cancel"
@@ -245,6 +281,15 @@ namespace ModernFormsNext
 
             InitializeFromBrush(initialBrush);
 
+            foreach (var field in new[] { radiusX, radiusY, centerX, centerY, focusX, focusY })
+                field.TextChanged += (_, _) => RefreshPreview();
+            follow.CheckedChanged += (_, _) => RefreshPreview();
+            mapping.SelectedIndexChanged += (_, _) =>
+            {
+                if (mapping.SelectedIndex == 0)
+                    radiusX.Text = radial.Radius.ToString("R", CultureInfo.InvariantCulture);
+                RefreshPreview();
+            };
             brushType.SelectedIndexChanged += (_, _) => RefreshPreview();
             noBrushCheckBox.CheckedChanged += (_, _) =>
             {
@@ -260,8 +305,8 @@ namespace ModernFormsNext
             pickColor.Click += async (_, _) => await PickSelectedStopColor();
             ok.Click += (_, _) =>
             {
-                SelectedBrush = CreateBrushFromInputs();
-                DialogResult = DialogResult.OK;
+                if (ok.Enabled)
+                    DialogResult = DialogResult.OK;
             };
             cancel.Click += (_, _) => DialogResult = DialogResult.Cancel;
         }
@@ -477,12 +522,20 @@ namespace ModernFormsNext
 
         private void RefreshPreview()
         {
-            SelectedBrush = CreateBrushFromInputs();
+            bool active = brushType.SelectedIndex == 2 && !noBrushCheckBox.Checked;
+            mapping.Enabled = radiusX.Enabled = centerX.Enabled = centerY.Enabled = follow.Enabled = active;
+            radiusY.Enabled = active && mapping.SelectedIndex != 0;
+            focusX.Enabled = focusY.Enabled = active && !follow.Checked;
+            RadialGradientBrush? radial = null;
+            ok.Enabled = !active || TryReadRadial(out radial);
+            if (!ok.Enabled)
+                return;
+            SelectedBrush = CreateBrushFromInputs(radial);
             preview.Brush = SelectedBrush;
             preview.Invalidate();
         }
 
-        private MfnBrush? CreateBrushFromInputs()
+        private MfnBrush? CreateBrushFromInputs(RadialGradientBrush? radial)
         {
             if (noBrushCheckBox.Checked)
                 return null;
@@ -498,7 +551,7 @@ namespace ModernFormsNext
 
             var brush = brushType.SelectedIndex switch
             {
-                2 => (GradientBrush)CreateRadialGradientBrush(),
+                2 => (GradientBrush)radial!,
                 3 => CreateSweepGradientBrush(),
                 _ => CreateLinearGradientBrush()
             };
@@ -523,15 +576,32 @@ namespace ModernFormsNext
                 ? new LinearGradientBrush { Start = source.Start, End = source.End }
                 : new LinearGradientBrush();
 
-        private RadialGradientBrush CreateRadialGradientBrush()
-            => initialBrush is RadialGradientBrush source
-                ? new RadialGradientBrush
-                {
-                    CenterPoint = source.CenterPoint,
-                    GradientOrigin = source.GradientOrigin,
-                    Radius = source.Radius
-                }
-                : new RadialGradientBrush();
+        private bool TryReadRadial(out RadialGradientBrush brush)
+        {
+            static bool Read(TextBox input, out float value)
+                => float.TryParse(input.Text, NumberStyles.Float, CultureInfo.InvariantCulture, out value)
+                    && float.IsFinite(value);
+
+            brush = new RadialGradientBrush();
+            var mode = (RadialGradientMappingMode)mapping.SelectedIndex;
+            if (!Enum.IsDefined(mode) || !Read(radiusX, out float x) || x < 0 ||
+                !Read(centerX, out float cx) || !Read(centerY, out float cy))
+                return false;
+            float y = x;
+            if (mode != RadialGradientMappingMode.Circular && (!Read(radiusY, out y) || y < 0))
+                return false;
+            brush.CenterPoint = new PointF(cx, cy);
+            if (!follow.Checked)
+            {
+                if (!Read(focusX, out float fx) || !Read(focusY, out float fy))
+                    return false;
+                brush.GradientOrigin = new PointF(fx, fy);
+            }
+            if (initialBrush is RadialGradientBrush source)
+                brush.Radius = source.Radius;
+            brush.SetRadii(x, y, mode);
+            return true;
+        }
 
         private SweepGradientBrush CreateSweepGradientBrush()
             => initialBrush is SweepGradientBrush source
@@ -605,10 +675,10 @@ namespace ModernFormsNext
         {
             base.OnPaint(e);
 
-            var bounds = new SKRect(1, 1, Math.Max(1, Width - 2), Math.Max(1, Height - 2));
+            var bounds = new SKRect(1, 1, Math.Max(1, ScaledWidth - 2), Math.Max(1, ScaledHeight - 2));
             e.Canvas.FillRectangle(ClientRectangle, SKColors.White);
             SkiaExtensions.RenderBrushBackground(e.Canvas, bounds, Brush, SKColors.White);
-            e.Canvas.DrawRectangle(0, 0, Width - 1, Height - 1, SKColors.Gray);
+            e.Canvas.DrawRectangle(0, 0, ScaledWidth - 1, ScaledHeight - 1, SKColors.Gray);
         }
     }
 }

@@ -118,12 +118,16 @@ Compatible plans interpolate:
 - brush opacity;
 - `Matrix3x2` transform;
 - linear start and end points;
-- radial center, origin, and radius;
+- radial center, origin, circular preset and both axes for matching mapping modes;
 - sweep center, start angle, and end angle;
 - gradient-stop colors and offsets.
 
 `GradientSpreadMode` is categorical. The source mode is retained for intermediate frames and the
-exact target mode becomes visible at completion. Radius remains non-negative.
+exact target mode becomes visible at completion. Radii remain non-negative. Mixed radial mappings have
+no owner bounds or scale during planning. Local planning declines the pair so state transitions
+can switch discretely. Explicit interpolation and in-place animations reject it before mutation.
+Solid promotion copies the radial mapping and geometry. Endpoints retain their authored focus
+tracking and saved circular preset.
 
 ## Temporal color space
 

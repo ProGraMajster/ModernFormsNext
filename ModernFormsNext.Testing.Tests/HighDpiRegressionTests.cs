@@ -12,6 +12,100 @@ namespace ModernFormsNext.Testing.Tests;
 public sealed class HighDpiRegressionTests
 {
     public static TheoryData<double> Scales => new() { 1, 1.25, 1.5, 1.75, 2, 2.25, 2.5 };
+    [Theory]
+    [InlineData(1)]
+    [InlineData(1.25)]
+    [InlineData(2.25)]
+    public void EllipticalGlowUsesOneScaleAndMatchesFullPaint(double scale)
+    {
+        using var host = ModernFormsTestHost.Create();
+        var root = new Panel();
+        var parent = root.Controls.Add(new Panel { Bounds = new(8, 8, 340, 224) });
+        var glow = new Drawing.RadialGradientBrush
+        {
+            CenterPoint = new(60, 40),
+            GradientStops = { new Drawing.GradientStop(Color.Black, 0), new Drawing.GradientStop(Color.White, 1) }
+        };
+        glow.SetRadii(40, 20, Drawing.RadialGradientMappingMode.Absolute);
+        var shape = parent.Controls.Add(new Ellipse { Bounds = new(12, 12, 160, 80), Fill = glow, StrokeThickness = 0 });
+        var peer = parent.Controls.Add(new Ellipse { Bounds = new(12, 112, 160, 80), Fill = glow, StrokeThickness = 0 });
+        var window = host.Show(root, new TestViewport(400, 300, scale));
+        window.LayoutUntilStable();
+        using var surface = new PersistentSurface(window);
+        surface.PaintFull();
+        int x = (int)(100 * scale), y = (int)(60 * scale);
+        Assert.InRange(surface.Bitmap.GetPixel(x, y).Red, (byte)127, (byte)133);
+        shape.Width = 220;
+        window.LayoutUntilStable();
+        surface.PaintFull();
+        Assert.InRange(surface.Bitmap.GetPixel(x, y).Red, (byte)127, (byte)133);
+        window.Backend.ConsumePendingInvalidations();
+        int layouts = 0;
+        parent.Layout += (_, _) => layouts++;
+        shape.Layout += (_, _) => layouts++;
+        glow.RadiusX = 80;
+        var damage = Assert.IsType<Rect>(window.Backend.PendingInvalidationRegion);
+        Assert.True(damage.Width < 400 && damage.Height < 300);
+        surface.Paint(damage);
+        Assert.Equal(0, layouts);
+        foreach (int row in new[] { y, y + (int)(100 * scale) })
+            Assert.InRange(surface.Bitmap.GetPixel(x, row).Red, (byte)63, (byte)68);
+        var partial = surface.Bitmap.Bytes;
+        InvalidateTree(root);
+        surface.PaintFull();
+        Assert.Equal(surface.Bitmap.Bytes, partial);
+        peer.Fill = null;
+        shape.Dispose();
+        surface.PaintFull();
+        window.Backend.ConsumePendingInvalidations();
+        glow.RadiusY = 10;
+        Assert.Null(window.Backend.PendingInvalidationRegion);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task EllipticalDialogEditsPreviewWithoutMutatingSource(bool apply)
+    {
+        using var host = ModernFormsTestHost.Create();
+        using var owner = new Form();
+        host.Show(owner);
+        var original = new Drawing.RadialGradientBrush
+        {
+            GradientStops = { new Drawing.GradientStop(Color.Black, 0), new Drawing.GradientStop(Color.White, 1) }
+        };
+        var dialog = new BrushEditDialog { Brush = original };
+        var completion = dialog.ShowDialog(owner);
+        if (completion.IsFaulted) await completion;
+        using var form = Assert.IsType<BrushEditDialogForm>(Application.OpenForms.Single(f => f.Name == "BrushEditDialog"));
+        var preview = form.Controls.OfType<BrushPreviewPanel>().Single();
+        using var bitmap = new SKBitmap(preview.Width, preview.Height);
+        using var canvas = new SKCanvas(bitmap);
+        preview.RaisePaint(new PaintEventArgs(bitmap.Info, canvas, 1));
+        byte[] circular = bitmap.Bytes;
+        var mapping = form.Controls.OfType<ComboBox>().Single(c => c.AccessibleName == "Radial mapping");
+        var x = form.Controls.OfType<TextBox>().Single(c => c.AccessibleName == "Radius X");
+        var ok = form.Controls.OfType<Button>().Single(c => c.Text == "OK");
+        mapping.SelectedIndex = 1;
+        x.Text = "NaN";
+        Assert.False(ok.Enabled);
+        x.Text = "0.75";
+        Assert.True(ok.Enabled);
+        preview.RaisePaint(new PaintEventArgs(bitmap.Info, canvas, 1));
+        Assert.NotEqual(circular, bitmap.Bytes);
+        Assert.Same(form.SelectedBrush, preview.Brush);
+        Assert.Equal(.5f, original.RadiusX);
+        (apply ? ok : form.Controls.OfType<Button>().Single(c => c.Text == "Cancel")).PerformClick();
+        Assert.Equal(apply ? DialogResult.OK : DialogResult.Cancel, await completion.WaitAsync(TimeSpan.FromSeconds(5)));
+        if (apply)
+        {
+            var edited = Assert.IsType<Drawing.RadialGradientBrush>(dialog.Brush);
+            Assert.Equal((.75f, .5f, Drawing.RadialGradientMappingMode.Relative), (edited.RadiusX, edited.RadiusY, edited.MappingMode));
+            Assert.False(edited.HasExplicitOrigin);
+        }
+        else Assert.Same(original, dialog.Brush);
+    }
+
 
     [Theory]
     [MemberData(nameof(Scales))]

@@ -106,6 +106,14 @@ range 0–1 and `transform` as six finite `Matrix3x2` values:
 }
 ```
 
+The existing circular representation keeps its saved `radius` and explicit `origin`.
+Optional `followCenter: true` requires equal center and origin and restores tracking.
+Omitting it pins the serialized origin, including when equal. For an ellipse include
+`"mappingMode": "Relative"` or `"mappingMode": "Absolute"` and both non-negative finite
+`radiusX` and `radiusY`. The former uses width/height fractions and the latter uses logical
+units from the paint bounds. Omitting the mode selects Circular, which rejects extra axes.
+See [the rendering rules](paint-and-gradients.md#elliptical-glow).
+
 ### Sweep gradient
 
 ```json

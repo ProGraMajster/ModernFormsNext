@@ -2335,6 +2335,7 @@ namespace ModernFormsNext
         /// </summary>
         internal void RaisePaint (PaintEventArgs e, bool includeBackground = false)
         {
+            using var brushScope = new Rendering.Skia.SkiaBrushFactory.PaintScope(this);
             var content = RenderContentRevision;
             var composition = RenderCompositionRevision;
             var pixels = CachedPixelRevision;

@@ -113,7 +113,7 @@ public sealed partial class DesignDocumentValidator
         string[] numericFields = drawing switch
         {
             "SolidColorBrush" or "GlassBrush" or "LinearGradientBrush" => ["Opacity"],
-            "RadialGradientBrush" => ["Opacity", "Radius"],
+            "RadialGradientBrush" => ["Opacity", "Radius", "RadiusX", "RadiusY"],
             "SweepGradientBrush" => ["Opacity", "StartAngle", "EndAngle"],
             "GradientStop" => ["Offset"],
             _ => []
@@ -133,6 +133,21 @@ public sealed partial class DesignDocumentValidator
         foreach (string field in brushPoints)
             if (properties.TryGetValue(field, out var point) && !IsStructuredValue(point, "SkiaSharp.SKPoint"))
                 return "A gradient point must use its known SKPoint data shape.";
+        if (drawing == "RadialGradientBrush")
+        {
+            foreach (string axis in new[] { "Radius", "RadiusX", "RadiusY" })
+                if (properties.TryGetValue(axis, out var radius) && Convert.ToDouble(radius.Value, CultureInfo.InvariantCulture) < 0)
+                    return "Radial radii must be non-negative.";
+            if (properties.ContainsKey("RadiusX") || properties.ContainsKey("RadiusY") || properties.ContainsKey("MappingMode"))
+            {
+                if (!properties.ContainsKey("RadiusX") || !properties.ContainsKey("RadiusY") ||
+                    !properties.TryGetValue("MappingMode", out var mode) || mode is null ||
+                    mode.Kind != DesignPropertyValueKind.Enum ||
+                    mode.EnumTypeName != "ModernFormsNext.Drawing.RadialGradientMappingMode" ||
+                    mode.Value is not ("Absolute" or "Relative"))
+                    return "An ellipse requires both radii and a known radial mapping.";
+            }
+        }
         if (drawing == "RadialGradientBrush" && properties.TryGetValue("GradientOrigin", out var origin)
             && !IsStructuredValue(origin, "System.Drawing.PointF"))
             return "A gradient origin must use its known PointF data shape.";

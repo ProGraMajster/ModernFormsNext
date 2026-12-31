@@ -507,9 +507,17 @@ internal static class DesignerPropertyValueEditor
         var properties = new SortedDictionary<string, DesignPropertyValue>(StringComparer.Ordinal)
         {
             ["Center"] = ToDesignPropertyValue(brush.Center, typeof(SKPoint)),
-            ["GradientOrigin"] = ToDesignPropertyValue(brush.GradientOrigin, typeof(System.Drawing.PointF)),
             ["Radius"] = DesignPropertyValue.FromDouble(brush.Radius)
         };
+        if (brush.HasExplicitOrigin)
+            properties["GradientOrigin"] = ToDesignPropertyValue(brush.GradientOrigin, typeof(System.Drawing.PointF));
+        if (brush.MappingMode != ModernFormsNext.Drawing.RadialGradientMappingMode.Circular)
+        {
+            properties["MappingMode"] = DesignPropertyValue.FromEnum(
+                typeof(ModernFormsNext.Drawing.RadialGradientMappingMode).FullName!, brush.MappingMode.ToString());
+            properties["RadiusX"] = DesignPropertyValue.FromDouble(brush.RadiusX);
+            properties["RadiusY"] = DesignPropertyValue.FromDouble(brush.RadiusY);
+        }
 
         AddGradientProperties(properties, brush);
         return DesignPropertyValue.FromStructuredObject(typeof(ModernFormsNext.Drawing.RadialGradientBrush).FullName!, properties);
@@ -816,6 +824,17 @@ internal static class DesignerPropertyValueEditor
                 brush.GradientOrigin = origin;
             }
             brush.Radius = (float)ReadDouble(properties, "Radius", 0.5);
+            if (properties.TryGetValue("MappingMode", out var mapping))
+            {
+                var mode = mapping.GetString() switch
+                {
+                    "Absolute" => ModernFormsNext.Drawing.RadialGradientMappingMode.Absolute,
+                    "Relative" => ModernFormsNext.Drawing.RadialGradientMappingMode.Relative,
+                    _ => throw new FormatException("Unknown ellipse mapping.")
+                };
+                brush.SetRadii((float)ReadDouble(properties, "RadiusX", double.NaN),
+                    (float)ReadDouble(properties, "RadiusY", double.NaN), mode);
+            }
 
             ApplyGradientProperties(properties, brush);
             ReadGradientStops(properties, brush);

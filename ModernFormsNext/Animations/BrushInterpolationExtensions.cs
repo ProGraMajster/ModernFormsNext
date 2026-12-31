@@ -28,7 +28,7 @@ public static class BrushInterpolationExtensions
     /// <param name="scheduler">Optional scheduler; null uses the shared default.</param>
     /// <returns>The animation handle.</returns>
     /// <remarks>
-    /// Identity, exact type and gradient stop count stay fixed. Extended morphing additionally
+    /// Identity, exact type, radial mapping and gradient stop count stay fixed. Extended morphing additionally
     /// permits glass with matching layer flags. No-paint reference replacement belongs to
     /// <see cref="AnimationInterpolators.CreateBrushInterpolator(BrushInterpolationOptions)"/>.
     /// Changed frames raise existing brush notifications and repaint consumers without layout.

@@ -186,7 +186,7 @@ public sealed partial class ThemeJsonSerializer
         {
             "solid" => Set("type", "color", "opacity", "transform"),
             "linearGradient" => Set("type", "gradientStops", "spreadMode", "start", "end", "opacity", "transform"),
-            "radialGradient" => Set("type", "gradientStops", "spreadMode", "center", "origin", "radius", "opacity", "transform"),
+            "radialGradient" => Set("type", "gradientStops", "spreadMode", "center", "origin", "radius", "mappingMode", "radiusX", "radiusY", "followCenter", "opacity", "transform"),
             "sweepGradient" => Set("type", "gradientStops", "spreadMode", "center", "startAngle", "endAngle", "opacity", "transform"),
             "glass" => Set("type", "tint", "secondaryTint", "highlight", "border", "showHighlight", "showInnerBorder", "opacity", "transform"),
             "none" => Set("type", "opacity", "transform"),
@@ -227,10 +227,26 @@ public sealed partial class ThemeJsonSerializer
         var result = new RadialGradientBrush
         {
             CenterPoint = ReadPoint(Required(element, "center", path), path + ".center"),
-            GradientOrigin = ReadPoint(Required(element, "origin", path), path + ".origin"),
             Radius = ReadFiniteSingle(Required(element, "radius", path), path + ".radius"),
             SpreadMode = ReadEnum(element, "spreadMode", GradientSpreadMode.Pad, path + ".spreadMode")
         };
+        var origin = ReadPoint(Required(element, "origin", path), path + ".origin");
+        if (!ReadOptionalBoolean(element, "followCenter", false, path + ".followCenter"))
+            result.GradientOrigin = origin;
+        else if (origin != result.CenterPoint)
+            throw Error("A following origin must equal the center", path + ".origin");
+
+        var mode = ReadEnum(element, "mappingMode", RadialGradientMappingMode.Circular, path + ".mappingMode");
+        if (mode != RadialGradientMappingMode.Circular)
+        {
+            float x = ReadFiniteSingle(Required(element, "radiusX", path), path + ".radiusX");
+            float y = ReadFiniteSingle(Required(element, "radiusY", path), path + ".radiusY");
+            if (x < 0 || y < 0)
+                throw Error("Radial radii must be non-negative", path);
+            result.SetRadii(x, y, mode);
+        }
+        else if (element.TryGetProperty("radiusX", out _) || element.TryGetProperty("radiusY", out _))
+            throw Error("Ellipse radii require Relative or Absolute mapping", path);
         ReadStops(element, result, path);
         return result;
     }
@@ -438,6 +454,14 @@ public sealed partial class ThemeJsonSerializer
                 WritePoint(writer, "center", radial.CenterPoint);
                 WritePoint(writer, "origin", radial.GradientOrigin);
                 writer.WriteNumber("radius", radial.Radius);
+                if (!radial.HasExplicitOrigin)
+                    writer.WriteBoolean("followCenter", true);
+                if (radial.MappingMode != RadialGradientMappingMode.Circular)
+                {
+                    writer.WriteString("mappingMode", radial.MappingMode.ToString());
+                    writer.WriteNumber("radiusX", radial.RadiusX);
+                    writer.WriteNumber("radiusY", radial.RadiusY);
+                }
                 break;
             case SweepGradientBrush sweep when sweep.GetType() == typeof(SweepGradientBrush):
                 writer.WriteString("type", "sweepGradient");

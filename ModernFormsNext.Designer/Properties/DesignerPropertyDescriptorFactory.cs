@@ -762,8 +762,29 @@ internal static class DesignerPropertyDescriptorFactory
         }
         else if (brush is ModernFormsNext.Drawing.RadialGradientBrush)
         {
-            root.Children.Add(CreateRadialGradientPointDescriptor(node, path, "Center", "Center", "The normalized center point of the radial gradient.", valueType, fallbackBrush, gradient => gradient.Center, (gradient, value) => gradient.Center = value, canEdit, 1, category));
-            root.Children.Add(CreateRadialGradientFloatDescriptor(node, path, "Radius", "Radius", "The normalized radius of the radial gradient.", valueType, fallbackBrush, gradient => gradient.Radius, (gradient, value) => gradient.Radius = value, value => value >= 0f, "The radius cannot be negative.", canEdit, 1, category));
+            root.Children.Add(CreateRadialGradientPointDescriptor(node, path, "Center", "Center", "The center in the selected mapping.", valueType, fallbackBrush, gradient => gradient.Center, (gradient, value) => gradient.Center = value, canEdit, 1, category));
+            root.Children.Add(CreateRadialGradientFloatDescriptor(node, path, "Radius", "Radius", "Set to restore the circular preset.", valueType, fallbackBrush, gradient => gradient.Radius, (gradient, value) => gradient.Radius = value, value => float.IsFinite(value) && value >= 0f, "The radius cannot be negative.", canEdit, 1, category));
+            root.Children.Add(CreateRadialGradientFloatDescriptor(node, path, "RadiusX", "RadiusX", "Horizontal radius in the selected mapping.", valueType, fallbackBrush, gradient => gradient.RadiusX, (gradient, value) => gradient.RadiusX = value, value => float.IsFinite(value) && value >= 0f, "The radius cannot be negative.", canEdit, 1, category));
+            root.Children.Add(CreateRadialGradientFloatDescriptor(node, path, "RadiusY", "RadiusY", "Vertical radius in the selected mapping.", valueType, fallbackBrush, gradient => gradient.RadiusY, (gradient, value) => gradient.RadiusY = value, value => float.IsFinite(value) && value >= 0f, "The radius cannot be negative.", canEdit, 1, category));
+            root.Children.Add(new DesignerPropertyDescriptor
+            {
+                Name = "MappingMode", Path = $"{path}.MappingMode", DisplayName = "Mapping mode",
+                Category = category, Depth = 1, IsReadOnly = !canEdit, IsAdvanced = true,
+                Description = "Circular preset, bounds fractions or logical units.",
+                ValueType = typeof(ModernFormsNext.Drawing.RadialGradientMappingMode),
+                StandardValues = DesignerPropertyValueEditor.GetStandardValues(typeof(ModernFormsNext.Drawing.RadialGradientMappingMode)),
+                GetValue = () => (GetStoredBrush(node, path, valueType, fallbackBrush) as ModernFormsNext.Drawing.RadialGradientBrush)?.MappingMode,
+                CommitText = text =>
+                {
+                    if (!canEdit || !Enum.TryParse<ModernFormsNext.Drawing.RadialGradientMappingMode>(text, out var mode)
+                        || !Enum.IsDefined(mode))
+                        return (false, "Select an editable radial mapping.");
+                    var copy = CloneRadialGradientBrush(GetStoredBrush(node, path, valueType, fallbackBrush));
+                    copy.MappingMode = mode;
+                    SetStoredValue(node, path, copy, valueType);
+                    return (true, null);
+                }
+            });
             root.Children.Add(CreateGradientStopCountDescriptor(node, path, valueType, fallbackBrush, category, depth: 1));
         }
         else if (brush is ModernFormsNext.Drawing.SweepGradientBrush)
@@ -2018,13 +2039,15 @@ internal static class DesignerPropertyDescriptorFactory
         var clone = new ModernFormsNext.Drawing.RadialGradientBrush
         {
             Center = source.Center,
-            GradientOrigin = source.GradientOrigin,
             Radius = source.Radius,
             SpreadMode = source.SpreadMode,
             Opacity = source.Opacity,
             Transform = source.Transform
         };
 
+        if (source.HasExplicitOrigin)
+            clone.GradientOrigin = source.GradientOrigin;
+        clone.SetRadii(source.RadiusX, source.RadiusY, source.MappingMode);
         CopyGradientStops(source, clone);
         return clone;
     }
