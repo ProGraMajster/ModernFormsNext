@@ -11,11 +11,11 @@ internal static class PipsScenario
         var children = pager.FindAll(TreeScope.Children, Condition.TrueCondition);
         if (children.Count != 5) throw new InvalidOperationException($"Unexpected child count {children.Count}");
         var page = children[3];
-        if (page.Current.Name != "Page 5001 of 10000" ||
-            !Equals(page.GetCurrentPropertyValue(AutomationElement.PositionInSetProperty), 5001) ||
-            !Equals(page.GetCurrentPropertyValue(AutomationElement.SizeOfSetProperty), 10000) ||
+        var ordinal = page.GetCurrentPropertyValue(AutomationElement.PositionInSetProperty);
+        var count = page.GetCurrentPropertyValue(AutomationElement.SizeOfSetProperty);
+        if (page.Current.Name != "Page 5001 of 10000" || !Equals(ordinal, 5001) || !Equals(count, 10000) ||
             Math.Abs(page.Current.BoundingRectangle.Width - 44 * percent / 100d) > 1)
-            throw new InvalidOperationException($"Unexpected page metadata or bounds: {page.Current.Name} {page.Current.BoundingRectangle}");
+            throw new InvalidOperationException($"Unexpected page metadata or bounds: {page.Current.Name} {ordinal}/{count} {page.Current.BoundingRectangle}");
         ((InvokePattern)page.GetCurrentPattern(InvokePattern.Pattern)).Invoke();
         if (!SpinWait.SpinUntil(() => Find("result").Current.Name == "5000/1", TimeSpan.FromSeconds(4)))
             throw new InvalidOperationException("The requested page did not commit exactly once.");

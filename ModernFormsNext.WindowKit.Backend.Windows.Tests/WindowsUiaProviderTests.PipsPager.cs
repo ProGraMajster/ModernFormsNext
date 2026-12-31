@@ -22,6 +22,19 @@ public sealed partial class WindowsUiaProviderTests
         var old = Assert.IsType<WindowsUiaProvider>(provider.Navigate(NavigateDirection.FirstChild));
         Assert.Equal(4999, old.GetPropertyValue(WindowsUiaIds.PositionInSetProperty));
         Assert.Equal(10000, old.GetPropertyValue(WindowsUiaIds.SizeOfSetProperty));
+        // External UIA clients enumerate the fragment using first child and successive
+        // sibling navigation, even when direct indexed access already works.
+        WindowsUiaProvider cursor = old;
+        for (int ordinal = 5000; ordinal <= 5003; ordinal++)
+        {
+            var next = Assert.IsType<WindowsUiaProvider>(cursor.Navigate(NavigateDirection.NextSibling));
+            Assert.Same(cursor, next.Navigate(NavigateDirection.PreviousSibling));
+            Assert.Equal(ordinal, next.GetPropertyValue(WindowsUiaIds.PositionInSetProperty));
+            cursor = next;
+        }
+        Assert.Same(cursor, provider.Navigate(NavigateDirection.LastChild));
+        Assert.Null(cursor.Navigate(NavigateDirection.NextSibling));
+        Assert.Null(old.Navigate(NavigateDirection.PreviousSibling));
         var order = new List<string>();
         pager.AccessibilityObject.ClientNotification += (_, e) =>
         {
@@ -40,6 +53,7 @@ public sealed partial class WindowsUiaProviderTests
         Assert.Equal("structure", order[0]);
         Assert.Equal("selection", order[1]);
         source.SelectedIndex = 5000;
+        Assert.Throws<WindowsUiaElementNotAvailableException>(() => old.Navigate(NavigateDirection.NextSibling));
         Assert.Throws<WindowsUiaElementNotAvailableException>(() => ((IInvokeProvider)old).Invoke());
         Assert.Equal(5000, source.SelectedIndex);
         var current = Assert.IsType<WindowsUiaProvider>(provider.Navigate(NavigateDirection.FirstChild));

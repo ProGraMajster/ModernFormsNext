@@ -54,6 +54,16 @@ public sealed partial class PipsPager
         private PipsPager? Pager => parent.Owner is PipsPager { IsDisposed: false, Disposing: false } p &&
             p.peerGeneration == p.SourceGeneration && p.peers.TryGetValue(page, out var live) && live == this && p.Measure().Slot(page) >= 0 ? p : null;
         public override AccessibleObject? Parent => Pager is null ? null : parent;
+        public override AccessibleObject? Navigate(AccessibleNavigation direction)
+        {
+            // Native fragment clients start at FirstChild and walk logical siblings. Include
+            // arrows in that traversal but keep their positions out of the logical page set.
+            if (direction is not (AccessibleNavigation.Next or AccessibleNavigation.Previous) ||
+                Pager is not { } pager) return null;
+            int slot = pager.Measure().Slot(page);
+            return parent.GetChild(slot + (direction == AccessibleNavigation.Next ? 1 : -1));
+        }
+
         public override AccessibleRole Role => page < 0 ? AccessibleRole.PushButton : AccessibleRole.ListItem;
         public override AccessibleControlType ControlType => page < 0 ? AccessibleControlType.Button : AccessibleControlType.ListItem;
         public override int? PositionInSet => page >= 0 && Pager is not null ? page + 1 : null;

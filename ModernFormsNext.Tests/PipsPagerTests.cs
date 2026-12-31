@@ -111,6 +111,32 @@ public sealed class PipsPagerTests
     }
 
     [Fact]
+    public void AccessibleWalkIncludesArrowsButUsesLogicalPageOrdinalsInRtl()
+    {
+        using var pager = new PipsPager { PageCount = int.MaxValue, SelectedIndex = int.MaxValue - 1,
+            PreviousButton = PipButtonPolicy.Always, NextButton = PipButtonPolicy.Always,
+            RightToLeft = RightToLeft.Yes, MaxVisibleIndicators = 3 };
+        using var surface = new SkiaControlSurface(pager);
+        surface.Resize(400, 44);
+        var first = pager.AccessibilityObject.Navigate(AccessibleNavigation.FirstChild)!;
+        var cursor = first;
+        Assert.Equal("Previous page", first.Name);
+        Assert.Null(first.PositionInSet);
+        foreach (int position in new[] { int.MaxValue - 2, int.MaxValue - 1, int.MaxValue })
+        {
+            var child = cursor.Navigate(AccessibleNavigation.Next)!;
+            Assert.Same(cursor, child.Navigate(AccessibleNavigation.Previous));
+            Assert.Equal(position, child.PositionInSet);
+            Assert.True(child.Bounds.Left < cursor.Bounds.Left);
+            cursor = child;
+        }
+        var last = cursor.Navigate(AccessibleNavigation.Next)!;
+        Assert.Equal("Next page", last.Name);
+        Assert.Null(last.PositionInSet);
+        Assert.Null(last.Navigate(AccessibleNavigation.Next));
+    }
+
+    [Fact]
     public void EmptySingleShrinkWrapAndTinyTarget()
     {
         using var pager = new PipsPager { PreviousButton = PipButtonPolicy.Always, NextButton = PipButtonPolicy.Always };
