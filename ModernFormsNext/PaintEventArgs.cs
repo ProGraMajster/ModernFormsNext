@@ -24,6 +24,8 @@ namespace ModernFormsNext
         /// </summary>
         public SKCanvas Canvas { get; }
 
+        internal ControlCapture.CaptureFrame? Capture { get; init; }
+
         /// <summary>
         /// Gets information about the image canvas.
         /// </summary>

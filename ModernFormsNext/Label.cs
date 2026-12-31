@@ -193,6 +193,10 @@ namespace ModernFormsNext
             base.OnPaint (e);
 
             var renderer = RenderManager.GetRenderer<Renderer> (this);
+            if (e.Capture != null) {
+                renderer?.Render(this, e);
+                return;
+            }
             // Global renderer registration may change between paint and movement.
             // Retain the origin of these pixels even if the stock renderer is restored.
             bool stockPixels = renderer?.GetType () == typeof (LabelRenderer) &&

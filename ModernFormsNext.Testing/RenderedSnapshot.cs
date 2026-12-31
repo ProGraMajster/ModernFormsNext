@@ -80,9 +80,7 @@ public sealed class RenderedSnapshot : IDisposable
             throw new InvalidOperationException("Skia could not allocate the snapshot PNG buffer.");
         for (int row = 0; row < PixelHeight; row++)
             Marshal.Copy(source, row * RowBytes, IntPtr.Add(bitmap.GetPixels(), row * bitmap.RowBytes), RowBytes);
-        using var image = SKImage.FromBitmap(bitmap);
-        using var encoded = image.Encode(SKEncodedImageFormat.Png, 100)
-            ?? throw new InvalidOperationException("Skia could not encode the snapshot as PNG.");
+        using var encoded = ControlCapture.EncodeBitmap(bitmap);
         return encoded.ToArray();
     }
 

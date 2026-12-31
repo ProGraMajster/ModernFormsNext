@@ -516,6 +516,7 @@ namespace ModernFormsNext
                     return;
 
                 FinishTextInputBeforeExternalChange();
+                ControlCapture.Revoke();
                 document.PasswordCharacter = value;
                 AccessibleTextPrivacyChanged();
                 NotifyAccessibilityClients (Accessibility.AccessibleEvents.StateChange);

@@ -131,6 +131,7 @@ public partial class Control
 
     internal void PaintChildren(PaintEventArgs e, float offsetX = 0, float offsetY = 0)
     {
+        ControlCapture.Painting?.VerifyPainter(this, e);
         // Snapshot preserves existing mutation-during-paint semantics and back-to-front order.
         foreach (var child in Controls.GetAllControls().Where(IsVisibleForPainting).ToArray())
         {
@@ -143,6 +144,16 @@ public partial class Control
             var clip = e.Canvas.LocalClipBounds;
             if (!area.IntersectsWith(new RectangleF(clip.Left, clip.Top, clip.Width, clip.Height)))
                 continue; // Cull before allocating an offscreen child's bitmap.
+
+            if (e.Capture is { } capture)
+            {
+                capture.Check();
+                // Never sample or replace live cached pixels, even for an unchanged child.
+                if (child.Shadow != null) throw new ControlCapture.Refusal(CaptureStatus.Unsupported);
+                using var isolated = capture.Paint(child);
+                child.DrawBackBuffer(e.Canvas, isolated, offsetX, offsetY);
+                continue;
+            }
 
             var buffer = child.GetBackBuffer();
             if (PerformanceRecorder.ShouldRecordRegions)

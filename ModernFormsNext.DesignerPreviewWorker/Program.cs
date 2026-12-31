@@ -87,8 +87,7 @@ internal static class Program
             canvas.Clear(SKColors.Transparent);
             canvas.Scale((float)request.Scale);
             var paint = new PaintEventArgs(info, canvas, 1);
-            control.RaisePaintBackground(paint);
-            control.RaisePaint(paint);
+            control.RaisePaint(paint, includeBackground: true);
             canvas.Flush();
             pixels = new byte[info.BytesSize];
             Marshal.Copy(bitmap.GetPixels(), pixels, 0, pixels.Length);

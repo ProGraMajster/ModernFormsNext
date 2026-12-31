@@ -16,7 +16,7 @@ internal sealed class MarkdownEditorTextBoxRenderer : Renderer<MarkdownEditorTex
             return;
 
         var block = control.GetRichTextBlock();
-        control.UpdateScrollBars(block);
+        if (e.Capture == null) control.UpdateScrollBars(block);
         var textOrigin = control.GetTextOrigin(block);
 
         e.Canvas.Save();

@@ -273,9 +273,13 @@ public partial class Control
     /// <remarks>
     /// Call on the UI thread. Peer observers and the existing platform notification route both
     /// run before failures are propagated; multiple failures are aggregated.
+    /// Notification revokes pending runtime captures on this thread before delivering events.
+    /// Signal custom privacy changes synchronously, before exposing the changed content.
     /// </remarks>
     public void NotifyAccessibilityClients(AccessibleEvents accEvent, int objectID, int childID)
     {
+        // A custom peer can change its privacy state without repainting.
+        ControlCapture.Revoke();
         Exception? failure = null;
         if (IsAccessibilityObjectCreated)
         {

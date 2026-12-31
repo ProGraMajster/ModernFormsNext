@@ -84,8 +84,13 @@ namespace ModernFormsNext.Renderers
         /// <summary>
         /// Renders the specified control.
         /// </summary>
+        /// <typeparam name="T">The declared control type.</typeparam>
+        /// <param name="control">The control currently being painted.</param>
+        /// <param name="e">The original arguments for the current paint callback.</param>
+        /// <remarks>During runtime capture, changing the control or rebuilding the arguments aborts the frame.</remarks>
         public static void Render<T> (T control, PaintEventArgs e) where T : Control
         {
+            ControlCapture.Painting?.VerifyPainter(control, e);
             var renderer = GetRenderer<Renderer> (control);
             renderer?.Render (control, e);
         }

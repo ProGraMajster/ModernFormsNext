@@ -20,7 +20,7 @@ namespace ModernFormsNext.Renderers
 
             var block = GetTextBlock (control);
 
-            UpdateScrollBars (control, block);
+            if (e.Capture == null) UpdateScrollBars (control, block);
             var text_origin = control.GetTextOrigin (block);
 
             e.Canvas.Save ();

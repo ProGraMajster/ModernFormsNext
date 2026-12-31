@@ -53,6 +53,7 @@ internal partial class ControlAdapter : IWindowSurfaceInput, WindowKit.Platform.
 
     void IWindowSurfaceInput.CancelInput()
     {
+        ControlCapture.Revoke();
         if (surfaceInput is null) return;
         try { surfaceInput.ProcessPointer(ControlSurfacePointerAction.Cancel, 0, 0); }
         finally { surfaceInput.ResetKeyboardState(); }

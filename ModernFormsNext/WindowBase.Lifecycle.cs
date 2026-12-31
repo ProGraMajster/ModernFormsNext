@@ -58,6 +58,7 @@ public abstract partial class WindowBase
     private void OnBackendClosed()
     {
         if (backendClosed) return;
+        ControlCapture.Revoke();
         backendClosed = true;
         visibilityVersion++;
         IsActive = false;

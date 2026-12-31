@@ -370,12 +370,15 @@ namespace ModernFormsNext
         /// <summary>
         /// Gets or sets the password character used to hide assigned editable characters.
         /// </summary>
+        /// <value>Null character by default. A nonzero character prevents runtime capture of this host.</value>
+        /// <remarks>Set on the UI thread. Changing the mask revokes pending captures.</remarks>
         public char PasswordChar {
             get => password_char;
             set {
                 if (password_char == value)
                     return;
 
+                ControlCapture.Revoke();
                 password_char = value;
                 ApplyPasswordSettings ();
                 UpdateDisplayText ();
@@ -577,12 +580,15 @@ namespace ModernFormsNext
         /// <summary>
         /// Gets or sets a value indicating whether the platform password character is used for assigned editable characters.
         /// </summary>
+        /// <value>False by default. True prevents runtime capture of this host even with a mask provider.</value>
+        /// <remarks>Set on the UI thread. Changing this setting revokes pending captures.</remarks>
         public bool UseSystemPasswordChar {
             get => use_system_password_char;
             set {
                 if (use_system_password_char == value)
                     return;
 
+                ControlCapture.Revoke();
                 use_system_password_char = value;
                 ApplyPasswordSettings ();
                 UpdateDisplayText ();
@@ -992,6 +998,7 @@ namespace ModernFormsNext
             allow_prompt_as_input = provider.AllowPromptAsInput;
             ascii_only = provider.AsciiOnly;
             prompt_char = provider.PromptChar;
+            ControlCapture.Revoke();
             password_char = provider.PasswordChar;
             reset_on_prompt = provider.ResetOnPrompt;
             reset_on_space = provider.ResetOnSpace;
