@@ -12,6 +12,94 @@ namespace ModernFormsNext.WindowKit.Backend.Android.Tests;
 [Collection(AndroidTextInputUiCollection.Name)]
 public sealed class AndroidWindowingContractTests
 {
+    [Fact]
+    public void MapViewRendersScaledThemeAndRetiresLateAndroidTile()
+    {
+        using var fixture = new Fixture();
+        using var form = new Form();
+        var source = new DelayedMapProvider();
+        var map = form.Controls.Add(new MapView { Bounds = new(0, 0, 164, 200), Zoom = 0, Provider = source });
+        form.Show();
+        var window = (AndroidWindowImpl)form.window;
+        fixture.Host.Geometry(window, new(400, 300), 2.625);
+        using var bitmap = new SkiaSharp.SKBitmap(map.ScaledWidth, map.ScaledHeight);
+        using var canvas = new SkiaSharp.SKCanvas(bitmap);
+        void Paint() => map.RaisePaint(new PaintEventArgs(bitmap.Info, canvas, map.Scaling), includeBackground: true);
+        var baseline = ThemeManager.Current.ActiveTheme ?? BuiltInThemes.Light;
+        var options = new ThemeApplyOptions { Transition = new ThemeTransitionOptions { Enabled = false } };
+        try
+        {
+            Assert.True(ThemeManager.Current.Apply(BuiltInThemes.Light, options).Success);
+            map.Style.FontSize = 22;
+            Paint();
+            var light = bitmap.GetPixel(5, bitmap.Height - 2);
+            Assert.True(SpinWait.SpinUntil(() => source.Started.Task.IsCompletedSuccessfully, 5000));
+            map.Provider = new SchematicMapProvider();
+            Assert.True(source.Token.IsCancellationRequested);
+            var late = source.Finish();
+            Assert.True(SpinWait.SpinUntil(() => late.Handle == IntPtr.Zero, 5000));
+            Assert.True(ThemeManager.Current.Apply(BuiltInThemes.Dark, options).Success);
+            Paint();
+            Assert.NotEqual(light, bitmap.GetPixel(5, bitmap.Height - 2));
+            Assert.True(SpinWait.SpinUntil(() =>
+            {
+                fixture.Loop.Drain();
+                Paint();
+                return bitmap.GetPixel(bitmap.Width / 2, bitmap.Height / 2) == SkiaSharp.SKColors.White;
+            }, 5000));
+        }
+        finally { ThemeManager.Current.Apply(baseline, options); }
+    }
+
+    [Theory]
+    [InlineData(1d)]
+    [InlineData(2.625d)]
+    public void MapViewTouchAccessibilityAndRecreationUseManagedAndroidWindow(double scale)
+    {
+        using var fixture = new Fixture();
+        using var form = new Form();
+        var map = form.Controls.Add(new MapView { Bounds = new(0, 0, 320, 240), Provider = new SchematicMapProvider() });
+        map.Style.FontSize = 21;
+        map.Markers.Add(new("pin", default, "Dock", "Ferry"));
+        form.Show();
+        var window = (AndroidWindowImpl)form.window;
+        fixture.Host.Geometry(window, new(400, 300), scale);
+        Assert.Equal(scale, map.Scaling);
+        var input = (IWindowSurfaceInput)window.InputRoot!;
+        input.Pointer(2, WindowSurfacePointerAction.Down, new(160, 120));
+        input.Pointer(2, WindowSurfacePointerAction.Cancel, new(160, 120));
+        input.Pointer(2, WindowSurfacePointerAction.Up, new(160, 120));
+        Assert.Null(map.SelectedMarkerId);
+        input.Pointer(3, WindowSurfacePointerAction.Down, new(160, 120));
+        input.Pointer(3, WindowSurfacePointerAction.Up, new(160, 120));
+        Assert.Equal("pin", map.SelectedMarkerId);
+        input.Pointer(4, WindowSurfacePointerAction.Down, new(160, 120));
+        input.Pointer(4, WindowSurfacePointerAction.Move, new(192, 120));
+        input.Pointer(4, WindowSurfacePointerAction.Up, new(192, 120));
+        Assert.Equal(-11.25, map.Center.Longitude, 5);
+        map.SelectedMarkerId = null;
+        fixture.Platform.Detach(fixture.Host, fixture.Generation);
+        var replacement = new Host();
+        fixture.Platform.Attach(replacement);
+        replacement.Geometry(window, new(400, 300), scale);
+        replacement.Activate(window);
+        Assert.True(window.Attached);
+        var node = ModernFormsNext.Accessibility.PlatformAccessibleObjectAdapter.From(map.AccessibilityObject.GetChild(0)!)!;
+        var host = (WindowKit.Platform.Accessibility.IPlatformAccessibilityHost)window.InputRoot!;
+        using var session = new Accessibility.AndroidAccessibilitySession(host);
+        session.Attach();
+        var parent = ModernFormsNext.Accessibility.PlatformAccessibleObjectAdapter.From(map.AccessibilityObject)!;
+        int id = Assert.Single(session.Children(parent));
+        Assert.Same(node, session.Find(id));
+        Assert.Same(parent, session.ProjectedParent(node));
+        Assert.True(session.Perform(id, Accessibility.AndroidAccessibilityMapper.ActionClick, null, true));
+        Assert.Equal("pin", map.SelectedMarkerId);
+        map.Markers.Clear();
+        Assert.Null(session.Find(id));
+        Assert.False(session.Perform(id, Accessibility.AndroidAccessibilityMapper.ActionClick, null, true));
+        Assert.Null(map.SelectedMarkerId);
+    }
+
     [Theory]
     [InlineData(ApplicationLifetimeMode.MainWindowClosed)]
     [InlineData(ApplicationLifetimeMode.LastWindowClosed)]

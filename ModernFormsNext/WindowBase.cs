@@ -422,6 +422,14 @@ namespace ModernFormsNext
         private MouseButtons rejectedPointerButtons;
         private MouseButtons pendingPointerButtons;
 
+        // Ending managed capture need not produce a native CaptureLost. Reject only
+        // the pending left release, even when retirement runs inside RaiseMouseDown.
+        internal void RetireLeftPointerPress()
+        {
+            rejectedPointerButtons |= pendingPointerButtons & MouseButtons.Left;
+            pendingPointerButtons &= ~MouseButtons.Left;
+        }
+
         private bool ConsumeRejectedPointerUp(MouseButtons button)
         {
             bool rejected = (rejectedPointerButtons & button) != 0;

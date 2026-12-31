@@ -59,6 +59,7 @@ namespace ControlGallery
             tree.Items.Add ("AppShell routes", ImageLoader.Get ("button.png"));
             tree.Items.Add ("Designer page content", ImageLoader.Get ("button.png"));
             tree.Items.Add ("NotifyIcon", ImageLoader.Get ("button.png"));
+            tree.Items.Add ("MapView", ImageLoader.Get ("button.png"));
             tree.Items.Add ("NativeViewHost", ImageLoader.Get ("button.png"));
             tree.Items.Add ("Panel", ImageLoader.Get ("button.png"));
             tree.Items.Add ("Paint & Gradients", ImageLoader.Get ("swatches.png"));
@@ -133,6 +134,8 @@ namespace ControlGallery
                     return new AppShellPanel();
                 case "Designer page content":
                     return new PageDesignerPanel();
+                case "MapView":
+                    return new MapViewPanel();
                 case "NativeViewHost":
                     return new NativeViewHostingPanel();
                 case "Accessibility":

@@ -28,6 +28,7 @@ public partial class Control
             {
                 CollectionView collection when GetType() == typeof(ControlAccessibleObject) && collection.SelectedIndex >= 0
                     => GetCollectionItemObject(collection, collection.SelectedIndex),
+                MapView map => GetSelectedMarker(map),
                 ListBox listBox when listBox.SelectedIndex >= 0
                     => GetListBoxItemObjects(listBox).ElementAtOrDefault(listBox.SelectedIndex),
                 ComboBox comboBox when comboBox.SelectedIndex >= 0
@@ -50,6 +51,7 @@ public partial class Control
             return owner switch
             {
                 CollectionView collection when GetType() == typeof(ControlAccessibleObject) => GetCollectionLogicalChildren(collection),
+                MapView map => map.Markers.Select(marker => GetMarkerObject(map, marker)),
                 LinkLabel label => GetLinkObjects(label),
                 NumericUpDown numeric => GetNumericChildren(numeric),
                 ListBox listBox => GetListBoxItemObjects(listBox),
@@ -213,6 +215,12 @@ public partial class Control
                         (IsVisibilityDeterminedByView(child) || (child.State & AccessibleStates.Invisible) == 0);
                     return true;
                 }
+
+            if (owner is MapView && child is MarkerObject)
+            {
+                contains = ReferenceEquals(child.Parent, this);
+                return true;
+            }
 
             // These controls also own logical children. Preserve their canonical enumeration
             // unless the indexed virtualized ListView path above has already answered it.
