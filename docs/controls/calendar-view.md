@@ -114,7 +114,12 @@ Page Down to change pages, and Ctrl+Up to browse a coarser unit. Enter and
 Space activate the focused cell. Escape leaves a navigation page without
 committing. The picker handles Escape from its day grid. Right-to-left
 layout mirrors columns and horizontal keys. Each date or period has a
-localized name. Give the control enough logical width for long month and
+localized name. Accessible Select replaces the selection. In Multiple mode,
+Invoke toggles a cell and explicit AddSelection and RemoveSelection flags
+change only that cell. Repeating Add or Remove is safe. A focus handler
+that changes the page cancels the pending click.
+
+Give the control enough logical width for long month and
 era names, especially at larger text sizes. The renderer clips to cells.
 
 ## Related guides and API

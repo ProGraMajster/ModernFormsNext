@@ -134,6 +134,21 @@ namespace ModernFormsNext
             }
         }
 
+        internal override long PointerTargetVersion
+        {
+            get { UpdateLayoutRects(); return calendarViewVersion; }
+        }
+
+        internal override void CancelPointerInteraction(int? pointerId = null)
+        {
+            if (pointerId is null || press?.Id == pointerId)
+            {
+                ++gestureVersion;
+                press = null;
+            }
+            base.CancelPointerInteraction(pointerId);
+        }
+
         /// <inheritdoc/>
         protected override void OnMouseDown (MouseEventArgs e)
         {
@@ -145,7 +160,6 @@ namespace ModernFormsNext
             press = null;
             base.OnMouseDown(e);
             if (e.Button != MouseButtons.Left || cell.IsEmpty || !CanInteract || !lifetime.IsCurrent) return;
-            Select();
             UpdateLayoutRects();
             if (version != gestureVersion || pageVersion != calendarViewVersion || !lifetime.IsCurrent || !CanInteract) return;
             if (owner != null) HandleCalendarPointer(e);

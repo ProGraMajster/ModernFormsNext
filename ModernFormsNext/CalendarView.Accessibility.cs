@@ -196,7 +196,9 @@ public partial class CalendarView
             var owner = Calendar!;
             if (IsCell)
             {
-                if (action != AccessibleActions.Focus) return owner.ActivateCell(kind - 12);
+                if (action != AccessibleActions.Focus)
+                    return owner.ActivateCell(kind - 12, action == AccessibleActions.Select
+                        ? AccessibleSelection.TakeSelection : AccessibleSelection.None);
                 var lifetime = new AccessibilityControlLifetime(owner);
                 owner.Select();
                 if (!lifetime.IsCurrent || !Available) return false;
@@ -215,7 +217,16 @@ public partial class CalendarView
             }
         }
         public override void DoDefaultAction() => PerformAction(AccessibleActions.Invoke);
-        public override void Select(AccessibleSelection flags) => PerformAction((flags & AccessibleSelection.TakeFocus) != 0 ? AccessibleActions.Focus : AccessibleActions.Select);
+        public override void Select(AccessibleSelection flags)
+        {
+            if ((flags & AccessibleSelection.TakeFocus) != 0 && !PerformAction(AccessibleActions.Focus)) return;
+            if (!IsCell || !Available || Calendar is not { } owner) return;
+            var operation = flags & ~AccessibleSelection.TakeFocus;
+            if (operation == AccessibleSelection.TakeSelection) PerformAction(AccessibleActions.Select);
+            else if (operation is AccessibleSelection.AddSelection or AccessibleSelection.RemoveSelection
+                && owner.mode == CalendarSelectionMode.Multiple && owner.viewMode == owner.unit)
+                owner.ActivateCell(kind - 12, operation);
+        }
         public override AccessibleObject? Navigate(AccessibleNavigation direction) => CalendarAccessibleGeometry.Navigate(this, direction);
     }
 }

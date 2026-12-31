@@ -18,6 +18,32 @@ public sealed class CalendarViewTests
     }
 
     [Fact]
+    public void AccessibleSelectionDistinguishesReplaceAddRemoveAndToggle()
+    {
+        using var view = new CalendarView {
+            Culture = CultureInfo.GetCultureInfo("en-US"), DisplayDate = new(2024, 2, 1),
+            SelectionMode = CalendarSelectionMode.Multiple
+        };
+        using var surface = new SkiaControlSurface(view);
+        var grid = view.AccessibilityObject.GridProvider!;
+        AccessibleObject Leap() => grid.GetItem(4, 4)!;
+        Assert.True(Leap().PerformAction(AccessibleActions.Select));
+        Assert.True(Leap().PerformAction(AccessibleActions.Select));
+        Assert.Equal(new DateOnly(2024, 2, 29), Assert.Single(view.SelectedPeriods).Start);
+        grid.GetItem(4, 3)!.Select(AccessibleSelection.AddSelection);
+        Assert.Equal(2, view.SelectedPeriods.Count);
+        Leap().Select(AccessibleSelection.AddSelection);
+        Assert.Equal(2, view.SelectedPeriods.Count);
+        Leap().Select(AccessibleSelection.RemoveSelection);
+        Leap().Select(AccessibleSelection.RemoveSelection);
+        Assert.Equal(new DateOnly(2024, 2, 28), Assert.Single(view.SelectedPeriods).Start);
+        Assert.True(Leap().PerformAction(AccessibleActions.Invoke));
+        Assert.Equal(2, view.SelectedPeriods.Count);
+        Leap().Select(AccessibleSelection.TakeSelection);
+        Assert.Equal(new DateOnly(2024, 2, 29), Assert.Single(view.SelectedPeriods).Start);
+    }
+
+    [Fact]
     public void LeapDayAndYearBoundaryFocusRemainIndependentOfSelection()
     {
         using var view = new KeyboardCalendar {

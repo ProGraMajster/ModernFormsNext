@@ -2096,6 +2096,10 @@ namespace ModernFormsNext
                 OnKeyPress (e);
         }
 
+        // A virtualized surface may replace the item under the pointer during popup
+        // dismissal or focus validation, before OnMouseDown can capture that item.
+        internal virtual long PointerTargetVersion => 0;
+
         /// <summary>
         /// Finds the correct control and calls its OnMouseDown method.
         /// </summary>
@@ -2106,7 +2110,8 @@ namespace ModernFormsNext
             if (child != null)
                 return child.RaiseMouseDown (TranslateMouseEvents (e, child));
             else {
-                // If we're clicking on a Control that isn't the active menu, 
+                long targetVersion = PointerTargetVersion;
+                // If we're clicking on a Control that isn't the active menu,
                 // we need to close the active menu (if any)
                 if ((this as MenuBase)?.GetTopLevelMenu () != Application.ActiveMenu || Application.ActiveMenu is null)
                     Application.ClosePopups (true, false);
@@ -2120,7 +2125,7 @@ namespace ModernFormsNext
                     Control? inputParent = Parent;
                     WindowBase? inputWindow = FindWindow();
                     Select ();
-                    if (!IsInputRouteCurrent(inputParent, inputWindow) || (CanSelect && !Selected))
+                    if (targetVersion != PointerTargetVersion || !IsInputRouteCurrent(inputParent, inputWindow) || (CanSelect && !Selected))
                         return false;
                     Capture = true;
                     OnMouseDown (e);

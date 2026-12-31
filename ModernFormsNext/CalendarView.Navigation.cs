@@ -144,7 +144,7 @@ public partial class CalendarView
         Invalidate();
     }
 
-    private bool ActivateCell(int index)
+    private bool ActivateCell(int index, AccessibleSelection operation = AccessibleSelection.None)
     {
         if (notifying || !CanInteract || !CanActivateCell(index) || Cell(index) is not { } item) return false;
         if (item.Unit != unit)
@@ -156,9 +156,12 @@ public partial class CalendarView
         else if (owner is not null) owner.ApplyDropDownValue(item.Start.ToDateTime(TimeOnly.MinValue));
         else
         {
+            bool selected = IsSelected(index);
+            if ((operation == AccessibleSelection.AddSelection && selected)
+                || (operation == AccessibleSelection.RemoveSelection && !selected)) return true;
             focusedDate = item.Start.ToDateTime(TimeOnly.MinValue);
-            if (mode == CalendarSelectionMode.Single) RefreshPolicy([item]);
-            else RefreshPolicy(SelectedPeriods.Contains(item) ? SelectedPeriods.Except([item]) : SelectedPeriods.Append(item));
+            if (mode == CalendarSelectionMode.Single || operation == AccessibleSelection.TakeSelection) RefreshPolicy([item]);
+            else RefreshPolicy(selected ? SelectedPeriods.Except([item]) : SelectedPeriods.Append(item));
         }
         return true;
     }

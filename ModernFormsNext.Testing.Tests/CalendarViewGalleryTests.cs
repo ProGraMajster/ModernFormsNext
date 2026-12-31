@@ -6,6 +6,25 @@ namespace ModernFormsNext.Testing.Tests;
 
 public sealed class CalendarViewGalleryTests
 {
+    [Fact]
+    public void FocusCallbackCannotRetargetThePressToAnotherMonth()
+    {
+        using var host = ModernFormsTestHost.Create();
+        var root = new Panel();
+        var button = root.Controls.Add(new Button { Bounds = new(245, 10, 100, 32) });
+        var calendar = root.Controls.Add(new CalendarView {
+            Culture = System.Globalization.CultureInfo.GetCultureInfo("en-US"), DisplayDate = new(2024, 2, 1)
+        });
+        var window = host.Show(root, 400, 300);
+        button.Select();
+        calendar.GotFocus += (_, _) => calendar.DisplayDate = new(2024, 3, 1);
+        window.Input.Click(new System.Drawing.Point(143, 186));
+        Assert.Equal(new DateTime(2024, 3, 1), calendar.DisplayDate);
+        Assert.Empty(calendar.SelectedPeriods);
+        window.Input.Click(new System.Drawing.Point(143, 186));
+        Assert.Equal(new DateOnly(2024, 3, 28), Assert.Single(calendar.SelectedPeriods).Start);
+    }
+
     [Theory]
     [InlineData(1)]
     [InlineData(2.25)]
