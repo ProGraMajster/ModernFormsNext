@@ -51,7 +51,7 @@ internal static class DpiChangedScenario
         nint hwnd = form.PlatformHandle.Handle;
         Require(GetWindowThreadProcessId(hwnd, out uint process) == GetCurrentThreadId() && process == Environment.ProcessId,
             "Expected the dialog's own UI-thread HWND.");
-        var field = form.Controls.OfType<TextBox>().Single(c => c.AccessibleName == "Radius X");
+        var field = form.Controls.OfType<Panel>().Single().Controls.OfType<TextBox>().Single(c => c.AccessibleName == "Radius X");
         foreach (int dpi in new[] { 96, 216 })
         {
             ApplyDpi(hwnd, dpi);

@@ -25,7 +25,7 @@ internal static class SkiaBrushFactory
     {
         private readonly Control? previous;
 
-        internal PaintScope(Control owner)
+        internal PaintScope(Control? owner)
         {
             previous = paintOwner;
             paintOwner = owner;

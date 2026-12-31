@@ -138,13 +138,17 @@ focus projects to 99.9% of the center-to-edge distance along its ray for renderi
 
 Shape bounds include the stroke inset. The renderer converts logical distances once using
 the paint owner's scale, then adds the already resolved bounds offset. An unmounted logical
-canvas uses scale 1 and its host can scale the canvas. The shader maps the unit circle to
+canvas uses scale 1 and its host can scale the canvas. Borders drawn on a logical canvas
+also use scale 1 because that canvas already carries DPI. The shader maps the unit circle to
 the ellipse before applying `Brush.Transform`. Pad, Repeat and Reflect use the resulting
 focal distance. The circular compatibility path keeps its original conical shader.
 
 On **Paint & Gradients**, tab through mapping, Radius X, Radius Y and Width. Use arrow keys
 to resize the shape and compare the two modes. Brush Editor accepts invariant decimal numbers,
-disables OK on invalid geometry and previews a copy. Cancel leaves the original untouched.
+disables OK on invalid geometry and previews a copy. A compact window scrolls the settings
+to reveal focused fields while OK and Cancel stay visible. Switching between Circular and
+ellipse mappings keeps the current circular and ellipse drafts separate. Cancel leaves the
+original untouched.
 The Designer stores both axes and mapping together and omits an unpinned origin.
 
 `SweepGradientBrush` uses `CenterPoint`, `StartAngle`, and `EndAngle`. Angles are finite clockwise

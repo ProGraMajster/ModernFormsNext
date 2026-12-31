@@ -23,6 +23,8 @@ public sealed class ShapeDesignerTests
     [InlineData(RadialGradientMappingMode.Circular, false)]
     [InlineData(RadialGradientMappingMode.Relative, true)]
     [InlineData(RadialGradientMappingMode.Absolute, false)]
+    [InlineData(RadialGradientMappingMode.Absolute, true)]
+    [InlineData(RadialGradientMappingMode.Circular, true)]
     public void EllipticalFillSurvivesHistoryCompilationParserAndPreview(RadialGradientMappingMode mode, bool pinned)
     {
         var session = CreateBlankSession();
@@ -60,6 +62,8 @@ public sealed class ShapeDesignerTests
         Assert.Equal((mode, source.RadiusX, source.RadiusY, .65f, pinned),
             (restored.MappingMode, restored.RadiusX, restored.RadiusY, restored.Radius, restored.HasExplicitOrigin));
         Assert.Equal(2, restored.GradientStops.Count);
+        restored.CenterPoint = new(10, 20);
+        Assert.Equal(pinned ? source.CenterPoint : restored.CenterPoint, restored.GradientOrigin);
         if (mode != RadialGradientMappingMode.Circular)
         {
             var unsafeSource = generated.Code.Replace("RadiusX = 32.25f", "RadiusX = Unknown.Calculate()");

@@ -78,6 +78,7 @@ namespace ModernFormsNext
         private readonly TextBox focusY;
         private readonly CheckBox follow;
         private readonly Button ok;
+        private float circularPreset;
         private readonly List<EditableGradientStop> stops = [];
         private readonly MfnBrush? initialBrush;
         private bool updatingFields;
@@ -90,7 +91,8 @@ namespace ModernFormsNext
             Size = new Size(560, 618);
             StartPosition = FormStartPosition.CenterParent;
 
-            Controls.Add(new Label
+            var viewport = Controls.Add(new Panel { AutoScroll = true, AccessibleName = "Brush settings" });
+            viewport.Controls.Add(new Label
             {
                 Left = 20,
                 Top = 52,
@@ -99,7 +101,7 @@ namespace ModernFormsNext
                 Text = "Type"
             });
 
-            brushType = Controls.Add(new ComboBox
+            brushType = viewport.Controls.Add(new ComboBox
             {
                 Left = 128,
                 Top = 48,
@@ -114,7 +116,7 @@ namespace ModernFormsNext
                 "SweepGradient"
             });
 
-            noBrushCheckBox = Controls.Add(new CheckBox
+            noBrushCheckBox = viewport.Controls.Add(new CheckBox
             {
                 Left = 336,
                 Top = 49,
@@ -123,7 +125,7 @@ namespace ModernFormsNext
                 Text = "No brush (null)"
             });
 
-            Controls.Add(new Label
+            viewport.Controls.Add(new Label
             {
                 Left = 20,
                 Top = 88,
@@ -132,7 +134,7 @@ namespace ModernFormsNext
                 Text = "Gradient stops"
             });
 
-            stopsList = Controls.Add(new ListBox
+            stopsList = viewport.Controls.Add(new ListBox
             {
                 Left = 20,
                 Top = 112,
@@ -140,7 +142,7 @@ namespace ModernFormsNext
                 Height = 150
             });
 
-            var addStop = Controls.Add(new Button
+            var addStop = viewport.Controls.Add(new Button
             {
                 Left = 20,
                 Top = 270,
@@ -149,7 +151,7 @@ namespace ModernFormsNext
                 Text = "Add"
             });
 
-            var removeStop = Controls.Add(new Button
+            var removeStop = viewport.Controls.Add(new Button
             {
                 Left = 104,
                 Top = 270,
@@ -158,7 +160,7 @@ namespace ModernFormsNext
                 Text = "Remove"
             });
 
-            var pickColor = Controls.Add(new Button
+            var pickColor = viewport.Controls.Add(new Button
             {
                 Left = 188,
                 Top = 270,
@@ -167,7 +169,7 @@ namespace ModernFormsNext
                 Text = "Color..."
             });
 
-            Controls.Add(new Label
+            viewport.Controls.Add(new Label
             {
                 Left = 292,
                 Top = 112,
@@ -176,7 +178,7 @@ namespace ModernFormsNext
                 Text = "Color"
             });
 
-            colorText = Controls.Add(new TextBox
+            colorText = viewport.Controls.Add(new TextBox
             {
                 Left = 388,
                 Top = 108,
@@ -184,7 +186,7 @@ namespace ModernFormsNext
                 Height = 26
             });
 
-            Controls.Add(new Label
+            viewport.Controls.Add(new Label
             {
                 Left = 292,
                 Top = 148,
@@ -193,7 +195,7 @@ namespace ModernFormsNext
                 Text = "Offset"
             });
 
-            offsetText = Controls.Add(new TextBox
+            offsetText = viewport.Controls.Add(new TextBox
             {
                 Left = 388,
                 Top = 144,
@@ -201,7 +203,7 @@ namespace ModernFormsNext
                 Height = 26
             });
 
-            Controls.Add(new Label
+            viewport.Controls.Add(new Label
             {
                 Left = 292,
                 Top = 184,
@@ -210,7 +212,7 @@ namespace ModernFormsNext
                 Text = "Alpha"
             });
 
-            alphaText = Controls.Add(new TextBox
+            alphaText = viewport.Controls.Add(new TextBox
             {
                 Left = 388,
                 Top = 180,
@@ -218,7 +220,7 @@ namespace ModernFormsNext
                 Height = 26
             });
 
-            Controls.Add(new Label
+            viewport.Controls.Add(new Label
             {
                 Left = 292,
                 Top = 212,
@@ -228,18 +230,19 @@ namespace ModernFormsNext
             });
 
             var radial = initialBrush as RadialGradientBrush ?? new RadialGradientBrush();
-            mapping = Controls.Add(new ComboBox { Bounds = new(20, 310, 160, 30), AccessibleName = "Radial mapping" });
+            circularPreset = radial.Radius;
+            mapping = viewport.Controls.Add(new ComboBox { Bounds = new(20, 310, 160, 30), AccessibleName = "Radial mapping" });
             mapping.Items.AddRange(new object[] { "Circular", "Relative", "Absolute" });
             mapping.SelectedIndex = (int)radial.MappingMode;
-            follow = Controls.Add(new CheckBox
+            follow = viewport.Controls.Add(new CheckBox
             {
                 Bounds = new(20, 352, 160, 32), Text = "Follow center", Checked = !radial.HasExplicitOrigin
             });
 
             TextBox Field(string caption, int x, int y, float value)
             {
-                Controls.Add(new Label { Bounds = new(x, y + 4, 82, 26), Text = caption });
-                return Controls.Add(new TextBox
+                viewport.Controls.Add(new Label { Bounds = new(x, y + 4, 82, 26), Text = caption });
+                return viewport.Controls.Add(new TextBox
                 {
                     Bounds = new(x + 82, y, 73, 30), AccessibleName = caption,
                     Text = value.ToString("R", CultureInfo.InvariantCulture)
@@ -253,7 +256,7 @@ namespace ModernFormsNext
             focusX = Field("Focus X", 194, 386, radial.GradientOrigin.X);
             focusY = Field("Focus Y", 358, 386, radial.GradientOrigin.Y);
 
-            preview = Controls.Add(new BrushPreviewPanel
+            preview = viewport.Controls.Add(new BrushPreviewPanel
             {
                 Left = 20,
                 Top = 428,
@@ -263,31 +266,54 @@ namespace ModernFormsNext
 
             ok = Controls.Add(new Button
             {
-                Left = 340,
-                Top = 536,
-                Width = 86,
-                Height = 30,
                 Text = "OK"
             });
 
             var cancel = Controls.Add(new Button
             {
-                Left = 434,
-                Top = 536,
-                Width = 86,
-                Height = 30,
                 Text = "Cancel"
             });
 
+            // Backends may constrain the dialog to a phone-sized client area. Keep actions
+            // outside the scrollable settings and reveal fields reached by keyboard navigation.
+            void ArrangeEditor()
+            {
+                int width = ClientSize.Width;
+                int footer = Math.Max(0, ClientSize.Height - 56);
+                viewport.Bounds = new Rectangle(0, 0, width, footer);
+                int actionWidth = Math.Clamp((width - 24) / 2, 1, 120);
+                cancel.Bounds = new Rectangle(width - actionWidth - 8, footer + 6, actionWidth, 44);
+                ok.Bounds = new Rectangle(cancel.Left - actionWidth - 8, footer + 6, actionWidth, 44);
+            }
+
+            ClientSizeChanged += (_, _) => ArrangeEditor();
+            ArrangeEditor();
+            foreach (Control field in viewport.Controls)
+                field.GotFocus += (_, _) => viewport.ScrollControlIntoView(field);
             InitializeFromBrush(initialBrush);
 
             foreach (var field in new[] { radiusX, radiusY, centerX, centerY, focusX, focusY })
                 field.TextChanged += (_, _) => RefreshPreview();
             follow.CheckedChanged += (_, _) => RefreshPreview();
+            // Keep separate drafts while switching units. Until an ellipse has been edited,
+            // both axes start from the current circular preset, just like the public API.
+            string? ellipseX = null;
+            string? ellipseY = null;
+            int previousMode = mapping.SelectedIndex;
             mapping.SelectedIndexChanged += (_, _) =>
             {
                 if (mapping.SelectedIndex == 0)
-                    radiusX.Text = radial.Radius.ToString("R", CultureInfo.InvariantCulture);
+                {
+                    ellipseX = radiusX.Text;
+                    ellipseY = radiusY.Text;
+                    radiusX.Text = circularPreset.ToString("R", CultureInfo.InvariantCulture);
+                }
+                else if (previousMode == 0)
+                {
+                    radiusY.Text = ellipseY ?? radiusX.Text;
+                    radiusX.Text = ellipseX ?? radiusX.Text;
+                }
+                previousMode = mapping.SelectedIndex;
                 RefreshPreview();
             };
             brushType.SelectedIndexChanged += (_, _) => RefreshPreview();
@@ -597,8 +623,9 @@ namespace ModernFormsNext
                     return false;
                 brush.GradientOrigin = new PointF(fx, fy);
             }
-            if (initialBrush is RadialGradientBrush source)
-                brush.Radius = source.Radius;
+            if (mode == RadialGradientMappingMode.Circular)
+                circularPreset = x;
+            brush.Radius = circularPreset;
             brush.SetRadii(x, y, mode);
             return true;
         }
