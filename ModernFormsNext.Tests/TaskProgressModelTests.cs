@@ -8,6 +8,152 @@ namespace ModernFormsNext.Tests;
 [Collection(AccessibilitySemanticCollection.Name)]
 public sealed class TaskProgressModelTests
 {
+    [Theory]
+    [InlineData("add-root")]
+    [InlineData("add-group")]
+    [InlineData("retry-root")]
+    [InlineData("retry-group")]
+    [InlineData("retry-leaf")]
+    [InlineData("reporter")]
+    [InlineData("report")]
+    [InlineData("equality")]
+    [InlineData("forged")]
+    [InlineData("default")]
+    public void MatchingIdsAndGenerationsCannotAuthorizeForeignAttempts(string operation)
+    {
+        using var source = new TaskProgressModel();
+        using var target = new TaskProgressModel();
+        foreach (var model in new[] { source, target })
+        {
+            var container = model.Add("stage", group: true);
+            model.Add("leaf", parent: container);
+            model.Retry(model.Snapshot.Root.Attempt);
+        }
+        var foreign = source.Snapshot;
+        var root = foreign.Root.Attempt;
+        var group = foreign.Nodes["stage"].Attempt;
+        var leaf = foreign.Nodes["leaf"].Attempt;
+        var before = target.Snapshot;
+        var local = before.Nodes["leaf"].Attempt;
+        int changes = 0;
+        target.Changed += (_, _) => changes++;
+        switch (operation)
+        {
+            case "add-root": Assert.Throws<ArgumentException>(() => target.Add("bad", parent: root)); break;
+            case "add-group": Assert.Throws<ArgumentException>(() => target.Add("bad", parent: group)); break;
+            case "retry-root": Assert.Throws<ArgumentException>(() => target.Retry(root)); break;
+            case "retry-group": Assert.Throws<ArgumentException>(() => target.Retry(group)); break;
+            case "retry-leaf": Assert.Throws<ArgumentException>(() => target.Retry(leaf)); break;
+            case "reporter": Assert.Throws<ArgumentException>(() => target.CreateReporter(leaf)); break;
+            case "report": Assert.False(target.TryReport(leaf, new(1, 2))); break;
+            case "equality": Assert.NotEqual(local, leaf); break;
+            case "forged": Assert.False(target.TryReport(new(local.Id, local.Generation), new(1, 2))); break;
+            case "default":
+                Assert.False(target.TryReport(default, new(1, 2)));
+                Assert.Throws<ArgumentException>(() => target.CreateReporter(default));
+                Assert.Throws<ArgumentException>(() => target.Retry(default));
+                Assert.Throws<ArgumentException>(() => target.Add("bad", parent: default(TaskProgressAttempt)));
+                break;
+            default: throw new InvalidOperationException();
+        }
+        Assert.Same(before, target.Snapshot);
+        Assert.Equal(0, changes);
+        Assert.Equal((local.Id, local.Generation), (leaf.Id, leaf.Generation));
+        var fresh = target.Retry(local);
+        Assert.Equal(fresh, target.Snapshot.Nodes["leaf"].Attempt);
+        Assert.False(target.TryReport(local, new(1, 2)));
+        target.CreateReporter(fresh).Report(new(1, 2));
+        Assert.Equal(0.5, target.Snapshot.Root.Fraction);
+        Assert.Equal(2, changes);
+    }
+
+    [Fact]
+    public void DynamicExtremeWeightsMatchAnIndependentIntegerOracleAfterEveryChange()
+    {
+        using var model = new TaskProgressModel();
+        var group = model.Add("group", 3, group: true);
+        model.TryReport(model.Add("fixed", 1), new(1, 4));
+        var leaves = new List<(string Id, BigInteger Weight, int? Quarters)>();
+        var random = new Random(212);
+        // Exact weight units are multiples of double.Epsilon. No floating-point sums,
+        // exponent rescaling, or intermediate rounded child fractions in the oracle.
+        var weights = new (double Value, BigInteger Units)[]
+        {
+            (0, 0), (double.Epsilon, 1), (double.Epsilon * 3, 3),
+            (1, BigInteger.One << 1074), (7, new BigInteger(7) << 1074),
+            (double.MaxValue, ((BigInteger.One << 53) - 1) << 2045)
+        };
+
+        void Verify()
+        {
+            var view = model.Snapshot;
+            var node = view.Nodes["group"];
+            BigInteger sum = 0, done = 0;
+            bool known = true;
+            foreach (var (_, weight, quarters) in leaves)
+            {
+                sum += weight;
+                done += weight * (quarters ?? 0);
+                if (weight > 0 && quarters == null) known = false;
+            }
+            known &= sum > 0;
+            double fraction = sum == 0 ? 0 : (double)((done << 54) / (4 * sum)) / (1L << 54);
+            Assert.Equal(fraction, node.KnownFraction, 13);
+            Assert.Equal((3 * fraction + 0.25) / 4, view.Root.KnownFraction, 13);
+            Assert.Equal(known, node.Fraction.HasValue);
+            Assert.Equal(known, view.Root.Fraction.HasValue);
+            Assert.Equal(leaves.Count, node.TaskCount);
+            Assert.Equal(leaves.Count(i => i.Quarters == 4), view.Root.Failed);
+        }
+
+        void Report(int index, int quarters)
+        {
+            var (id, weight, _) = leaves[index];
+            var attempt = model.Snapshot.Nodes[id].Attempt;
+            Assert.True(model.TryReport(attempt, quarters == 4 ? new(3, 4, Failed) : new(quarters, 4)));
+            leaves[index] = (id, weight, quarters);
+            Verify();
+        }
+
+        for (int i = 0; i < 129; i++)
+        {
+            var weight = weights[i < weights.Length ? i : random.Next(weights.Length)];
+            var leaf = model.Add($"item-{i}", weight.Value, group);
+            leaves.Add((leaf.Id, weight.Units, null));
+            Verify();
+            Report(i, random.Next(4));
+        }
+        for (int pass = 0; pass < 2; pass++)
+        {
+            foreach (int index in Enumerable.Range(0, leaves.Count).OrderBy(_ => random.Next()))
+                Report(index, 4);
+            var prior = model.Snapshot;
+            group = model.Retry(group);
+            for (int i = 0; i < leaves.Count; i++)
+                leaves[i] = (leaves[i].Id, leaves[i].Weight, null);
+            Verify();
+            Assert.Equal(leaves.Count, prior.Root.Processed);
+            Assert.False(model.TryReport(prior.Nodes["item-1"].Attempt, new(1, 4)));
+        }
+    }
+
+    [Fact]
+    public void FullyMeasuredCancellationCanFillTheRangeWithoutProcessingAnyOutcome()
+    {
+        using var model = new TaskProgressModel();
+        var a = model.Add("a");
+        var b = model.Add("b");
+        model.TryReport(a, new(5, 5, Canceled));
+        model.TryReport(b, new(2, State: Canceled));
+        Assert.Null(model.Snapshot.Root.Fraction);
+        Assert.Equal(0.5, model.Snapshot.Root.KnownFraction);
+        Assert.Equal(2, model.Snapshot.Root.Canceled);
+        model.TryReport(model.Retry(b), new(2, 2, Canceled));
+        Assert.Equal(1, model.Snapshot.Root.Fraction);
+        Assert.Equal(0, model.Snapshot.Root.Processed);
+        Assert.Equal(2, model.Snapshot.Root.Canceled);
+    }
+
     [Fact]
     public void GuidePipelineCountsFailuresAsProcessedWithoutInventingBytes()
     {

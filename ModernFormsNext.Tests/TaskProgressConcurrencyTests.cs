@@ -9,6 +9,38 @@ public sealed class TaskProgressConcurrencyTests
     private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(15);
 
     [Fact]
+    public async Task ConcurrentDisposalDoesNotWaitForBlockedHandlerOrDeliverRemainingWork()
+    {
+        using var model = new TaskProgressModel();
+        var sink = model.CreateReporter(model.Add("file"));
+        using var release = new ManualResetEventSlim();
+        var entered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        int calls = 0;
+        model.Changed += (_, _) =>
+        {
+            Interlocked.Increment(ref calls);
+            entered.TrySetResult();
+            Assert.True(release.Wait(Timeout));
+        };
+        model.Changed += (_, _) => Interlocked.Increment(ref calls);
+        var publishing = Task.Run(() => sink.Report(new(1, 4)));
+        try
+        {
+            await entered.Task.WaitAsync(Timeout);
+            await Task.Run(() =>
+            {
+                sink.Report(new(2, 4));
+                model.Dispose();
+                sink.Report(new(3, 4));
+            }).WaitAsync(Timeout);
+        }
+        finally { release.Set(); }
+        await publishing.WaitAsync(Timeout);
+        Assert.Equal(1, calls);
+        Assert.Equal(0.5, model.Snapshot.Root.Fraction);
+    }
+
+    [Fact]
     public async Task BlockedObserverCoalescesTenThousandReportsOutsideMutationLock()
     {
         using var model = new TaskProgressModel();

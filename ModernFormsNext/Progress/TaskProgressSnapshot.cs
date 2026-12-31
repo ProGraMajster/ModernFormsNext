@@ -3,10 +3,29 @@ using System.Collections.Immutable;
 namespace ModernFormsNext.Progress;
 
 /// <summary>Identifies an attempt within one <see cref="TaskProgressModel"/>.</summary>
-/// <param name="Id">Stable, case-sensitive node name. The empty string denotes the root.</param>
-/// <param name="Generation">Zero initially. Each retry of this node or an ancestor increments it.</param>
-/// <remarks>Capture the attempt before starting work. Looking it up again inside a late callback would target the new work.</remarks>
-public readonly record struct TaskProgressAttempt(string Id, long Generation);
+/// <remarks>
+/// Equality includes an opaque identity issued for this node and generation. Copies of the same
+/// attempt compare equal. Equal IDs and generations from different models do not. A default
+/// attempt is invalid. Capture the attempt before starting work to avoid targeting a later retry.
+/// </remarks>
+public readonly record struct TaskProgressAttempt
+{
+    // Record equality includes private fields. A fresh marker cannot retain the model or its tree.
+    private readonly object identity;
+
+    internal TaskProgressAttempt(string id, long generation)
+    {
+        identity = new object();
+        Id = id;
+        Generation = generation;
+    }
+
+    /// <summary>Gets the stable ordinal name, empty for the root and null for a default attempt.</summary>
+    public string Id { get; }
+
+    /// <summary>Gets the number of retries of this node or its ancestors, initially zero.</summary>
+    public long Generation { get; }
+}
 
 /// <summary>Describes the reported state of one leaf. Groups expose counts instead.</summary>
 public enum TaskProgressState
@@ -37,6 +56,9 @@ public readonly record struct TaskProgressReport(long Completed, long? Total = n
 /// <summary>Immutable measurements and aggregate outcomes for a node and its descendants.</summary>
 public sealed record TaskProgressNode
 {
+    internal int SiblingIndex { get; init; }
+    internal TaskProgressTotals? Totals { get; init; }
+
     internal TaskProgressNode(TaskProgressAttempt attempt, string? parentId, double weight, bool group)
     {
         Attempt = attempt;
@@ -55,7 +77,7 @@ public sealed record TaskProgressNode
     public double Weight { get; }
 
     /// <summary>Gets child IDs in discovery order. Leaves and empty groups have no children.</summary>
-    public ImmutableArray<string> Children { get; internal init; } = [];
+    public ImmutableList<string> Children { get; internal init; } = ImmutableList<string>.Empty;
 
     /// <summary>Gets the reported state, or null for a group, including an empty group.</summary>
     public TaskProgressState? State { get; internal init; }

@@ -48,8 +48,17 @@ and an unknown total. A failure contributes one processed outcome.
 
 The root is an empty group with ID `""`. Use nonblank, ordinal case-sensitive
 IDs unique within one model. Use opaque IDs if names could expose private data.
-An attempt is a model-local pair of ID and generation. Do not share attempts
-between models. A leaf has a state. A group has a null state and can only
+Capture a `TaskProgressAttempt` from the model or a snapshot. Its ID and
+generation are readable metadata. Equality and hashing also use a private
+marker unique to that issued attempt. Copies compare equal. A second model
+with the same IDs and generations issues distinct attempts, including for
+its root. The marker holds no reference to the model. Persist IDs for display
+or correlation only. Reconstructing a token from stored fields is unsupported.
+
+A foreign, stale or default attempt cannot publish a change. `TryReport`
+returns false. `Retry`, `CreateReporter` and `Add` with such a parent throw
+`ArgumentException`. A reporter created by a different model still targets
+its original model. A leaf has a state. A group has a null state and can only
 aggregate children. Give a group's own work a separate child. Topology is
 append-only, so cycles, reparenting and ID reuse are impossible. Child order
 is discovery order. Discover work under any current group, even after the
@@ -81,8 +90,10 @@ leaves. The model never sums unrelated byte, file or step counts.
 - Running and paused fractions are completed units divided by a known total.
   Reaching the total never reports success automatically. A successful or failed
   leaf contributes one even with an unknown total. Cancellation keeps the
-  measured ratio, or null if the total is unknown. Use outcome counts and states
-  to decide whether work is terminal. A rounded fraction of one cannot tell you.
+  measured ratio, or null if the total is unknown. A canceled leaf at 5 of 5
+  contributes one. Even a fully filled group can have zero processed outcomes
+  if every operation was canceled at its measured total. Use outcome counts
+  and states to decide whether work is terminal.
 - Fractions use double precision. Power-of-two scaling keeps finite weights
   from overflowing the sum. Tiny shares may round away but remain relevant to
   determinacy. Unit counters are nonnegative signed 64-bit integers. Totals
@@ -162,7 +173,23 @@ list. Dispose the model when finished. Disposal drops subscriptions and pending
 delivery without waiting for an already admitted callback. It is safe within
 a callback. Any UI work already posted needs its own lifetime check. Late
 reports are ignored and the last snapshot remains readable. Release reporters
-to release their reference to the model. The model stores the current tree
-and no historical samples. A report rebuilds its ancestor path and scans the
-siblings at each level. Batch high-frequency byte measurements at the source
-for very wide trees.
+to release their reference to the model.
+
+## Update cost
+
+The model stores the current tree and no historical samples. Child IDs use
+an immutable list in discovery order. Each group stores a balanced tree of
+partial sums and outcome counts. Discovery and reporting replace one path
+through that tree, logarithmic in the number of siblings at each ancestor.
+Each changed node also needs a persistent dictionary update. Unchanged
+branches are shared. Retry visits the affected subtree to replace all its
+attempts and clear its partial sums. Retained snapshots keep their own paths
+alive until consumers release them.
+
+The extra partial sums trade memory for shorter updates in wide groups.
+Each accepted measurement creates a new version even if notification is
+coalesced. Batch high-frequency byte measurements at the source. For a
+repeatable workload, discover 10,000 files with weights cycling from 1 to 5,
+report 1 of 2 for each, then 2 of 2 with success. Compare a single group
+with 100 groups of 100. Measure discovery and each reporting pass separately
+and release prior snapshots before measuring retained memory.
