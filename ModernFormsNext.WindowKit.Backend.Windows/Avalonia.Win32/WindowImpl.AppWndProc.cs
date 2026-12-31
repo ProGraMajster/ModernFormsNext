@@ -109,8 +109,19 @@ namespace ModernFormsNext.WindowKit.Backend.Windows.Win32
                         break;
                     }
 
+                case WindowsMessage.WM_NCDESTROY:
+                    // WM_DESTROY already cleared _hwnd. Keep the WndProc delegate and
+                    // icon alive through the last native use, even on external close.
+                    try { return DefWindowProc(hWnd, msg, wParam, lParam); }
+                    finally
+                    {
+                        s_instances.Remove(this);
+                        _icon?.WindowDestroyed();
+                    }
+
                 case WindowsMessage.WM_DESTROY:
                     {
+                        _destroying = true;
                         Win32Platform.Instance.ApplicationLifecycle?.WindowDestroyed(hWnd);
                         WindowsUiaRootProvider? uiaAccessibilityObject = _uiaAccessibilityObject;
                         _uiaAccessibilityObject = null;
@@ -155,7 +166,6 @@ namespace ModernFormsNext.WindowKit.Backend.Windows.Win32
                                     _hwnd = IntPtr.Zero;
                                     _textInputMethod = null;
                                     _msaaAccessibilityObject = null;
-                                    s_instances.Remove(this);
                                     try { _mouseDevice.Dispose(); }
                                     finally
                                     {

@@ -612,18 +612,16 @@ namespace ModernFormsNext.WindowKit.Backend.Windows.Win32
 
         public void Dispose()
         {
-            if (_hwnd != IntPtr.Zero)
-            {
-                // Detect if we are being closed programmatically - this would mean that WM_CLOSE was not called
-                // and we didn't prepare this window for destruction.
-                if (!_isCloseRequested)
-        {
-                    BeforeCloseCleanup(true);
-                }
+            if (_hwnd == 0 || _destroying) return;
+            VerifyWindowThread();
 
-                DestroyWindow(_hwnd);
-                _hwnd = IntPtr.Zero;
-            }
+            // Owner activation can synchronously close this window. Destruction
+            // messages own teardown, so a failed DestroyWindow leaves the HWND
+            // and its still-installed icon intact for a subsequent attempt.
+            if (!_isCloseRequested)
+                BeforeCloseCleanup(true);
+            if (_hwnd != 0 && !_destroying && !DestroyWindow(_hwnd))
+                throw new Win32Exception();
         }
 
         public void Invalidate(Rect rect)
@@ -759,15 +757,6 @@ namespace ModernFormsNext.WindowKit.Backend.Windows.Win32
             //    UnmanagedMethods.SetCursor(hCursor);
             //}
         }
-
-        //public void SetIcon(IWindowIconImpl? icon)
-        //{
-        //    var impl = icon as IconImpl;
-
-        //    var hIcon = impl?.HIcon ?? IntPtr.Zero;
-        //    PostMessage(_hwnd, (int)WindowsMessage.WM_SETICON,
-        //        new IntPtr((int)Icons.ICON_BIG), hIcon);
-        //}
 
         public void ShowTaskbarIcon(bool value)
         {

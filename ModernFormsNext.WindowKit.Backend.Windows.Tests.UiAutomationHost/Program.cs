@@ -1,5 +1,6 @@
 using System.Drawing;
 using ModernFormsNext;
+if (args.Length == 1 && args[0] is "--icons" or "--no-icons" or "--replace-icons") { Environment.ExitCode = WindowIconScenario.Run(args[0]); return; }
 if (args.Contains("--presentation-small", StringComparer.Ordinal)) { Environment.ExitCode = PresentationLifetimeScenario.Run(8); return; }
 if (args.Contains("--presentation-large", StringComparer.Ordinal)) { Environment.ExitCode = PresentationLifetimeScenario.Run(800); return; }
 

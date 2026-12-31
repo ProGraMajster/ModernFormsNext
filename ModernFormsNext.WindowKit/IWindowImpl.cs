@@ -57,6 +57,13 @@ namespace ModernFormsNext.WindowKit.Platform
         /// <summary>
         /// Sets the icon of this window.
         /// </summary>
+        /// <param name="icon">Borrowed bitmap, or <see langword="null"/> to clear the custom icon.</param>
+        /// <remarks>Call on the owning UI thread. Windows copies the pixels synchronously and
+        /// releases only its own native handles on replacement, clear or destruction. The caller
+        /// retains the bitmap. Per-window launcher icons are unsupported on Android.</remarks>
+        /// <exception cref="ObjectDisposedException">The Windows window is being destroyed or has closed.</exception>
+        /// <exception cref="InvalidOperationException">Windows detects a thread mismatch,
+        /// a nested update or an unsuccessful icon installation.</exception>
         void SetIcon(SkiaSharp.SKBitmap? icon);
 
         /// <summary>
