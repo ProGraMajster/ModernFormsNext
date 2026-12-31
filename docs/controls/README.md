@@ -52,6 +52,7 @@ type.
 | Public type | Base type | Runtime path | Guide |
 | --- | --- | --- | --- |
 | `ModernFormsNext.DataBinding.BindingNavigator` | `FlowLayoutPanel` | Windows / experimental Android | [BindingNavigator](binding-navigator.md) |
+| `ModernFormsNext.CalendarHeatmap` | `Control` | Windows / experimental Android | [CalendarHeatmap](calendar-heatmap.md) |
 | `ModernFormsNext.CarouselView` | `Control` | Windows / experimental Android | [CarouselView](carousel-view.md) |
 | `ModernFormsNext.CheckedListBox` | `ListBox` | Windows / experimental Android | [CheckedListBox](checked-list-box.md) |
 | `ModernFormsNext.CollectionView` | `ItemsControl` | Windows / experimental Android | [CollectionView](collection-view.md) |

@@ -89,6 +89,7 @@ namespace ControlGallery
             tree.Items.Add("Shadows and Typography", ImageLoader.Get("swatches.png"));
             tree.Items.Add ("TreeView", ImageLoader.Get ("button.png"));
             tree.Items.Add("ColorDialog", ImageLoader.Get("button.png"));
+            tree.Items.Add("CalendarHeatmap", ImageLoader.Get("button.png"));
             tree.Items.Add("DateTimePicker" , ImageLoader.Get("button.png"));
             tree.Items.Add("NumericUpDown", ImageLoader.Get("button.png"));
 
@@ -261,6 +262,8 @@ namespace ControlGallery
                     return new TreeViewPanel ();
                 case "ColorDialog":
                     return new ColorDialogPanel();
+                case "CalendarHeatmap":
+                    return new CalendarHeatmapPanel();
                 case "DateTimePicker":
                     return new DateTimePickerPanel();
                 case "NumericUpDown":
