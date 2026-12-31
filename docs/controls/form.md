@@ -33,12 +33,37 @@ control.Show();
 | Property | C# type | Initial value | Description |
 | --- | --- | --- | --- |
 | `UseSystemDecorations` | `bool` | false | Chooses native or managed decoration. |
+| `Image` | `SkiaSharp.SKBitmap?` | null | Borrowed title-bar image and Windows icon source. |
 | `WindowState` | `FormWindowState` | Normal | Current window state. |
 | `DialogResult` | `DialogResult` | None | Result for a modal form. |
 
 ## Methods and behavior
 
 Show() displays a modeless form. ShowDialog(owner) returns an asynchronous modal result. Close() requests the normal closing lifecycle.
+
+### Sharing a Windows icon
+
+Assign `Image` on the UI thread. Keep the bitmap alive while any title bar uses it.
+Windows copies the pixels immediately for each window. Reassign the bitmap after
+editing its pixels. Clearing the property removes the custom icon and allows the
+system default to appear. Hiding preserves the copy. Replacement, clearing,
+explicit disposal or native teardown releases the window’s own copy. Close a
+shown form before disposing it to run the normal closing lifecycle.
+
+```csharp
+using var badge = new SkiaSharp.SKBitmap(32, 32);
+badge.Erase(SkiaSharp.SKColors.CornflowerBlue);
+control.Image = badge;
+using (var preview = new Form { Text = "Preview", Image = badge })
+{
+    preview.Show();
+    preview.Close();
+}
+control.Image = null;
+```
+
+Closing the preview leaves the reports window’s icon intact. The application
+owns the bitmap throughout. Android does not support per-form launcher icons.
 
 ## Events
 

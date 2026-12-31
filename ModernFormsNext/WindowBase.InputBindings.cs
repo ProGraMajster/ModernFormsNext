@@ -44,7 +44,10 @@ public abstract partial class WindowBase
         adapter.ReleaseInputBindingsForSubtree();
     }
 
-    /// <inheritdoc/>
+    /// <summary>Releases managed window resources, including any custom form icon.</summary>
+    /// <param name="disposing">True for explicit disposal on the UI thread. Finalization skips managed cleanup.</param>
+    /// <remarks>Use <see cref="Close"/> for normal closing events and native window teardown.
+    /// Overrides must call the base implementation.</remarks>
     protected override void Dispose(bool disposing)
     {
         try
@@ -63,6 +66,7 @@ public abstract partial class WindowBase
                 // Closing bindings makes this root ineligible before any LostFocus callback
                 // can reenter Show/Select and resume its otherwise suspended focus scope.
                 Cleanup(ReleaseInputBindings);
+                if (this is Form form) Cleanup(form.ReleaseWindowIcon);
                 Cleanup(() => adapter?.FindExistingFocusScope()?.SetSuspended(true));
                 Cleanup(ReleaseFramePacer);
                 Cleanup(DetachInsetsProvider);

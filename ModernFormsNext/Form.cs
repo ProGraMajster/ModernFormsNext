@@ -29,6 +29,8 @@ namespace ModernFormsNext
         private System.Drawing.Size maximum_size;
         private readonly FormClientArea client_area;
 
+        private bool has_window_icon;
+        private bool setting_window_icon;
         private bool show_focus_cues;
         private string text = string.Empty;
         private bool use_system_decorations;
@@ -378,7 +380,9 @@ namespace ModernFormsNext
         /// keep it alive until it is replaced or the form is disposed. Its image fits a
         /// centered 16-logical-pixel square at the current DPI. Supply a larger source bitmap
         /// for high-DPI detail; this decoded-pixel API does not select frames from ICO files.
-        /// The platform backend receives the same source independently for its native icon.
+        /// Windows synchronously copies the pixels into a per-window native icon. Assign
+        /// again to refresh changed pixels. Replacement, clearing and teardown release the
+        /// native copy without disposing your source. Hiding keeps the icon installed.
         /// Backend support varies; Android does not support a per-Form launcher icon.
         /// </remarks>
         /// <example><code>
@@ -386,12 +390,41 @@ namespace ModernFormsNext
         /// using var form = new Form { Image = icon };
         /// Application.Run(form);
         /// </code></example>
+        /// <value>A borrowed bitmap, or <see langword="null"/> (the default) to clear the custom icon.</value>
+        /// <exception cref="ObjectDisposedException">The form is closed or disposed.</exception>
+        /// <exception cref="InvalidOperationException">On Windows, the caller is on another thread,
+        /// an icon update is in progress, or the native icon could not be installed.</exception>
         public SKBitmap? Image {
             get => TitleBar.Image;
             set {
-                Window.SetIcon (value);
+                ObjectDisposedException.ThrowIf(IsBackendClosed || InputBindingsClosed, this);
+                if (setting_window_icon)
+                    throw new InvalidOperationException("A form icon change is already in progress.");
+
+                setting_window_icon = true;
+                try {
+                    Window.SetIcon (value);
+                    has_window_icon = value is not null;
+                }
+                finally {
+                    setting_window_icon = false;
+                    // A synchronous platform callback can dispose the Form before
+                    // SetIcon returns. Drain that clear after native installation.
+                    if (InputBindingsClosed) ReleaseWindowIcon();
+                }
+                ObjectDisposedException.ThrowIf(IsBackendClosed || InputBindingsClosed, this);
                 TitleBar.Image = value;
             }
+        }
+
+        // Component disposal can occur without Close (for example, an unused dialog).
+        // TitleBar.Image is independently writable, so it cannot track native ownership.
+        internal void ReleaseWindowIcon()
+        {
+            if (!has_window_icon || setting_window_icon || IsBackendClosed) return;
+            Window.SetIcon(null);
+            has_window_icon = false;
+            TitleBar.Image = null;
         }
 
         /// <summary>

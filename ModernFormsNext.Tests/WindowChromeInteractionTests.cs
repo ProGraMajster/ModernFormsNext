@@ -10,6 +10,30 @@ namespace ModernFormsNext.Tests;
 public sealed class WindowChromeInteractionTests
 {
     [Fact]
+    public void DisposalDuringIconInstallClearsTheNativeCopyAfterTheCallback()
+    {
+        var implementation = DispatchProxy.Create<IWindowImpl, RecordingWindowProxy>();
+        var recording = (RecordingWindowProxy)(object)implementation;
+        using var factory = TestWindowFactoryScope.Push(() => implementation);
+        using var source = new SkiaSharp.SKBitmap(2, 2);
+        using var form = new Form();
+        var changes = new List<object?>();
+        recording.OnIcon = value =>
+        {
+            changes.Add(value);
+            if (value is null) return;
+            form.Dispose();
+            Assert.Single(changes);
+        };
+
+        Assert.Throws<ObjectDisposedException>(() => form.Image = source);
+        form.Dispose();
+        Assert.Equal(new object?[] { source, null }, changes);
+        Assert.Null(form.Image);
+        Assert.NotEqual(0, source.Handle);
+    }
+
+    [Fact]
     public void TitleBarMoveDragIsAllowedForNormalAndStandaloneButSuppressedForEmbeddedChild()
     {
         var implementation = DispatchProxy.Create<IWindowImpl, RecordingWindowProxy>();
@@ -99,6 +123,8 @@ public sealed class WindowChromeInteractionTests
     {
         private Size clientSize = new(800, 600);
 
+        public Action<object?>? OnIcon { get; set; }
+
         public int MoveDragCount { get; private set; }
 
         public List<WindowEdge> ResizeEdges { get; } = [];
@@ -107,6 +133,9 @@ public sealed class WindowChromeInteractionTests
         {
             switch (targetMethod?.Name)
             {
+                case "SetIcon":
+                    OnIcon?.Invoke(args![0]);
+                    return null;
                 case "get_ClientSize":
                     return clientSize;
                 case "get_RenderScaling":

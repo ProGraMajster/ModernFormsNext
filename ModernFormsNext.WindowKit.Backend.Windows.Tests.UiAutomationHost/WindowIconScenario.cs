@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.Runtime.InteropServices;
 using ModernFormsNext;
 using SkiaSharp;
+using Native = ModernFormsNext.WindowKit.Backend.Windows.Win32.Interop.UnmanagedMethods;
 
 internal static class WindowIconScenario
 {
@@ -92,16 +93,54 @@ internal static class WindowIconScenario
         CheckColor(Current(first), true);
         nint other = Current(second);
         Require(other != Current(first), "Windows must own separate icons");
+        Exception? crossThread = null;
+        var worker = new Thread(() =>
+        {
+            try { first.Image = blue; }
+            catch (Exception error) { crossThread = error; }
+        });
+        worker.Start();
+        Require(worker.Join(TimeSpan.FromSeconds(3)) && crossThread is InvalidOperationException,
+            "Off-thread icon change was not rejected");
+        CheckColor(Current(first), true);
+        first.Hide();
+        first.Show();
+        CheckColor(Current(first), true);
         for (int i = 0; i < 8; i++)
         {
             first.Image = shared;
             CheckColor(Current(first), true);
+            nint previous = Current(first);
             first.Image = blue;
+            CheckReleased(previous);
             CheckColor(Current(first), false);
+            previous = Current(first);
             first.Image = null;
+            CheckReleased(previous);
             Require(Current(first) == 0, "Clear left a window icon installed");
             Require(Current(second) == other, "Sibling icon changed");
             CheckColor(other, true);
+        }
+
+        // Use only this host's private window class. The stock application icon
+        // is shared with the system, so restore the class slot without destroying it.
+        nint stock = LoadIconW(0, 32512);
+        Require(stock != 0, "Shared icon unavailable");
+        nint hwnd = first.PlatformHandle.Handle;
+        nint original = Native.SetClassLong(hwnd, Native.ClassLongIndex.GCLP_HICON, stock);
+        try
+        {
+            SendMessage(hwnd, 0x80, 1, stock);
+            Require(Current(first) == stock, "Shared icon not installed");
+            first.Image = shared;
+            first.Image = null;
+            Require(GetIconInfo(stock, out IconInfo copies), "Shared icon lost");
+            ReleaseCopies(copies);
+        }
+        finally
+        {
+            Require(Native.SetClassLong(hwnd, Native.ClassLongIndex.GCLP_HICON, original) == stock,
+                "Class icon changed");
         }
 
         // The old icon returned by WM_SETICON can belong to a native caller.
@@ -115,11 +154,40 @@ internal static class WindowIconScenario
             first.Image = shared;
             CheckColor(borrowed, true);
             CheckColor(Current(first), true);
-            SendMessage(second.PlatformHandle.Handle, 0x10, 0, 0);
+            nint sibling = second.PlatformHandle.Handle;
+            bool aliveDuringClose = false;
+            second.Closed += (_, _) => aliveDuringClose = SendMessage(sibling, 0x7f, 1, 0) == other;
+            SendMessage(sibling, 0x10, 0, 0);
+            Require(aliveDuringClose && !IsWindow(sibling), "Wrong native close ordering");
+            CheckReleased(other);
+            try { second.Image = shared; throw new InvalidOperationException("Closed form accepted an icon"); }
+            catch (ObjectDisposedException) { }
             CheckColor(Current(first), true);
             Require(shared.GetPixel(0, 0) == SKColors.Red, "Shared source disposed");
         }
         finally { Require(DestroyIcon(borrowed), "Caller lost its icon"); }
+
+        // Direct Component disposal need not send WM_CLOSE. Clean up the hidden
+        // HWND independently after checking that disposal itself released the icon.
+        using var unused = new Form { Image = shared };
+        nint hidden = unused.PlatformHandle.Handle;
+        nint initial = Current(unused);
+        CheckColor(initial, true);
+        unused.Dispose();
+        CheckReleased(initial);
+        if (IsWindow(hidden))
+        {
+            Require(Current(unused) == 0, "Disposed form retained an icon");
+            SendMessage(hidden, 0x10, 0, 0);
+        }
+        CheckColor(Current(first), true);
+    }
+
+    private static void CheckReleased(nint icon)
+    {
+        if (!GetIconInfo(icon, out IconInfo info)) return;
+        ReleaseCopies(info);
+        throw new InvalidOperationException("An obsolete native icon is still live");
     }
 
     private static nint Current(Form form) => SendMessage(form.PlatformHandle.Handle, 0x7f, 1, 0);
@@ -137,12 +205,14 @@ internal static class WindowIconScenario
             Require(red ? pixel.R > 240 && pixel.B < 15 : pixel.B > 240 && pixel.R < 15,
                 "Installed native icon has the wrong pixels");
         }
-        finally
-        {
-            bool mask = info.Mask == 0 || DeleteObject(info.Mask);
-            bool color = info.Color == 0 || DeleteObject(info.Color);
-            Require(mask && color, "Failed to release copied icon data");
-        }
+        finally { ReleaseCopies(info); }
+    }
+
+    private static void ReleaseCopies(IconInfo info)
+    {
+        bool mask = info.Mask == 0 || DeleteObject(info.Mask);
+        bool color = info.Color == 0 || DeleteObject(info.Color);
+        Require(mask && color, "Failed to release copied icon data");
     }
 
     private static void Require(bool condition, string message)
@@ -159,6 +229,7 @@ internal static class WindowIconScenario
     [DllImport("user32.dll")] private static extern bool IsWindowVisible(nint hwnd);
     [DllImport("user32.dll")] private static extern bool IsWindowEnabled(nint hwnd);
     [DllImport("user32.dll")] private static extern nint SendMessage(nint hwnd, uint message, nint wParam, nint lParam);
+    [DllImport("user32.dll", ExactSpelling = true)] private static extern nint LoadIconW(nint instance, nint name);
     [DllImport("user32.dll")] private static extern nint CopyIcon(nint icon);
     [DllImport("user32.dll")] private static extern bool DestroyIcon(nint icon);
     [DllImport("user32.dll")] private static extern bool GetIconInfo(nint icon, out IconInfo info);
