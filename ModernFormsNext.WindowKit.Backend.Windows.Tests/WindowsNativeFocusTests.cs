@@ -20,6 +20,7 @@ public sealed class WindowsNativeFocusTests(ITestOutputHelper output)
     [InlineData("--page-composition", "PAGE_COMPOSITION:PASS:")]
     [InlineData("--app-shell", "APP_SHELL:PASS:")]
     [InlineData("--shadow-typography", "SHADOW_TYPOGRAPHY:PASS:")]
+    [InlineData("--curve-editor", "CURVE_EDITOR:96:216:UIA:PASS")]
     [InlineData("--vector-geometry", "VECTOR_GEOMETRY:PASS:HWND")]
     [InlineData("--animation-recipe", "ANIMATION_RECIPE:PASS:HWND")]
     [InlineData("--layout-policy", "LAYOUT_POLICY:PASS:")]

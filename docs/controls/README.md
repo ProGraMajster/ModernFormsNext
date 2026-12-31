@@ -31,6 +31,7 @@ type.
 | `ModernFormsNext.RadioButton` | `Control` | Windows / experimental Android | [RadioButton](radio-button.md) |
 | `ModernFormsNext.Switch` | `Control` | Windows / experimental Android | [Switch](switch.md) |
 | `ModernFormsNext.TrackBar` | `Control` | Windows / experimental Android | [TrackBar](track-bar.md) |
+| `ModernFormsNext.CurveEditor` | `Control` | Windows / experimental Android | [CurveEditor](curve-editor.md) |
 
 ## Text and input
 

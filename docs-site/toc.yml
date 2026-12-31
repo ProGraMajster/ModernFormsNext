@@ -46,6 +46,8 @@
       href: content/docs/controls/switch.md
     - name: TrackBar
       href: content/docs/controls/track-bar.md
+    - name: CurveEditor
+      href: content/docs/controls/curve-editor.md
   - name: Text and input
     items:
     - name: DateTimePicker

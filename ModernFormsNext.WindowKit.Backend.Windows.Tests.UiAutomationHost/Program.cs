@@ -19,6 +19,7 @@ if (args.Contains("--layout-policy", StringComparer.Ordinal)) { Environment.Exit
 if (args.Contains("--layout-policy-immediate", StringComparer.Ordinal)) { Environment.ExitCode = LayoutPolicyScenario.Run(immediate: true); return; }
 
 if (args.Contains("--shadow-typography", StringComparer.Ordinal)) { Environment.ExitCode = ShadowTypographyScenario.Run(); return; }
+if (args.Contains("--curve-editor", StringComparer.Ordinal)) { Environment.ExitCode = CurveEditorScenario.Run(); return; }
 if (args.Contains("--vector-geometry", StringComparer.Ordinal)) { Environment.ExitCode = VectorGeometryScenario.Run(); return; }
 if (args.Contains("--animation-recipe", StringComparer.Ordinal)) { Environment.ExitCode = AnimationRecipeScenario.Run(); return; }
 
