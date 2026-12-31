@@ -53,6 +53,7 @@ public sealed partial class MapView
 {
     internal event Action<MapView, int>? ContactRetired;
     private int? pointer;
+    private WindowBase? mousePressWindow;
     private Point last;
     private MapMarker? pressed;
     private bool moved;
@@ -101,6 +102,8 @@ public sealed partial class MapView
         pressed = null;
         inputVersion++;
         if (retiring is not { } id) return;
+        mousePressWindow?.RetireLeftPointerPress();
+        mousePressWindow = null;
         ContactRetired?.Invoke(this, id);
         Capture = false;
         ClearPointerVisualPressed(id);
@@ -160,6 +163,9 @@ public sealed partial class MapView
         if (pointer != null) return;
         int version = ++inputVersion;
         pointer = e.PointerId;
+        // Retain the originating window through detachment, independently of Rebind.
+        mousePressWindow = e.PointerKind == PointerDeviceKind.Mouse && e.Button == MouseButtons.Left
+            ? FindWindow() : null;
         try { base.OnMouseDown(e); }
         catch
         {
@@ -210,13 +216,14 @@ public sealed partial class MapView
     /// <inheritdoc/>
     protected override void OnMouseUp(MouseEventArgs e)
     {
-        if (pointer != null && pointer != e.PointerId)
+        if (pointer != null && (pointer != e.PointerId || e.Button != MouseButtons.Left))
         {
             Capture = true;
             return;
         }
         bool tap = pointer == e.PointerId && !moved && e.Button == MouseButtons.Left;
         var marker = pressed;
+        mousePressWindow = null;
         pointer = null;
         pressed = null;
         int version = ++inputVersion;

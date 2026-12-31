@@ -13,6 +13,49 @@ namespace ModernFormsNext.Testing.Tests;
 public sealed class MapViewLifetimeTests
 {
     [Fact]
+    public void SecondaryWindowButtonDoesNotEndPrimaryMapTap()
+    {
+        using var host = ModernFormsTestHost.Create();
+        var map = new MapView();
+        map.Markers.Add(new("a", default, "Pier"));
+        var input = host.Show(map, 240, 200).Input;
+        var point = new Point(120, 100);
+        input.PointerDown(point);
+        input.PointerDown(point, MouseButtons.Right);
+        input.PointerUp(point, MouseButtons.Right);
+        Assert.True(map.Capture);
+        Assert.Null(map.SelectedMarkerId);
+        input.PointerUp(point);
+        Assert.False(map.Capture);
+        Assert.Equal("a", map.SelectedMarkerId);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void WindowReleaseAfterRetirementCannotActivateSibling(bool hide)
+    {
+        using var host = ModernFormsTestHost.Create();
+        var root = new Panel();
+        var map = root.Controls.Add(new MapView { Size = new(240, 200) });
+        map.Markers.Add(new("a", default, "Pier"));
+        var sibling = root.Controls.Add(new Button { Bounds = new(260, 40, 100, 80) });
+        int clicks = 0, releases = 0;
+        sibling.Click += (_, _) => clicks++;
+        sibling.MouseUp += (_, _) => releases++;
+        var input = host.Show(root, 400, 300).Input;
+        input.PointerDown(new(120, 100));
+        Assert.True(map.Capture);
+        if (hide) map.Visible = false;
+        else map.Markers.Clear();
+        Assert.False(map.Capture);
+        input.PointerUp(new(310, 80));
+        Assert.Equal((0, 0), (clicks, releases));
+        input.Click(sibling);
+        Assert.Equal((1, 1), (clicks, releases));
+    }
+
+    [Fact]
     public void DateLineAnchorAndExtremeWorldMultiplesRemainFinite()
     {
         using var host = ModernFormsTestHost.Create();
