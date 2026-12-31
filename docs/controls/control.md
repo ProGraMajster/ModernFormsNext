@@ -72,7 +72,10 @@ alias.TextChanged += (_, _) => {
   expand it. The layer owns its location. Use ordinary control styles and theme resources.
   The owner's surface, geometry clip, transforms, scrolling ancestors and DPI apply to
   all decorations. Content beyond the surface is clipped. For a smaller mask, set
-  `ClipGeometry` on the content. Accessibility bounds remain rectangular.
+  `ClipGeometry` on the content. Accessibility bounds approximate the
+  shape with a rectangle. A partially exposed action stays reachable. Fully clipped,
+  hidden or transparent registrations leave keyboard and accessibility traversal and
+  relinquish focus and capture. Showing them again does not reclaim focus.
 * Passive content lets a click through to the field or an underlying action. Its subtree
   cannot receive focus or contribute a second accessible child. Use an interactive
   button with a name and description for a command. Tab and Space use its normal behavior.
@@ -82,7 +85,8 @@ alias.TextChanged += (_, _) => {
 * The default leaves preferred size and padding alone. Optional `reserve` reduces the
   logical and scaled padded content rectangles. Each physical edge takes the maximum
   requested inset across registrations, including hidden ones. This keeps the text viewport
-  stable as help opens. It does not change authored padding, resize the owner or automatically
+  stable as help opens. A multiline TextBox reflows at the new padded width and
+  scrolls its focused caret into view. It does not change authored padding, resize the owner or automatically
   rearrange custom controls that ignore padded bounds. Choose the physical inset for the
   active direction. Use a new registration to change placement or reservation.
 
@@ -108,8 +112,8 @@ Remove a decoration before moving its content elsewhere.
 The layer is code-only. Designer generation and preview do not serialize registrations,
 placement arguments, callbacks or handles. Supported ordinary owner properties such as
 Size and Padding remain independent. Use managed surfaces. NativeViewHost owners and
-native content are rejected. Do not overlap a separate native island or insert one into
-attached content. A custom accessible peer that replaces child enumeration must preserve
+native content are rejected, including later insertion of a branch containing a
+native view into an attached decoration. Do not overlap a separate native island. A custom accessible peer that replaces child enumeration must preserve
 the base enumeration to expose interactive decorations.
 
 Windows coverage uses the Gallery on an owned HWND with injected 96 and 216 DPI and an

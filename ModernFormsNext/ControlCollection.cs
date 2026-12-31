@@ -53,6 +53,8 @@ public partial class Control
         ///  control in the child control list. If the control is already a child of another
         ///  control it is first removed from that control.
         /// </summary>
+        /// <exception cref="InvalidOperationException">The content is a registered decoration,
+        /// or a native view would be placed inside a decoration.</exception>
         public virtual T Add<T> (T value) where T : Control
         {
             Insert (control_list.Count, value);
@@ -277,6 +279,8 @@ public partial class Control
         /// <summary>
         /// Adds the specified control at the specified index in the collection.
         /// </summary>
+        /// <exception cref="InvalidOperationException">The content is a registered decoration,
+        /// or a native view would be placed inside a decoration.</exception>
         public virtual void Insert (int index, Control value)
             => InsertChild(index, value, control_list, implicitChild: false);
 
@@ -285,6 +289,10 @@ public partial class Control
             if (value is null)
                 return;
 
+            // Validate the entire incoming branch before removing it from another parent.
+            // Only a destination inside a decoration needs the native-island scan.
+            if (Owner.InDecoration && AdornerLayer.HasNativeHost(value))
+                throw new InvalidOperationException("Native views cannot be embedded in a decoration.");
             var registration = value.Registration;
             if (registration != null && (!implicitChild || value.Parent != null))
                 throw new InvalidOperationException("Remove the decoration before reparenting its content.");
@@ -296,7 +304,8 @@ public partial class Control
             }
 
             // Remove the new control from its old parent (if any)
-            value.parent?.Controls.Remove (value);
+            var previousParent = value.parent;
+            previousParent?.Controls.Remove (value);
 
             // Removal can finish IME composition and run application callbacks. A callback
             // may already have installed the child here or in another parent; keep that newer
@@ -304,6 +313,10 @@ public partial class Control
             if (value.parent is { } currentParent && currentParent.Controls.GetAllControls().Contains(value))
                 return;
             CheckParentingCycle (Owner, value);
+
+            // A removal observer may have added a native descendant to the incoming branch.
+            if (previousParent != null && Owner.InDecoration && AdornerLayer.HasNativeHost(value))
+                throw new InvalidOperationException("Native views cannot be embedded in a decoration.");
 
             // Find the next highest tab index
             if (value.tab_index == -1)

@@ -232,7 +232,7 @@ public partial class Control
                     || owner.FindWindow()?.InputBindingsClosed == true
                     || !owner.Enabled
                     || !owner.Visible
-                    || owner.AccessibilityView == AccessibilityView.Hidden || owner.InPassiveDecoration)
+                    || owner.AccessibilityView == AccessibilityView.Hidden || owner.InUnavailableDecoration)
                 {
                     return AccessibleActions.None;
                 }
@@ -262,7 +262,7 @@ public partial class Control
         {
             get
             {
-                if (Owner is not { IsDisposed: false } owner || !owner.Visible || owner.InPassiveDecoration)
+                if (Owner is not { IsDisposed: false } owner || !owner.Visible || owner.InUnavailableDecoration)
                     return AccessibilityView.Hidden;
 
                 var view = owner.AccessibilityView;

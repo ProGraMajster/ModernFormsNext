@@ -410,7 +410,7 @@ namespace ModernFormsNext
 
         /// <summary>
         /// Gets a value indicating the control can receive focus.
-        /// A passive decoration and all of its descendants are excluded.
+        /// Passive, fully clipped and transparent decorations and their descendants are excluded.
         /// </summary>
         public bool CanSelect {
             get {
@@ -420,7 +420,7 @@ namespace ModernFormsNext
                 var parent = (Control?)this;
 
                 while (parent != null) {
-                    if (parent.PassiveAdorner || !parent.Visible || !parent.Enabled)
+                    if (parent.BlocksDecorationInput || !parent.Visible || !parent.Enabled)
                         return false;
 
                     parent = parent.Parent;
@@ -435,11 +435,11 @@ namespace ModernFormsNext
         /// <summary>
         /// Gets or sets a value indicating the control is currently getting system mouse events.
         /// </summary>
-        /// <remarks>Passive decoration subtrees cannot acquire capture.</remarks>
+        /// <remarks>Passive, fully clipped and transparent decoration subtrees cannot acquire capture.</remarks>
         public bool Capture {
             get => is_captured || Controls.GetAllControls (true).Any (c => c.Capture);
             set {
-                if (value && InPassiveDecoration) return;
+                if (value && InUnavailableDecoration) return;
                 is_captured = value;
 
                 if (Parent != null)

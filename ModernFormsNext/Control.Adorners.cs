@@ -32,12 +32,24 @@ public partial class Control
 
     internal bool IsAdorner => GetState(States.Adorner);
     internal bool PassiveAdorner => GetState(States.PassiveAdorner);
-    internal bool InPassiveDecoration
+    internal bool InDecoration
     {
         get
         {
             for (Control? current = this; current != null; current = current.Parent)
-                if (current.PassiveAdorner) return true;
+                if (current.IsAdorner) return true;
+            return false;
+        }
+    }
+
+    internal bool BlocksDecorationInput => GetState(States.PassiveAdorner | States.UnavailableAdorner);
+
+    internal bool InUnavailableDecoration
+    {
+        get
+        {
+            for (Control? current = this; current != null; current = current.Parent)
+                if (current.BlocksDecorationInput) return true;
             return false;
         }
     }
@@ -50,6 +62,7 @@ public partial class Control
         else Properties.SetObject(s_adorner, entry);
         SetState(States.Adorner, entry != null);
         SetState(States.PassiveAdorner, entry is { Interactive: false });
+        SetState(States.UnavailableAdorner, entry is { Interactive: true });
     }
 
     internal void ForgetAdornerHover(Control content)

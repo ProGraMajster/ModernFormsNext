@@ -47,7 +47,7 @@ public partial class Control
         HasAdorners = 0x01000000,
         Adorner = 0x02000000,
         PassiveAdorner = 0x04000000,
-        //MousePressed            = 0x08000000,
+        UnavailableAdorner = 0x08000000,
         //ValidationCancelled     = 0x10000000,
         //ParentRecreating        = 0x20000000,
         //Mirrored                = 0x40000000,

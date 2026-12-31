@@ -43,7 +43,9 @@ public sealed class AdornerLayer
     /// <exception cref="ObjectDisposedException">Owner or content has been disposed.</exception>
     /// <remarks>Runs synchronously on the UI thread. Registration precedes parent and control-added
     /// notifications. A failed attachment rolls back its own registration only. Use the content's
-    /// Visible and Size properties to hide or expand it. No owner text is copied into the decoration.</remarks>
+    /// Visible and Size properties to hide or expand it. Fully clipped or transparent registrations
+    /// release capture and focus and suppress accessible actions until presented again. Native views
+    /// cannot be inserted into attached content. No owner text is copied into the decoration.</remarks>
     public AdornerHandle Attach(string name, Control content, ContentAlignment alignment = ContentAlignment.MiddleRight,
         Point offset = default, int zIndex = 0, bool interactive = false, Padding reserve = default)
     {
@@ -71,6 +73,7 @@ public sealed class AdornerLayer
         content.SizeChanged += entry.Arrange;
         try
         {
+            if (interactive) entry.ObservePresentation();
             owner.Controls.InsertAdorner(content, next < 0 ? null : entries[next + 1].Content);
             entry.Arrange(null, EventArgs.Empty);
             if (entry.IsAttached) Refresh(owner);
@@ -84,7 +87,7 @@ public sealed class AdornerLayer
         }
     }
 
-    private static bool HasNativeHost(Control control)
+    internal static bool HasNativeHost(Control control)
         => control is NativeViewHost || control.Controls.GetAllControls().Any(HasNativeHost);
 
     /// <summary>Removes a registration by its case-sensitive name on the UI thread.</summary>
@@ -175,10 +178,19 @@ public sealed class AdornerLayer
         // its newer reservation must survive the outer callback.
         bool changed = insets != reservation;
         reservation = insets;
-        owner.Invalidate();
-        if (!changed || owner.IsDisposed || owner.Disposing || reservation != insets) return;
-        owner.OnPresentationContentMetricsChanged();
-        owner.PerformLayout();
+        if (!changed) { owner.Invalidate(); return; }
+        // TextBox commits the document width before it raises Invalidated. Even if that
+        // notification fails, finish layout for this revision without reviving old insets.
+        try { owner.OnPresentationContentMetricsChanged(); }
+        finally
+        {
+            if (!owner.IsDisposed && !owner.Disposing && reservation == insets)
+            {
+                if (owner is TextBox { Focused: true } field) field.ScrollToCaret();
+                if (reservation == insets) owner.PerformLayout();
+                owner.Invalidate();
+            }
+        }
     }
 
     internal Padding IncludeReservation(Padding p) => new(p.Left + reservation.Left, p.Top + reservation.Top,
@@ -233,7 +245,44 @@ public sealed class AdornerHandle : IDisposable
     internal int ZIndex { get; }
     internal bool Interactive { get; }
     internal Padding Reserve { get; }
-    internal void Release() { layer = null; Content = null; }
+    private List<Control>? observed;
+
+    internal void Release()
+    {
+        layer = null;
+        Content = null;
+        if (observed == null) return;
+        foreach (var control in observed) control.NativePresentationChanged -= PresentationChanged;
+        observed = null;
+    }
+
+    private void PresentationChanged(object? sender, EventArgs e) => ObservePresentation();
+
+    internal void ObservePresentation()
+    {
+        if (Content is not { } content) return;
+        // A move between windows can change only an ancestor. Keep the common prefix
+        // and release the old host before focus/capture callbacks can reenter.
+        observed ??= [];
+        int index = 0;
+        Control? current = content;
+        while (current != null && index < observed.Count && observed[index] == current)
+        {
+            current = current.Parent;
+            index++;
+        }
+        for (int i = observed.Count - 1; i >= index; i--)
+        {
+            observed[i].NativePresentationChanged -= PresentationChanged;
+            observed.RemoveAt(i);
+        }
+        for (; current != null; current = current.Parent)
+        {
+            observed.Add(current);
+            current.NativePresentationChanged += PresentationChanged;
+        }
+        content.UpdateAdornerAvailability(this);
+    }
 
     internal void Arrange(object? sender, EventArgs args)
     {

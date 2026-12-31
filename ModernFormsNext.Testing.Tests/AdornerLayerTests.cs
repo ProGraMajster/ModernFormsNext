@@ -377,8 +377,286 @@ public sealed class AdornerLayerTests
         return new WeakReference(button);
     }
 
+    [Theory]
+    [InlineData("opacity")]
+    [InlineData("owner edge")]
+    [InlineData("ancestor clip")]
+    [InlineData("scroll")]
+    [InlineData("hidden")]
+    public void UnavailableActionRetiresCaptureTabAndCachedPeerUntilVisible(string change)
+    {
+        using var host = ModernFormsTestHost.Create();
+        var root = new Panel();
+        var scroll = root.Controls.Add(new ScrollableControl { Bounds = new(0, 0, 320, 120), AutoScroll = true });
+        var field = scroll.Controls.Add(new TextBox {
+            Bounds = new(20, 20, 200, 48), PasswordCharacter = '*', Text = "synthetic"
+        });
+        scroll.Controls.Add(new Label { Bounds = new(0, 400, 20, 20) });
+        var tool = new Button { Text = "?", AccessibleName = "Show help", Size = new(40, 32) };
+        int calls = 0;
+        tool.Click += (_, _) => calls++;
+        field.Adorners.Attach("help", tool, interactive: true);
+        var window = host.Show(root, new TestViewport(400, 240));
+        var peer = field.AccessibilityObject.GetChild(0)!;
+        Assert.Equal("Show help", peer.Name);
+        Assert.True(field.AccessibilityObject.IsSensitive);
+        Assert.DoesNotContain("synthetic", field.AccessibilityObject.Value ?? "");
+        window.Input.PointerDown(new Point(196, 44));
+        Assert.True(tool.Focused && root.Capture);
+        void Unavailable(bool hide)
+        {
+            switch (change)
+            {
+                case "opacity": tool.Opacity = hide ? 0 : 1; break;
+                case "owner edge": tool.TranslationX = hide ? 40 : 20; break;
+                case "ancestor clip":
+                    scroll.ClipGeometry = new Drawing.RectangleGeometry(new RectangleF(0, 0, hide ? 172 : 192, 120));
+                    break;
+                case "scroll": scroll.VerticalScrollProperties.Value = hide ? 80 : 0; break;
+                case "hidden": scroll.Visible = !hide; break;
+            }
+        }
+        Unavailable(true);
+        Assert.False(tool.Focused);
+        Assert.False(root.Capture);
+        Assert.False(tool.CanSelect);
+        Assert.Equal(AccessibilityView.Hidden, peer.View);
+        Assert.Equal(0, field.AccessibilityObject.GetChildCount());
+        Assert.False(peer.PerformAction(AccessibleActions.Invoke));
+        tool.Select();
+        window.Input.Tab();
+        Assert.False(tool.Focused);
+        Assert.Equal(0, calls);
+        Unavailable(false);
+        Assert.Same(peer, field.AccessibilityObject.GetChild(0));
+        Assert.Equal(1, field.AccessibilityObject.GetChildCount());
+        field.Select();
+        window.Input.Tab();
+        Assert.True(tool.Focused);
+        Assert.True(peer.PerformAction(AccessibleActions.Invoke));
+        Assert.Equal(1, calls);
+        window.Input.Click(new Point(change == "owner edge" ? 210 : 186, 44));
+        Assert.Equal(2, calls);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void WrappedSelectionAndCaretFollowMaximumInsetsAndResetAtFractionalDpi(bool rtl)
+    {
+        using var host = ModernFormsTestHost.Create();
+        var root = new Panel();
+        var field = root.Controls.Add(new TextBox {
+            Bounds = new(16, 16, 240, 84), MultiLine = true, TextAlign = ContentAlignment.TopLeft,
+            RightToLeft = rtl ? RightToLeft.Yes : RightToLeft.No,
+            Text = string.Concat(Enumerable.Repeat("wide word ", 20)).TrimEnd()
+        });
+        var window = host.Show(root, new TestViewport(360, 180, 1.25));
+        field.Select();
+        var input = window.Input.TextInputClient!;
+        field.document.SelectionColor = SKColors.Magenta;
+        int end = field.Text.Length;
+        Assert.True(input.SetSelection(end - 4, end));
+        var initial = field.PaddedClientRectangle;
+        int lines = field.document.GetTextBlock().Lines.Count;
+        using var first = new Label { Size = new(16, 16) };
+        using var second = new Label { Size = new(16, 16) };
+        var a = field.Adorners.Attach("a", first, reserve: new(16, 0, 24, 0));
+        var b = field.Adorners.Attach("b", second, reserve: new(8, 0, 72, 0));
+        Assert.Equal(initial.Width - 110, field.PaddedClientRectangle.Width);
+        Assert.True(field.document.GetTextBlock().Lines.Count > lines);
+        Check();
+        b.Dispose();
+        Assert.Equal(initial.Width - 50, field.PaddedClientRectangle.Width);
+        Check();
+        a.Dispose();
+        Assert.Equal(initial, field.PaddedClientRectangle);
+        Assert.Equal(lines, field.document.GetTextBlock().Lines.Count);
+        Check();
+
+        void Check()
+        {
+            using var image = window.CaptureRenderedSnapshot();
+            var state = input.GetState()!;
+            Assert.Equal(end - 4, state.SelectionStart);
+            Assert.Equal(end, state.SelectionEnd);
+            var caret = state.CaretRectangle;
+            var box = field.PaddedClientRectangle;
+            Assert.InRange((caret.X - 16) * 1.25, box.Left - 1, box.Right + 1);
+            Assert.InRange((caret.Y - 16) * 1.25, box.Top - 1, box.Bottom - 1);
+            Assert.InRange((caret.Bottom - 16) * 1.25, box.Top + 1, box.Bottom + 1);
+            // The field starts at (20, 20) device pixels. Search the entire field,
+            // including both reserved bands, independently of the document layout.
+            int selected = 0;
+            for (int y = 0; y < 105; y++)
+            for (int x = 0; x < 300; x++)
+            {
+                if (image.GetPixel(20 + x, 20 + y) != SKColors.Magenta) continue;
+                Assert.True(box.Contains(x, y));
+                selected++;
+            }
+            Assert.True(selected > 0);
+            Assert.Equal(box.Width, field.document.Width);
+            Assert.Equal(new Size(240, 84), field.Size);
+        }
+    }
+
+    [Fact]
+    public void ThrowingInvalidationDuringRemovalCannotLeaveOldWrapWidth()
+    {
+        using var host = ModernFormsTestHost.Create();
+        var field = new TextBox { MultiLine = true, Text = "A short sentence that wraps." };
+        var window = host.Show(field, new TestViewport(200, 100, 1.25));
+        using var label = new Label { Size = new(32, 20) };
+        int width = field.PaddedClientRectangle.Width;
+        var handle = field.Adorners.Attach("help", label, reserve: new(0, 0, 64, 0));
+        Assert.Equal(width - 80, field.document.Width);
+        bool throwing = true;
+        field.Invalidated += (_, _) =>
+        {
+            if (throwing && field.PaddedClientRectangle.Width == width)
+            {
+                throwing = false;
+                throw new InvalidOperationException("invalidate");
+            }
+        };
+        Assert.Throws<InvalidOperationException>(handle.Dispose);
+        Assert.Equal(width, field.document.Width);
+        Assert.False(handle.IsAttached);
+        window.LayoutUntilStable();
+        Assert.Equal(width, field.PaddedClientRectangle.Width);
+    }
+
+    [Fact]
+    public void NewReservationWinsWhenInvalidationReusesTheName()
+    {
+        using var host = ModernFormsTestHost.Create();
+        var field = new TextBox { MultiLine = true, Text = "Some wrapping words to test." };
+        var window = host.Show(field, new TestViewport(240, 96, 1.25));
+        int initial = field.PaddedClientRectangle.Width;
+        using var first = new Label { Size = new(20, 20) };
+        var original = field.Adorners.Attach("hint", first, reserve: new(0, 0, 64, 0));
+        AdornerHandle? replacement = null;
+        bool replace = true;
+        field.Invalidated += (_, _) =>
+        {
+            if (!replace || field.PaddedClientRectangle.Width != initial) return;
+            replace = false;
+            replacement = field.Adorners.Attach("hint", new Label { Size = new(16, 16) }, reserve: new(0, 0, 32, 0));
+        };
+        original.Dispose();
+        window.LayoutUntilStable();
+        Assert.False(field.Adorners.Remove(original));
+        Assert.True(replacement!.IsAttached);
+        Assert.Equal(initial - 40, field.document.Width);
+        Assert.Equal(field.PaddedClientRectangle.Width, field.document.Width);
+        replacement.Dispose();
+        Assert.Equal(initial, field.document.Width);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void MovingDuringPaintCannotPresentOldPixelsOrRetainTheOldHost(bool moveOwner)
+    {
+        using var host = ModernFormsTestHost.Create();
+        var root = new Panel { BackColor = SKColors.White };
+        var other = new Panel { BackColor = SKColors.White };
+        var field = root.Controls.Add(new TextBox { Bounds = new(20, 20, 200, 48) });
+        var second = other.Controls.Add(new TextBox { Bounds = new(20, 20, 200, 48) });
+        var visual = new Swatch { Size = new(40, 32) };
+        var first = field.Adorners.Attach("warning", visual, interactive: true);
+        var oldWindow = host.Show(root, new TestViewport(300, 160));
+        var newWindow = host.Show(other, new TestViewport(300, 160, 2));
+        using (oldWindow.CaptureRenderedSnapshot()) { }
+        using (newWindow.CaptureRenderedSnapshot()) { }
+        AdornerHandle? next = null;
+        visual.Painting = () =>
+        {
+            visual.Painting = null;
+            if (moveOwner) other.Controls.Add(field);
+            else
+            {
+                first.Dispose();
+                next = second.Adorners.Attach("warning", visual, interactive: true);
+            }
+        };
+        visual.Invalidate();
+        using var old = oldWindow.CaptureRenderedSnapshot();
+        Assert.NotEqual(SKColors.Lime, old.GetPixel(200, 44));
+        using var current = newWindow.CaptureRenderedSnapshot();
+        Assert.Equal(SKColors.Lime, current.GetPixel(400, 88));
+        Assert.Equal(moveOwner, first.IsAttached);
+        Assert.True((next ?? first).IsAttached);
+        root.Opacity = 0;
+        Assert.True(visual.CanSelect);
+        other.Opacity = 0;
+        Assert.False(visual.CanSelect);
+        other.Opacity = 1;
+        Assert.True(visual.CanSelect);
+        Assert.Equal(192, visual.DeviceDpi);
+    }
+
+    [Fact]
+    public void LosingPresentationMayReplaceTheActionAndMoveItsOwner()
+    {
+        using var host = ModernFormsTestHost.Create();
+        var root = new Panel();
+        var other = new Panel();
+        var field = root.Controls.Add(new TextBox { Bounds = new(24, 24, 220, 48) });
+        var old = new Button { Size = new(36, 36) };
+        var current = new Button { Size = new(48, 48) };
+        var first = field.Adorners.Attach("action", old, interactive: true);
+        var window = host.Show(root, new TestViewport(360, 240));
+        var second = host.Show(other, new TestViewport(360, 240));
+        AdornerHandle? next = null;
+        old.LostFocus += (_, _) =>
+        {
+            first.Dispose();
+            other.Controls.Add(field);
+            next = field.Adorners.Attach("action", current, interactive: true);
+        };
+        window.Input.PointerDown(new Point(228, 48));
+        Assert.True(old.Focused && old.Capture);
+        old.Opacity = 0;
+        Assert.True(next!.IsAttached);
+        Assert.False(first.IsAttached);
+        Assert.False(root.Capture || old.Capture || old.Focused);
+        Assert.Null(old.Parent);
+        Assert.Same(current.AccessibilityObject, field.AccessibilityObject.GetChild(0));
+        second.Input.Click(current);
+        Assert.True(current.Focused);
+        old.Dispose();
+    }
+
+    [Fact]
+    public void ThrowingFocusObserverCannotLeaveAnotherClippedActionAvailable()
+    {
+        using var host = ModernFormsTestHost.Create();
+        var field = new TextBox();
+        var first = new Button { Size = new(36, 36) };
+        var second = new Button { Size = new(36, 36) };
+        field.Adorners.Attach("one", first, interactive: true);
+        field.Adorners.Attach("two", second, ContentAlignment.MiddleLeft, interactive: true);
+        var window = host.Show(field, new TestViewport(320, 60));
+        window.Input.PointerDown(new Point(304, 30));
+        Assert.True(first.Focused && first.Capture);
+        first.LostFocus += (_, _) => throw new InvalidOperationException("observer");
+        Assert.Equal("observer", Assert.Throws<InvalidOperationException>(() => field.Opacity = 0).Message);
+        Assert.False(first.Focused || first.Capture);
+        Assert.False(second.CanSelect);
+        Assert.False(second.AccessibilityObject.PerformAction(AccessibleActions.Invoke));
+        field.Opacity = 1;
+        Assert.True(second.CanSelect);
+    }
+
     private sealed class Swatch : Control
     {
-        protected override void OnPaint(PaintEventArgs e) => e.Canvas.Clear(SKColors.Lime);
+        internal Action? Painting { get; set; }
+        protected override void OnPaint(PaintEventArgs e)
+        {
+            e.Canvas.Clear(SKColors.Lime);
+            Painting?.Invoke();
+        }
     }
 }

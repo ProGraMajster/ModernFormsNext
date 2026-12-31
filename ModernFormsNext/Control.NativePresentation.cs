@@ -10,7 +10,7 @@ public partial class Control
     private bool hasNativePresentationObservers;
 
     // Component's existing sparse event list stores subscriptions only on paths containing
-    // native hosts. Ordinary controls allocate no registry, session or per-paint state.
+    // native hosts, page hosts or interactive decorations. Ordinary controls allocate no registry, session or per-paint state.
     internal event EventHandler NativePresentationChanged
     {
         add { Events.AddHandler(s_nativePresentationChanged, value); hasNativePresentationObservers = true; }
@@ -24,9 +24,20 @@ public partial class Control
 
     internal void NotifyNativePresentationChanged()
     {
-        // Do not materialize Component.Events on a tree with no native-host subscribers.
-        if (hasNativePresentationObservers)
-            (Events[s_nativePresentationChanged] as EventHandler)?.Invoke(this, EventArgs.Empty);
+        if (!hasNativePresentationObservers) return;
+
+        // Preserve the first failure and the usual short circuit for native observers.
+        // Decoration handlers must still retire input even if an earlier LostFocus throws.
+        Exception? failure = null;
+        var handlers = Events[s_nativePresentationChanged] as EventHandler;
+        foreach (var handler in Delegate.EnumerateInvocationList(handlers))
+        {
+            if (failure != null && handler.Target is not AdornerHandle) continue;
+            try { handler(this, EventArgs.Empty); }
+            catch (Exception error) { failure ??= error; }
+        }
+        if (failure != null)
+            System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(failure).Throw();
     }
 
     internal void NotifyNativePresentationInvalidated()
