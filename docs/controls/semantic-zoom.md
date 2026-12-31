@@ -29,6 +29,8 @@ preferred member, such as the last visited record. This example uses the first.
 zoom.Overview.ItemsLayout = ItemsLayout.Wrap;
 zoom.Overview.ItemSize = new Size(72, 48);
 zoom.TransitionDuration = 140;
+zoom.DetailButtonText = "Szczegóły";
+zoom.OverviewButtonText = "Przegląd";
 zoom.SetMapping<string, char>(i => people[i], i => letters[i],
     (name, token) => new(new SemanticZoomTarget<char>(name[0] - 'A', name[0])),
     (letter, token) => new(letter switch
@@ -54,6 +56,8 @@ if (await zoom.ChangeViewAsync(SemanticZoomView.Overview))
 | --- | --- | --- | --- |
 | `Detail` | CollectionView | empty | Owned records slot. |
 | `Overview` | CollectionView | empty | Owned index slot with an independent template. |
+| `DetailButtonText` | string | Detail | Caption and accessible name of the detail button. |
+| `OverviewButtonText` | string | Overview | Caption and accessible name of the overview button. |
 | `DefaultView` | SemanticZoomView | Detail | Setting this resets the presentation without mapping or focus transfer. |
 | `ActiveView` | SemanticZoomView | Detail | Committed surface during and after a lookup. |
 | `TransitionDuration` | int | 0 | Incoming fade in milliseconds, 0 through 2000. Reduced motion skips the fade. |
@@ -106,7 +110,13 @@ keyboard and logical item actions without a pinch gesture. See the
 
 ## Designer support
 
-Configure the default view and duration in the property grid. Construction
+Configure the default view, duration and button captions in the property grid.
+You can also update the captions on the UI thread when the language changes.
+Each button uses its text as its accessible name. The keyboard shortcuts stay
+the same. Null throws `ArgumentNullException`. Empty or whitespace-only text
+throws `ArgumentException`. Either error leaves the previous caption intact.
+
+Construction
 creates both owned slots. Keep their parent, layout, visibility and opacity
 under the host's control. Assign the borrowed sources, templates and mapping
 callbacks at runtime. The Designer does not serialize or execute them.

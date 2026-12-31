@@ -8,6 +8,50 @@ namespace ModernFormsNext.Testing.Tests;
 
 public sealed partial class SemanticZoomTests
 {
+    [Fact]
+    public void LocalizedCaptionsUpdateRenderedButtonsAndCachedNamesWithoutChangingNavigation()
+    {
+        using var host = ModernFormsTestHost.Create();
+        var zoom = new SemanticZoom();
+        zoom.Detail.ItemsSource = new[] { "Ada" };
+        zoom.Overview.ItemsSource = new[] { "A" };
+        var window = host.Show(zoom, new TestViewport(400, 260, 2.25));
+        window.LayoutUntilStable();
+        var detail = zoom.AccessibilityObject.GetChild(0)!;
+        var overview = zoom.AccessibilityObject.GetChild(1)!;
+        Assert.Equal("Detail", detail.Name);
+        Assert.Equal("Overview", overview.Name);
+        var buttons = zoom.Controls.GetAllControls(true).OfType<Button>();
+        var left = buttons.Single(b => b.Text == "Detail");
+        var right = buttons.Single(b => b.Text == "Overview");
+        left.TextChanged += (_, _) => Assert.Equal("Szczegóły", detail.Name);
+        right.TextChanged += (_, _) => Assert.Equal("Przegląd", overview.Name);
+        using var before = window.CaptureRenderedSnapshot();
+        Assert.Throws<ArgumentNullException>(() => zoom.DetailButtonText = null!);
+        Assert.Throws<ArgumentException>(() => zoom.OverviewButtonText = "");
+        Assert.Throws<ArgumentException>(() => zoom.DetailButtonText = "  ");
+        Assert.Equal("Detail", zoom.DetailButtonText);
+        Assert.Equal("Overview", zoom.OverviewButtonText);
+        zoom.DetailButtonText = "Szczegóły";
+        zoom.OverviewButtonText = "Przegląd";
+        window.LayoutUntilStable();
+        using var after = window.CaptureRenderedSnapshot();
+        Assert.False(before.CopyPixels().SequenceEqual(after.CopyPixels()));
+        Assert.Equal("Szczegóły", left.Text);
+        Assert.Equal("Przegląd", right.Text);
+        Assert.Equal(left.Text, detail.Name);
+        Assert.Equal(right.Text, overview.Name);
+        Assert.True(overview.PerformAction(AccessibleActions.Invoke));
+        Assert.Equal(SemanticZoomView.Overview, zoom.ActiveView);
+        Assert.True(window.Input.PressKey(Keys.Control | Keys.PageDown));
+        Assert.Equal(SemanticZoomView.Detail, zoom.ActiveView);
+        Assert.True(window.Input.PressKey(Keys.Control | Keys.PageUp));
+        Assert.Equal(SemanticZoomView.Overview, zoom.ActiveView);
+        window.Input.Click(left);
+        Assert.Equal(SemanticZoomView.Detail, zoom.ActiveView);
+        Assert.Empty(host.Dispatcher.UnhandledExceptions);
+    }
+
     [Theory]
     [InlineData(1d)]
     [InlineData(2.25d)]

@@ -2,7 +2,7 @@ using System.Windows.Automation;
 
 internal static class SemanticZoomScenario
 {
-    internal static int Run(string handle)
+    internal static int Run(string handle, bool localized)
     {
         var root = AutomationElement.FromHandle(new IntPtr(long.Parse(handle)));
         Exercise("zoom.contacts", "Letter Z", "Zoe");
@@ -18,7 +18,8 @@ internal static class SemanticZoomScenario
                 parent.FindFirst(TreeScope.Children, new PropertyCondition(AutomationElement.NameProperty, name))
                 ?? throw new InvalidOperationException("Missing " + name);
             void Invoke(AutomationElement item) => ((InvokePattern)item.GetCurrentPattern(InvokePattern.Pattern)).Invoke();
-            Invoke(Named(zoom, "Overview"));
+            _ = Named(zoom, localized ? "Szczegóły" : "Detail");
+            Invoke(Named(zoom, localized ? "Przegląd" : "Overview"));
             var groups = Named(zoom, "Groups");
             var last = TreeWalker.RawViewWalker.GetLastChild(groups);
             ((ScrollItemPattern)last.GetCurrentPattern(ScrollItemPattern.Pattern)).ScrollIntoView();

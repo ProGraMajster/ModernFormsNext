@@ -21,6 +21,8 @@ public sealed partial class DesignerRuntimeLayoutParityTests
         var grid = new DesignerPropertyGridState(session);
         Commit(grid, "DefaultView", "Overview");
         Commit(grid, "TransitionDuration", "180");
+        Commit(grid, "DetailButtonText", "Szczegóły");
+        Commit(grid, "OverviewButtonText", "Przegląd");
         Assert.DoesNotContain(grid.Properties, p => p.Name is "Overview" or "Detail" or "ActiveView");
         string path = System.IO.Path.Combine(System.IO.Path.GetTempPath(), $"zoom-{Guid.NewGuid():N}.mfdesign");
         try
@@ -41,6 +43,8 @@ public sealed partial class DesignerRuntimeLayoutParityTests
             Assert.Equal(SemanticZoomView.Overview, zoom.DefaultView);
             Assert.Equal(zoom.DefaultView, zoom.ActiveView);
             Assert.Equal(180, zoom.TransitionDuration);
+            Assert.Equal("Szczegóły", zoom.DetailButtonText);
+            Assert.Equal("Przegląd", zoom.OverviewButtonText);
             Assert.NotSame(zoom.Detail, zoom.Overview);
             Assert.Empty(zoom.Controls);
             foreach (var slot in new[] { zoom.Detail, zoom.Overview })

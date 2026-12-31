@@ -85,10 +85,42 @@ public sealed class SemanticZoom : Control
 
     private Button AddAction(string text, SemanticZoomView view, Keys key)
     {
-        var button = Controls.AddImplicitControl(new NavigationButton { Text = text, AccessibleName = text });
+        var button = Controls.AddImplicitControl(new NavigationButton { Text = text });
         button.Click += (_, _) => Request(view);
         InputBindings.Add(new KeyBinding(new DelegateCommand(() => Request(view)), new(key, KeyModifiers.Control)));
         return button;
+    }
+
+    /// <summary>Gets or sets the detail button caption and accessible name on the UI thread.</summary>
+    /// <value>Nonblank button text. The default is <c>Detail</c>.</value>
+    /// <exception cref="ArgumentNullException">The caption is null.</exception>
+    /// <exception cref="ArgumentException">The caption is empty or contains only whitespace.</exception>
+    [DefaultValue("Detail"), Localizable(true)]
+    public string DetailButtonText
+    {
+        get => showDetail.Text;
+        set
+        {
+            Verify(ActiveView);
+            ArgumentException.ThrowIfNullOrWhiteSpace(value);
+            showDetail.Text = value;
+        }
+    }
+
+    /// <summary>Gets or sets the overview button caption and accessible name on the UI thread.</summary>
+    /// <value>Nonblank button text. The default is <c>Overview</c>.</value>
+    /// <exception cref="ArgumentNullException">The caption is null.</exception>
+    /// <exception cref="ArgumentException">The caption is empty or contains only whitespace.</exception>
+    [DefaultValue("Overview"), Localizable(true)]
+    public string OverviewButtonText
+    {
+        get => showOverview.Text;
+        set
+        {
+            Verify(ActiveView);
+            ArgumentException.ThrowIfNullOrWhiteSpace(value);
+            showOverview.Text = value;
+        }
     }
 
     /// <summary>Gets the owned detail collection. Configure its source, row size and template in code.</summary>

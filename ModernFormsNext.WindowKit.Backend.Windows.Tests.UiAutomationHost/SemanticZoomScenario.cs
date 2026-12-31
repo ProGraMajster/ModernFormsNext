@@ -3,7 +3,7 @@ using ModernFormsNext.WindowKit.Threading;
 
 internal static class SemanticZoomScenario
 {
-    internal static void Run(int dpi)
+    internal static void Run(int dpi, bool localized)
     {
         Directory.SetCurrentDirectory(AppContext.BaseDirectory);
         using var form = new ControlGallery.MainForm { ClientSize = new(1040, 640) };
@@ -19,6 +19,11 @@ internal static class SemanticZoomScenario
             foreach (var zoom in panel.Controls.OfType<SemanticZoom>())
             {
                 zoom.Font = new Font(Theme.UIFont.FamilyName, 20);
+                if (localized)
+                {
+                    zoom.DetailButtonText = "Szczegóły";
+                    zoom.OverviewButtonText = "Przegląd";
+                }
                 zoom.PerformLayout();
                 if (zoom.DeviceDpi != dpi || zoom.Detail.GetItemContainer(0) is null)
                     throw new InvalidOperationException("Gallery surface did not realize at the requested DPI.");

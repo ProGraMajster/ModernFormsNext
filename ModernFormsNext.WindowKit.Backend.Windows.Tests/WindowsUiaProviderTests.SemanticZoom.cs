@@ -6,9 +6,10 @@ namespace ModernFormsNext.WindowKit.Backend.Windows.Tests;
 public partial class WindowsUiaProviderTests
 {
     [Theory]
-    [InlineData(96)]
-    [InlineData(216)]
-    public async Task GallerySemanticZoomSwitchesBothCollectionsViaExternalUia(int dpi)
+    [InlineData(96, false)]
+    [InlineData(216, false)]
+    [InlineData(216, true)]
+    public async Task GallerySemanticZoomSwitchesBothCollectionsViaExternalUia(int dpi, bool localized)
     {
         if (!OperatingSystem.IsWindows()) return;
 #if DEBUG
@@ -22,7 +23,8 @@ public partial class WindowsUiaProviderTests
         string clientPath = Tool("ModernFormsNext.WindowKit.Backend.Windows.Tests.UiAutomationClient");
         Assert.True(File.Exists(hostPath)); Assert.True(File.Exists(clientPath));
         using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(30));
-        using Process host = StartTextProcess(hostPath, "--semantic-zoom", dpi.ToString());
+        string scenario = localized ? "--semantic-zoom-pl" : "--semantic-zoom";
+        using Process host = StartTextProcess(hostPath, scenario, dpi.ToString());
         var hostErrors = host.StandardError.ReadToEndAsync();
         IntPtr hwnd = IntPtr.Zero;
         try {
@@ -30,7 +32,7 @@ public partial class WindowsUiaProviderTests
             Assert.NotNull(line);
             Assert.True(long.TryParse(line.AsSpan(5), out long raw));
             hwnd = new(raw);
-            using Process client = StartTextProcess(clientPath, "--semantic-zoom", raw.ToString(System.Globalization.CultureInfo.InvariantCulture));
+            using Process client = StartTextProcess(clientPath, scenario, raw.ToString(System.Globalization.CultureInfo.InvariantCulture));
             var outputTask = client.StandardOutput.ReadToEndAsync(timeout.Token);
             var errorTask = client.StandardError.ReadToEndAsync(timeout.Token);
             try { await client.WaitForExitAsync(timeout.Token); }
