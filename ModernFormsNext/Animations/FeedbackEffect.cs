@@ -38,9 +38,7 @@ public sealed class FeedbackEffect : InteractionEffect
         options ??= new FeedbackOptions();
         options.Validate();
         if (!Enabled || Target is not { Enabled: true, Visible: true, IsDisposed: false } target ||
-            target.GetAnyDisposingInHierarchy() || target.Site?.DesignMode == true ||
-            target.Parent is null || target.FindWindow() is { Visible: false } or { IsBackendClosed: true } ||
-            !target.InteractionEffects.Contains(this) || Scheduler.Policy.ShouldCompleteImmediately)
+            !CanPlay(target) || !target.InteractionEffects.Contains(this) || Scheduler.Policy.ShouldCompleteImmediately)
             return false;
 
         var effects = target.InteractionEffects;
@@ -68,6 +66,21 @@ public sealed class FeedbackEffect : InteractionEffect
         }
     }
 
+    private static bool CanPlay(Control target)
+    {
+        // Visible can be overridden by a preview root. Only an active window adapter or
+        // SkiaControlSurface root establishes a real hosting boundary.
+        for (Control? node = target; node is not null; node = node.Parent)
+        {
+            if (node.Site?.DesignMode == true || node.Disposing || node.IsDisposed)
+                return false;
+            if (node.Parent is null)
+                return node.IsCommandRoutingRoot && node.IsFocusRootAvailable &&
+                    node.FindWindow() is not ({ Visible: false } or { Site.DesignMode: true });
+        }
+        return false;
+    }
+
     /// <summary>Stops this instance on the UI thread and invalidates its previous frame. Safe to repeat.</summary>
     public void Cancel() => CancelCore();
 
@@ -85,6 +98,8 @@ public sealed class FeedbackEffect : InteractionEffect
         if (window is { Visible: false })
             Cancel();
     }
+
+    internal void Retire() => Stop();
 
     private void Stop(bool completed = false)
     {
@@ -106,6 +121,10 @@ public sealed class FeedbackEffect : InteractionEffect
         if (current != run)
             return;
         run.Progress = progress;
+        // A tick source can fire synchronously inside Start. Publish the first invalidation
+        // from Play only after the handle is available for reentrant cancellation.
+        if (run.Handle is null && progress < 1)
+            return;
         if (progress >= 1)
             Stop(completed: true);
         try { InvalidateTarget(); }

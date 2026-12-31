@@ -599,8 +599,12 @@ Numeric values must be finite. Invalid ranges and an empty request throw
 `ArgumentOutOfRangeException`. A null palette throws `ArgumentNullException` during
 initialization. Keep the icon alive and unchanged until playback ends. A disposed
 icon is invalid and can raise `ObjectDisposedException`. The effect never disposes it.
-The short cue uses the current host foreground, typeface and font size. Use a real
-label for wrapping, complex text layout and accessible status.
+The cue uses Skia's single-run glyph drawing with the current host foreground,
+typeface and font size. It is intended for short, simple glyphs such as a number or
+"+1". It does not run the framework's shaping, font fallback, bidirectional layout
+or paragraph pipeline. For Arabic, Indic scripts, mixed-direction content or emoji
+sequences, put the localized result in a normal label and use a decorative icon
+or particles alone. Always keep accessible status separate.
 
 A host shares one slot across all `FeedbackEffect` instances. Rapid calls replace
 the whole burst and cue without queuing. Other controls and ripple or press effects
@@ -613,7 +617,10 @@ Sibling z-order still applies. Windows buffers use device scaling and a
 Call `Cancel()` to clear only this instance. Hiding or disabling the host, removing
 its subtree, closing the window, detaching, disabling or disposing the effect retires
 the run. Cancel before rebinding a still-mounted recycled item. Re-enabling never
-replays past results. Detached and design-time hosts stay inert. Reduced motion,
+replays past results. A visible control needs an active window or Skia surface root.
+Detached subtrees and controls inside a design-time ancestor stay inert. If a tick
+arrives synchronously during startup, the first invalidation waits until the handle
+can be canceled, including by a replacement from the invalidation handler. Reduced motion,
 disabled animations and zero duration scale skip decoration. Switching policy during
 playback completes through the scheduler's final update. The caller's label remains.
 Keep playback in ordinary application C# outside Designer-generated code.

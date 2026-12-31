@@ -71,6 +71,8 @@ public sealed class FeedbackOptions
     }
 
     /// <summary>Gets optional single-line cue text up to 64 UTF-16 units. Null or empty omits text.</summary>
+    /// <remarks>Uses simple Skia glyph drawing without shaping, font fallback or bidirectional layout.
+    /// Present localized, complex and accessible content in a separate label.</remarks>
     public string? Text { get; init; }
 
     /// <summary>Gets an optional caller-owned icon. Keep it valid and unchanged until cancellation or completion.</summary>

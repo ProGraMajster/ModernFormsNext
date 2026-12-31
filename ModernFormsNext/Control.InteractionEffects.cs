@@ -186,8 +186,32 @@ public partial class Control
 
     private void CancelFeedback()
     {
-        if (Properties.GetObject(s_interactionEffectsProperty) is InteractionEffectCollection effects)
-            effects.Feedback?.Cancel();
+        if (Properties.GetObject(s_interactionEffectsProperty) is not InteractionEffectCollection { Feedback: { } feedback })
+            return;
+        try { feedback.Cancel(); }
+        catch
+        {
+            // A nested hide or disable can abort propagation before the next sibling.
+            Control root = this;
+            while (root.Parent is { } parent && (!parent.Enabled || !parent.Visible))
+                root = parent;
+            root.RetireFeedbackAfterFailure();
+            throw;
+        }
+    }
+
+    // Exceptional teardown must not re-enter a failing Invalidated handler. Retire
+    // remaining sibling slots and mark cached content dirty in case the tree is reused.
+    private void RetireFeedbackAfterFailure()
+    {
+        if (Properties.GetObject(s_interactionEffectsProperty) is InteractionEffectCollection { Feedback: { } feedback })
+        {
+            feedback.Retire();
+            MarkRenderContentDirty();
+        }
+        if (Properties.GetObject(s_controlsCollectionProperty) is ControlCollection children)
+            foreach (Control child in children.GetAllControls())
+                child.RetireFeedbackAfterFailure();
     }
 
     private void NotifyInteractionEffectsDisabled()

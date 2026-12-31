@@ -53,6 +53,16 @@ public partial class Control
 
     internal void CancelOwnedControlAnimationsForSubtree()
     {
+        try { CancelSubtreeCore(); }
+        catch
+        {
+            RetireFeedbackAfterFailure();
+            throw;
+        }
+    }
+
+    private void CancelSubtreeCore()
+    {
         CancelOwnedControlAnimations();
         CancelFeedback();
         var controls = (ControlCollection?)Properties.GetObject(s_controlsCollectionProperty);
@@ -60,7 +70,7 @@ public partial class Control
             return;
 
         foreach (Control child in controls.GetAllControls(true).ToArray())
-            child.CancelOwnedControlAnimationsForSubtree();
+            child.CancelSubtreeCore();
     }
 
     /// <summary>Gets the style used while pointer or keyboard activation is held.</summary>

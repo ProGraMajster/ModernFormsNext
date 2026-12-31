@@ -167,6 +167,118 @@ public sealed class FeedbackEffectTests
         Assert.Equal(1, harness.Scheduler.GetDiagnostics().ActiveAnimationCount);
     }
 
+    [Theory]
+    [InlineData("replace", false)]
+    [InlineData("replace", true)]
+    [InlineData("cancel", false)]
+    [InlineData("cancel", true)]
+    [InlineData("disable", false)]
+    [InlineData("disable", true)]
+    [InlineData("remove", false)]
+    [InlineData("remove", true)]
+    [InlineData("dispose", false)]
+    [InlineData("dispose", true)]
+    [InlineData("reparent", false)]
+    [InlineData("reparent", true)]
+    [InlineData("nested failure", false)]
+    [InlineData("nested failure", true)]
+    public void InlineFirstTickRetiresTheOuterEntryBeforeReturning(string action, bool useSecondInstance)
+    {
+        var clock = new ManualAnimationClock();
+        var source = new InlineStart();
+        using var scheduler = new AnimationScheduler(clock, new ImmediateAnimationDispatcher(), source, new AnimationPolicy());
+        using var root = new Panel();
+        var panel = root.Controls.Add(new Panel { AnimationSchedulerOverride = scheduler });
+        var otherParent = root.Controls.Add(new Panel());
+        using var surface = new SkiaControlSurface(root);
+        surface.Resize(240, 120);
+        using var effect = new FeedbackEffect();
+        using var other = new FeedbackEffect();
+        panel.InteractionEffects.Add(effect);
+        panel.InteractionEffects.Add(other);
+        var inner = useSecondInstance ? other : effect;
+        var shortRun = new FeedbackOptions { Lifetime = TimeSpan.FromMilliseconds(20) };
+        var error = new InvalidOperationException("nested");
+        Exception? observed = null;
+        int calls = 0, liveInside = -1;
+        panel.Invalidated += (_, _) =>
+        {
+            if (++calls != 1)
+            {
+                if (action == "nested failure" && calls == 2)
+                    throw error;
+                return;
+            }
+            try
+            {
+                if (useSecondInstance || action is "replace" or "nested failure")
+                    inner.Play(shortRun);
+                switch (action)
+                {
+                    case "cancel": inner.Cancel(); break;
+                    case "disable": inner.Enabled = false; break;
+                    case "remove": panel.InteractionEffects.Remove(inner); break;
+                    case "dispose": inner.Dispose(); break;
+                    case "reparent": otherParent.Controls.Add(panel); break;
+                }
+            }
+            catch (Exception failure) { observed = failure; }
+            liveInside = scheduler.GetDiagnostics().ActiveAnimationCount;
+        };
+
+        Assert.False(effect.Play());
+        Assert.Same(action == "nested failure" ? error : null, observed);
+        bool replaced = action == "replace";
+        Assert.Equal(replaced ? 1 : 0, liveInside);
+        Assert.Equal(liveInside, scheduler.GetDiagnostics().ActiveAnimationCount);
+        Assert.Equal(replaced, source.IsRunning);
+        Assert.Equal(replaced && !useSecondInstance, effect.IsPlaying);
+        Assert.Equal(replaced && useSecondInstance, other.IsPlaying);
+        clock.Advance(shortRun.Lifetime);
+        source.Fire();
+        Assert.False(source.IsRunning);
+        Assert.Equal(0, scheduler.GetDiagnostics().ActiveAnimationCount);
+        Assert.False(effect.IsPlaying);
+        Assert.False(other.IsPlaying);
+    }
+
+    [Fact]
+    public void NestedPreviewAndDetachedVisibleRootCannotStartFeedback()
+    {
+        using var harness = new AnimationSchedulerTestHarness();
+        using var root = new Panel();
+        var panel = root.Controls.Add(new Panel { AnimationSchedulerOverride = harness.Scheduler });
+        using var effect = new FeedbackEffect();
+        panel.InteractionEffects.Add(effect);
+        using (var surface = new SkiaControlSurface(root))
+        {
+            surface.Resize(120, 120);
+            root.Site = new DesignSite(root);
+            Assert.False(effect.Play());
+            root.Site = null;
+            Assert.True(effect.Play());
+        }
+        using var detached = new VisibleRoot();
+        detached.Controls.Add(root);
+        Assert.False(effect.Play());
+        Assert.False(harness.TickSource.IsRunning);
+    }
+
+    private sealed class InlineStart : IAnimationTickSource
+    {
+        private Action? callback;
+        public bool IsRunning => callback is not null;
+        public void Start(Action tickRequested)
+        {
+            if (IsRunning) return;
+            callback = tickRequested;
+            Fire();
+        }
+        public void Fire() => callback?.Invoke();
+        public void Stop() => callback = null;
+        public void Dispose() => Stop();
+    }
+
     [Fact]
     public void SchedulerDoesNotRootAbandonedHost()
     {
@@ -183,8 +295,9 @@ public sealed class FeedbackEffectTests
     [MethodImpl(MethodImplOptions.NoInlining)]
     private static WeakReference Abandon(AnimationScheduler scheduler)
     {
-        var root = new VisibleRoot();
-        var panel = root.Controls.Add(new Panel { AnimationSchedulerOverride = scheduler });
+        var panel = new Panel { AnimationSchedulerOverride = scheduler };
+        var surface = new SkiaControlSurface(panel);
+        surface.Resize(100, 100);
         var effect = new FeedbackEffect();
         panel.InteractionEffects.Add(effect);
         Assert.True(effect.Play());

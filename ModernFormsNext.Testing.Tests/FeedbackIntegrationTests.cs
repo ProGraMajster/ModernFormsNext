@@ -98,6 +98,62 @@ public sealed class FeedbackIntegrationTests
         }
     }
 
+    [Theory]
+    [InlineData("window")]
+    [InlineData("invalidate")]
+    [InlineData("hide parent")]
+    [InlineData("disable parent")]
+    [InlineData("dispose")]
+    [InlineData("remove")]
+    public void ThrowingObserverCannotStrandSiblingFeedback(string action)
+    {
+        using var host = ModernFormsTestHost.Create();
+        using var form = new Form();
+        var root = form.Controls.Add(new Panel { Dock = DockStyle.Fill });
+        var first = root.Controls.Add(new Panel { Bounds = new(0, 0, 100, 100) });
+        var second = root.Controls.Add(new Panel { Bounds = new(110, 0, 100, 100) });
+        using var a = new FeedbackEffect();
+        using var b = new FeedbackEffect();
+        first.InteractionEffects.Add(a);
+        second.InteractionEffects.Add(b);
+        host.Show(form);
+        var error = new InvalidOperationException("observer");
+        void Fail(object? sender, EventArgs args)
+        {
+            form.VisibleChanged -= Fail;
+            first.Invalidated -= Fail;
+            throw error;
+        }
+        if (action == "window")
+            form.VisibleChanged += Fail;
+        Assert.True(a.Play());
+        Assert.True(b.Play());
+        if (action != "window")
+            first.Invalidated += Fail;
+
+        var actual = Record.Exception(() =>
+        {
+            if (action == "dispose") root.Dispose();
+            else if (action == "remove") form.Controls.Remove(root);
+            else if (action == "hide parent") root.Visible = false;
+            else if (action == "disable parent") root.Enabled = false;
+            else form.Hide();
+        });
+        Assert.Same(error, actual);
+        Assert.False(a.IsPlaying);
+        Assert.False(b.IsPlaying);
+        Assert.Equal(0, host.GetDiagnostics().ActiveAnimationCount);
+        Assert.False(AnimationScheduler.Default.GetDiagnostics().IsTickSourceRunning);
+        if (action == "dispose") return;
+        if (action == "remove") form.Controls.Add(root);
+        else if (action == "hide parent") root.Visible = true;
+        else if (action == "disable parent") root.Enabled = true;
+        else form.Show();
+        Assert.True(b.Play());
+        b.Cancel();
+        Assert.Equal(0, host.GetDiagnostics().ActiveAnimationCount);
+    }
+
     [Fact]
     public void WindowHideAndRemovalDuringInvalidationCannotRestartAnOldRun()
     {
@@ -191,12 +247,17 @@ public sealed class FeedbackIntegrationTests
         panel.Invalidated += (_, _) =>
         {
             if (++calls == 1)
+            {
                 Assert.True(effect.Play(new FeedbackOptions { Lifetime = TimeSpan.FromMilliseconds(20) }));
+                Assert.Equal(1, host.GetDiagnostics().ActiveAnimationCount);
+            }
         };
         Assert.False(effect.Play());
         Assert.True(effect.IsPlaying);
         host.Clock.Advance(TimeSpan.FromMilliseconds(20));
         Assert.False(effect.IsPlaying);
+        Assert.Equal(0, host.GetDiagnostics().ActiveAnimationCount);
+        Assert.False(AnimationScheduler.Default.GetDiagnostics().IsTickSourceRunning);
         int terminal = calls;
         host.Clock.Advance(TimeSpan.FromSeconds(2));
         Assert.Equal(terminal, calls);

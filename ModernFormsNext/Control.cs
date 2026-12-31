@@ -2852,7 +2852,9 @@ namespace ModernFormsNext
                     disposedValue = true;
                     Parent?.NotifyAccessibilityClients(AccessibleEvents.Reorder);
                 }
-                catch (Exception failure) when (textInputFailures is not null) {
+                catch (Exception failure) {
+                    RetireFeedbackAfterFailure();
+                    if (textInputFailures is null) throw;
                     textInputFailures.Add(failure);
                 }
                 finally {
