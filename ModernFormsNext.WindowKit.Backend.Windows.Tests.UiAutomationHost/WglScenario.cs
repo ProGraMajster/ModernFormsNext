@@ -341,7 +341,7 @@ internal static class WglScenario
             $"scale {form.Scaling}, visible HWND 0x{visibleRoot:X}, expected 0x{form.PlatformHandle.Handle:X}.");
     }
 
-    private static void ApplyDpi(nint hwnd, int dpi)
+    internal static void ApplyDpi(nint hwnd, int dpi)
     {
         Require(GetWindowRect(hwnd, out var bounds), "Cannot read the native window rectangle.");
         nint memory = Marshal.AllocHGlobal(Marshal.SizeOf<NativeRect>());

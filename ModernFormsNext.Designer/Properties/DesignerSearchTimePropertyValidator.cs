@@ -22,6 +22,18 @@ internal static class DesignerSearchTimePropertyValidator
                 time.StepSeconds = Read(node, nameof(TimePicker.StepSeconds), time.StepSeconds);
                 time.Time = Read<TimeOnly?>(node, nameof(TimePicker.Time), null);
             }
+            else if (type == typeof(TimeRangePicker))
+            {
+                using var range = new TimeRangePicker();
+                range.CultureName = Read<string?>(node, nameof(range.CultureName), null);
+                range.Format = Read<string?>(node, nameof(range.Format), null);
+                range.StepSeconds = Read(node, nameof(range.StepSeconds), range.StepSeconds);
+                range.StartPrompt = Read(node, nameof(range.StartPrompt), range.StartPrompt);
+                range.EndPrompt = Read(node, nameof(range.EndPrompt), range.EndPrompt);
+                range.Separator = Read(node, nameof(range.Separator), range.Separator);
+                range.Value = new(Read<TimeOnly?>(node, nameof(range.Start), null),
+                    Read<TimeOnly?>(node, nameof(range.End), null));
+            }
             else if (type == typeof(SearchBar))
             {
                 using var search = new SearchBar { SuppressSuggestionRequests = true };

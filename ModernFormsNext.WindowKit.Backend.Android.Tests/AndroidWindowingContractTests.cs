@@ -440,6 +440,59 @@ public sealed class AndroidWindowingContractTests
     }
 
     [Fact]
+    public void TimeRangeUsesAndroidWindowTouchAndAccessibleInputAcrossScaleAndTheme()
+    {
+        using var fixture = new Fixture();
+        using var form = new Form();
+        var picker = form.Controls.Add(new TimeRangePicker { Size = new(360, 288),
+            CultureName = "en-GB", Format = "HH:mm", Value = new(new(22, 0), new(6, 0)) });
+        form.Show();
+        var window = Assert.IsType<AndroidWindowImpl>(form.window);
+        var input = (IWindowSurfaceInput)window.InputRoot!;
+        var host = (WindowKit.Platform.Accessibility.IPlatformAccessibilityHost)window.InputRoot!;
+        var manager = ThemeManager.Current;
+        var previous = manager.ActiveTheme ?? BuiltInThemes.Light;
+        double scale = manager.ActiveSnapshot?.TextScale ?? 1;
+        try
+        {
+            int changes = 0;
+            picker.ValueChanged += (_, _) => changes++;
+            foreach (var (theme, density, textScale) in new[] { (BuiltInThemes.Dark, 2d, 1.5), (BuiltInThemes.Light, 1d, 1d) })
+            {
+                fixture.Host.Geometry(window, new(400, 320), density);
+                Assert.True(manager.Apply(theme, new ThemeApplyOptions { TextScale = textScale }).Success);
+                fixture.Loop.Drain();
+                Assert.Equal(textScale, manager.ActiveSnapshot!.TextScale);
+                Assert.Equal(density, picker.ScaleFactor.Width);
+                var view = host.AccessibilityRoot!.GetChild(0)!.GetChild(0)!;
+                var peers = Enumerable.Range(0, view.GetChildCount()).Select(i => view.GetChild(i)!).ToArray();
+                Assert.Contains(peers, p => Accessibility.AndroidAccessibilityMapper.Read(p).Label == "Next day");
+                var spinner = peers.Single(p => p.Name == "End" && p.GetChildCount() > 0).GetChild(0)!;
+                Assert.True(Accessibility.AndroidAccessibilityMapper.PerformAction(spinner,
+                    Accessibility.AndroidAccessibilityMapper.ActionSetText, "00:00"));
+                Assert.Equal(TimeOnly.MinValue, picker.PendingValue.End);
+                Assert.Equal(new TimeOnly(6, 0), picker.Value.End);
+                var controls = picker.Controls.GetAllControls().Single(c => c.Visible).Controls;
+                void Tap(Control target)
+                {
+                    var point = new WindowKit.Point(target.Left + target.Width / 2, target.Top + target.Height / 2);
+                    input.Pointer(1, WindowSurfacePointerAction.Down, point);
+                    input.Pointer(1, WindowSurfacePointerAction.Up, point);
+                }
+                foreach (var field in controls.OfType<TimePicker>())
+                {
+                    Tap(field);
+                    Assert.True(field.Editor.Focused);
+                }
+                Tap(controls.OfType<Button>().Single(c => c.Text == "Cancel"));
+                Assert.Equal(picker.Value, picker.PendingValue);
+                Assert.Equal(0, changes);
+            }
+        }
+        finally { manager.Apply(previous, new ThemeApplyOptions { TextScale = scale }); }
+    }
+
+    [Fact]
     public void FormAccessibilityProjectsCanonicalOmittedContainerWithoutChangingParents()
     {
         using var f = new Fixture();

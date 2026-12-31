@@ -15,6 +15,7 @@ public sealed partial class DesignerRuntimeLayoutParityTests
     [Theory]
     [InlineData(nameof(SearchBar))]
     [InlineData(nameof(TimePicker))]
+    [InlineData(nameof(TimeRangePicker))]
     public void SearchTimeSettingsAndFullTickValuesRoundTripThroughCanonicalDesigner(string type)
     {
         var document = BasicDocument();
@@ -25,7 +26,20 @@ public sealed partial class DesignerRuntimeLayoutParityTests
         session.SelectNode(node);
         var grid = new DesignerPropertyGridState(session);
         var expectedTime = new TimeOnly(13, 14, 15).Add(TimeSpan.FromTicks(1_234_567));
-        if (type == nameof(TimePicker))
+        if (type == nameof(TimeRangePicker))
+        {
+            Commit(grid, "Start", "13:14:15.1234567");
+            Commit(grid, "End", "00:00:00");
+            Commit(grid, "Format", "hh:mm:ss tt");
+            Commit(grid, "CultureName", "en-US");
+            Commit(grid, "StepSeconds", "15");
+            Commit(grid, "PopupMode", "True");
+            Commit(grid, "StartPrompt", "From");
+            Commit(grid, "EndPrompt", "Until");
+            Commit(grid, "Separator", "to");
+            Assert.DoesNotContain(grid.Properties, p => p.Name is "Value" or "Rules" or "PendingValue");
+        }
+        else if (type == nameof(TimePicker))
         {
             Commit(grid, "MinimumTime", "09:00");
             Commit(grid, "MaximumTime", "17:00");
@@ -60,7 +74,14 @@ public sealed partial class DesignerRuntimeLayoutParityTests
         var root = Assert.IsAssignableFrom<Control>(runtime.Instance);
         var utility = Assert.Single(root.Controls);
         Assert.Empty(utility.Controls);
-        if (utility is TimePicker time)
+        if (utility is TimeRangePicker range)
+        {
+            Assert.Equal(new TimeRange(expectedTime, TimeOnly.MinValue), range.Value);
+            Assert.Equal(("From", "Until", "to"), (range.StartPrompt, range.EndPrompt, range.Separator));
+            Assert.True(range.PopupMode);
+            Assert.Equal(("en-US", "hh:mm:ss tt", 15), (range.CultureName, range.Format, range.StepSeconds));
+        }
+        else if (utility is TimePicker time)
         {
             Assert.Equal(expectedTime, time.Time);
             Assert.Equal(new TimeOnly(9, 0), time.MinimumTime);
@@ -85,6 +106,8 @@ public sealed partial class DesignerRuntimeLayoutParityTests
     }
 
     [Theory]
+    [InlineData(nameof(TimeRangePicker), "StepSeconds", "0")]
+    [InlineData(nameof(TimeRangePicker), "Format", "yyyy-MM-dd")]
     [InlineData(nameof(TimePicker), "StepSeconds", "0")]
     [InlineData(nameof(TimePicker), "StepSeconds", "86401")]
     [InlineData(nameof(TimePicker), "Format", "yyyy-MM-dd")]

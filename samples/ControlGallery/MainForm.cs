@@ -48,6 +48,7 @@ namespace ControlGallery
             tree.Items.Add ("CollectionView", ImageLoader.Get ("button.png"));
             tree.Items.Add ("Carousel / Refresh", ImageLoader.Get ("button.png"));
             tree.Items.Add ("Search / Time", ImageLoader.Get ("button.png"));
+            tree.Items.Add ("TimeRangePicker", ImageLoader.Get ("button.png"));
             tree.Items.Add ("MarkdownEditor", ImageLoader.Get ("button.png"));
             tree.Items.Add ("MarkdownViewer", ImageLoader.Get ("button.png"));
             tree.Items.Add ("Menu", ImageLoader.Get ("button.png"));
@@ -261,6 +262,8 @@ namespace ControlGallery
                     return new TreeViewPanel ();
                 case "ColorDialog":
                     return new ColorDialogPanel();
+                case "TimeRangePicker":
+                    return new TimeRangePickerPanel();
                 case "DateTimePicker":
                     return new DateTimePickerPanel();
                 case "NumericUpDown":
