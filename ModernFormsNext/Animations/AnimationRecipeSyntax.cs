@@ -69,6 +69,7 @@ internal static class AnimationRecipeSyntax
             "Rotation" when value is >= -180f and <= 180f => RecipeProperty.Rotation,
             _ => null
         };
+        CurvePreset curve = default;
         RecipeEasing? easing = fields[3] switch
         {
             "Linear" => RecipeEasing.Linear,
@@ -76,6 +77,7 @@ internal static class AnimationRecipeSyntax
             "EaseOut" => RecipeEasing.EaseOut,
             "EaseInOut" => RecipeEasing.EaseInOut,
             "BlendEaseInOut" => RecipeEasing.BlendEaseInOut,
+            _ when CurvePreset.TryRead(fields[3], out curve) => RecipeEasing.Curve,
             _ => null
         };
         if (property is null || easing is null)
@@ -96,12 +98,12 @@ internal static class AnimationRecipeSyntax
             return false;
         }
 
-        step = new RecipeStep(property.Value, value, duration, easing.Value, strength);
+        step = new RecipeStep(property.Value, value, duration, easing.Value, strength, curve);
         return true;
     }
 }
 
 internal enum RecipeProperty { Opacity, Scale, Rotation }
-internal enum RecipeEasing { Linear, EaseIn, EaseOut, EaseInOut, BlendEaseInOut }
+internal enum RecipeEasing { Linear, EaseIn, EaseOut, EaseInOut, BlendEaseInOut, Curve }
 internal readonly record struct RecipeStep(RecipeProperty Property, float Value,
-    int DurationMilliseconds, RecipeEasing Easing, float Strength);
+    int DurationMilliseconds, RecipeEasing Easing, float Strength, CurvePreset Curve);

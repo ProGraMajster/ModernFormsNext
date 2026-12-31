@@ -40,6 +40,9 @@ public sealed class PressScaleEffect : InteractionEffect
     }
 
     /// <summary>Gets or sets the easing used in both directions.</summary>
+    /// <value>Defaults to <see cref="Easings.CubicOut"/>.</value>
+    /// <exception cref="ArgumentNullException">The assigned function is null.</exception>
+    /// <remarks>Intermediate progress is clipped to the unit interval to keep the held scale positive.</remarks>
     [Browsable(false)]
     public Func<float, float> Easing
     {
@@ -169,7 +172,7 @@ public sealed class PressScaleEffect : InteractionEffect
             float eased = Easing(progress);
             if (!float.IsFinite(eased))
                 throw new InvalidOperationException("Press-scale easing returned NaN or infinity.");
-            return eased;
+            return Math.Clamp(eased, 0f, 1f);
         }
         catch
         {

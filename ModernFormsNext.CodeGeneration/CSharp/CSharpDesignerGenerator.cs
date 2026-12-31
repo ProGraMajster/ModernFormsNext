@@ -25,6 +25,13 @@ namespace ModernFormsNext.CodeGeneration.CSharp;
 /// </remarks>
 public sealed class CSharpDesignerGenerator
 {
+    // All callers validate against the neutral registry first. Parameterized tokens
+    // are emitted as data, never spliced into a member name.
+    private static string WriteEasing(string identifier)
+        => identifier.Contains(':')
+            ? $"global::ModernFormsNext.Animations.EasingCurve.Parse({CSharpLiteralWriter.WriteStringLiteral(identifier)}).Sample"
+            : $"ModernFormsNext.Animations.Easings.{identifier}";
+
     private const string DockPropertyName = "Dock";
 
     private static readonly HashSet<string> GeneratedControlProperties = new(StringComparer.Ordinal)
@@ -495,7 +502,7 @@ public sealed class CSharpDesignerGenerator
                 => $"System.TimeSpan.FromMilliseconds({WriteAnimationNumber(descriptor, value, null)})",
             DesignAnimationPropertyKind.Easing when value.Kind == DesignPropertyValueKind.String
                 && KnownEasingDesignValue.IsKnown(value.GetString())
-                => $"ModernFormsNext.Animations.Easings.{value.GetString()}",
+                => WriteEasing(value.GetString()),
             DesignAnimationPropertyKind.Enum when value.Kind == DesignPropertyValueKind.Enum
                 && descriptor.EnumMembers.Contains(value.GetString(), StringComparer.Ordinal)
                 => $"{descriptor.EnumTypeName}.{value.GetString()}",
@@ -609,7 +616,7 @@ public sealed class CSharpDesignerGenerator
             if (!LayoutTransitionDesignValue.TryRead(value, out bool enabled, out double duration, out string easing, out bool scope, out string? error))
                 validation.AddWarning($"LayoutTransition on '{ownerName}' was skipped: {error}");
             else
-                writer.WriteLine($"        {targetExpression}.LayoutTransition = new ModernFormsNext.Animations.LayoutTransition {{ Enabled = {(enabled ? "true" : "false")}, Duration = System.TimeSpan.FromMilliseconds({duration.ToString("R", CultureInfo.InvariantCulture)}), Easing = ModernFormsNext.Animations.Easings.{easing}{(scope ? ", ApplyToDescendants = true" : string.Empty)} }};");
+                writer.WriteLine($"        {targetExpression}.LayoutTransition = new ModernFormsNext.Animations.LayoutTransition {{ Enabled = {(enabled ? "true" : "false")}, Duration = System.TimeSpan.FromMilliseconds({duration.ToString("R", CultureInfo.InvariantCulture)}), Easing = {WriteEasing(easing)}{(scope ? ", ApplyToDescendants = true" : string.Empty)} }};");
             return true;
         }
         if (string.Equals(propertyName, VisualStateTransitionDesignValue.PropertyName, StringComparison.Ordinal))
@@ -624,7 +631,7 @@ public sealed class CSharpDesignerGenerator
                 string brushPolicy = transition.BrushColorSpace == "Srgb" && !transition.EnableExtendedBrushMorphing
                     ? string.Empty
                     : $", BrushInterpolation = new ModernFormsNext.Animations.BrushInterpolationOptions {{ ColorSpace = ModernFormsNext.Animations.ColorInterpolationSpace.{transition.BrushColorSpace}, EnableExtendedMorphing = {(transition.EnableExtendedBrushMorphing ? "true" : "false")} }}";
-                writer.WriteLine($"        {targetExpression}.StyleTransitions.Add(ModernFormsNext.Animations.VisualState.{transition.From}, ModernFormsNext.Animations.VisualState.{transition.To}, new ModernFormsNext.Animations.VisualStateTransition {{ Duration = System.TimeSpan.FromMilliseconds({transition.DurationMilliseconds.ToString("R", CultureInfo.InvariantCulture)}), Easing = ModernFormsNext.Animations.Easings.{transition.Easing}{brushPolicy} }});");
+                writer.WriteLine($"        {targetExpression}.StyleTransitions.Add(ModernFormsNext.Animations.VisualState.{transition.From}, ModernFormsNext.Animations.VisualState.{transition.To}, new ModernFormsNext.Animations.VisualStateTransition {{ Duration = System.TimeSpan.FromMilliseconds({transition.DurationMilliseconds.ToString("R", CultureInfo.InvariantCulture)}), Easing = {WriteEasing(transition.Easing)}{brushPolicy} }});");
             }
             return true;
         }

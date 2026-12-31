@@ -544,21 +544,21 @@ public partial class Control
                 from.ForegroundBrush, to.ForegroundBrush, foregroundInterpolator, progress);
             AnimatedStyle.BorderBrush = InterpolateBrush(
                 from.BorderBrush, to.BorderBrush, borderInterpolator, progress);
+            float metricProgress = Math.Clamp(progress, 0f, 1f);
             AnimatedStyle.Padding = LayoutUtils.ClampNegativePaddingToZero(
                 AnimationInterpolators.Padding.Interpolate(from.Padding, to.Padding, progress));
             AnimatedStyle.Border.Width = AnimationInterpolators.Int32.Interpolate(
-                from.BorderWidth, to.BorderWidth, progress);
+                from.BorderWidth, to.BorderWidth, metricProgress);
             AnimatedStyle.Border.Left.Width = AnimationInterpolators.Int32.Interpolate(
-                from.BorderLeftWidth, to.BorderLeftWidth, progress);
+                from.BorderLeftWidth, to.BorderLeftWidth, metricProgress);
             AnimatedStyle.Border.Top.Width = AnimationInterpolators.Int32.Interpolate(
-                from.BorderTopWidth, to.BorderTopWidth, progress);
+                from.BorderTopWidth, to.BorderTopWidth, metricProgress);
             AnimatedStyle.Border.Right.Width = AnimationInterpolators.Int32.Interpolate(
-                from.BorderRightWidth, to.BorderRightWidth, progress);
+                from.BorderRightWidth, to.BorderRightWidth, metricProgress);
             AnimatedStyle.Border.Bottom.Width = AnimationInterpolators.Int32.Interpolate(
-                from.BorderBottomWidth, to.BorderBottomWidth, progress);
+                from.BorderBottomWidth, to.BorderBottomWidth, metricProgress);
             // These additional metrics must stay in their valid endpoint ranges even when
             // other visual channels intentionally use an overshooting easing.
-            float metricProgress = Math.Clamp(progress, 0f, 1f);
             AnimatedStyle.Border.Radius = from.BorderRadius >= 0 && to.BorderRadius >= 0
                 ? AnimationInterpolators.Int32.Interpolate(from.BorderRadius, to.BorderRadius, metricProgress)
                 : to.BorderRadius;
@@ -568,7 +568,7 @@ public partial class Control
                 ? InterpolateTextMetric(from.LineHeight, to.LineHeight, metricProgress) : to.LineHeight;
             AnimatedStyle.LetterSpacing = interpolateTextMetrics
                 ? InterpolateTextMetric(from.LetterSpacing, to.LetterSpacing, metricProgress) : to.LetterSpacing;
-            control.visualStateOpacity = Lerp(from.Opacity, to.Opacity, progress);
+            control.visualStateOpacity = Lerp(from.Opacity, to.Opacity, metricProgress);
             control.visualStateTranslationX = Lerp(from.TranslationX, to.TranslationX, progress);
             control.visualStateTranslationY = Lerp(from.TranslationY, to.TranslationY, progress);
             control.visualStateScaleX = Lerp(from.ScaleX, to.ScaleX, progress);

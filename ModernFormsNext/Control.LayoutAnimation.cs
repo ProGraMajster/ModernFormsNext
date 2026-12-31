@@ -480,7 +480,7 @@ public partial class Control
                         RectangleF previous = state.Current;
                         RectangleF current = frame.Progress >= 1f
                             ? targetPresentation
-                            : AnimationInterpolators.RectangleF.Interpolate(from, targetPresentation, easedProgress);
+                            : AnimationInterpolators.RectangleF.Interpolate(from, targetPresentation, Math.Clamp(easedProgress, 0f, 1f));
                         state.Current = current;
                         if (frame.Progress >= 1f)
                         {

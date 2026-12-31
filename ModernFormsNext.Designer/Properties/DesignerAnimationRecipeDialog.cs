@@ -30,7 +30,7 @@ internal sealed class DesignerAnimationRecipeDialog : Form
         {
             Bounds = new Rectangle(16, 16, 672, 48),
             Text = "Start with Click. Put the property, target value, duration in ms and easing on each following line.\n"
-                + "Use Opacity, Scale or Rotation. BlendEaseInOut takes a final strength from 0 to 1."
+                + "Opacity, Scale or Rotation. Try Power:InOut:4 or Elastic:Out:0.5:3."
         });
         input = Controls.Add(new TextBox
         {

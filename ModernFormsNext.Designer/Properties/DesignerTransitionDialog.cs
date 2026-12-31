@@ -545,6 +545,8 @@ internal sealed class DesignerTransitionDialog : Form
 
     private static void SelectText(ComboBox comboBox, string value)
     {
+        if (KnownEasingDesignValue.IsKnown(value) && !comboBox.Items.Contains(value))
+            comboBox.Items.Add(value);
         comboBox.SelectedIndex = comboBox.Items
             .Select((item, index) => new { Text = item?.ToString(), Index = index })
             .FirstOrDefault(item => string.Equals(item.Text, value, StringComparison.Ordinal))?.Index ?? -1;

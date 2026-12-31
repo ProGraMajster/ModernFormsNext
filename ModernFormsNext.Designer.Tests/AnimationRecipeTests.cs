@@ -63,6 +63,8 @@ public sealed class AnimationRecipeTests
 
     [Theory]
     [InlineData("Click\nOpacity 0.5 120 ProjectCurve")]
+    [InlineData("Click\nOpacity 0.5 120 Elastic:In:0.5:9")]
+    [InlineData("Click\nScale 1 120 Power:Out:NaN")]
     [InlineData("Click\nOpacity NaN 120 Linear")]
     [InlineData("Click\nOpacity 0.5 120 BlendEaseInOut 1.1")]
     [InlineData("Click\nScale 0.2 120 EaseOut")]
@@ -269,7 +271,7 @@ public sealed class AnimationRecipeTests
         grid.OpenDialogEditor(row);
         var second = Assert.Single(Application.OpenForms.OfType<DesignerAnimationRecipeDialog>());
         var editor = Find<TextBox>(second, "Text");
-        editor.Text = Recipe;
+        editor.Text = "Click\nRotation 100 300 Elastic:Out:0.5:3";
         string savedText = editor.Text;
         Find<Button>(second, "OK").PerformClick();
         host.Dispatcher.Drain();

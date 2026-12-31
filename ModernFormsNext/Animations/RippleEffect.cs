@@ -35,6 +35,9 @@ public sealed class RippleEffect : InteractionEffect
     }
 
     /// <summary>Gets or sets the radius easing. Alpha always fades linearly.</summary>
+    /// <value>Defaults to <see cref="Easings.CubicOut"/>.</value>
+    /// <exception cref="ArgumentNullException">The assigned function is null.</exception>
+    /// <remarks>Wave progress is clipped to the unit interval before drawing the radius.</remarks>
     [Browsable(false)]
     public Func<float, float> Easing
     {
@@ -256,6 +259,7 @@ public sealed class RippleEffect : InteractionEffect
                         ripple.EasedProgress = Easing(progress);
                         if (!float.IsFinite(ripple.EasedProgress))
                             throw new InvalidOperationException("Ripple easing returned NaN or infinity.");
+                        ripple.EasedProgress = Math.Clamp(ripple.EasedProgress, 0f, 1f);
                     }
                     catch
                     {

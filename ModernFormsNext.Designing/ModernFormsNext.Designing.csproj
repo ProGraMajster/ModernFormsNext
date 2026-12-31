@@ -18,6 +18,7 @@
 
   <ItemGroup>
     <Compile Include="..\ModernFormsNext\Animations\AnimationRecipeSyntax.cs" Link="Properties\AnimationRecipeSyntax.cs" />
+    <Compile Include="..\ModernFormsNext\Animations\CurvePreset.cs" Link="Properties\CurvePreset.cs" />
     <None Include="..\icon.png" Pack="true" PackagePath="\" Link="icon.png" />
     <None Include="..\README.md" Pack="true" PackagePath="\" Link="README.md" />
   </ItemGroup>

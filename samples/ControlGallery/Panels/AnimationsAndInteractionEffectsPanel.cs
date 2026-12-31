@@ -13,6 +13,7 @@ namespace ControlGallery.Panels;
 /// </summary>
 public sealed class AnimationsAndInteractionEffectsPanel : BasePanel
 {
+    private readonly EasingComparison comparison;
     private readonly AnimationScheduler scheduler = AnimationScheduler.Default;
     private readonly List<AnimationRun> runs = [];
     private readonly RippleDemoButton pointerRipple;
@@ -167,6 +168,7 @@ public sealed class AnimationsAndInteractionEffectsPanel : BasePanel
         recipeButton.InteractionEffects.Add(new AnimationRecipeEffect(
             "Click\nScale 0.9 140 EaseOut\nScale 1 260 BlendEaseInOut 0.6"));
 
+        comparison = Controls.Add(new EasingComparison { Left = 24, Top = 736 });
         ripplePolicyCombo.SelectedIndex = 0;
         UpdatePolicyButtons();
         UpdateDiagnostics();
@@ -448,6 +450,7 @@ public sealed class AnimationsAndInteractionEffectsPanel : BasePanel
 
     private void CancelAll()
     {
+        comparison.Stop();
         foreach (AnimationRun run in runs)
             run.Cancel();
         runs.Clear();
