@@ -56,6 +56,17 @@ public sealed partial class PieMenu
     internal readonly record struct RingLayout(int Width, int Height, Point Center, int Inner, int Outer,
         bool Rtl, bool List, int Row, int Rows, int Top, int Footer)
     {
+        internal bool ForcedList { get; init; }
+
+        internal bool CanUseFooter(int action, int count) => action switch
+        {
+            Toggle => !ForcedList,
+            Previous => List && Top > 0,
+            Next => List && Top < count - Rows,
+            Return => true,
+            _ => false
+        };
+
         internal int Hit(Point point, Sector[] sectors, double start, int count, int previous = -1)
         {
             if (point.X < 0 || point.X >= Width || point.Y < 0 || point.Y >= Height) return None;
@@ -109,7 +120,7 @@ public sealed partial class PieMenu
             if (from == to) return this;
             int Scale(int pixels) => (int)Math.Round((double)pixels * to / from);
             return new(Scale(Width), Scale(Height), new(Scale(Center.X), Scale(Center.Y)),
-                Scale(Inner), Scale(Outer), Rtl, List, Math.Max(1, Scale(Row)), Rows, Top, Scale(Footer));
+                Scale(Inner), Scale(Outer), Rtl, List, Math.Max(1, Scale(Row)), Rows, Top, Scale(Footer)) { ForcedList = ForcedList };
         }
     }
 
@@ -127,8 +138,8 @@ public sealed partial class PieMenu
         int rows = Math.Clamp(footer / row, 1, MaxSectors);
         int top = Math.Clamp(first, 0, Math.Max(0, Current.Count - rows));
         if (preview >= 0) top = Math.Clamp(top, Math.Max(0, preview - rows + 1), preview);
-        bool list = ListMode || radius <= inner || Current.Count > MaxSectors || !Sectors.Any(s => s.Span > 0);
-        return new(width, height, center, inner, radius, RightToLeft == RightToLeft.Yes, list,
-            Math.Max(1, Math.Min(row, footer)), rows, top, footer);
+        bool forced = radius <= inner || Current.Count > MaxSectors || !Sectors.Any(s => s.Span > 0);
+        return new(width, height, center, inner, radius, RightToLeft == RightToLeft.Yes, ListMode || forced,
+            Math.Max(1, Math.Min(row, footer)), rows, top, footer) { ForcedList = forced };
     }
 }

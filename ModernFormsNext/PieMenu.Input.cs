@@ -25,6 +25,13 @@ public sealed partial class PieMenu
         // into a different command, even if the anchor would now be clamped differently.
         var layout = Measure();
         int action = Hit(layout, e.Location);
+        // Disabled footer buttons remain identifiable to accessibility hit tests,
+        // but must not claim a gesture or erase the keyboard selection.
+        if (action < None && !layout.CanUseFooter(action, Current.Count))
+        {
+            Capture = false;
+            return;
+        }
         press = new(e.PointerId, e.PointerKind, layout, DeviceDpi, action);
         Preview(action);
     }
@@ -36,7 +43,14 @@ public sealed partial class PieMenu
         base.OnMouseMove(e);
         if (token != revision || !Active || (press != null && !Owns(e))) return;
         if (press != null && !Capture) { CancelPress(); return; }
-        Preview(Hit(Display, e.Location, preview));
+        var view = Display;
+        int action = Hit(view, e.Location, preview);
+        if (action < None && !view.CanUseFooter(action, Current.Count))
+        {
+            if (press != null) Preview(None);
+            return;
+        }
+        Preview(action);
     }
 
     /// <inheritdoc/>
@@ -51,7 +65,7 @@ public sealed partial class PieMenu
     internal override void ReleasePointerCapture(MouseEventArgs e)
     {
         if (press != null && (!Owns(e) || e.Button != MouseButtons.Left)) return;
-        if (!Capture) CancelPress();
+        if (press != null && !Capture) CancelPress();
         base.ReleasePointerCapture(e);
     }
 
@@ -100,7 +114,7 @@ public sealed partial class PieMenu
         bool rtl = RightToLeft == RightToLeft.Yes;
         switch (e.KeyCode)
         {
-            case Keys.F2: ListMode = !ListMode; break;
+            case Keys.F2: Accept(Toggle); break;
             case Keys.Back:
             case Keys.Escape: Back(); break;
             case Keys.Enter:
@@ -139,6 +153,7 @@ public sealed partial class PieMenu
     private bool Accept(int index, MouseEventArgs? e = null)
     {
         if (!Active || invoking || press != null || !Attached(level)) return false;
+        if (index < None && !Display.CanUseFooter(index, Current.Count)) return false;
         switch (index)
         {
             case Toggle: ListMode = !ListMode; return true;

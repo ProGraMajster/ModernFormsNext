@@ -80,11 +80,13 @@ public sealed partial class PieMenu
             (index < 0 ? (index is Toggle or Return || menu.Display.List) :
                 (index < menu.Current.Count && !menu.LabelBounds(menu.Display, index).IsEmpty));
         private MenuItem? Item => Live && index >= 0 ? menu.Current[index] : null;
-        private bool Available => Live && menu.Active && (index < 0 || Item is { Enabled: true } and not MenuSeparatorItem);
+        private bool Available => Live && menu.Active && (index < 0
+            ? menu.Display.CanUseFooter(index, menu.Current.Count)
+            : Item is { Enabled: true } and not MenuSeparatorItem);
         public override AccessibleObject? Parent => Live ? menu.AccessibilityObject : null;
         public override AccessibleRole Role => AccessibleRole.MenuItem;
         public override AccessibleControlType ControlType => AccessibleControlType.MenuItem;
-        public override string? Name => Item?.Text ?? menu.Caption(index);
+        public override string? Name => Item?.Text ?? (Live ? menu.Caption(menu.Display, index) : string.Empty);
         public override string? Description => Item is { } item
             ? $"{item.ToolTipText} {index + 1} of {menu.Current.Count}{(item.Checked ? ", checked" : "")}{(item.HasItems ? ", submenu" : "")}".Trim()
             : Name;

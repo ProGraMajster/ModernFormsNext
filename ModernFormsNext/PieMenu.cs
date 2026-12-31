@@ -9,7 +9,7 @@ namespace ModernFormsNext;
 /// Use on the UI thread. Add ordinary menu items or weighted <see cref="PieMenuItem"/> instances.
 /// The initially visible palette stays mounted. <see cref="Open"/> starts a focused session.
 /// A primary release accepts a sector, enters a child level or cancels in empty space.
-/// Holding only previews. F2 changes view, arrows navigate, Enter accepts and Escape goes back.
+/// Holding only previews. F2 changes view when a ring fits, arrows navigate, Enter accepts and Escape goes back.
 /// </remarks>
 /// <example><code>
 /// var tools = form.Controls.Add(new PieMenu());
@@ -93,7 +93,8 @@ public sealed partial class PieMenu : Control
 
     /// <summary>Gets or sets whether to request the paged linear view instead of the ring.</summary>
     /// <value>False by default. More than 64 siblings or insufficient radial space always use a list.</value>
-    /// <remarks>Changing the view drops the current preview and gesture without invoking anything.</remarks>
+    /// <remarks>Changing the preference drops the current preview and gesture without invoking anything.
+    /// A forced list disables F2 and the view button while retaining the requested preference.</remarks>
     [DefaultValue(false)]
     public bool ListMode
     {

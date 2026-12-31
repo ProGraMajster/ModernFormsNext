@@ -342,4 +342,75 @@ public sealed class PieMenuLifetimeTests
         Assert.True(menu.Focused);
         Assert.Equal(1, calls);
     }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ForcedListPreservesPreferenceUntilTheRingFits(bool preferList)
+    {
+        using var host = ModernFormsTestHost.Create();
+        var menu = new PieMenu { ListMode = preferList, Size = new Size(101, 71) };
+        var item = menu.Items.Add(new PieMenuItem { Text = "Ink" });
+        host.Show(new Panel { Controls = { menu } }, 400, 400);
+        menu.Open(Center);
+        host.Input.PressKey(Keys.Home);
+        var peer = menu.AccessibilityObject;
+        var toggle = peer.GetChild(1)!;
+        Assert.Equal("List only", toggle.Name);
+        AssertInactiveFooter(host, menu, toggle, item);
+        host.Input.PressKey(Keys.F2);
+        Assert.Same(item, menu.PreviewItem);
+        Assert.Equal(preferList, menu.ListMode);
+        menu.Size = new Size(280, 320);
+        Assert.Equal(preferList ? "Ring" : "List", peer.GetChild(1)!.Name);
+        Assert.True(peer.GetChild(1)!.PerformAction(AccessibleActions.Invoke));
+        Assert.Equal(!preferList, menu.ListMode);
+        if (menu.ListMode) host.Input.PressKey(Keys.F2);
+        Assert.False(menu.ListMode);
+        Assert.Equal(3, peer.GetChildCount());
+        item.Weight = 0;
+        Assert.Equal("List only", peer.GetChild(1)!.Name);
+        Assert.False(peer.GetChild(1)!.PerformAction(AccessibleActions.Invoke));
+        for (int i = 0; i < 64; i++) menu.Items.Add(i.ToString());
+        var crowded = peer.GetChild(peer.GetChildCount() - 4)!;
+        Assert.Equal("List only", crowded.Name);
+        Assert.Equal(AccessibleActions.None, crowded.SupportedActions);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void EndpointFootersPreserveTheSelectedRow(bool last)
+    {
+        using var host = ModernFormsTestHost.Create();
+        var menu = new PieMenu { ListMode = true };
+        for (int i = 0; i < 6; i++) menu.Items.Add(i.ToString());
+        host.Show(menu, 160, 120);
+        menu.Open(Center);
+        host.Input.PressKey(last ? Keys.End : Keys.Home);
+        if (!last) host.Input.PressKey(Keys.Down);
+        var peer = menu.AccessibilityObject;
+        var endpoint = peer.GetChild(last ? 4 : 3)!;
+        Assert.Equal(last ? "Next" : "Prev", endpoint.Name);
+        AssertInactiveFooter(host, menu, endpoint, menu.Items[last ? 5 : 1]);
+        Assert.True(peer.GetChild(last ? 3 : 4)!.PerformAction(AccessibleActions.Invoke));
+        Assert.Same(menu.Items[2], menu.PreviewItem);
+    }
+
+    private static void AssertInactiveFooter(ModernFormsTestHost host, PieMenu menu, AccessibleObject button, MenuItem selected)
+    {
+        Assert.Same(selected, menu.PreviewItem);
+        Assert.False(button.PerformAction(AccessibleActions.Invoke));
+        Assert.Same(selected, menu.PreviewItem);
+        Assert.Equal(AccessibleActions.None, button.SupportedActions);
+        Assert.True(button.State.HasFlag(AccessibleStates.Unavailable));
+        var bounds = button.Bounds;
+        var center = new Point(bounds.Left + bounds.Width / 2, bounds.Top + bounds.Height / 2);
+        Assert.Same(button, menu.AccessibilityObject.HitTest(center.X, center.Y));
+        host.Input.Touch(41, ControlSurfacePointerAction.Down, center);
+        Assert.Same(selected, menu.PreviewItem);
+        host.Input.Touch(41, ControlSurfacePointerAction.Up, center);
+        Assert.Same(selected, menu.PreviewItem);
+        Assert.False(menu.Capture);
+    }
 }

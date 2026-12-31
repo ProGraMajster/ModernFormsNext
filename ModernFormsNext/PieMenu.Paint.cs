@@ -8,9 +8,10 @@ public sealed partial class PieMenu
     // Retain the layout in the original DPI, converting directly from that snapshot
     // on each transition to avoid accumulating rounding drift.
     private RingLayout Display => press is { } held ? held.View.Rescale(held.Dpi, DeviceDpi) : Measure();
-    private string Caption(int action) => action switch
+    private string Caption(RingLayout view, int action) => action switch
     {
-        Toggle => ListMode ? "Ring" : "List",
+        Toggle when view.ForcedList => "List only",
+        Toggle => view.List ? "Ring" : "List",
         Previous => "Prev",
         Next => "Next",
         Return => level == root ? "Close" : "Back",
@@ -110,9 +111,11 @@ public sealed partial class PieMenu
         {
             if (!view.List && action is Previous or Next) continue;
             var rect = view.Button(action);
-            bool hot = preview == action;
+            bool available = Enabled && view.CanUseFooter(action, Current.Count);
+            bool hot = available && preview == action;
             canvas.FillRectangle(rect, hot ? Theme.ForegroundColor : Theme.ControlLowColor);
-            TextIn(rect, Caption(action), hot ? Theme.BackgroundColor : Theme.ForegroundColor);
+            TextIn(rect, Caption(view, action), !available ? Theme.ForegroundDisabledColor :
+                hot ? Theme.BackgroundColor : Theme.ForegroundColor);
         }
         if (!view.List && PreviewItem is { } current)
         {
