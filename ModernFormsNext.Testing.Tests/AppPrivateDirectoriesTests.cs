@@ -47,7 +47,7 @@ public sealed class AppPrivateDirectoriesTests
                      IOPath.Combine(Base, "cache."), IOPath.Combine(Base, "cache "), IOPath.Combine(Base, "nul"),
                      IOPath.Combine(Base, "aux.txt"), IOPath.Combine(Base, "COM¹.log"),
                      IOPath.Combine(Base, "stream:cache"), IOPath.Combine(Base, "bad\nname"),
-                     IOPath.Combine(Base, "bad\0name"), IOPath.Combine(Base, "cafe\u0301"),
+                     IOPath.Combine(Base, "bad\0name"),
                      IOPath.Combine(Base, "a") + new string(IOPath.DirectorySeparatorChar, 2) + "b",
                      IOPath.Combine(Base, "cache") + new string(IOPath.DirectorySeparatorChar, 2),
                      IOPath.GetPathRoot(data), @"\\server\share\cache", @"\\?\C:\cache" })
@@ -57,6 +57,11 @@ public sealed class AppPrivateDirectoriesTests
         }
         Expect(new Parents(IOPath.Combine(Base, "CAFÉ"), IOPath.Combine(Base, "café")),
             PlatformServiceStatus.Unavailable);
+        string composed = IOPath.Combine(Base, "café");
+        string decomposed = IOPath.Combine(Base, "CAFE\u0301");
+        Expect(new Parents(composed, decomposed), PlatformServiceStatus.Unavailable);
+        Expect(new Parents(decomposed, IOPath.Combine(composed, "nested")), PlatformServiceStatus.Unavailable);
+        Expect(new Parents(IOPath.Combine(decomposed, "nested"), composed), PlatformServiceStatus.Unavailable);
         Expect(new Failure(new IOException(data, new Exception(data))), PlatformServiceStatus.Unavailable);
         Expect(new Failure(new UnauthorizedAccessException(data)), PlatformServiceStatus.PermissionDenied);
 

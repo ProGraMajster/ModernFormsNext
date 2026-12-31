@@ -44,6 +44,29 @@ public sealed class WindowsAppPrivateStorageTests
         finally { temporary.Delete(true); }
     }
 
+    [Fact]
+    public void DecomposedProfileSpellingIsPreservedForBothLocations()
+    {
+        var temporary = Directory.CreateTempSubdirectory();
+        try
+        {
+            // The user folder already exists with this spelling. Composing the accent
+            // could silently select a different profile on a matching-by-code-unit volume.
+            string local = IOPath.Combine(temporary.FullName, "Jose\u0301", "AppData", "Local");
+            string data = IOPath.Combine(local, "ModernFormsNext", "Data", "reader");
+            string cache = IOPath.Combine(local, "ModernFormsNext", "Cache", "reader");
+            Directory.CreateDirectory(data);
+            File.WriteAllText(IOPath.Combine(data, "existing"), "witness");
+
+            var roots = AppPrivateDirectories.Resolve("reader", new SyntheticProfile(local));
+            Assert.True(string.Equals(data, roots.Data, StringComparison.Ordinal));
+            Assert.True(string.Equals(cache, roots.Cache, StringComparison.Ordinal));
+            Assert.Equal("witness", File.ReadAllText(IOPath.Combine(roots.Data, "existing")));
+            Assert.False(Directory.Exists(cache));
+        }
+        finally { temporary.Delete(true); }
+    }
+
     private sealed class WindowsFactAttribute : FactAttribute
     {
         public WindowsFactAttribute()

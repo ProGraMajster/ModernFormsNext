@@ -20,6 +20,7 @@ public interface IAppPrivateStorageProvider
 /// <remarks>
 /// Keep the result with the application session. Lookup does not create application directories,
 /// check access, transfer data or change the UI. The OS can provision its own parent directories.
+/// Parent names retain their Unicode spelling. Comparison also checks NFC equivalents.
 /// Path isolation is lexical and does not protect against links or other processes.
 /// </remarks>
 /// <example>
@@ -68,9 +69,9 @@ public sealed class AppPrivateDirectories
             var (data, cache) = provider.GetParents();
             string first = Parent(data);
             string second = Parent(cache);
-            // Include the separator so sibling names such as data and database remain valid.
-            if (first.StartsWith(second, StringComparison.OrdinalIgnoreCase) ||
-                second.StartsWith(first, StringComparison.OrdinalIgnoreCase))
+            // Normalizing an actual profile path could select a different directory.
+            // Use NFC copies only to catch additional aliases on normalizing file systems.
+            if (Overlap(first, second) || Overlap(first.Normalize(), second.Normalize()))
                 throw new InvalidOperationException();
 
             return new(first + identity, second + identity);
@@ -96,6 +97,11 @@ public sealed class AppPrivateDirectories
         }
     }
 
+    // Parent includes the separator so siblings such as data and database remain valid.
+    private static bool Overlap(string first, string second) =>
+        first.StartsWith(second, StringComparison.OrdinalIgnoreCase) ||
+        second.StartsWith(first, StringComparison.OrdinalIgnoreCase);
+
     private static string Parent(string? path)
     {
         // Validate components directly. Expanding short paths can consult the file system,
@@ -109,7 +115,7 @@ public sealed class AppPrivateDirectories
             throw new ArgumentException();
 
         string full = IOPath.TrimEndingDirectorySeparator(path);
-        if (full.Length <= root.Length || !full.IsNormalized() || path.Any(char.IsControl) ||
+        if (full.Length <= root.Length || path.Any(char.IsControl) ||
             path.Contains(separator == '/' ? '\\' : '/'))
             throw new ArgumentException();
 

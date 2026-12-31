@@ -78,13 +78,14 @@ bypass platform selection for that call. An explicit provider remains caller-own
 For a headless session set `host.Services.PrivateStorage.Provider` before use. Its default
 is unavailable and host disposal revokes the override.
 
-Use fully qualified local parents in Unicode NFC with native separators. One trailing
+Use fully qualified local parents with native separators. One trailing
 separator is optional. Repeated separators, control characters, colons outside the drive
 prefix, dot segments, trailing dots or spaces, device names, volume roots and UNC/device
-prefixes are rejected. A provider must return the actual canonical spelling. Never
-normalize a path to point at a different directory. Equal and nested parents are rejected
-using ordinal case-insensitive comparison even on case-sensitive hosts. The check compares
-path text only. Providers must avoid filesystem aliases including short names, junctions,
+prefixes are rejected. The resolver preserves the original Unicode spelling of each
+directory name, including decomposed accents in a profile. It rejects equal or nested
+parents using ordinal case-insensitive comparisons of both the original paths and NFC
+copies, even on case-sensitive hosts. Only the original spelling is used for returned paths.
+These comparisons inspect path text only. Providers must avoid filesystem aliases including short names, junctions,
 symbolic links and Unicode aliases, and supply trusted locations. A later filesystem
 change can invalidate isolation. Never infer that recursive deletion or untrusted child
 paths are safe.
