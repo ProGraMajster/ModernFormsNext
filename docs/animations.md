@@ -354,13 +354,22 @@ The original `Easings` methods retain their float arithmetic. In particular
 
 Back and elastic can travel outside the endpoint interval. Bounce reverses inside
 it. The scheduler preserves finite overshoot, so rotation and translation can go
-past the target. Fades use the control's 0–1 opacity limits. Layout rectangles,
-visual-state opacity and border widths, press multipliers, ripple radius and
-parameterized recipe scale constrain progress to the endpoint interval. For example,
-`Back:Out:4` gives 1.375 halfway through a move. A layout transition shrinking
-from 160 to 10 logical pixels therefore presents width 10 at that instant.
-For a custom positive dimension, clip progress in its own interpolator before
-computing the width. Signed code-first scale remains available for reflection.
+past the target. Fades use the control's 0–1 opacity limits. A custom easing returning
+1.1 can carry a layout X coordinate from 0 past 100 to 110, expand a ripple or
+produce a positive press multiplier outside the endpoint interval.
+
+- Layout preserves motion per component. A negative or unrepresentable size or an
+  edge outside integer invalidation coordinates falls back to the corresponding
+  starting component for undershoot or target component for overshoot. For example,
+  halfway through `Back:Out:4`, moving X from 0 to 100 while shrinking width from
+  160 to 10 gives X 137.5 and width 10.
+- Visual-state widths stop at zero and opacity stays in 0–1. Radius and text
+  metrics retain bounded progress. Press falls back to its requested multiplier
+  when interpolation would produce a nonpositive or nonfinite value.
+- Ripples skip nonpositive or overflowing radii. A direct `EasingCurve.Sample`
+  binding with fixed radius also caps the wave at that radius. Parameterized
+  recipe scale stays between its endpoints. Signed code-first scale remains
+  available for reflection.
 
 The shared scheduler owns time, replacement, lifetime and reduced motion. Changing
 an options object leaves active runs unchanged. Start a replacement from the

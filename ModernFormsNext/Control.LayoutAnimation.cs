@@ -480,7 +480,7 @@ public partial class Control
                         RectangleF previous = state.Current;
                         RectangleF current = frame.Progress >= 1f
                             ? targetPresentation
-                            : AnimationInterpolators.RectangleF.Interpolate(from, targetPresentation, Math.Clamp(easedProgress, 0f, 1f));
+                            : InterpolatePresentation(from, targetPresentation, easedProgress);
                         state.Current = current;
                         if (frame.Progress >= 1f)
                         {
@@ -548,6 +548,24 @@ public partial class Control
         var current = new RectangleF(logical.X, logical.Y, logical.Width, logical.Height);
         Properties.SetObject(s_layoutPresentationStateProperty, null);
         InvalidatePresentationChange(previous, current);
+    }
+
+    private static RectangleF InterpolatePresentation(RectangleF from, RectangleF to, float progress)
+    {
+        var current = AnimationInterpolators.RectangleF.Interpolate(from, to, progress);
+        if (progress is >= 0f and <= 1f)
+            return current;
+
+        // Preserve extrapolation independently on each channel. An inverted width must
+        // not stop the X motion. Invalidation eventually converts all edges to Int32.
+        RectangleF endpoint = progress < 0 ? from : to;
+        if (!(current.Width >= 0 && current.Width < int.MaxValue)) current.Width = endpoint.Width;
+        if (!(current.Height >= 0 && current.Height < int.MaxValue)) current.Height = endpoint.Height;
+        if (!(current.Left >= int.MinValue && current.Right < int.MaxValue)) current.X = endpoint.X;
+        if (!(current.Top >= int.MinValue && current.Bottom < int.MaxValue)) current.Y = endpoint.Y;
+        if (current.Right >= int.MaxValue) current.Width = endpoint.Width;
+        if (current.Bottom >= int.MaxValue) current.Height = endpoint.Height;
+        return current;
     }
 
     private void InvalidatePresentationChange(RectangleF previous, RectangleF current)

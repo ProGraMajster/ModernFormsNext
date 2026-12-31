@@ -110,7 +110,8 @@ public sealed class LayoutTransition
     /// </summary>
     /// <remarks>
     /// The function follows the same finite-result contract as <see cref="AnimationOptions.Easing"/>.
-    /// Presentation progress is clipped to [0, 1] to prevent inverted or unbounded rectangles.
+    /// Finite overshoot is preserved. An extrapolated negative dimension or an edge outside
+    /// the integer invalidation range falls back to the corresponding endpoint component.
     /// Built-in functions from <see cref="Easings"/> are recommended. Delegate-valued easing is
     /// hidden from ordinary property-grid serialization. The Designer's transition editor stores
     /// only stable built-in easing identifiers, without serializing or executing application delegates.
