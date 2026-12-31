@@ -5,7 +5,9 @@ namespace ModernFormsNext;
 
 public sealed partial class PieMenu
 {
-    private RingLayout Display => press?.View ?? Measure();
+    // Retain the layout in the original DPI, converting directly from that snapshot
+    // on each transition to avoid accumulating rounding drift.
+    private RingLayout Display => press is { } held ? held.View.Rescale(held.Dpi, DeviceDpi) : Measure();
     private string Caption(int action) => action switch
     {
         Toggle => ListMode ? "Ring" : "List",

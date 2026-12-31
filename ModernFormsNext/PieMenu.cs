@@ -28,16 +28,16 @@ public sealed partial class PieMenu : Control
     private Control? origin;
     private int inner = 28, outer = 120;
     private double start = -90, sweep = 360, gap = 2;
-    private bool listMode, invoking;
-    private long revision;
+    private bool listMode, invoking, retiring;
+    private long revision, session;
     private int changingItems;
     private int preview = None, first;
     private Press? press;
 
-    private sealed record Press(int Id, PointerDeviceKind Kind, RingLayout View, int Action);
+    private sealed record Press(int Id, PointerDeviceKind Kind, RingLayout View, int Dpi, int Action);
     private MenuItemCollection Current => level.Items;
     private Sector[] Sectors => sectors ??= Divide(Current, SweepAngle, GapAngle);
-    private bool Active => changingItems == 0 && !IsDisposed && !Disposing && Enabled && Visible;
+    private bool Active => changingItems == 0 && !retiring && !IsDisposed && !Disposing && Enabled && Visible;
 
     /// <summary>Creates a visible 280 by 320 logical pixel palette with an empty root ring.</summary>
     public PieMenu() => level = root = new MenuRootItem(this);
@@ -51,7 +51,7 @@ public sealed partial class PieMenu : Control
     public event EventHandler<PieMenuSelectingEventArgs>? Selecting;
 
     /// <summary>Gets the root commands. Each child's items form its next ring.</summary>
-    /// <value>A non-null runtime collection. Use a distinct item per position and an acyclic tree.</value>
+    /// <value>A non-null runtime collection. Insert only detached, acyclic trees of distinct live items.</value>
     /// <remarks>Disposing the palette disposes attached items. Removed items, images and commands belong to the caller.</remarks>
     [Browsable(false), DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
     public MenuItemCollection Items => root.Items;
@@ -116,31 +116,35 @@ public sealed partial class PieMenu : Control
 
     /// <summary>Shows and focuses the root ring, clamping its center inside the area above the footer.</summary>
     /// <param name="location">Requested center in control-local logical pixels. The control itself stays in place.</param>
-    /// <remarks>Remembers the prior focus owner for close. Never activates an item or adopts an existing pointer.</remarks>
+    /// <remarks>Remembers the prior focus owner for close. A newer Open or Close during notification takes precedence. Never activates an item or adopts an existing pointer.</remarks>
     /// <exception cref="ObjectDisposedException">The palette is disposed.</exception>
     public void Open(Point location)
     {
-        ObjectDisposedException.ThrowIf(IsDisposed || Disposing, this);
-        if (!Focused) origin = GetFocusScope().Owner;
+        ObjectDisposedException.ThrowIf(retiring || IsDisposed || Disposing, this);
+        long opening = ++session;
+        if (GetFocusScope().Owner is { } owner && owner != this) origin = owner;
         anchor = location;
         level = root;
         ItemsChanged();
-        long token = revision;
+        if (session != opening || IsDisposed || Disposing) return;
         Visible = true;
-        if (revision == token && Active) Select();
+        if (session == opening && CanSelect && !IsDisposed && !Disposing) Select();
     }
 
     /// <summary>Cancels the session, hides the palette and returns focus to a still eligible origin.</summary>
     /// <remarks>Idempotent. The configured items, geometry and view preference are retained.</remarks>
     public void Close()
     {
-        if (IsDisposed || Disposing) return;
+        if (retiring || IsDisposed || Disposing) return;
+        long closing = ++session;
         var previous = origin;
         bool restore = Focused;
-        origin = null;
         level = root;
         ItemsChanged();
+        if (session != closing || IsDisposed || Disposing) return;
         Visible = false;
+        if (session != closing || IsDisposed || Disposing) return;
+        origin = null;
         if (restore && !Visible && previous is { IsDisposed: false, CanSelect: true } &&
             previous.GetFocusScope() == GetFocusScope() && GetFocusScope().Owner is null)
             previous.Select();
@@ -166,20 +170,26 @@ public sealed partial class PieMenu : Control
 
         public void Dispose()
         {
-            if (menu != null && --menu.changingItems == 0) menu.ItemsChanged();
+            if (menu == null) return;
+            // Invalidate is synchronous. Keep dispatch barred through the last observer,
+            // including observers that request a new session or throw.
+            try { if (menu.changingItems == 1) menu.ItemsChanged(); }
+            finally { menu.changingItems--; }
         }
     }
 
     internal void ItemsChanged()
     {
-        if (IsDisposed || Disposing || root is null) return;
+        if (retiring || IsDisposed || Disposing || root is null) return;
         revision++;
         if (!Attached(level)) level = root;
         sectors = null;
         first = 0;
         preview = None;
         CancelPress();
-        Invalidate();
+        changingItems++;
+        try { Invalidate(); }
+        finally { changingItems--; }
     }
 
     private bool Attached(MenuItem? item)
@@ -202,12 +212,20 @@ public sealed partial class PieMenu : Control
         Preview(None);
     }
 
-    private void Preview(int index)
+    private void Preview(int index, int? page = null)
     {
-        if (preview == index) return;
+        if (preview == index && page == null) return;
+        var old = Display;
+        if (page != null) first = page.Value;
         preview = index;
+        var current = Display;
+        first = current.Top;
+        bool reorder = current.List && old.Top != current.Top;
+        if (reorder) revision++;
+        long token = revision;
         Invalidate();
-        NotifyAccessibilityClients(AccessibleEvents.Selection);
+        if (reorder && revision == token) NotifyAccessibilityClients(AccessibleEvents.Reorder);
+        if (index >= 0 && revision == token && preview == index) NotifyAccessibilityClients(AccessibleEvents.Selection);
     }
 
     internal override void RefreshRoutedCommandSource() => root?.RefreshCommandContext();
@@ -251,13 +269,14 @@ public sealed partial class PieMenu : Control
     /// <param name="disposing">True for explicit disposal. Borrowed images and commands remain caller-owned.</param>
     protected override void Dispose(bool disposing)
     {
-        if (disposing)
-        {
-            revision++;
-            press = null;
-            origin = null;
-            root?.Dispose();
-        }
-        base.Dispose(disposing);
+        if (!disposing) { base.Dispose(false); return; }
+        if (retiring) return;
+        retiring = true;
+        session++;
+        revision++;
+        press = null;
+        origin = null;
+        try { root?.Dispose(); }
+        finally { base.Dispose(true); }
     }
 }

@@ -45,7 +45,7 @@ namespace ModernFormsNext
             set
             {
                 ObjectDisposedException.ThrowIf(disposed, this);
-                if (!ReferenceEquals(commandSource?.Command, value)) (OwnerControl as PieMenu)?.ItemsChanged();
+                using var change = new PieMenu.ItemChange(ReferenceEquals(commandSource?.Command, value) ? null : Palette);
                 (commandSource ??= new(this)).Command = value;
             }
         }
@@ -62,7 +62,7 @@ namespace ModernFormsNext
             set
             {
                 ObjectDisposedException.ThrowIf(disposed, this);
-                if (!ReferenceEquals(commandSource?.Parameter, value)) (OwnerControl as PieMenu)?.ItemsChanged();
+                using var change = new PieMenu.ItemChange(ReferenceEquals(commandSource?.Parameter, value) ? null : Palette);
                 (commandSource ??= new(this)).Parameter = value;
             }
         }
@@ -80,12 +80,17 @@ namespace ModernFormsNext
             set
             {
                 ObjectDisposedException.ThrowIf(disposed, this);
-                if (!ReferenceEquals(commandSource?.Target, value)) (OwnerControl as PieMenu)?.ItemsChanged();
+                using var change = new PieMenu.ItemChange(ReferenceEquals(commandSource?.Target, value) ? null : Palette);
                 (commandSource ??= new(this)).Target = value;
             }
         }
 
         private Control? LogicalOwnerControl => this is MenuRootItem root ? root.Control : Parent?.LogicalOwnerControl;
+        internal PieMenu? Palette => LogicalOwnerControl as PieMenu;
+        // Ordinary menus permit aliases. Parent alone cannot prove detachment
+        // after one of several references is removed.
+        internal int CollectionReferences { get; set; }
+        internal bool DisposedLocally => disposed;
         internal MenuDropDown? CommandContextOwner => LogicalOwnerControl as MenuDropDown;
         private Control? CommandContext => LogicalOwnerControl is MenuDropDown popup ? popup.CommandContext : LogicalOwnerControl;
         bool ICommandBindingTargetProvider.IsCommandSourceDisposed => IsDisposedItem;
@@ -98,7 +103,7 @@ namespace ModernFormsNext
         {
             if (commandEnabled == value) return;
             commandEnabled = value;
-            (OwnerControl as PieMenu)?.ItemsChanged();
+            using var change = new PieMenu.ItemChange(Palette);
             OwnerControl?.Invalidate();
             OwnerControl?.NotifyAccessibilityClients(Accessibility.AccessibleEvents.StateChange);
         }
@@ -121,7 +126,7 @@ namespace ModernFormsNext
         {
             if (disposed) return;
             disposed = true;
-            (OwnerControl as PieMenu)?.ItemsChanged();
+            using var change = new PieMenu.ItemChange(Palette);
             commandSource?.Dispose();
             if (items is not null)
                 foreach (var item in items.ToArray()) item.Dispose();
@@ -174,7 +179,7 @@ namespace ModernFormsNext
                     return;
 
                 checkedState = value;
-                (OwnerControl as PieMenu)?.ItemsChanged();
+                using var change = new PieMenu.ItemChange(Palette);
                 OwnerControl?.Invalidate (Bounds);
                 OwnerControl?.NotifyAccessibilityClients(Accessibility.AccessibleEvents.StateChange);
             }
@@ -188,7 +193,7 @@ namespace ModernFormsNext
             set {
                 if (enabled != value) {
                     enabled = value;
-                    (OwnerControl as PieMenu)?.ItemsChanged();
+                    using var change = new PieMenu.ItemChange(Palette);
                     OwnerControl?.Invalidate ();
                     OwnerControl?.NotifyAccessibilityClients(Accessibility.AccessibleEvents.StateChange);
                 }
@@ -267,7 +272,7 @@ namespace ModernFormsNext
             {
                 if (ReferenceEquals(field, value)) return;
                 field = value;
-                (OwnerControl as PieMenu)?.ItemsChanged();
+                using var change = new PieMenu.ItemChange(Palette);
             }
         }
 
@@ -340,11 +345,16 @@ namespace ModernFormsNext
             get => parent;
             internal set {
                 if (ReferenceEquals(parent, value)) return;
-                parent = value;
-                // A previously displayed popup is only a rendering host, not a logical owner.
-                ParentControl = null;
+                LinkParent(value);
                 RefreshCommandContext();
             }
+        }
+
+        // Publish both sides of a palette edit before invoking command callbacks.
+        internal void LinkParent(MenuItem? value)
+        {
+            parent = value;
+            ParentControl = null;
         }
 
         // The control this MenuItem is parented to, for example a MenuDropDown or a Menu
@@ -378,9 +388,10 @@ namespace ModernFormsNext
         /// <summary>
         /// Shows this menu items drop down, if any.
         /// </summary>
+        /// <remarks>A <see cref="PieMenu"/> displays child items in place and ignores this call.</remarks>
         public void ShowDropDown ()
         {
-            if (HasItems && OwnerControl != null) {
+            if (HasItems && Palette == null && OwnerControl != null) {
                 dropdown = dropdown ??= new MenuDropDown (this);
 
                 var dropdown_location = Point.Empty;
@@ -408,7 +419,7 @@ namespace ModernFormsNext
                     return;
 
                 text = value;
-                (OwnerControl as PieMenu)?.ItemsChanged();
+                using var change = new PieMenu.ItemChange(Palette);
                 OwnerControl?.Invalidate();
                 OwnerControl?.NotifyAccessibilityClients(Accessibility.AccessibleEvents.NameChange);
             }

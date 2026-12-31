@@ -96,9 +96,20 @@ public sealed partial class PieMenu
         internal Rectangle Button(int action)
         {
             int index = Toggle - action;
-            if (Rtl) index = 3 - index;
-            return Rectangle.FromLTRB((Width * index + 3) / 4, Footer,
-                (Width * (index + 1) + 3) / 4, Height);
+            // Mirror the rounded edges, not the ordinal. Odd widths allocate the
+            // remainder to different buttons when the rounding order is reversed.
+            int left = (int)(((long)Width * index + 3) / 4);
+            int right = (int)(((long)Width * (index + 1) + 3) / 4);
+            return Rtl ? Rectangle.FromLTRB(Width - right, Footer, Width - left, Height)
+                : Rectangle.FromLTRB(left, Footer, right, Height);
+        }
+
+        internal RingLayout Rescale(int from, int to)
+        {
+            if (from == to) return this;
+            int Scale(int pixels) => (int)Math.Round((double)pixels * to / from);
+            return new(Scale(Width), Scale(Height), new(Scale(Center.X), Scale(Center.Y)),
+                Scale(Inner), Scale(Outer), Rtl, List, Math.Max(1, Scale(Row)), Rows, Top, Scale(Footer));
         }
     }
 

@@ -25,7 +25,7 @@ public sealed class PieMenuItem : MenuItem
                 throw new ArgumentOutOfRangeException(nameof(value));
             if (weight == value) return;
             weight = value;
-            (AccessibilityOwnerControl as PieMenu)?.ItemsChanged();
+            using var change = new PieMenu.ItemChange(Palette);
         }
     }
 }

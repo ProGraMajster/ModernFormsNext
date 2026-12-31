@@ -25,7 +25,7 @@ public sealed partial class PieMenu
         // into a different command, even if the anchor would now be clamped differently.
         var layout = Measure();
         int action = Hit(layout, e.Location);
-        press = new(e.PointerId, e.PointerKind, layout, action);
+        press = new(e.PointerId, e.PointerKind, layout, DeviceDpi, action);
         Preview(action);
     }
 
@@ -36,7 +36,7 @@ public sealed partial class PieMenu
         base.OnMouseMove(e);
         if (token != revision || !Active || (press != null && !Owns(e))) return;
         if (press != null && !Capture) { CancelPress(); return; }
-        Preview(Hit(press?.View ?? Measure(), e.Location, preview));
+        Preview(Hit(Display, e.Location, preview));
     }
 
     /// <inheritdoc/>
@@ -60,10 +60,11 @@ public sealed partial class PieMenu
     {
         if (!Owns(e) || e.Button != MouseButtons.Left) { base.OnMouseUp(e); return; }
         var gesture = press!;
+        var held = Display;
         press = null;
         long token = revision;
-        int raw = Hit(gesture.View, e.Location);
-        int target = Hit(gesture.View, e.Location, preview);
+        int raw = Hit(held, e.Location);
+        int target = Hit(held, e.Location, preview);
         // Hysteresis cannot make a disabled neighbor a shortcut for an enabled item.
         if (raw >= 0 && !Current[raw].Enabled) target = None;
         Preview(None);
@@ -123,7 +124,6 @@ public sealed partial class PieMenu
         if ((uint)index >= Current.Count) return;
         if (!Measure().List && Sectors[index].Span <= 0) ListMode = true;
         Preview(index);
-        first = Measure().Top;
     }
 
     private void Back()
@@ -147,10 +147,9 @@ public sealed partial class PieMenu
             case Next:
                 var layout = Measure();
                 if (!layout.List || Current.Count == 0) return false;
-                first = Math.Clamp(layout.Top + (index == Next ? layout.Rows : -layout.Rows),
+                int page = Math.Clamp(layout.Top + (index == Next ? layout.Rows : -layout.Rows),
                     0, Math.Max(0, Current.Count - layout.Rows));
-                Move(first);
-                NotifyAccessibilityClients(AccessibleEvents.Reorder);
+                Preview(page, page);
                 return true;
         }
         if ((uint)index >= Current.Count || Current[index] is MenuSeparatorItem || !Current[index].Enabled)

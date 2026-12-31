@@ -56,8 +56,12 @@ namespace ModernFormsNext
         /// <summary>
         /// Initializes a new instance of the MenuDropDown class with the provided root MenuItem.
         /// </summary>
+        /// <param name="root">The borrowed root whose children will be displayed.</param>
+        /// <exception cref="InvalidOperationException">The root belongs to an in-place <see cref="PieMenu"/>.</exception>
         public MenuDropDown (MenuItem root) : base (root)
         {
+            if (root.Palette != null)
+                throw new InvalidOperationException("A PieMenu renders its own nested levels.");
             Dock = DockStyle.Fill;
 
             foreach (var item in Items)
