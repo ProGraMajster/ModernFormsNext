@@ -89,6 +89,15 @@ see the new active surface. `ViewChanged` follows focus transfer for the current
 request. An observer may supersede pending notifications. Hiding, disabling,
 reparenting or disposing the host retires the pending request.
 
+A failed reveal restores the hidden scroll offset while the same source and
+presentation remain current. Once visibility and selection commit, an observer
+failure leaves that state in place. The host completes independent pointer,
+visibility, layout, selection and focus cleanup, then propagates the first
+callback error. An earlier failure suppresses the final `ViewChanged` event.
+A nested switch takes ownership even when it returns to the same view.
+A throwing cancellation observer cannot prevent the default-view reset or
+the host's own disposal and fade cleanup.
+
 ## Platform support
 
 Windows is primary. Android is experimental. Both support the buttons, touch,
@@ -105,6 +114,7 @@ callbacks at runtime. The Designer does not serialize or execute them.
 ## Accessibility and practical considerations
 
 Only the active collection and both action buttons appear under the host.
+A hidden or sensitive ancestor also blocks retained item and button actions.
 Ctrl+PageUp opens the overview. Ctrl+PageDown returns to detail. Enter, Space,
 a tap or the Invoke action on a group opens its mapped record. Provide
 accessible names in custom templates. Keep the item height large enough for

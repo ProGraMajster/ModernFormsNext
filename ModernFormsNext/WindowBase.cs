@@ -430,6 +430,14 @@ namespace ModernFormsNext
             return rejected;
         }
 
+        // A captured subtree can disappear before button-up. The release must not click
+        // whichever control happens to occupy those coordinates after a surface switch.
+        internal void RejectPendingPointerReleases()
+        {
+            rejectedPointerButtons |= pendingPointerButtons;
+            pendingPointerButtons = MouseButtons.None;
+        }
+
         private void RoutePointerDown(MouseEventArgs e)
         {
             pendingPointerButtons |= e.Button;
@@ -462,8 +470,7 @@ namespace ModernFormsNext
                         // Platform capture loss replaces the missing mouse-up transition. Route it
                         // to the logical capture owner so a control can resolve its own gesture.
                         // Retire the buttons first so cleanup callbacks can start a fresh press.
-                        rejectedPointerButtons |= pendingPointerButtons;
-                        pendingPointerButtons = MouseButtons.None;
+                        RejectPendingPointerReleases();
                         adapter.CancelCapturedPointerInteractionsInSubtree();
                         break;
                     case RawPointerEventType.LeftButtonDown:

@@ -6,7 +6,7 @@ using Xunit;
 
 namespace ModernFormsNext.Testing.Tests;
 
-public sealed class SemanticZoomTests
+public sealed partial class SemanticZoomTests
 {
     [Theory]
     [InlineData(1d)]

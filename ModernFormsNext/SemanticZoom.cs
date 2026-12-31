@@ -1,3 +1,4 @@
+using System.Runtime.ExceptionServices;
 using System.Collections;
 using System.ComponentModel;
 using System.Drawing;
@@ -67,7 +68,8 @@ public sealed class SemanticZoom : Control
     private CancellationTokenSource? pending;
     private AnimationHandle? animation;
     private int duration;
-    private long revision;
+    private long revision, presentation;
+    private bool closing;
     private SemanticZoomView initial;
 
     /// <summary>Creates empty detail and overview slots with immediate transitions.</summary>
@@ -83,7 +85,7 @@ public sealed class SemanticZoom : Control
 
     private Button AddAction(string text, SemanticZoomView view, Keys key)
     {
-        var button = Controls.AddImplicitControl(new Button { Text = text, AccessibleName = text });
+        var button = Controls.AddImplicitControl(new NavigationButton { Text = text, AccessibleName = text });
         button.Click += (_, _) => Request(view);
         InputBindings.Add(new KeyBinding(new DelegateCommand(() => Request(view)), new(key, KeyModifiers.Control)));
         return button;
@@ -105,7 +107,8 @@ public sealed class SemanticZoom : Control
 
     /// <summary>Gets or sets the initial surface. Defaults to detail.</summary>
     /// <remarks>Configuration immediately resets presentation without mapping, selection, focus transfer or change events.
-    /// For interactive navigation use <see cref="ChangeViewAsync"/>.</remarks>
+    /// A throwing cancellation observer does not prevent the reset. The first failure propagates
+    /// after cleanup. For interactive navigation use <see cref="ChangeViewAsync"/>.</remarks>
     /// <exception cref="ArgumentOutOfRangeException">The view is undefined.</exception>
     [DefaultValue(SemanticZoomView.Detail)]
     public SemanticZoomView DefaultView
@@ -115,9 +118,12 @@ public sealed class SemanticZoom : Control
         {
             Verify(value);
             initial = value;
-            long stamp = Retire();
+            var completion = new Completion();
+            long stamp = Retire(completion);
             if (stamp == revision && !IsDisposed && ActiveView != value)
-                Present(value, -1);
+                Present(value, -1, completion);
+            else if (stamp == revision && !IsDisposed) StopFade(completion);
+            completion.ThrowIfFailed();
         }
     }
 
@@ -141,6 +147,7 @@ public sealed class SemanticZoom : Control
     public event EventHandler<SemanticZoomChangingEventArgs>? ViewChanging;
 
     /// <summary>Raised after selection, visibility and focus transfer for a successful current request.</summary>
+    /// <remarks>An exception in this event leaves the new surface committed and faults the task.</remarks>
     public event EventHandler? ViewChanged;
 
     /// <summary>Installs both directions of the application index and retires pending lookups.</summary>
@@ -191,19 +198,49 @@ public sealed class SemanticZoom : Control
         Retire();
     }
 
-    private long Retire()
+    // Complete independent obligations after the commit point. Cancellation and scroll
+    // infrastructure can wrap a callback repeatedly. Preserve its original stack and identity.
+    private sealed class Completion
+    {
+        private ExceptionDispatchInfo? failure;
+        internal void Run(Action action)
+        {
+            try { action(); }
+            catch (Exception error)
+            {
+                while (error is AggregateException { InnerExceptions.Count: > 0 } aggregate)
+                    error = aggregate.InnerExceptions[0];
+                failure ??= ExceptionDispatchInfo.Capture(error);
+            }
+        }
+
+        internal bool Failed => failure is not null;
+        internal void ThrowIfFailed() => failure?.Throw();
+    }
+
+    private long Retire(Completion? completion = null)
     {
         long stamp = ++revision;
         var previous = Interlocked.Exchange(ref pending, null);
-        // A background failure can finish and dispose its linked source concurrently.
-        try { previous?.Cancel(); }
-        catch (ObjectDisposedException) when (previous is not null) { }
+        if (previous is null) return stamp;
+        var result = completion ?? new Completion();
+        result.Run(() =>
+        {
+            // A background failure can finish and dispose its linked source concurrently.
+            try { previous.Cancel(); }
+            catch (ObjectDisposedException) { }
+        });
+        if (completion is null && result.Failed)
+        {
+            if (revision == stamp && !IsDisposed) StopFade(result);
+            result.ThrowIfFailed();
+        }
         return stamp;
     }
 
     private void Verify(SemanticZoomView view)
     {
-        ObjectDisposedException.ThrowIf(IsDisposed || Disposing, this);
+        ObjectDisposedException.ThrowIf(IsDisposed || Disposing || closing, this);
         GetFocusScope().VerifyAccess();
         if (!Enum.IsDefined(view)) throw new ArgumentOutOfRangeException(nameof(view));
     }
@@ -216,7 +253,12 @@ public sealed class SemanticZoom : Control
     /// <remarks>Uses the selection, or the first record if none is selected. Without mapping, restores the
     /// destination selection or first row. The target must be realized in the viewport before publication.
     /// A selection or focus callback can supersede subsequent notifications. Input-triggered faults are
-    /// reported to the UI dispatcher. No pinch gesture is required.</remarks>
+    /// reported to the UI dispatcher. No pinch gesture is required.
+    /// Before commitment a failed reveal restores the hidden offset if the same source and presentation
+    /// are still current. After commitment the host finishes independent capture, visibility, selection,
+    /// layout and focus work even if an observer throws. The first callback failure faults the task.
+    /// A newer presentation stops old notifications, even when it returns to the same surface.
+    /// <see cref="ViewChanged"/> is skipped if an earlier publication step failed.</remarks>
     /// <exception cref="ArgumentOutOfRangeException">The requested view is undefined.</exception>
     public async Task<bool> ChangeViewAsync(SemanticZoomView destination, CancellationToken cancellationToken = default)
     {
@@ -235,6 +277,7 @@ public sealed class SemanticZoom : Control
         using var request = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         pending = request;
         var token = request.Token;
+        bool committed = false;
         bool Current() => !token.IsCancellationRequested && revision == stamp && lifetime.IsCurrent && Available &&
             source.ItemsGeneration == sourceVersion && target.ItemsGeneration == targetVersion &&
             source.SelectedIndex == selected && source.Visible && !target.Visible;
@@ -250,21 +293,37 @@ public sealed class SemanticZoom : Control
             }
             if (resolution.ReadIndex() is not int index || !Current() || (uint)index >= (uint)target.ItemCount ||
                 !target.VirtualizationEnabled) return false;
-            target.ScrollToItem(index);
-            if (!Current() || target.GetItemContainer(index) is not { DesiredVisibility: true, Enabled: true } row ||
+            var completion = new Completion();
+            int x = target.HorizontalScrollProperties.Value, y = target.VerticalScrollProperties.Value;
+            long priorPresentation = presentation;
+            completion.Run(() => target.ScrollToItem(index));
+            if (completion.Failed || !Current() || target.GetItemContainer(index) is not { DesiredVisibility: true, Enabled: true } row ||
                 !target.TryGetCurrentItemIndex(row, out int bound) || bound != index ||
-                !target.LogicalScrollViewport.IntersectsWith(row.Bounds)) return false;
+                !target.LogicalScrollViewport.IntersectsWith(row.Bounds))
+            {
+                // A failing reveal may already have moved one or both scrollbars. Never
+                // replay old offsets into a replaced source or a newer presentation.
+                bool Restore() => lifetime.IsCurrent && !target.IsDisposed && target.Parent == this &&
+                    target.ItemsGeneration == targetVersion && presentation == priorPresentation && !target.Visible;
+                if (Restore()) completion.Run(() => target.HorizontalScrollProperties.Value = x);
+                if (Restore()) completion.Run(() => target.VerticalScrollProperties.Value = y);
+                if (Restore()) completion.Run(target.PerformLayout);
+                completion.ThrowIfFailed();
+                return false;
+            }
             pending = null;
-            Present(destination, index);
-            if (revision != stamp || !lifetime.IsCurrent || !Available || target.SelectedIndex != index ||
-                target.ItemsGeneration != targetVersion) return true;
-            if (duration > 0 && !AnimationScheduler.Default.Policy.ShouldCompleteImmediately)
-                animation = target.Animate("SemanticZoom", TimeSpan.FromMilliseconds(duration),
-                    progress => target.Opacity = 0.65f + 0.35f * progress);
-            if (revision == stamp && (focus.Version == focusVersion || focus.Owner is null) &&
+            committed = true;
+            Present(destination, index, completion);
+            bool StillCurrent() => revision == stamp && lifetime.IsCurrent && Available && Active == target &&
+                target.SelectedIndex == index && target.ItemsGeneration == targetVersion;
+            if (StillCurrent() && !completion.Failed && duration > 0 && !AnimationScheduler.Default.Policy.ShouldCompleteImmediately)
+                completion.Run(() => animation = target.Animate("SemanticZoom", TimeSpan.FromMilliseconds(duration),
+                    progress => target.Opacity = 0.65f + 0.35f * progress));
+            if (StillCurrent() && (focus.Version == focusVersion || focus.Owner is null) &&
                 row.Visible && target.GetItemContainer(index) == row && target.LogicalScrollViewport.IntersectsWith(row.Bounds))
-                row.Select();
-            if (revision == stamp && lifetime.IsCurrent && Available) ViewChanged?.Invoke(this, EventArgs.Empty);
+                completion.Run(() => row.Select());
+            if (StillCurrent() && !completion.Failed) completion.Run(() => ViewChanged?.Invoke(this, EventArgs.Empty));
+            completion.ThrowIfFailed();
             return true;
         }
 
@@ -282,38 +341,63 @@ public sealed class SemanticZoom : Control
             if (token.IsCancellationRequested) return false;
             return await dispatcher.InvokeAsync(() => Finish(resolved), DispatcherPriority.Normal, token);
         }
-        catch (OperationCanceledException) when (token.IsCancellationRequested) { return false; }
+        catch (OperationCanceledException) when (!committed && token.IsCancellationRequested) { return false; }
         finally { Interlocked.CompareExchange(ref pending, null, request); }
     }
 
-    private bool Available => !IsDisposed && !Disposing && Enabled && Visible &&
+    private bool Available => !closing && !IsDisposed && !Disposing && Enabled && Visible &&
         detail is { IsDisposed: false, Enabled: true } && overview is { IsDisposed: false, Enabled: true } &&
         detail.Parent == this && overview.Parent == this;
 
-    private void Present(SemanticZoomView destination, int index)
+    private void Present(SemanticZoomView destination, int index, Completion completion)
     {
         var previous = Active;
         var next = destination == SemanticZoomView.Detail ? detail : overview;
         long generation = next.ItemsGeneration;
         bool changed = index >= 0 && next.CommitSelection(index);
+        long current = ++presentation;
         ActiveView = destination;
         previous.CommitVisible(false);
         next.CommitVisible(true);
-        StopFade();
-        previous.PublishVisible(false);
-        if (IsDisposed || Active != next) return;
-        next.PublishVisible(true);
-        if (IsDisposed || Active != next) return;
-        if (changed && next.ItemsGeneration == generation && next.SelectedIndex == index) next.PublishSelection();
-        if (!IsDisposed && Active == next) NotifyAccessibilityClients(AccessibleEvents.Reorder);
+
+        // Reference equality cannot distinguish a nested A -> B -> A -> B round trip.
+        // Stop obsolete callbacks, including any remaining visibility notifications.
+        void Step(Action action)
+        {
+            if (presentation == current && !closing && !IsDisposed && !previous.IsDisposed && !next.IsDisposed)
+                completion.Run(action);
+        }
+        if (previous.Capture)
+        {
+            FindWindow()?.RejectPendingPointerReleases();
+            Step(previous.CancelCapturedPointerInteractionsInSubtree);
+        }
+        Step(() => StopFade(completion));
+        Step(() => previous.PublishVisible(false, Step));
+        Step(() => next.PublishVisible(true, Step));
+        Step(PerformLayout);
+        if (changed && next.ItemsGeneration == generation && next.SelectedIndex == index)
+        {
+            Step(next.PublishSelection);
+            // A throwing selection observer may prevent the normal row invalidation.
+            if (completion.Failed)
+            {
+                foreach (var row in next.Controls.ToArray()) Step(row.Invalidate);
+                Step(next.PublishSelectionState);
+            }
+        }
+        Step(Invalidate);
+        Step(() => NotifyAccessibilityClients(AccessibleEvents.Reorder));
     }
 
-    private void StopFade()
+    private void StopFade(Completion completion)
     {
-        animation?.Cancel();
+        long current = presentation;
+        var previous = animation;
         animation = null;
-        if (!detail.IsDisposed) detail.Opacity = 1;
-        if (!overview.IsDisposed) overview.Opacity = 1;
+        if (previous is not null) completion.Run(previous.Cancel);
+        if (current == presentation && !detail.IsDisposed) completion.Run(() => detail.Opacity = 1);
+        if (current == presentation && !overview.IsDisposed) completion.Run(() => overview.Opacity = 1);
     }
 
     private async void Request(SemanticZoomView destination)
@@ -345,11 +429,37 @@ public sealed class SemanticZoom : Control
     /// <inheritdoc/>
     protected override AccessibleObject CreateAccessibilityInstance() => new ZoomPeer(this);
 
+    private bool Exposed
+    {
+        get
+        {
+            if (closing || IsDisposed || Disposing || !Visible) return false;
+            for (Control? current = this; current is not null; current = current.Parent)
+            {
+                var peer = current.AccessibilityObject;
+                if (peer.View == AccessibilityView.Hidden || peer.IsSensitive ||
+                    (peer.State & AccessibleStates.Protected) != 0) return false;
+            }
+            return true;
+        }
+    }
+
+    private sealed class NavigationButton : Button
+    {
+        protected override AccessibleObject CreateAccessibilityInstance() => new ButtonPeer(this);
+
+        private sealed class ButtonPeer(NavigationButton button) : ControlAccessibleObject(button)
+        {
+            public override AccessibleActions SupportedActions =>
+                Owner?.Parent is SemanticZoom { Exposed: true } ? base.SupportedActions : AccessibleActions.None;
+        }
+    }
+
     private sealed class ZoomPeer(SemanticZoom owner) : ControlAccessibleObject(owner)
     {
         protected override IEnumerable<AccessibleObject> GetAccessibilityChildren()
         {
-            if (Owner is not SemanticZoom { IsDisposed: false, Visible: true } current) yield break;
+            if (Owner is not SemanticZoom { Exposed: true } current) yield break;
             yield return current.showDetail.AccessibilityObject;
             yield return current.showOverview.AccessibilityObject;
             yield return current.Active.AccessibilityObject;
@@ -366,8 +476,10 @@ public sealed class SemanticZoom : Control
                 throw new InvalidOperationException("Change the active view through SemanticZoom.");
         }
 
+        internal void PublishSelectionState() => NotifyAccessibilityClients(AccessibleEvents.Selection);
         internal void CommitVisible(bool visible) => SetState(States.Visible, visible);
-        internal void PublishVisible(bool visible) => PublishVisibilityChange(visible);
+        internal void PublishVisible(bool visible, Action<Action> step) => PublishSurfaceVisibility(visible, step);
+        internal override bool ExposesLogicalItems => owner.Active == this && owner.Exposed;
 
         internal override bool InvokeAccessibilityItem(int index)
         {
@@ -408,25 +520,31 @@ public sealed class SemanticZoom : Control
         }
     }
 
-    private void CancelPresentation()
+    private void RetirePresentation(Action finish)
     {
-        Retire();
-        if (overview is not null) StopFade();
+        var completion = new Completion();
+        long current = ++presentation;
+        Retire(completion);
+        if (overview is not null && presentation == current) StopFade(completion);
+        completion.Run(finish);
+        completion.ThrowIfFailed();
     }
 
     /// <inheritdoc/>
-    protected override void OnParentChanged(EventArgs e) { CancelPresentation(); base.OnParentChanged(e); }
+    protected override void OnParentChanged(EventArgs e) => RetirePresentation(() => base.OnParentChanged(e));
 
     /// <inheritdoc/>
-    protected override void OnVisibleChanged(EventArgs e) { CancelPresentation(); base.OnVisibleChanged(e); }
+    protected override void OnVisibleChanged(EventArgs e) => RetirePresentation(() => base.OnVisibleChanged(e));
 
     /// <inheritdoc/>
-    protected override void OnEnabledChanged(EventArgs e) { CancelPresentation(); base.OnEnabledChanged(e); }
+    protected override void OnEnabledChanged(EventArgs e) => RetirePresentation(() => base.OnEnabledChanged(e));
 
     /// <inheritdoc/>
     protected override void Dispose(bool disposing)
     {
-        try { if (disposing && !IsDisposed) CancelPresentation(); }
-        finally { base.Dispose(disposing); }
+        if (!disposing || IsDisposed) { base.Dispose(disposing); return; }
+        if (closing) return;
+        closing = true;
+        RetirePresentation(() => base.Dispose(true));
     }
 }

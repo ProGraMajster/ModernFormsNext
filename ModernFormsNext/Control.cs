@@ -2586,27 +2586,45 @@ namespace ModernFormsNext
         {
             if (value != GetState (States.Visible)) {
                 SetState (States.Visible, value);
-                PublishVisibilityChange (value);
+                if (!value)
+                    RetireUnavailableFocus ();
+
+                // Hidden controls have no presentation surface to animate. Snap an active layout
+                // transition to its logical target so the shared scheduler does not retain idle
+                // work and showing the control later starts from current layout.
+                if (!value)
+                    ResetLayoutPresentationBounds (cancelScheduledAnimation: true);
+
+                if (Parent is not null)
+                    using (new LayoutTransaction (Parent, this, PropertyNames.Visible))
+                        OnVisibleChanged (EventArgs.Empty);
+                else
+                    OnVisibleChanged (EventArgs.Empty);
             }
         }
 
-        // Paired surfaces commit both visibility bits before notifying focus or layout observers.
-        private protected void PublishVisibilityChange (bool value)
+        // Only SemanticZoom's sealed slots use this paired publication. Both local bits are
+        // already committed. Each step can fail or reenter, so the owner guards every callback
+        // separately. Ordinary controls keep their virtual visibility and layout transaction.
+        private protected void PublishSurfaceVisibility(bool visible, Action<Action> step)
         {
-            if (!value)
-                RetireUnavailableFocus ();
-
-            // Hidden controls have no presentation surface to animate. Snap an active layout
-            // transition to its logical target so the shared scheduler does not retain idle
-            // work and showing the control later starts from current layout.
-            if (!value)
-                ResetLayoutPresentationBounds (cancelScheduledAnimation: true);
-
-            if (Parent is not null)
-                using (new LayoutTransaction (Parent, this, PropertyNames.Visible))
-                    OnVisibleChanged (EventArgs.Empty);
-            else
-                OnVisibleChanged (EventArgs.Empty);
+            if (!visible) {
+                step(RetireUnavailableFocus);
+                step(() => ResetLayoutPresentationBounds(cancelScheduledAnimation: true));
+            }
+            step(NotifyNativePresentationChanged);
+            step(CreateControl);
+            if (!visible) step(FreeBackBuffer);
+            step(() => Parent?.Invalidate());
+            step(() => (Events[s_visibleChangedEvent] as EventHandler)?.Invoke(this, EventArgs.Empty));
+            step(() => NotifyAccessibilityClients(visible ? AccessibleEvents.Show : AccessibleEvents.Hide));
+            step(() => NotifyAccessibilityClients(AccessibleEvents.StateChange));
+            foreach (var child in Controls.GetAllControls().ToArray()) {
+                step(() => {
+                    if (!child.IsDisposed && child.Parent == this) child.OnParentVisibleChanged(EventArgs.Empty);
+                });
+            }
+            if (visible) step(() => PerformLayout(this, nameof(Visible)));
         }
 
         /// <summary>
