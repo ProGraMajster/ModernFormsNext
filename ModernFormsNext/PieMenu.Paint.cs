@@ -81,10 +81,23 @@ public sealed partial class PieMenu
             if (item.Image is { } image)
             {
                 int side = Math.Min(LogicalToDeviceUnits(20), Math.Min(rect.Width / 3, rect.Height));
-                int x = view.Rtl ? rect.Right - side : rect.Left;
-                canvas.DrawBitmap(image, new Rectangle(x, rect.Top + (rect.Height - side) / 2, side, side), !item.Enabled);
-                if (!view.Rtl) rect.X += side;
-                rect.Width -= side;
+                if (!view.List && rect.Height >= side + LogicalToDeviceUnits(CurrentStyle.GetFontSize() * 2))
+                {
+                    // Use the radial label's vertical room so that an icon does not
+                    // consume the horizontal space needed by the submenu indicator.
+                    int x = rect.Left + (rect.Width - side) / 2;
+                    int y = rect.Top + rect.Height / 2 - side;
+                    canvas.DrawBitmap(image, new Rectangle(x, y, side, side), !item.Enabled);
+                    rect.Y += rect.Height / 2;
+                    rect.Height /= 2;
+                }
+                else
+                {
+                    int x = view.Rtl ? rect.Right - side : rect.Left;
+                    canvas.DrawBitmap(image, new Rectangle(x, rect.Top + (rect.Height - side) / 2, side, side), !item.Enabled);
+                    if (!view.Rtl) rect.X += side;
+                    rect.Width -= side;
+                }
             }
             string label = item.Text;
             if (item.Checked) label = "✓ " + label;

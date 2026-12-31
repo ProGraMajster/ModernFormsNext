@@ -337,6 +337,33 @@ public sealed class PieMenuTests
     }
 
     [Fact]
+    public void InsertionInvalidatesPressBeforeTheNewCommandQueriesItsOwner()
+    {
+        using var host = ModernFormsTestHost.Create();
+        var menu = new PieMenu { StartAngle = 0, GapAngle = 0 };
+        int calls = 0;
+        menu.Items.Add("Lower", onClick: (_, _) => calls++);
+        menu.Items.Add("Upper", onClick: (_, _) => calls++);
+        host.Show(menu, 280, 320);
+        host.Input.PointerDown(new Point(140, 70));
+        Assert.Equal("Upper", menu.PreviewItem!.Text);
+        int queries = 0;
+        var inserted = new MenuItem("New")
+        {
+            Command = new DelegateCommand(_ => calls++, _ =>
+            {
+                if (++queries == 1) host.Input.PointerUp(new Point(140, 70));
+                return true;
+            })
+        };
+        menu.Items.Insert(0, inserted);
+        Assert.True(queries > 0);
+        Assert.Equal(0, calls);
+        Assert.Null(menu.PreviewItem);
+        Assert.False(menu.Capture);
+    }
+
+    [Fact]
     public void RenderingIsBoundedByOnePageAndBorrowedImageSurvivesDisposal()
     {
         using var image = new SKBitmap(16, 16);

@@ -14,7 +14,7 @@ namespace ModernFormsNext;
 /// <example><code>
 /// var tools = form.Controls.Add(new PieMenu());
 /// tools.Items.Add(new PieMenuItem { Text = "Brush", Weight = 2 });
-/// tools.Items.Add("Erase", onClick: (_, _) => Erase());
+/// tools.Items.Add("Erase", onClick: (_, _) => form.Text = "Erase");
 /// tools.Open(new System.Drawing.Point(120, 120));
 /// </code></example>
 public sealed partial class PieMenu : Control
@@ -30,13 +30,14 @@ public sealed partial class PieMenu : Control
     private double start = -90, sweep = 360, gap = 2;
     private bool listMode, invoking;
     private long revision;
+    private int changingItems;
     private int preview = None, first;
     private Press? press;
 
     private sealed record Press(int Id, PointerDeviceKind Kind, RingLayout View, int Action);
     private MenuItemCollection Current => level.Items;
     private Sector[] Sectors => sectors ??= Divide(Current, SweepAngle, GapAngle);
-    private bool Active => !IsDisposed && !Disposing && Enabled && Visible;
+    private bool Active => changingItems == 0 && !IsDisposed && !Disposing && Enabled && Visible;
 
     /// <summary>Creates a visible 280 by 320 logical pixel palette with an empty root ring.</summary>
     public PieMenu() => level = root = new MenuRootItem(this);
@@ -143,6 +144,30 @@ public sealed partial class PieMenu : Control
         if (restore && !Visible && previous is { IsDisposed: false, CanSelect: true } &&
             previous.GetFocusScope() == GetFocusScope() && GetFocusScope().Owner is null)
             previous.Select();
+    }
+
+    // Updating Parent can call application CanExecute code while collection indices
+    // already refer to new items. Retire the old gesture before any such callback and
+    // rebuild the level only after the final parent (or a failed query) has settled.
+    internal readonly struct ItemChange : IDisposable
+    {
+        private readonly PieMenu? menu;
+
+        internal ItemChange(PieMenu? menu)
+        {
+            this.menu = menu;
+            if (menu == null) return;
+            menu.changingItems++;
+            menu.revision++;
+            menu.preview = None;
+            menu.sectors = null;
+            menu.CancelPress();
+        }
+
+        public void Dispose()
+        {
+            if (menu != null && --menu.changingItems == 0) menu.ItemsChanged();
+        }
     }
 
     internal void ItemsChanged()

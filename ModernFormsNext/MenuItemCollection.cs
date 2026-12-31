@@ -37,48 +37,56 @@ namespace ModernFormsNext
         /// <inheritdoc/>
         protected override void ClearItems()
         {
-            foreach (MenuItem item in Items)
-                item.Parent = null;
+            using (new PieMenu.ItemChange(owner.AccessibilityOwnerControl as PieMenu))
+            {
+                foreach (MenuItem item in Items)
+                    item.Parent = null;
 
-            base.ClearItems();
-            (owner.AccessibilityOwnerControl as PieMenu)?.ItemsChanged();
+                base.ClearItems();
+            }
             owner.AccessibilityOwnerControl?.NotifyAccessibilityClients(Accessibility.AccessibleEvents.Reorder);
         }
 
         /// <inheritdoc/>
         protected override void InsertItem (int index, MenuItem item)
         {
-            base.InsertItem (index, item);
+            using (new PieMenu.ItemChange(owner.AccessibilityOwnerControl as PieMenu))
+            {
+                base.InsertItem (index, item);
 
-            item.Parent = owner;
-            (owner.AccessibilityOwnerControl as PieMenu)?.ItemsChanged();
+                item.Parent = owner;
+            }
             owner.AccessibilityOwnerControl?.NotifyAccessibilityClients(Accessibility.AccessibleEvents.Reorder);
         }
 
         /// <inheritdoc/>
         protected override void RemoveItem (int index)
         {
-            var item = this[index];
+            using (new PieMenu.ItemChange(owner.AccessibilityOwnerControl as PieMenu))
+            {
+                var item = this[index];
 
-            base.RemoveItem (index);
+                base.RemoveItem (index);
 
-            item.Parent = null;
-            (owner.AccessibilityOwnerControl as PieMenu)?.ItemsChanged();
+                item.Parent = null;
+            }
             owner.AccessibilityOwnerControl?.NotifyAccessibilityClients(Accessibility.AccessibleEvents.Reorder);
         }
 
         /// <inheritdoc/>
         protected override void SetItem (int index, MenuItem item)
         {
-            var old_item = this.ElementAtOrDefault (index);
+            using (new PieMenu.ItemChange(owner.AccessibilityOwnerControl as PieMenu))
+            {
+                var old_item = this.ElementAtOrDefault (index);
 
-            if (old_item != null)
-                old_item.Parent = null;
+                if (old_item != null)
+                    old_item.Parent = null;
 
-            base.SetItem (index, item);
+                base.SetItem (index, item);
 
-            item.Parent = owner;
-            (owner.AccessibilityOwnerControl as PieMenu)?.ItemsChanged();
+                item.Parent = owner;
+            }
             owner.AccessibilityOwnerControl?.NotifyAccessibilityClients(Accessibility.AccessibleEvents.Reorder);
         }
     }
