@@ -33,6 +33,7 @@ Android is experimental. Use [platform status](platform-specific-features.md) an
 - [SearchBar and TimePicker](search-and-time.md) — canonical suggestions, bounded memory-only history and nullable culture-aware time.
 - [Virtualization certification](virtualization-certification.md) — bounded Designer preview and repeatable HWND/Android workloads.
 - [Commands, shortcuts, and input routing](commands.md)
+- [Reporting task progress](task-progress.md)
 - [Text input and composition](text-input.md)
 - [RichTextBox](richtextbox.md)
 - [Markdown and document viewing](markdown.md)
