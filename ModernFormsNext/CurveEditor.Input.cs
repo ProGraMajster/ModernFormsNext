@@ -93,20 +93,22 @@ public sealed partial class CurveEditor
     protected override void OnParentChanged(EventArgs e)
     {
         CancelEdit();
+        ObservePalette(Visible);
         base.OnParentChanged(e);
     }
 
     /// <inheritdoc/>
     protected override void OnEnabledChanged(EventArgs e)
     {
-        if (!Enabled) CancelEdit();
+        if (!Enabled) { version++; CancelEdit(); }
         base.OnEnabledChanged(e);
     }
 
     /// <inheritdoc/>
     protected override void OnVisibleChanged(EventArgs e)
     {
-        if (!Visible) CancelEdit();
+        if (!Visible) { version++; CancelEdit(); }
+        ObservePalette(Visible);
         base.OnVisibleChanged(e);
     }
 

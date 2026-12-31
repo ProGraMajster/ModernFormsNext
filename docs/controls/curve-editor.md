@@ -90,7 +90,8 @@ A distinct snapshot assignment or completed data edit raises one synchronous
 `CurveChanged` with immutable before/after values. Keep these for undo and guard
 against recording your own replay. `SelectedPointChanged` follows when the
 selected ID changes and the edit remains current. A nested assignment takes
-precedence. Handler exceptions propagate and never roll back an already published
+precedence. Hiding, disabling or detaching during a callback retires pending
+selection notifications. Handler exceptions propagate and never roll back an already published
 snapshot. Use the UI thread for editor access. Detached models can be read on
 other threads.
 
@@ -116,6 +117,9 @@ Give the editor a descriptive accessible name. Each point exposes an editable
 invariant X,Y string and selection, focus, increment and decrement actions.
 A ring distinguishes selection without relying on color. The curve uses the
 current foreground and moves immediately, including with reduced motion.
+On hosts exposing a high-contrast palette, its foreground and background
+replace the plot colors while active. Applied theme text scaling controls the
+size of axis labels.
 At high zoom, adjust pan to reveal offscreen points.
 
 ## Related guides and API

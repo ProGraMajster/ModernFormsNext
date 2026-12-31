@@ -1,4 +1,6 @@
 using System.Globalization;
+using ModernFormsNext.WindowKit;
+using ModernFormsNext.WindowKit.Platform;
 using SkiaSharp;
 using static ModernFormsNext.CurveModel;
 
@@ -6,6 +8,31 @@ namespace ModernFormsNext;
 
 public sealed partial class CurveEditor
 {
+    private IPlatformAccessibilitySettings? settings;
+    private PlatformColorValues? contrast;
+
+    // Preferences are supplied on the UI thread. Observe only during the visible
+    // lifetime so a process-wide provider cannot retain a detached editor.
+    private void ObservePalette(bool visible)
+    {
+        var next = visible && !DesignMode && !IsDisposed && !Disposing
+            ? AvaloniaGlobals.GetService<IPlatformSettings>() as IPlatformAccessibilitySettings : null;
+        if (ReferenceEquals(settings, next)) return;
+        if (settings != null) settings.AccessibilityPreferencesChanged -= PreferencesChanged;
+        settings = next;
+        contrast = null;
+        if (next == null) return;
+        next.AccessibilityPreferencesChanged += PreferencesChanged;
+        PreferencesChanged(next, next.GetAccessibilityPreferences());
+    }
+
+    private void PreferencesChanged(object? sender, PlatformAccessibilityPreferences preferences)
+    {
+        if (!ReferenceEquals(settings, sender) || IsDisposed || Disposing) return;
+        contrast = preferences.ColorValues is { ContrastPreference: ColorContrastPreference.High } colors ? colors : null;
+        Invalidate();
+    }
+
     internal int PathBuilds => drawing.Builds;
 
     internal void DrawCurve(PaintEventArgs e) =>
@@ -62,6 +89,18 @@ public sealed partial class CurveEditor
             float unit = Math.Max(1, owner.LogicalToDeviceUnits(2) / 2f);
             var ink = owner.Enabled ? owner.CurrentStyle.GetForegroundColor() : Theme.ForegroundDisabledColor;
             var accent = owner.Enabled ? Theme.AccentColor : ink;
+            if (owner.contrast is { } palette)
+            {
+                if (palette.BackgroundColor is { } back)
+                {
+                    var area = owner.ClientRectangle;
+                    paint.Style = SKPaintStyle.Fill;
+                    paint.Color = new SKColor(back.R, back.G, back.B);
+                    canvas.DrawRect(area.Left, area.Top, area.Width, area.Height, paint);
+                }
+                if (palette.ForegroundColor is { } fore) ink = new SKColor(fore.R, fore.G, fore.B);
+                accent = ink;
+            }
             var rect = new SKRect(b.Left, b.Top, b.Right, b.Bottom);
             canvas.Save();
             try

@@ -1,5 +1,7 @@
 using System.Drawing;
 using ModernFormsNext.Accessibility;
+using ModernFormsNext.WindowKit.Platform;
+using SkiaSharp;
 using Xunit;
 
 namespace ModernFormsNext.Testing.Tests;
@@ -189,5 +191,47 @@ public sealed class CurveEditorTests
         host.Input.PressKey(Keys.Left);
         Assert.Equal(.6, editor.SelectedPoint!.Value.X, 10);
         Assert.Equal(3, editor.Points.Count);
+    }
+
+    [Fact]
+    public void HighContrastRepaintsThePlotWithoutChangingAuthoredColorsOrShape()
+    {
+        using var host = ModernFormsTestHost.Create();
+        var editor = new CurveEditor { ShowGrid = false };
+        editor.Style.BackgroundColor = SKColors.Coral;
+        editor.Style.ForegroundColor = SKColors.Navy;
+        var window = host.Show(editor, 400, 240);
+        using var original = window.CaptureRenderedSnapshot();
+        Assert.Equal(SKColors.Coral, original.GetPixel(90, 80));
+        var before = editor.Curve;
+        host.Services.Settings.SetPreferences(new PlatformColorValues
+        {
+            ContrastPreference = ColorContrastPreference.High,
+            BackgroundColor = Color.Black,
+            ForegroundColor = Color.White
+        });
+        using var contrast = window.CaptureRenderedSnapshot();
+        Assert.Equal(SKColors.Black, contrast.GetPixel(90, 80));
+        Assert.Equal(SKColors.White, contrast.GetPixel(200, 119));
+        Assert.Equal(SKColors.Navy, editor.Style.ForegroundColor);
+        host.Services.Settings.SetPreferences();
+        using var restored = window.CaptureRenderedSnapshot();
+        Assert.Equal(SKColors.Coral, restored.GetPixel(90, 80));
+        Assert.Same(before, editor.Curve);
+    }
+
+    [Fact]
+    public void HidingFromAChangeHandlerStopsObsoleteSelectionNotification()
+    {
+        using var host = ModernFormsTestHost.Create();
+        var editor = new CurveEditor();
+        host.Show(editor);
+        int selections = 0;
+        editor.CurveChanged += (_, _) => editor.Visible = false;
+        editor.SelectedPointChanged += (_, _) => selections++;
+        host.Input.Click(editor);
+        Assert.Equal(3, editor.Points.Count);
+        Assert.Equal(0, selections);
+        Assert.False(editor.Capture);
     }
 }

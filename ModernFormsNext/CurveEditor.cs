@@ -142,7 +142,7 @@ public sealed partial class CurveEditor : Control
     /// State is committed before handlers run. Cancellation and selection alone are silent.</summary>
     public event EventHandler<CurveChangedEventArgs>? CurveChanged;
 
-    /// <summary>Raised after a change of logical selection, following any curve change still current.</summary>
+    /// <summary>Raised after a change of logical selection, following any curve change still current. Hiding, disabling or detaching retires pending notifications.</summary>
     public event EventHandler? SelectedPointChanged;
 
     private void SetView(ref double field, double value, double min, double max)
@@ -189,6 +189,7 @@ public sealed partial class CurveEditor : Control
         if (disposing)
         {
             drag = null;
+            ObservePalette(false);
             drawing.Dispose();
         }
         base.Dispose(disposing);
