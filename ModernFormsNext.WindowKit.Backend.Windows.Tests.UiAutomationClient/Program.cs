@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Windows.Automation;
+if (args.Length == 2 && args[0] is "--semantic-zoom" or "--semantic-zoom-pl") return SemanticZoomScenario.Run(args[1], args[0] == "--semantic-zoom-pl");
 
 if (args.Length == 2 && args[0] == "--presentation") return PresentationLifetimeScenario.Run(args[1]);
 

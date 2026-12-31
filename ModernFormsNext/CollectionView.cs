@@ -37,6 +37,10 @@ public class CollectionView : ItemsControl
 
     // Composite consumers may couple their current page to a canonical item reveal.
     // The existing logical peer remains the sole semantic node and action dispatcher.
+    internal virtual bool ExposesLogicalItems => true;
+
+    internal virtual bool InvokeAccessibilityItem(int index) => InvokeLogicalItem(index);
+
     internal virtual bool RevealAccessibilityItem(int index)
     {
         ScrollToItem(index);

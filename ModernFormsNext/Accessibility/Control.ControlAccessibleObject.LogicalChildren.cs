@@ -26,7 +26,7 @@ public partial class Control
 
             return owner switch
             {
-                CollectionView collection when GetType() == typeof(ControlAccessibleObject) && collection.SelectedIndex >= 0
+                CollectionView collection when GetType() == typeof(ControlAccessibleObject) && View != AccessibilityView.Hidden && collection.SelectedIndex >= 0
                     => GetCollectionItemObject(collection, collection.SelectedIndex),
                 ListBox listBox when listBox.SelectedIndex >= 0
                     => GetListBoxItemObjects(listBox).ElementAtOrDefault(listBox.SelectedIndex),

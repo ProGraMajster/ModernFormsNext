@@ -265,6 +265,7 @@ public partial class Control
                 if (Owner is not { IsDisposed: false } owner || !owner.Visible)
                     return AccessibilityView.Hidden;
 
+                if (owner is CollectionView { ExposesLogicalItems: false }) return AccessibilityView.Hidden;
                 var view = owner.AccessibilityView;
                 return view == AccessibilityView.Default ? GetDefaultAccessibilityView(owner) : view;
             }

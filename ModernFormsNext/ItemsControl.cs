@@ -212,13 +212,24 @@ public abstract partial class ItemsControl : ScrollableControl, IVirtualizingLay
         get => selectedIndex;
         set
         {
-            VerifyItemsAccess();
-            if (value < -1 || value >= sourceCount) throw new ArgumentOutOfRangeException(nameof(value));
-            if (selectedIndex == value) return;
-            selectedIndex = value;
-            OnSelectedIndexChanged(EventArgs.Empty);
-            if (!IsDisposed && !disposingItems) Invalidate();
+            if (CommitSelection(value)) PublishSelection();
         }
+    }
+
+    // Composite hosts can commit selection and active surface before either publishes events.
+    internal bool CommitSelection(int value)
+    {
+        VerifyItemsAccess();
+        if (value < -1 || value >= sourceCount) throw new ArgumentOutOfRangeException(nameof(value));
+        if (selectedIndex == value) return false;
+        selectedIndex = value;
+        return true;
+    }
+
+    internal void PublishSelection()
+    {
+        OnSelectedIndexChanged(EventArgs.Empty);
+        if (!IsDisposed && !disposingItems) Invalidate();
     }
 
     /// <summary>Occurs on the UI thread after the logical selection is committed, including collection mappings.</summary>

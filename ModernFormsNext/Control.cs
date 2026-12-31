@@ -2603,6 +2603,30 @@ namespace ModernFormsNext
             }
         }
 
+        // Only SemanticZoom's sealed slots use this paired publication. Both local bits are
+        // already committed. Each step can fail or reenter, so the owner guards every callback
+        // separately. Ordinary controls keep their virtual visibility and layout transaction.
+        private protected void PublishSurfaceVisibility(bool visible, Action<Action> step)
+        {
+            if (!visible) {
+                step(RetireUnavailableFocus);
+                step(() => ResetLayoutPresentationBounds(cancelScheduledAnimation: true));
+            }
+            step(NotifyNativePresentationChanged);
+            step(CreateControl);
+            if (!visible) step(FreeBackBuffer);
+            step(() => Parent?.Invalidate());
+            step(() => (Events[s_visibleChangedEvent] as EventHandler)?.Invoke(this, EventArgs.Empty));
+            step(() => NotifyAccessibilityClients(visible ? AccessibleEvents.Show : AccessibleEvents.Hide));
+            step(() => NotifyAccessibilityClients(AccessibleEvents.StateChange));
+            foreach (var child in Controls.GetAllControls().ToArray()) {
+                step(() => {
+                    if (!child.IsDisposed && child.Parent == this) child.OnParentVisibleChanged(EventArgs.Empty);
+                });
+            }
+            if (visible) step(() => PerformLayout(this, nameof(Visible)));
+        }
+
         /// <summary>
         /// Shows this control to the user.
         /// </summary>

@@ -174,7 +174,7 @@ public partial class Control
         {
             internal int Index = index;
             private CollectionView? Owner => OwnerControl as CollectionView;
-            internal bool IsAttached => Owner is { } current && (uint)Index < (uint)current.ItemCount;
+            internal bool IsAttached => Root.View != AccessibilityView.Hidden && Owner is { } current && (uint)Index < (uint)current.ItemCount;
             public override AccessibleObject? Parent => IsAttached ? Root : null;
             public override AccessibilityView View => IsAttached ? base.View : AccessibilityView.Hidden;
             public override AccessibleRole Role => AccessibleRole.ListItem;
@@ -208,8 +208,8 @@ public partial class Control
                     bool offscreen = bounds.IsEmpty || Owner is not { } current ||
                         !ToScreenBounds(current, current.NativeHostingViewport).IntersectsWith(bounds);
                     var state = GetCommonState(IsAttached, offscreen);
-                    if (Owner is { } selected && selected.SelectedIndex == Index) state |= AccessibleStates.Selected;
-                    if (Owner is { } focused && focused.GetFocusedItemIndex() == Index) state |= AccessibleStates.Focused;
+                    if (IsAttached && Owner is { } selected && selected.SelectedIndex == Index) state |= AccessibleStates.Selected;
+                    if (IsAttached && Owner is { } focused && focused.GetFocusedItemIndex() == Index) state |= AccessibleStates.Focused;
                     return state;
                 }
             }
@@ -252,7 +252,7 @@ public partial class Control
                     return lifetime.IsCurrent && current.ItemsGeneration == version && Index == expected &&
                         IsAttached && IsOwnerAvailable && current.SelectedIndex == expected;
                 }
-                if (action == AccessibleActions.Invoke) return current.InvokeLogicalItem(expected) && lifetime.IsCurrent;
+                if (action == AccessibleActions.Invoke) return current.InvokeAccessibilityItem(expected) && lifetime.IsCurrent;
                 if (!current.RevealAccessibilityItem(expected)) return false;
                 if (!lifetime.IsCurrent || current.ItemsGeneration != version || Index != expected || !IsAttached || !IsOwnerAvailable) return false;
                 if (action == AccessibleActions.Focus)

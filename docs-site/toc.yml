@@ -78,6 +78,8 @@
       href: content/docs/controls/checked-list-box.md
     - name: CollectionView
       href: content/docs/controls/collection-view.md
+    - name: SemanticZoom
+      href: content/docs/controls/semantic-zoom.md
     - name: DataGridView
       href: content/docs/controls/data-grid-view.md
     - name: ListBox
