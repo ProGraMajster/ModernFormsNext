@@ -705,6 +705,50 @@ public sealed class AndroidWindowingContractTests
         public bool SetKeyboardVisible(bool visible) { KeyboardRequests++; return true; }
     }
 
+    [Fact]
+    public void PieMenuMountedPhoneUsesScaledTouchAndAndroidAccessibleInput()
+    {
+        using var f = new Fixture();
+        using var form = new Form();
+        var menu = form.Controls.Add(new PieMenu { Dock = DockStyle.Fill, GapAngle = 0 });
+        menu.Style.FontSize = 26;
+        var calls = new List<string>();
+        var tools = menu.Items.Add("Tools");
+        tools.Items.Add("Ink", onClick: (_, _) => calls.Add("Ink"));
+        tools.Items.Add("Off").Enabled = false;
+        form.Show();
+        var window = Assert.IsType<AndroidWindowImpl>(form.window);
+        f.Host.Geometry(window, new(320, 480), 2);
+        Assert.Equal(new System.Drawing.Size(320, 480), menu.Size);
+        var input = (IWindowSurfaceInput)window.InputRoot!;
+        menu.Open(new(0, 0));
+        input.Pointer(21, WindowSurfacePointerAction.Down, new(120, 120));
+        input.Pointer(21, WindowSurfacePointerAction.Move, new(190, 120));
+        Assert.Same(tools, menu.PreviewItem);
+        input.Pointer(21, WindowSurfacePointerAction.Up, new(190, 120));
+        Assert.Empty(calls);
+        var before = Theme.ForegroundColor;
+        try
+        {
+            Theme.ForegroundColor = before == SkiaSharp.SKColors.White ? SkiaSharp.SKColors.Black : SkiaSharp.SKColors.White;
+            menu.ListMode = true;
+            var host = (WindowKit.Platform.Accessibility.IPlatformAccessibilityHost)window.InputRoot!;
+            using var session = new Accessibility.AndroidAccessibilitySession(host);
+            session.Attach();
+            var palette = session.Find(Assert.Single(session.Children(host.AccessibilityRoot!)))!;
+            var ink = palette.GetChild(0)!;
+            Assert.Equal("Ink", ink.Name);
+            Assert.True(ink.Bounds.Height >= 84);
+            Assert.NotEqual(Accessibility.AndroidAccessibilitySession.InvalidId, session.Register(ink));
+            Assert.False(Accessibility.AndroidAccessibilityMapper.PerformAction(palette.GetChild(1)!,
+                Accessibility.AndroidAccessibilityMapper.ActionClick, null));
+            Assert.True(Accessibility.AndroidAccessibilityMapper.PerformAction(ink,
+                Accessibility.AndroidAccessibilityMapper.ActionClick, null));
+            Assert.Equal(["Ink"], calls);
+        }
+        finally { Theme.ForegroundColor = before; }
+    }
+
     private sealed class Fixture : IDisposable
     {
         private readonly Stack<IDisposable> scopes = [];

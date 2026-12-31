@@ -23,6 +23,7 @@ namespace ModernFormsNext
         private MenuItem? parent;
         private CommandSource? commandSource;
         private bool commandEnabled = true;
+        private Func<bool>? sectorSelection;
         private bool disposed;
         private bool IsDisposedItem => disposed || Parent?.IsDisposedItem == true;
 
@@ -41,7 +42,12 @@ namespace ModernFormsNext
         [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
         public ICommand? Command {
             get => commandSource?.Command;
-            set { ObjectDisposedException.ThrowIf(disposed, this); (commandSource ??= new(this)).Command = value; }
+            set
+            {
+                ObjectDisposedException.ThrowIf(disposed, this);
+                using var change = new PieMenu.ItemChange(ReferenceEquals(commandSource?.Command, value) ? null : Palette);
+                (commandSource ??= new(this)).Command = value;
+            }
         }
 
         /// <summary>Gets or sets the nullable parameter passed unchanged to CanExecute and Execute.</summary>
@@ -53,7 +59,12 @@ namespace ModernFormsNext
         [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
         public object? CommandParameter {
             get => commandSource?.Parameter;
-            set { ObjectDisposedException.ThrowIf(disposed, this); (commandSource ??= new(this)).Parameter = value; }
+            set
+            {
+                ObjectDisposedException.ThrowIf(disposed, this);
+                using var change = new PieMenu.ItemChange(ReferenceEquals(commandSource?.Parameter, value) ? null : Palette);
+                (commandSource ??= new(this)).Parameter = value;
+            }
         }
 
         /// <summary>Gets or sets a borrowed explicit target for RoutedCommand; ordinary ICommand ignores it.</summary>
@@ -66,10 +77,20 @@ namespace ModernFormsNext
         [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
         public Control? CommandTarget {
             get => commandSource?.Target;
-            set { ObjectDisposedException.ThrowIf(disposed, this); (commandSource ??= new(this)).Target = value; }
+            set
+            {
+                ObjectDisposedException.ThrowIf(disposed, this);
+                using var change = new PieMenu.ItemChange(ReferenceEquals(commandSource?.Target, value) ? null : Palette);
+                (commandSource ??= new(this)).Target = value;
+            }
         }
 
         private Control? LogicalOwnerControl => this is MenuRootItem root ? root.Control : Parent?.LogicalOwnerControl;
+        internal PieMenu? Palette => LogicalOwnerControl as PieMenu;
+        // Ordinary menus permit aliases. Parent alone cannot prove detachment
+        // after one of several references is removed.
+        internal int CollectionReferences { get; set; }
+        internal bool DisposedLocally => disposed;
         internal MenuDropDown? CommandContextOwner => LogicalOwnerControl as MenuDropDown;
         private Control? CommandContext => LogicalOwnerControl is MenuDropDown popup ? popup.CommandContext : LogicalOwnerControl;
         bool ICommandBindingTargetProvider.IsCommandSourceDisposed => IsDisposedItem;
@@ -82,6 +103,7 @@ namespace ModernFormsNext
         {
             if (commandEnabled == value) return;
             commandEnabled = value;
+            using var change = new PieMenu.ItemChange(Palette);
             OwnerControl?.Invalidate();
             OwnerControl?.NotifyAccessibilityClients(Accessibility.AccessibleEvents.StateChange);
         }
@@ -104,6 +126,7 @@ namespace ModernFormsNext
         {
             if (disposed) return;
             disposed = true;
+            using var change = new PieMenu.ItemChange(Palette);
             commandSource?.Dispose();
             if (items is not null)
                 foreach (var item in items.ToArray()) item.Dispose();
@@ -156,6 +179,7 @@ namespace ModernFormsNext
                     return;
 
                 checkedState = value;
+                using var change = new PieMenu.ItemChange(Palette);
                 OwnerControl?.Invalidate (Bounds);
                 OwnerControl?.NotifyAccessibilityClients(Accessibility.AccessibleEvents.StateChange);
             }
@@ -169,6 +193,7 @@ namespace ModernFormsNext
             set {
                 if (enabled != value) {
                     enabled = value;
+                    using var change = new PieMenu.ItemChange(Palette);
                     OwnerControl?.Invalidate ();
                     OwnerControl?.NotifyAccessibilityClients(Accessibility.AccessibleEvents.StateChange);
                 }
@@ -240,7 +265,16 @@ namespace ModernFormsNext
         /// <summary>
         /// Gets or sets an image to be displayed on the menu item.
         /// </summary>
-        public SKBitmap? Image { get; set; }
+        public SKBitmap? Image
+        {
+            get;
+            set
+            {
+                if (ReferenceEquals(field, value)) return;
+                field = value;
+                using var change = new PieMenu.ItemChange(Palette);
+            }
+        }
 
         /// <summary>
         /// Gets a value indicating this menu item's drop down is currently open.
@@ -260,12 +294,26 @@ namespace ModernFormsNext
         /// <summary>
         /// Activates the item, raising Click before executing its current command.
         /// </summary>
-        /// <remarks>Derived implementations must call base to retain enabled guards and command routing.</remarks>
+        /// <remarks>Derived implementations must call base to retain enabled guards and command routing.
+        /// In a PieMenu, cancellation or a change of selection, session or binding
+        /// during dispatch suppresses the remaining steps of this activation.</remarks>
         protected internal virtual void OnClick (MouseEventArgs e)
         {
             if (this is MenuSeparatorItem || !Enabled || (commandSource is not null && !commandSource.CanExecute())) return;
+            var current = sectorSelection;
+            if (current != null && !current()) return;
             Click?.Invoke (this, e);
-            if (!disposed && Enabled) commandSource?.Execute();
+            if (!disposed && Enabled && (current == null || current())) commandSource?.Execute(current);
+        }
+
+        // Pie selections are transactions. A handler can close, replace or reopen the
+        // menu during either query, so the shared command path must recheck ownership.
+        internal void InvokeSector(MouseEventArgs e, Func<bool> current)
+        {
+            if (sectorSelection != null) return;
+            sectorSelection = current;
+            try { OnClick(e); }
+            finally { sectorSelection = null; }
         }
 
         // The Control that owns this menu item.
@@ -297,11 +345,16 @@ namespace ModernFormsNext
             get => parent;
             internal set {
                 if (ReferenceEquals(parent, value)) return;
-                parent = value;
-                // A previously displayed popup is only a rendering host, not a logical owner.
-                ParentControl = null;
+                LinkParent(value);
                 RefreshCommandContext();
             }
+        }
+
+        // Publish both sides of a palette edit before invoking command callbacks.
+        internal void LinkParent(MenuItem? value)
+        {
+            parent = value;
+            ParentControl = null;
         }
 
         // The control this MenuItem is parented to, for example a MenuDropDown or a Menu
@@ -335,9 +388,10 @@ namespace ModernFormsNext
         /// <summary>
         /// Shows this menu items drop down, if any.
         /// </summary>
+        /// <remarks>A <see cref="PieMenu"/> displays child items in place and ignores this call.</remarks>
         public void ShowDropDown ()
         {
-            if (HasItems && OwnerControl != null) {
+            if (HasItems && Palette == null && OwnerControl != null) {
                 dropdown = dropdown ??= new MenuDropDown (this);
 
                 var dropdown_location = Point.Empty;
@@ -365,6 +419,7 @@ namespace ModernFormsNext
                     return;
 
                 text = value;
+                using var change = new PieMenu.ItemChange(Palette);
                 OwnerControl?.Invalidate();
                 OwnerControl?.NotifyAccessibilityClients(Accessibility.AccessibleEvents.NameChange);
             }

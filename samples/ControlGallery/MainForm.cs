@@ -51,6 +51,7 @@ namespace ControlGallery
             tree.Items.Add ("MarkdownEditor", ImageLoader.Get ("button.png"));
             tree.Items.Add ("MarkdownViewer", ImageLoader.Get ("button.png"));
             tree.Items.Add ("Menu", ImageLoader.Get ("button.png"));
+            tree.Items.Add ("PieMenu", ImageLoader.Get ("button.png"));
             tree.Items.Add ("MaskedTextBox", ImageLoader.Get ("button.png"));
             tree.Items.Add ("MessageBox", ImageLoader.Get ("button.png"));
             tree.Items.Add ("NavigationPane", ImageLoader.Get ("button.png"));
@@ -193,6 +194,8 @@ namespace ControlGallery
                     return new MarkdownEditorPanel ();
                 case "MarkdownViewer":
                     return new MarkdownViewerPanel ();
+                case "PieMenu":
+                    return new PieMenuPanel ();
                 case "Menu":
                     return new MenuPanel ();
                 case "MaskedTextBox":

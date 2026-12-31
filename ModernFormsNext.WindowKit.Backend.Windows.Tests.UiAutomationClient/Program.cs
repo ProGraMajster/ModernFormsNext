@@ -1,6 +1,7 @@
 using System.Text.Json;
 using System.Windows.Automation;
 
+if (args is ["--pie-menu", var pieHandle, var pieDpi]) return PieMenuScenario.Run(pieHandle, pieDpi);
 if (args.Length == 2 && args[0] == "--presentation") return PresentationLifetimeScenario.Run(args[1]);
 
 if (args.Length == 2 && args[0] == "--grid-calendar") return GridCalendarScenario.Run(args[1]);
