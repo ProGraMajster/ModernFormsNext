@@ -56,7 +56,10 @@ public sealed partial class PipsPager : Control
     private PipShape shape, selectedShape;
     private Brush? normalBrush, selectedBrush;
     private Func<int, bool, PipAppearance>? presenter;
-    private long revision;
+    private long revision, selectionRevision;
+    private long SourceGeneration => carousel?.PageGeneration ?? 0;
+    private readonly Dictionary<(PointerDeviceKind Kind, int Id), Press> presses = new();
+    private readonly record struct Press(int Page, Window Layout, long Revision, long Generation);
 
     /// <summary>Creates an empty, horizontal, focusable pager with seven slots and hidden arrows.</summary>
     public PipsPager()
@@ -70,7 +73,9 @@ public sealed partial class PipsPager : Control
 
     /// <summary>Gets or sets the borrowed carousel. Null detaches and retains the last snapshot.</summary>
     /// <remarks>Binding replaces standalone values. Disposal of either party detaches subscriptions.
-    /// Disposing the carousel clears the pager. Assign on their common UI thread.</remarks>
+    /// Disposing the carousel clears the pager. Assign on their common UI thread. Every committed
+    /// edit of the bound source retires the previous logical indicator peers. Reacquire them after
+    /// a reorder notification, including a reset that preserves count and numeric index.</remarks>
     /// <exception cref="ObjectDisposedException">The target is disposed.</exception>
     [Browsable(false), DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
     public CarouselView? Carousel
@@ -87,6 +92,7 @@ public sealed partial class PipsPager : Control
                 index = SelectedIndex;
                 Detach();
             }
+            peers.Clear();
             carousel = value;
             if (value is not null)
             {
@@ -175,21 +181,22 @@ public sealed partial class PipsPager : Control
         reportedIndex = current;
         // Drop peers as soon as their page leaves the window, even if no accessibility
         // client queries the intervening state before navigating back.
-        var window = Measure();
-        foreach (int page in peers.Keys)
-            if (window.Slot(page) < 0) peers.Remove(page);
-        long version = ++revision;
+        RetirePeers(Measure());
+        // Geometry-only callbacks must not swallow a real selection event. Only a newer
+        // committed selection supersedes the old selection notification.
+        revision++;
+        long version = changed ? ++selectionRevision : selectionRevision;
         Invalidate();
-        if (changed && !IsDisposed && version == revision) SelectedIndexChanged?.Invoke(this, EventArgs.Empty);
-        if (IsDisposed || version != revision) return;
+        if (changed && !IsDisposed && version == selectionRevision) SelectedIndexChanged?.Invoke(this, EventArgs.Empty);
+        if (IsDisposed || version != selectionRevision) return;
         NotifyAccessibilityClients(AccessibleEvents.Reorder);
-        if (changed && !IsDisposed && version == revision) NotifyAccessibilityClients(AccessibleEvents.Selection);
+        if (changed && !IsDisposed && version == selectionRevision) NotifyAccessibilityClients(AccessibleEvents.Selection);
     }
 
     /// <inheritdoc/>
     protected override void Dispose(bool disposing)
     {
-        if (disposing) { Detach(); peers.Clear(); }
+        if (disposing) { Detach(); peers.Clear(); presses.Clear(); presenter = null; }
         base.Dispose(disposing);
     }
 
@@ -201,6 +208,7 @@ public sealed partial class PipsPager : Control
         if (EqualityComparer<T>.Default.Equals(field, value)) return;
         field = value;
         revision++;
+        RetirePeers(Measure());
         Invalidate();
         if (!IsDisposed) NotifyAccessibilityClients(AccessibleEvents.Reorder);
     }
@@ -258,7 +266,9 @@ public sealed partial class PipsPager : Control
 
     /// <summary>Gets or sets an optional runtime paint selector receiving the zero-based page and selection flag.</summary>
     /// <remarks>Called synchronously for visible pages only. Return a value description. Exceptions propagate.
-    /// Null restores the built-in sizes, shapes and brushes. Hit geometry is independent of appearance.</remarks>
+    /// Null restores the built-in sizes, shapes and brushes. Hit geometry is independent of appearance.
+    /// A callback that changes the page window aborts the pending indicators and requests a new paint.
+    /// Do not mutate selection or geometry on every paint.</remarks>
     [Browsable(false), DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
     public Func<int, bool, PipAppearance>? IndicatorPresenter { get => presenter; set => Change(ref presenter, value); }
 
@@ -339,15 +349,88 @@ public sealed partial class PipsPager : Control
         return true;
     }
 
+    private void GeometryChanged()
+    {
+        revision++;
+        if (peers is null || IsDisposed || Disposing) return;
+        RetirePeers(Measure());
+        if (IsAccessibilityObjectCreated) NotifyAccessibilityClients(AccessibleEvents.Reorder);
+    }
+
+    /// <inheritdoc/>
+    protected override void OnSizeChanged(EventArgs e)
+    {
+        GeometryChanged();
+        if (!IsDisposed) base.OnSizeChanged(e);
+    }
+
+    /// <inheritdoc/>
+    protected override void OnDpiChanged(EventArgs e)
+    {
+        GeometryChanged();
+        if (!IsDisposed) base.OnDpiChanged(e);
+    }
+
+    /// <inheritdoc/>
+    protected override void OnRightToLeftChanged(EventArgs e)
+    {
+        GeometryChanged();
+        if (!IsDisposed) base.OnRightToLeftChanged(e);
+    }
+
+    /// <inheritdoc/>
+    protected override void OnLocationChanged(EventArgs e)
+    {
+        revision++;
+        base.OnLocationChanged(e);
+    }
+
+    /// <inheritdoc/>
+    protected override void OnMouseDown(MouseEventArgs e)
+    {
+        if (e.Button == MouseButtons.Left)
+        {
+            var key = (e.PointerKind, e.PointerId);
+            presses.Remove(key);
+            var window = Measure();
+            for (int i = 0; i < window.Slots; i++)
+            {
+                if (!window.Bounds(i).Contains(e.Location)) continue;
+                presses[key] = new(window.Page(i), window, revision, SourceGeneration);
+                break;
+            }
+        }
+        base.OnMouseDown(e);
+    }
+
     /// <inheritdoc/>
     protected override void OnClick(MouseEventArgs e)
     {
-        long version = revision;
+        // Mounted mouse and touch deliver Click before MouseUp. Never reinterpret a release
+        // against a replacement page, even when its rectangle happens to be identical.
+        if (e.Button != MouseButtons.Left) { base.OnClick(e); return; }
+        if (!presses.Remove((e.PointerKind, e.PointerId), out var press)) return;
+        bool Current() => !IsDisposed && !Disposing && Enabled && Visible && press.Revision == revision &&
+            press.Generation == SourceGeneration && press.Layout == Measure() &&
+            press.Layout.Bounds(press.Layout.Slot(press.Page)).Contains(e.Location);
+        if (!Current()) return;
         base.OnClick(e);
-        if (version != revision || IsDisposed || !Enabled || e.Button != MouseButtons.Left) return;
-        var window = Measure();
-        for (int i = 0; i < window.Slots; i++)
-            if (window.Bounds(i).Contains(e.Location)) { Activate(window.Page(i)); return; }
+        if (Current()) Activate(press.Page);
+    }
+
+    /// <inheritdoc/>
+    protected override void OnMouseUp(MouseEventArgs e)
+    {
+        presses.Remove((e.PointerKind, e.PointerId));
+        base.OnMouseUp(e);
+    }
+
+    internal override void CancelPointerInteraction(int? pointerId = null)
+    {
+        if (pointerId is null) presses.Clear();
+        else foreach (var key in presses.Keys)
+            if (key.Id == pointerId) presses.Remove(key);
+        base.CancelPointerInteraction(pointerId);
     }
 
     /// <inheritdoc/>
@@ -370,7 +453,37 @@ public sealed partial class PipsPager : Control
         base.OnPaint(e);
         if (IsDisposed) return;
         var window = Measure();
-        long version = revision;
+        if (window.Length == 0) return;
+        if (presenter is not { } select)
+        {
+            DrawWindow(e, window, null);
+            return;
+        }
+
+        // Resolve the complete bounded frame before drawing its first pixel. A selector may
+        // redirect selection, move the pager, replace the source, or dispose this control.
+        long version = revision, generation = SourceGeneration;
+        var descriptions = System.Buffers.ArrayPool<PipAppearance>.Shared.Rent(window.Length);
+        try
+        {
+            for (int i = 0; i < window.Length; i++)
+            {
+                int page = window.First + i;
+                descriptions[i] = select(page, page == SelectedIndex);
+                if (IsDisposed || Disposing) return;
+                if (version != revision || generation != SourceGeneration || window != Measure())
+                {
+                    Invalidate();
+                    return;
+                }
+            }
+            DrawWindow(e, window, descriptions);
+        }
+        finally { System.Buffers.ArrayPool<PipAppearance>.Shared.Return(descriptions, clearArray: true); }
+    }
+
+    private void DrawWindow(PaintEventArgs e, Window window, PipAppearance[]? descriptions)
+    {
         using var paint = new SKPaint { IsAntialias = true, StrokeWidth = Math.Max(1, LogicalToDeviceUnits(2)) };
         using var path = new SKPathBuilder();
         for (int slot = 0; slot < window.Slots; slot++)
@@ -392,10 +505,9 @@ public sealed partial class PipsPager : Control
                 continue;
             }
             bool selected = page == SelectedIndex;
-            var appearance = presenter?.Invoke(page, selected) ?? (selected
+            var appearance = descriptions?[page - window.First] ?? (selected
                 ? new PipAppearance(selectedShape, selectedSize, selectedBrush)
                 : new PipAppearance(shape, normalSize, normalBrush));
-            if (IsDisposed || revision != version || presenter is not null && Measure() != window) return;
             float r = Math.Clamp(LogicalToDeviceUnits(Math.Clamp(appearance.Size, 1, 44)), 1, limit) / 2f;
             var bounds = new SKRect(x - r, y - r, x + r, y + r);
             switch (appearance.Shape)

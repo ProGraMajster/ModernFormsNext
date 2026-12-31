@@ -8,6 +8,45 @@ namespace ModernFormsNext.Testing.Tests;
 
 public sealed class PipsPagerInteractionTests
 {
+    [System.Runtime.CompilerServices.UnsafeAccessor(System.Runtime.CompilerServices.UnsafeAccessorKind.Field,
+        Name = "explicitSelectionRequest")]
+    private static extern ref long RequestSerial(CarouselView source);
+
+    [Theory]
+    [InlineData(false, "selection")]
+    [InlineData(true, "selection")]
+    [InlineData(true, "replacement")]
+    [InlineData(false, "replacement")]
+    [InlineData(true, "resize")]
+    [InlineData(false, "rtl")]
+    [InlineData(true, "shrink-expand")]
+    public void PointerCannotRetargetAfterDown(bool touch, string change)
+    {
+        using var host = ModernFormsTestHost.Create();
+        using var source = new CarouselView { ItemsSource = Enumerable.Range(0, 20).ToArray(), SelectedIndex = 9 };
+        var pager = new PipsPager { Carousel = source, Spacing = 0, MaxVisibleIndicators = 5 };
+        var window = host.Show(pager, 220, 44);
+        var point = new Point(154, 22);
+        if (touch) window.Input.Touch(8, ControlSurfacePointerAction.Down, point);
+        else window.Input.PointerDown(point);
+        switch (change)
+        {
+            case "selection": source.SelectedIndex = 14; break;
+            case "replacement": source.ItemsSource = Enumerable.Range(20, 20).ToArray(); source.SelectedIndex = 9; break;
+            case "resize": window.Resize(176, 44); break;
+            case "rtl": pager.RightToLeft = RightToLeft.Yes; break;
+            case "shrink-expand": pager.MaxVisibleIndicators = 1; pager.MaxVisibleIndicators = 5; break;
+        }
+        long serial = RequestSerial(source);
+        int expected = source.SelectedIndex;
+        if (touch) window.Input.Touch(8, ControlSurfacePointerAction.Up, point);
+        else window.Input.PointerUp(point);
+        Assert.Equal(serial, RequestSerial(source));
+        Assert.Equal(expected, pager.SelectedIndex);
+        window.Input.Click(point);
+        Assert.Equal(serial + 1, RequestSerial(source));
+    }
+
     [Theory]
     [InlineData(1d)]
     [InlineData(2.25d)]

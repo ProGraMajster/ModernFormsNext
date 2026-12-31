@@ -7,6 +7,21 @@ public sealed partial class PipsPager
 {
     private readonly Dictionary<int, PagePeer> peers = new();
 
+    private long peerGeneration;
+
+    private void RetirePeers(Window window)
+    {
+        // A source edit can replace a page at precisely the same index. Retire the whole
+        // bounded projection before any observer can transfer an action to that new page.
+        if (peerGeneration != SourceGeneration)
+        {
+            peers.Clear();
+            peerGeneration = SourceGeneration;
+        }
+        foreach (int page in peers.Keys)
+            if (window.Slot(page) < 0) peers.Remove(page);
+    }
+
     /// <inheritdoc/>
     protected override AccessibleObject CreateAccessibilityInstance() => new PagerPeer(this);
 
@@ -19,8 +34,7 @@ public sealed partial class PipsPager
         {
             if (Owner is not PipsPager { IsDisposed: false } pager) yield break;
             var window = pager.Measure();
-            foreach (int page in pager.peers.Keys)
-                if (window.Slot(page) < 0) pager.peers.Remove(page);
+            pager.RetirePeers(window);
             for (int slot = 0; slot < window.Slots; slot++)
             {
                 int page = window.Page(slot);
@@ -38,7 +52,7 @@ public sealed partial class PipsPager
     private sealed class PagePeer(PagerPeer parent, int page) : AccessibleObject
     {
         private PipsPager? Pager => parent.Owner is PipsPager { IsDisposed: false, Disposing: false } p &&
-            p.peers.TryGetValue(page, out var live) && live == this && p.Measure().Slot(page) >= 0 ? p : null;
+            p.peerGeneration == p.SourceGeneration && p.peers.TryGetValue(page, out var live) && live == this && p.Measure().Slot(page) >= 0 ? p : null;
         public override AccessibleObject? Parent => Pager is null ? null : parent;
         public override AccessibleRole Role => page < 0 ? AccessibleRole.PushButton : AccessibleRole.ListItem;
         public override AccessibleControlType ControlType => page < 0 ? AccessibleControlType.Button : AccessibleControlType.ListItem;

@@ -13,6 +13,64 @@ public sealed class PipsPagerTests
         Name = "explicitSelectionRequest")]
     private static extern ref long RequestSerial(CarouselView source);
 
+    [Fact]
+    public void GeometryChangesDuringInvalidationKeepTheCommittedSelectionNotification()
+    {
+        using var pager = new PipsPager { PageCount = 10 };
+        using var surface = new SkiaControlSurface(pager);
+        surface.Resize(400, 44);
+        var root = pager.AccessibilityObject;
+        var events = new List<AccessibleEvents>();
+        root.ClientNotification += (_, e) => events.Add(e.EventId);
+        int commits = 0;
+        pager.SelectedIndexChanged += (_, _) => commits++;
+        pager.Invalidated += (_, _) => pager.MaxVisibleIndicators = 3;
+        pager.SelectedIndex = 7;
+        Assert.Equal(1, commits);
+        Assert.Equal(3, root.GetChildCount());
+        Assert.Equal(AccessibleEvents.Selection, events.Last());
+        Assert.Contains(AccessibleEvents.Reorder, events);
+    }
+
+    [Theory]
+    [InlineData("resize")]
+    [InlineData("maximum")]
+    [InlineData("replace")]
+    [InlineData("reset")]
+    [InlineData("rebind")]
+    public void RemovedPeerCannotReturnBetweenEnumerations(string change)
+    {
+        var items = new ObservableCollection<int>(Enumerable.Range(0, 20));
+        using var source = new CarouselView { ItemsSource = items, SelectedIndex = 9 };
+        using var other = new CarouselView { ItemsSource = items, SelectedIndex = 9 };
+        using var pager = new PipsPager { Carousel = source };
+        using var surface = new SkiaControlSurface(pager);
+        surface.Resize(400, 44);
+        var root = pager.AccessibilityObject;
+        var old = root.GetChild(0)!;
+        var notifications = new List<AccessibleEvents>();
+        root.ClientNotification += (_, e) =>
+        {
+            if (e.EventId == AccessibleEvents.Reorder) Assert.Null(old.Parent);
+            notifications.Add(e.EventId);
+        };
+        switch (change)
+        {
+            case "resize": surface.Resize(44, 44); surface.Resize(400, 44); break;
+            case "maximum": pager.MaxVisibleIndicators = 1; pager.MaxVisibleIndicators = 7; break;
+            case "replace": items[6] = 99; break;
+            case "reset": source.RefreshItems(); source.SelectedIndex = 9; break;
+            case "rebind": pager.Carousel = other; break;
+        }
+        Assert.Null(old.Parent);
+        Assert.False(old.PerformAction(AccessibleActions.Invoke));
+        Assert.Equal(9, pager.SelectedIndex);
+        Assert.Contains(AccessibleEvents.Reorder, notifications);
+        Assert.NotSame(old, root.GetChild(0));
+        if (change == "reset")
+            Assert.True(notifications.IndexOf(AccessibleEvents.Reorder) < notifications.IndexOf(AccessibleEvents.Selection));
+    }
+
     [Theory]
     [InlineData(10000, 0, 1)]
     [InlineData(10000, 4999, 4997)]

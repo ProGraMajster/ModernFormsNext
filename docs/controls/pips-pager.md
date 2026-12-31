@@ -75,11 +75,17 @@ pager.IndicatorPresenter = (page, selected) => new PipAppearance(
     page % 2 == 0 ? PipShape.Square : PipShape.Circle, selected ? 18 : 8, null);
 ```
 
-Keep selectors inexpensive and free of side effects. Callback sizes are clamped. Invalidate after changing a brush used only by a selector. Reset the selector to null to use the ordinary brushes again.
+Keep selectors inexpensive and free of side effects. The pager resolves the entire window before painting an indicator. A callback that redirects the page or changes the bounds abandons that frame and requests a repaint. Callback sizes are clamped. Invalidate after changing a brush used only by a selector. Reset the selector to null to use the ordinary brushes again.
 
 ## Events
 
 SelectedIndexChanged runs synchronously on the UI thread after an observed index change. A new request from a callback wins. Reassigning the same page and count-only changes produce no selection event. The pager does not echo carousel notifications back as requests.
+
+## Input and peer lifetime
+
+A press belongs to the page under the original pointer. If the selection, source, axis, reading direction or geometry changes before release, the pager cancels that action. A fresh press uses the new layout.
+
+The pager retires a page peer as soon as it leaves the visible window. Bringing the page back creates a new peer. Rebinding, resetting or editing the carousel source retires the entire bounded set because the same numeric position can now identify a different item. This also applies to a same-count replacement. Reacquire children after a structure notification. When selection changes, structure notification precedes the selection notification.
 
 ## Platform support
 
