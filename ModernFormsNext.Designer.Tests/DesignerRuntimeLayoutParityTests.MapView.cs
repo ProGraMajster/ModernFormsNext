@@ -9,8 +9,10 @@ namespace ModernFormsNext.Designer.Tests;
 
 public sealed partial class DesignerRuntimeLayoutParityTests
 {
-    [Fact]
-    public void MapViewScalarsRoundTripWithoutProviderOrLocations()
+    [Theory]
+    [InlineData(18, 19)]
+    [InlineData(0, 1)]
+    public void MapViewScalarsRoundTripWithoutProviderOrLocations(int minimum, int maximumZoom)
     {
         using var session = new DesignerSession();
         var document = BasicDocument();
@@ -24,9 +26,9 @@ public sealed partial class DesignerRuntimeLayoutParityTests
         grid.SelectRow(new DesignerPropertyGridRow(maximum));
         Assert.False(grid.CommitSelectedValue("23"));
         Assert.False(session.Transactions.CanUndo);
-        Commit(grid, "MaximumZoom", "15");
-        Commit(grid, "MinimumZoom", "1");
-        Commit(grid, "Zoom", "7");
+        Commit(grid, "MaximumZoom", maximumZoom.ToString(System.Globalization.CultureInfo.InvariantCulture));
+        Commit(grid, "MinimumZoom", minimum.ToString(System.Globalization.CultureInfo.InvariantCulture));
+        Commit(grid, "Zoom", maximumZoom.ToString(System.Globalization.CultureInfo.InvariantCulture));
         Commit(grid, "PanLatitudeLimit", "75");
         Commit(grid, "MapStyle", "Dark");
         var reopened = DesignDocumentSerializer.Default.Deserialize(DesignDocumentSerializer.Default.Serialize(document));
@@ -37,7 +39,7 @@ public sealed partial class DesignerRuntimeLayoutParityTests
         Assert.True(parsed.Success, string.Join(Environment.NewLine, parsed.Diagnostics));
         using var runtime = CompileAndCreateGeneratedRoot(parsed.Document!);
         var map = Assert.IsType<MapView>(Assert.Single(Assert.IsAssignableFrom<Control>(runtime.Instance).Controls));
-        Assert.Equal((1d, 7d, 15d, 75d), (map.MinimumZoom, map.Zoom, map.MaximumZoom, map.PanLatitudeLimit));
+        Assert.Equal(((double)minimum, (double)maximumZoom, (double)maximumZoom, 75d), (map.MinimumZoom, map.Zoom, map.MaximumZoom, map.PanLatitudeLimit));
         Assert.Equal(MapStyle.Dark, map.MapStyle);
         Assert.Null(map.Provider);
         Assert.Empty(map.Markers);

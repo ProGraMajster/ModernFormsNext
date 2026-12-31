@@ -295,7 +295,10 @@ public sealed partial class SkiaControlSurface : IDisposable, IPlatformAccessibi
                     if (ReferenceEquals(hit?.Control, ownerBeforeFinish)) FinishComposingText();
                     if (disposed || !ReferenceEquals(ownerBeforeFinish, FindSelectedControl())) return;
                     var target = hit?.Control;
-                    var scrollCandidate = FindScrollableAncestor(target);
+                    // MapView owns one contact, including drags inside a scrolling panel.
+                    // Registering a second route would suppress the first contact's release.
+                    if (target is MapView && IsPointerOwnedBy(target)) break;
+                    var scrollCandidate = target is MapView ? null : FindScrollableAncestor(target);
                     var downState = new PointerState(pointerId, location, target, scrollCandidate);
                     pointers.Add(pointerId, downState);
                     processedState = downState;
@@ -695,6 +698,7 @@ public sealed partial class SkiaControlSurface : IDisposable, IPlatformAccessibi
         control.ControlAdded += OnControlAdded;
         control.ControlRemoved += OnControlRemoved;
         control.Click += OnControlClick;
+        if (control is MapView map) map.ContactRetired += OnMapContactRetired;
         control.VisibleChanged += OnControlAvailabilityChanged;
         control.EnabledChanged += OnControlAvailabilityChanged;
         foreach (var child in control.Controls.GetAllControls())
@@ -707,9 +711,18 @@ public sealed partial class SkiaControlSurface : IDisposable, IPlatformAccessibi
         control.ControlAdded -= OnControlAdded;
         control.ControlRemoved -= OnControlRemoved;
         control.Click -= OnControlClick;
+        if (control is MapView map) map.ContactRetired -= OnMapContactRetired;
         control.VisibleChanged -= OnControlAvailabilityChanged;
         control.EnabledChanged -= OnControlAvailabilityChanged;
         observedControls.Remove(control);
+    }
+
+    private void OnMapContactRetired(MapView map, int id)
+    {
+        // A pin edit can retire the captured contact without removing the map.
+        // Drop only the route that still belongs to that map, before any next Down.
+        if (pointers.TryGetValue(id, out var state) && ReferenceEquals(state.CapturedControl, map))
+            pointers.Remove(id);
     }
 
     private void OnControlInvalidated(object? sender, EventArgs<Rectangle> e)

@@ -85,10 +85,18 @@ public sealed class AndroidWindowingContractTests
         replacement.Activate(window);
         Assert.True(window.Attached);
         var node = ModernFormsNext.Accessibility.PlatformAccessibleObjectAdapter.From(map.AccessibilityObject.GetChild(0)!)!;
-        Assert.True(Accessibility.AndroidAccessibilityMapper.PerformAction(node, Accessibility.AndroidAccessibilityMapper.ActionClick, null));
+        var host = (WindowKit.Platform.Accessibility.IPlatformAccessibilityHost)window.InputRoot!;
+        using var session = new Accessibility.AndroidAccessibilitySession(host);
+        session.Attach();
+        var parent = ModernFormsNext.Accessibility.PlatformAccessibleObjectAdapter.From(map.AccessibilityObject)!;
+        int id = Assert.Single(session.Children(parent));
+        Assert.Same(node, session.Find(id));
+        Assert.Same(parent, session.ProjectedParent(node));
+        Assert.True(session.Perform(id, Accessibility.AndroidAccessibilityMapper.ActionClick, null, true));
         Assert.Equal("pin", map.SelectedMarkerId);
         map.Markers.Clear();
-        Assert.False(Accessibility.AndroidAccessibilityMapper.PerformAction(node, Accessibility.AndroidAccessibilityMapper.ActionClick, null));
+        Assert.Null(session.Find(id));
+        Assert.False(session.Perform(id, Accessibility.AndroidAccessibilityMapper.ActionClick, null, true));
         Assert.Null(map.SelectedMarkerId);
     }
 

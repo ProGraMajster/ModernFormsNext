@@ -101,8 +101,10 @@ public sealed class MapViewTests
         Assert.NotSame(peer, map.AccessibilityObject.GetChild(1));
     }
 
-    [Fact]
-    public void AncestorDetachRetiresQueuedImageAndMarkerBeforeReattachment()
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void AncestorDetachRetiresQueuedImageAndMarkerBeforeReattachment(bool queued)
     {
         using var host = ModernFormsTestHost.Create();
         var root = new Panel();
@@ -116,12 +118,16 @@ public sealed class MapViewTests
         var peer = map.AccessibilityObject.GetChild(0)!;
         Assert.True(SpinWait.SpinUntil(() => source.Requests.Count == 1, 5000));
         host.Dispatcher.Drain();
-        var image = source.Requests.Single().Return(SKColors.Red);
-        Assert.True(SpinWait.SpinUntil(() => host.Dispatcher.PendingWorkCount > 0, 5000));
+        var request = source.Requests.Single();
+        var image = queued ? request.Return(SKColors.Red) : null;
+        if (queued) Assert.True(SpinWait.SpinUntil(() => host.Dispatcher.PendingWorkCount > 0, 5000));
         root.Controls.Remove(container);
-        Assert.Equal(IntPtr.Zero, image.Handle);
+        if (queued) Assert.Equal(IntPtr.Zero, image!.Handle);
+        else Assert.True(request.Token.IsCancellationRequested);
         map.Provider = null;
         root.Controls.Add(container);
+        image ??= request.Return(SKColors.Red);
+        Assert.True(SpinWait.SpinUntil(() => image.Handle == IntPtr.Zero, 5000));
         host.Dispatcher.Drain();
         Assert.False(peer.PerformAction(AccessibleActions.Invoke));
         Assert.True(map.AccessibilityObject.GetChild(0)!.PerformAction(AccessibleActions.Invoke));

@@ -100,8 +100,9 @@ replacement source. Keep the source alive through outstanding work.
 ## Events
 
 `SelectionChanged` follows a changed ID, including removal of the selected pin.
-`PaintOverlay` runs between tiles and pins. The borrowed canvas uses device pixels.
-Invalidate after changing overlay data. Update the camera and collection on the UI thread.
+`PaintOverlay` records drawing commands for composition between tiles and pins.
+Use the supplied scale on the borrowed recording canvas. Changing provider, camera or
+markers during the callback discards that recording. Invalidate after changing overlay data. Update the camera and collection on the UI thread.
 
 ## Platform support
 
@@ -120,6 +121,8 @@ provider, center, markers, selection and overlay handlers in application code.
 Tab to the map. Arrows pan, plus and minus zoom, Home fits, Page Up and
 Page Down cycle pins, Enter or Space selects, and Escape clears. Click or tap
 a pin to show its callout, drag to pan and use the wheel to zoom at the pointer.
+A map inside a scrolling panel owns the first touch. Drag outside it to scroll
+the parent. Additional touches on the map are ignored until release.
 Each pin exposes its ID, name, description and an invoke action. Provide concise
 labels and accessible descriptions. Long labels truncate visually. Keep icon
 bitmaps alive while installed and dispose them after removal.

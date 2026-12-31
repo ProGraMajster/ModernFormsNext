@@ -51,6 +51,7 @@ public sealed class MapMarkerCollection : KeyedCollection<string, MapMarker>
 
 public sealed partial class MapView
 {
+    internal event Action<MapView, int>? ContactRetired;
     private int? pointer;
     private Point last;
     private MapMarker? pressed;
@@ -62,6 +63,7 @@ public sealed partial class MapView
 
     internal void MarkersChanged(MapMarker? removed = null)
     {
+        frameVersion++;
         ResetGesture();
         if (removed != null) MarkerPeers.Remove(removed);
         if (Markers.Count == 0) MarkerPeers.Clear();
@@ -76,8 +78,7 @@ public sealed partial class MapView
         var point = ToClient(marker.Position);
         int x = (int)Math.Round(point.X * Scaling), y = (int)Math.Round(point.Y * Scaling);
         int r = LogicalToDeviceUnits(16);
-        return Rectangle.Intersect(new(x - r, y - r, r * 2, r * 2),
-            new(0, 0, ScaledWidth, Math.Max(0, ScaledHeight - LogicalToDeviceUnits(CreditHeight))));
+        return Rectangle.Intersect(new(x - r, y - r, r * 2, r * 2), new(0, 0, ScaledWidth, MapBottom));
     }
 
     private MapMarker? Hit(Point p)
@@ -88,23 +89,32 @@ public sealed partial class MapView
         return null;
     }
 
-    private bool Mounted => !IsDisposed && !Disposing && Visible && FindWindow() is { Visible: true, InputBindingsClosed: false };
+    internal bool Mounted => !IsDisposed && !Disposing && Visible &&
+        (FindWindow() is { Visible: true, InputBindingsClosed: false }
+            || ancestors.LastOrDefault() is IControlSurfaceAccessibilitySink and Control { IsFocusRootAvailable: true });
     private bool Interactive => Mounted && Enabled;
 
     private void ResetGesture()
     {
+        int? retiring = pointer;
         pointer = null;
         pressed = null;
         inputVersion++;
+        if (retiring is not { } id) return;
+        ContactRetired?.Invoke(this, id);
+        Capture = false;
+        ClearPointerVisualPressed(id);
     }
 
-    internal bool Activate(MapMarker marker)
+    internal bool Activate(MapMarker marker, AccessibleObject? peer = null)
     {
+        int version = inputVersion;
         if (!Interactive || !Markers.Contains(marker)) return false;
         if (PinBounds(marker).IsEmpty) Center = marker.Position;
-        if (!Interactive || !Markers.Contains(marker)) return false;
+        if (peer?.View == AccessibilityView.Hidden || version != inputVersion || !Interactive || !Markers.Contains(marker))
+            return false;
         SelectedMarkerId = marker.Id;
-        return Interactive && Markers.Contains(marker) && selectedId == marker.Id;
+        return version == inputVersion && Interactive && Markers.Contains(marker) && selectedId == marker.Id;
     }
 
     /// <inheritdoc/>
@@ -147,14 +157,20 @@ public sealed partial class MapView
     /// <inheritdoc/>
     protected override void OnMouseDown(MouseEventArgs e)
     {
-        int version = inputVersion;
-        base.OnMouseDown(e);
-        if (version != inputVersion || !Interactive || e.Handled || e.Button != MouseButtons.Left || pointer != null)
+        if (pointer != null) return;
+        int version = ++inputVersion;
+        pointer = e.PointerId;
+        try { base.OnMouseDown(e); }
+        catch
         {
-            pointer = null;
+            if (version == inputVersion) ResetGesture();
+            throw;
+        }
+        if (version != inputVersion || !Interactive || e.Handled || e.Button != MouseButtons.Left)
+        {
+            if (version == inputVersion) ResetGesture();
             return;
         }
-        pointer = e.PointerId;
         last = e.Location;
         moved = false;
         pressed = Hit(last);
@@ -163,22 +179,47 @@ public sealed partial class MapView
     /// <inheritdoc/>
     protected override void OnMouseMove(MouseEventArgs e)
     {
-        base.OnMouseMove(e);
-        if (!Interactive || pointer != e.PointerId || !Capture) return;
+        int version = inputVersion;
+        try { base.OnMouseMove(e); }
+        catch
+        {
+            if (version == inputVersion) ResetGesture();
+            throw;
+        }
+        if (version != inputVersion || !Interactive || pointer != e.PointerId || !Capture || e.Handled) return;
         if (!moved && Math.Abs(last.X - e.X) < 4 * Scaling && Math.Abs(last.Y - e.Y) < 4 * Scaling) return;
         moved = true;
-        PanBy((last.X - e.X) / Scaling, (last.Y - e.Y) / Scaling);
+        var previous = last;
         last = e.Location;
+        PanBy((previous.X - e.X) / Scaling, (previous.Y - e.Y) / Scaling);
+    }
+
+    /// <inheritdoc/>
+    protected override void OnClick(MouseEventArgs e)
+    {
+        if (e.Button == MouseButtons.Left && (pointer != e.PointerId || moved)) return;
+        int version = inputVersion;
+        try { base.OnClick(e); }
+        catch
+        {
+            if (version == inputVersion) ResetGesture();
+            throw;
+        }
     }
 
     /// <inheritdoc/>
     protected override void OnMouseUp(MouseEventArgs e)
     {
+        if (pointer != null && pointer != e.PointerId)
+        {
+            Capture = true;
+            return;
+        }
         bool tap = pointer == e.PointerId && !moved && e.Button == MouseButtons.Left;
         var marker = pressed;
         pointer = null;
         pressed = null;
-        int version = inputVersion;
+        int version = ++inputVersion;
         var lifetime = new AccessibilityControlLifetime(this);
         base.OnMouseUp(e);
         if (!tap || version != inputVersion || !Interactive || e.Handled || !lifetime.IsCurrent || Hit(e.Location) != marker) return;
@@ -188,15 +229,9 @@ public sealed partial class MapView
 
     internal override void CancelPointerInteraction(int? pointerId = null)
     {
+        if (pointer != null && pointerId != null && pointerId != pointer) return;
         ResetGesture();
         base.CancelPointerInteraction(pointerId);
-    }
-
-    /// <inheritdoc/>
-    protected override void OnLostFocus(EventArgs e)
-    {
-        ResetGesture();
-        base.OnLostFocus(e);
     }
 
     /// <inheritdoc/>

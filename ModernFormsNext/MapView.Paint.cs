@@ -15,14 +15,29 @@ public sealed partial class MapView
         }
     }
 
+    private int MapBottom => Math.Max(0, ScaledHeight - LogicalToDeviceUnits(CreditHeight));
+
+    // Record before drawing tiles so application callbacks cannot leave a mixed frame.
+    // A recorder isolates arbitrary save/clip changes and is allocated only for overlays.
+    private SKPicture? RecordOverlay(PaintEventArgs e)
+    {
+        if (PaintOverlay is not { } overlay) return null;
+        using var recorder = new SKPictureRecorder();
+        var layer = recorder.BeginRecording(new SKRect(0, 0, ScaledWidth, ScaledHeight));
+        overlay(this, new PaintEventArgs(e.Info, layer, Scaling));
+        return recorder.EndRecording();
+    }
+
     /// <inheritdoc/>
     protected override void OnPaint(PaintEventArgs e)
     {
-        float scale = (float)e.Scaling;
-        int credit = CreditHeight;
-        int bottom = Math.Max(0, ScaledHeight - LogicalToDeviceUnits(credit));
+        int version = frameVersion;
+        using var overlay = RecordOverlay(e);
+        if (IsDisposed || Disposing || !Visible) return;
+        float scale = (float)Scaling;
+        int bottom = MapBottom;
         var canvas = e.Canvas;
-        canvas.Save();
+        int saved = canvas.Save();
         try
         {
             canvas.ClipRect(new SKRect(0, 0, ScaledWidth, bottom));
@@ -34,17 +49,14 @@ public sealed partial class MapView
                         canvas.DrawBitmap(image, new SKRect(bounds.Left * scale, bounds.Top * scale,
                             bounds.Right * scale, bounds.Bottom * scale), SKSamplingOptions.Default);
             }
-            canvas.Save();
-            try { PaintOverlay?.Invoke(this, e); }
-            finally { canvas.Restore(); }
-            if (IsDisposed || Disposing) return;
+            if (overlay != null && version == frameVersion) canvas.DrawPicture(overlay);
             using var paint = new SKPaint { IsAntialias = true };
             foreach (var marker in Markers)
                 if (marker.Id != selectedId) DrawPin(canvas, marker, false, scale, bottom, paint);
             if (selectedId != null) DrawPin(canvas, Markers[selectedId], true, scale, bottom, paint);
         }
-        finally { canvas.Restore(); }
-        if (credit > 0)
+        finally { canvas.RestoreToCount(saved); }
+        if (bottom < ScaledHeight)
         {
             using var background = new SKPaint { Color = CurrentStyle.GetBackgroundColor().WithAlpha(255) };
             canvas.DrawRect(0, bottom, ScaledWidth, ScaledHeight - bottom, background);

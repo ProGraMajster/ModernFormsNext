@@ -16,6 +16,7 @@ public sealed partial class MapView
     private readonly List<Request> workers = [];
     private bool allowCache;
     private bool planned;
+    private int frameVersion;
 
     /// <summary>Drops current imagery, cancels outstanding work and retries on the next paint.
     /// Missing tiles and failures otherwise remain blank until the viewport changes.</summary>
@@ -27,6 +28,7 @@ public sealed partial class MapView
 
     private void RetireTiles(bool clear)
     {
+        frameVersion++;
         planned = false;
         placements.Clear();
         pending.Clear();
@@ -73,6 +75,7 @@ public sealed partial class MapView
 
     private void Pump()
     {
+        workers.RemoveAll(static worker => worker.PostFailed);
         while (provider != null && workers.Count < WorkerLimit && pending.TryDequeue(out var key))
         {
             var request = new Request(this, key);
@@ -83,7 +86,7 @@ public sealed partial class MapView
 
     private void Complete(Request request)
     {
-        workers.Remove(request);
+        if (!workers.Remove(request)) return;
         SKBitmap? image = request.Take();
         if (!Mounted)
         {
@@ -111,6 +114,7 @@ public sealed partial class MapView
         private bool finished;
         private Task? cancellation;
         internal MapTile Key => key;
+        internal volatile bool PostFailed;
 
         internal void Start(IMapProvider source) => _ = Task.Run(async () =>
         {
@@ -156,7 +160,15 @@ public sealed partial class MapView
                 if (dispatcher != null) dispatcher.Post(Deliver);
                 else ui.Post(Deliver);
             }
-            catch (Exception) { Take()?.Dispose(); }
+            catch (Exception)
+            {
+                // A rejected dispatch owns no display result. Return the slot on the original
+                // UI dispatcher, or reap it on the next plan if the dispatcher has shut down.
+                Take()?.Dispose();
+                PostFailed = true;
+                try { ui.Post(Deliver); }
+                catch (Exception) { /* No UI queue remains. Pump also observes PostFailed. */ }
+            }
         });
 
         private void Deliver()

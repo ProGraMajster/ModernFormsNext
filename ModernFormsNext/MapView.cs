@@ -22,6 +22,7 @@ public sealed partial class MapView : Control
     private double latitudeLimit = MapPoint.LatitudeLimit;
     private MapStyle mapStyle;
     private IMapProvider? provider;
+    private int providerVersion;
     private string? selectedId;
 
     /// <summary>Creates an empty, keyboard-selectable map centered at the origin.</summary>
@@ -117,10 +118,15 @@ public sealed partial class MapView : Control
         get => provider;
         set
         {
-            if (ReferenceEquals(value, provider)) return;
+            if (IsDisposed || Disposing || ReferenceEquals(value, provider)) return;
+            // A metadata getter can install a newer source, throw or dispose the view.
+            // Publish only a complete pair of metadata values for the current assignment.
+            int version = ++providerVersion;
             string credit = value?.Attribution ?? string.Empty;
+            if (version != providerVersion || IsDisposed || Disposing) return;
             if (value != null) ArgumentException.ThrowIfNullOrWhiteSpace(credit);
             bool cache = value?.AllowMemoryCache == true;
+            if (version != providerVersion || IsDisposed || Disposing) return;
             Attribution = credit;
             allowCache = cache;
             provider = value;
@@ -155,8 +161,8 @@ public sealed partial class MapView : Control
     /// <summary>Raised after selection changes and invalidation, including removal and clearing.</summary>
     public event EventHandler? SelectionChanged;
 
-    /// <summary>Raised after tiles and before pins. Draw synchronously in device pixels using the supplied scale.
-    /// Do not retain the canvas. Call Invalidate when application overlay data changes.</summary>
+    /// <summary>Records an overlay composited after tiles and before pins. Draw synchronously in device pixels using the supplied scale.
+    /// Do not retain the canvas. Changes to the camera, source or pin collection discard the recording. Call Invalidate when overlay data changes.</summary>
     public event EventHandler<PaintEventArgs>? PaintOverlay;
 
     private static void Validate(double value, double min, double max)
@@ -226,7 +232,7 @@ public sealed partial class MapView : Control
     public void PanBy(double dx, double dy)
     {
         if (!double.IsFinite(dx) || !double.IsFinite(dy)) throw new ArgumentOutOfRangeException(nameof(dx));
-        Center = MapPoint.FromWorld(center.X + dx / WorldSize, center.Y + dy / WorldSize);
+        Center = MapPoint.FromWorld(center.X + dx % WorldSize / WorldSize, center.Y + dy / WorldSize);
     }
 
     /// <summary>Fits marker centers using <see cref="FitBounds"/>.</summary>
