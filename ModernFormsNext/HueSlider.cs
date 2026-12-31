@@ -37,6 +37,7 @@ namespace ModernFormsNext
     public class HueSlider : Control
     {
         private bool isDragging;
+        internal SkiaSharp.SKColor MarkerColor { get; set; } = SkiaSharp.SKColors.White;
         private float hue;
 
 

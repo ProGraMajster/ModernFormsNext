@@ -123,7 +123,7 @@ namespace ModernFormsNext.Renderers
 
             using var linePaint = new SKPaint {
                 IsAntialias = true,
-                Color = SKColors.White,
+                Color = control.MarkerColor,
                 StrokeWidth = 1.5f
             };
 

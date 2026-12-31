@@ -37,6 +37,9 @@ namespace ModernFormsNext
         }
 
         internal Form ParentForm => parent_form;
+        // Composite editors may retain keyboard routing while Tab moves to a
+        // non-text child. Ordinary menus and suggestion lists keep their old route.
+        internal virtual bool RoutesOwnerKeyboard => TextInputClient is not null;
         // Suggestion presenters have no editor of their own. Keep their parent's canonical
         // focus/IME connection alive while retaining ordinary popup placement/dismissal.
         // Default false preserves the existing editable-popup handoff contract.

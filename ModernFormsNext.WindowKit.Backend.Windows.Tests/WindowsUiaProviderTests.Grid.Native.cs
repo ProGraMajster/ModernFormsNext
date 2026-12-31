@@ -8,7 +8,19 @@ namespace ModernFormsNext.WindowKit.Backend.Windows.Tests;
 public sealed partial class WindowsUiaProviderTests
 {
     [Fact]
-    public async Task RealHwndGridAndCalendarExposeLiveTableEditSelectionAndPopupLifetime()
+    public Task RealHwndGridAndCalendarExposeLiveTableEditSelectionAndPopupLifetime()
+        => VerifyNativeClient("--grid-calendar", new[] {
+                "Counts", "HeaderMetadata", "ItemMetadata", "EditCommitted", "Selection", "TailInitiallyOffscreen", "Revealed",
+                "IdentityAfterSort", "ReadOnly", "RemovedPeerDenied", "UncheckedStillEnabled", "CheckboxReenabled", "Expanded",
+                "NoDuplicateCalendar", "CalendarMetadata", "CalendarCommitted", "RetiredCalendarDenied" });
+
+    [Theory]
+    [InlineData("--color-100")]
+    [InlineData("--color-225")]
+    public Task ColorPickerExternalKeyboardAndOwnedModal(string scenario)
+        => VerifyNativeClient(scenario, ["Keyboard", "OwnedModal", "CompactKeyboard"]);
+
+    private async Task VerifyNativeClient(string scenario, string[] properties)
     {
         if (!OperatingSystem.IsWindows()) return;
 #if DEBUG
@@ -19,7 +31,7 @@ public sealed partial class WindowsUiaProviderTests
         string rootPath = FindRepositoryRoot();
         string Tool(string name) => System.IO.Path.Combine(rootPath, name, "bin", configuration, "net10.0-windows", name + ".dll");
         using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(30));
-        using Process host = StartGridProcess(Tool("ModernFormsNext.WindowKit.Backend.Windows.Tests.UiAutomationHost"), "--grid-calendar");
+        using Process host = StartGridProcess(Tool("ModernFormsNext.WindowKit.Backend.Windows.Tests.UiAutomationHost"), scenario);
         var hostErrors = host.StandardError.ReadToEndAsync();
         IntPtr hwnd = IntPtr.Zero;
         try
@@ -29,18 +41,15 @@ public sealed partial class WindowsUiaProviderTests
             Assert.True(long.TryParse(line.AsSpan(5), out long raw));
             hwnd = new(raw);
             using Process client = StartGridProcess(Tool("ModernFormsNext.WindowKit.Backend.Windows.Tests.UiAutomationClient"),
-                "--grid-calendar", raw.ToString(CultureInfo.InvariantCulture));
+                scenario, raw.ToString(CultureInfo.InvariantCulture));
             var outputTask = client.StandardOutput.ReadToEndAsync(timeout.Token);
             var errorTask = client.StandardError.ReadToEndAsync(timeout.Token);
             try { await client.WaitForExitAsync(timeout.Token); }
             finally { if (!client.HasExited) { client.Kill(entireProcessTree: true); await client.WaitForExitAsync(); } }
             string output = await outputTask, error = await errorTask;
-            Assert.True(client.ExitCode == 0, $"Native Grid/Calendar client failed: {error}\n{output}");
+            Assert.True(client.ExitCode == 0, $"Native {scenario} client failed: {error}\n{output}");
             using var result = JsonDocument.Parse(output);
-            foreach (string property in new[] {
-                "Counts", "HeaderMetadata", "ItemMetadata", "EditCommitted", "Selection", "TailInitiallyOffscreen", "Revealed",
-                "IdentityAfterSort", "ReadOnly", "RemovedPeerDenied", "UncheckedStillEnabled", "CheckboxReenabled", "Expanded",
-                "NoDuplicateCalendar", "CalendarMetadata", "CalendarCommitted", "RetiredCalendarDenied" })
+            foreach (string property in properties)
                 Assert.True(result.RootElement.GetProperty(property).GetBoolean(), $"{property}: {output}");
         }
         finally

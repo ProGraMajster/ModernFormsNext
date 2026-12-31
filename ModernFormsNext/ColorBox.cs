@@ -35,6 +35,7 @@ namespace ModernFormsNext
     public class ColorBox : Control
     {
         private bool isDragging;
+        internal SkiaSharp.SKColor MarkerColor { get; set; } = SkiaSharp.SKColors.White;
         private float hue;
         private float saturation = 1f;
         private float value = 1f;

@@ -8,8 +8,9 @@ namespace ModernFormsNext
     /// </summary>
     /// <remarks>
     /// <para>
-    /// The dialog provides a user interface for selecting a color, typically using
-    /// HSV-based controls such as <see cref="HueSlider"/> and <see cref="ColorBox"/>.
+    /// The dialog hosts a non-null <see cref="ColorPicker"/>. Enter validates the
+    /// active channel. Only OK transfers the draft to the dialog. Cancel and
+    /// window dismissal preserve the original ARGB bytes.
     /// </para>
     /// <para>
     /// The selected color is stored in the <see cref="Color"/> property and can be
@@ -35,7 +36,7 @@ namespace ModernFormsNext
         /// Gets or sets the currently selected color.
         /// </summary>
         /// <value>
-        /// A <see cref="SKColor"/> representing the selected color.
+        /// An unpremultiplied <see cref="SKColor"/>. The initial value is opaque white.
         /// </value>
         /// <remarks>
         /// This value is used as the initial color when the dialog is opened and is
@@ -47,7 +48,7 @@ namespace ModernFormsNext
         }
 
         /// <summary>
-        /// Displays the color selection dialog asynchronously.
+        /// Displays an owned modal color selection dialog asynchronously on the UI thread.
         /// </summary>
         /// <param name="owner">
         /// The parent <see cref="Form"/> that owns this dialog.
