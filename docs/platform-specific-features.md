@@ -8,6 +8,115 @@ Windows is currently the primary and best-supported runtime target. When a backe
 provide a platform feature, the public framework API should fail clearly instead of pretending
 that the feature worked.
 
+## App-private directories
+
+Use `AppPrivateDirectories.Resolve` once per application session after backend startup.
+Keep the immutable result with that session. Pickers still handle user-selected documents.
+Lookup runs synchronously on the calling thread, has no UI or layout effects and needs
+no window. Run file I/O away from the UI thread. The native providers require no UI thread.
+
+Choose a unique, stable ID such as `example-reader`. Use 1–64 lowercase ASCII letters or
+digits with optional internal hyphens. Uppercase, Unicode, whitespace, dots, separators,
+drive and stream syntax and device names (including CON, PRN, AUX, NUL, COM0–9 and LPT0–9)
+are rejected with `ArgumentException`. Null throws `ArgumentNullException`. The resolver
+never folds case, trims, hashes or derives an ID from a display name. Changing it selects
+different paths without migrating anything.
+
+| Backend | Data | Cache |
+| --- | --- | --- |
+| Windows | Current user's LocalApplicationData / ModernFormsNext / Data / ID | Current user's LocalApplicationData / ModernFormsNext / Cache / ID |
+| Android (experimental) | Application FilesDir / ID | Application CacheDir / ID |
+| Explicit provider | Data parent / ID | Cache parent / ID |
+
+The resolver does not create app directories, probe write access, copy, migrate, delete or
+back up files. Android may provision the package parents when queried. No Activity, SAF
+grant or broad storage permission is needed. Resolve again after process restart because
+package locations can change. Android may include files in backup or device transfer
+according to manifest rules and OS policy. Cache is excluded from Android Auto Backup.
+Uninstall can remove both. On Windows the per-user local convention provides no backup
+guarantee or protection against other programs running as that user. Apps using the same
+ID and parents intentionally share paths. Treat cache as disposable at every read and
+keep the only copy of valuable data elsewhere.
+
+This example explicitly creates a durable directory on a write. A missing or read-only
+location may resolve successfully. Catch actual I/O errors where the operation takes place.
+Report only a safe status to diagnostics.
+
+```csharp
+using System;
+using System.IO;
+using ModernFormsNext.WindowKit.Platform.Services;
+using ModernFormsNext.WindowKit.Platform.Storage;
+
+static class Preferences
+{
+    public static bool Save(string text, IAppPrivateStorageProvider? provider = null)
+    {
+        try
+        {
+            var roots = AppPrivateDirectories.Resolve("example-reader", provider);
+            Directory.CreateDirectory(roots.Data);
+            File.WriteAllText(System.IO.Path.Combine(roots.Data, "settings.txt"), text);
+            return true;
+        }
+        catch (PlatformServiceException) { return false; }
+        catch (UnauthorizedAccessException) { return false; }
+        catch (IOException) { return false; }
+    }
+}
+
+sealed class Portable(string baseDirectory) : IAppPrivateStorageProvider
+{
+    public (string? Data, string? Cache) GetParents() =>
+        (System.IO.Path.Combine(baseDirectory, "settings"),
+         System.IO.Path.Combine(baseDirectory, "thumbnails"));
+}
+```
+
+Pass `new Portable(absoluteDirectory)` as the second argument to `Preferences.Save` to
+bypass platform selection for that call. An explicit provider remains caller-owned.
+For a headless session set `host.Services.PrivateStorage.Provider` before use. Its default
+is unavailable and host disposal revokes the override.
+
+Use fully qualified local parents with native separators. One trailing
+separator is optional. Repeated separators, control characters, colons outside the drive
+prefix, dot segments, trailing dots or spaces, device names, volume roots and UNC/device
+prefixes are rejected. The resolver preserves the original Unicode spelling of each
+directory name, including decomposed accents in a profile. It rejects equal or nested
+parents using ordinal case-insensitive comparisons of both the original paths and NFC
+copies, even on case-sensitive hosts. Only the original spelling is used for returned paths.
+These comparisons inspect path text only. Providers must avoid filesystem aliases including short names, junctions,
+symbolic links and Unicode aliases, and supply trusted locations. A later filesystem
+change can invalidate isolation. Never infer that recursive deletion or untrusted child
+paths are safe.
+
+Inspect `PlatformServiceException.Status` for `NotSupported` (no provider or an explicit
+unsupported result), `PermissionDenied` (explicit denial or `UnauthorizedAccessException`)
+or `Unavailable` (missing or invalid parent value, unrelated service status or another
+operational provider error). Provider cancellation throws a fresh
+`OperationCanceledException` with the original token. The resolver discards provider
+messages, exception data and inner exceptions. File operations by the app can include
+paths in errors.
+
+### Qualifying Windows profile isolation
+
+Use only an existing isolated Windows test machine with two independently authorized
+test sessions. Never create accounts, change profiles or inspect another user's files.
+If the fixture is unavailable, record the two-profile check as outstanding.
+
+1. In each session run `TwoFreshProcessesMatchCurrentUsersNativeLocalAppData` from
+   the Windows backend tests. The parent asks the shell for the current user's LocalAppData.
+   Two fresh child processes compare both purposes for one- and 64-character identities.
+   A fresh random ID also checks that missing directories stay absent.
+2. In each test session's initialized host, resolve `AppPrivateDirectories.Resolve("r")`.
+   Use the fixture's private in-memory comparison channel to compare both absolute paths
+   against both paths from the other session using `StringComparison.OrdinalIgnoreCase`.
+   Require four distinct paths. Each process must resolve only its own session.
+3. Record only the test revision, two native test outcomes and the distinctness result.
+   Discard comparison inputs. Keep paths, account names and profile identifiers out of
+   command lines, logs, screenshots and reports. A synthetic profile run alone cannot
+   establish this result.
+
 ## Accessibility
 
 The [canonical AccessibleObject model](accessibility/semantic-model.md) describes control

@@ -77,6 +77,7 @@ public static class WindowsPlatformBootstrap
             AvaloniaGlobals.AddService<IPlatformFontDialogService>(new WindowsFontDialogService());
             AvaloniaGlobals.AddService<IPlatformPrintDialogService>(new WindowsPrintDialogService());
             AvaloniaGlobals.AddService<IPlatformTrayManager>(new WindowsTrayManager());
+            AvaloniaGlobals.AddService<WindowKit.Platform.Storage.IAppPrivateStorageProvider>(new WindowsAppPrivateStorageProvider());
             AvaloniaGlobals.AddService<IPlatformLauncherService>(new WindowsLauncherService());
             AvaloniaGlobals.AddService<IPlatformMessageDialogService>(new WindowsMessageDialogService(lifecycle.Publisher));
             var unavailable = new UnsupportedPlatformServices();

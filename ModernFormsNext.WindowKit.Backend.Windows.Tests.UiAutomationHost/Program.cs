@@ -1,5 +1,39 @@
 using System.Drawing;
 using ModernFormsNext;
+using ModernFormsNext.WindowKit.Backend.Windows;
+using ModernFormsNext.WindowKit.Platform.Storage;
+
+if (args is ["--private-directories"])
+{
+    WindowsPlatformBootstrap.Initialize();
+    // Compare in the child so profile paths never appear in arguments, logs or assertion output.
+    using var input = new BinaryReader(Console.OpenStandardInput());
+    foreach (string identity in new[] { "r", new string('e', 64) })
+    {
+        var directories = AppPrivateDirectories.Resolve(identity);
+        if (directories.Data != input.ReadString() || directories.Cache != input.ReadString())
+        {
+            Environment.ExitCode = 1;
+            return;
+        }
+    }
+    // Inspect only two fresh, unpredictable directory names. Never enumerate a profile.
+    string probe = "lookup-" + Guid.NewGuid().ToString("N");
+    string data = input.ReadString(), cache = input.ReadString();
+    bool Missing() => !Directory.Exists(System.IO.Path.Combine(data, probe)) &&
+        !Directory.Exists(System.IO.Path.Combine(cache, probe));
+    if (!Missing())
+    {
+        Environment.ExitCode = 2;
+        return;
+    }
+    var resolved = AppPrivateDirectories.Resolve(probe);
+    if (resolved.Data != System.IO.Path.Combine(data, probe) ||
+        resolved.Cache != System.IO.Path.Combine(cache, probe) || !Missing())
+        Environment.ExitCode = 3;
+    return;
+}
+
 if (args.Contains("--presentation-small", StringComparer.Ordinal)) { Environment.ExitCode = PresentationLifetimeScenario.Run(8); return; }
 if (args.Contains("--presentation-large", StringComparer.Ordinal)) { Environment.ExitCode = PresentationLifetimeScenario.Run(800); return; }
 

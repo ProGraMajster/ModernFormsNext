@@ -7,6 +7,7 @@ Minimum API remains 23. Windows is the primary supported platform.
 
 | Service | Supported | Requires Activity | Requires permission | Cancel semantics | Recreation policy | Notes |
 |---|---|---|---|---|---|---|
+| [App-private directories](platform-specific-features.md#app-private-directories) | Internal files and cache | No | None | Synchronous lookup | Application context survives recreation | No app directory creation or automatic cleanup |
 | Open file | Yes, SAF | Resumed at start | User-selected URI grant | User: empty; caller: canceled Task | HostLost; retry | OPEN_DOCUMENT, single/ClipData multiselect |
 | Save file | Yes, SAF | Resumed at start | URI grant | User: null; caller: canceled Task | HostLost; retry | CREATE_DOCUMENT; creates a new item, no overwrite |
 | Pick folder | Yes, one tree | Resumed at start | Tree URI grant | User: empty; caller: canceled Task | HostLost; retry | OPEN_DOCUMENT_TREE; multiple folders explicitly rejected |
