@@ -3,6 +3,7 @@ using System.Drawing;
 using System.Globalization;
 using ModernFormsNext.Accessibility;
 using ModernFormsNext.Animations;
+using ModernFormsNext.WindowKit.Platform;
 using SkiaSharp;
 using Topten.RichTextKit;
 
@@ -279,8 +280,54 @@ public sealed class Marquee : Control
     private bool Horizontal => Orientation == Orientation.Horizontal;
     private bool Flipped => Reverse ^ (Horizontal && RightToLeft == RightToLeft.Yes);
     private double Overflow => Math.Max(0, extent - viewport);
-    private bool Available => !IsDisposed && !Disposing && Visible && Enabled && Site?.DesignMode != true &&
-        FindWindow()?.InputBindingsClosed != true;
+    private WindowBase? observedWindow;
+    private bool hostManaged;
+
+    // ControlAdapter.Visible describes tree membership even before Show and after Hide.
+    // Standalone surfaces have no WindowBase, but do have a live input/focus root.
+    private bool Available
+    {
+        get
+        {
+            if (IsDisposed || Disposing || !Visible || !Enabled) return false;
+            Control root = this;
+            while (true)
+            {
+                if (root.Site?.DesignMode == true || root.Disposing || root.IsDisposed) return false;
+                if (root.Parent is not { } parent) break;
+                root = parent;
+            }
+            if (!root.IsCommandRoutingRoot || !root.IsFocusRootAvailable) return false;
+            if (root is not ControlAdapter adapter) return true;
+            var window = adapter.ParentForm;
+            return window.shown && window.Visible && window.Site?.DesignMode != true &&
+                (!hostManaged || window.PlatformHandle.Handle != IntPtr.Zero);
+        }
+    }
+
+    private void Observe(WindowBase? window)
+    {
+        if (window == observedWindow) return;
+        if (observedWindow is { } previous)
+        {
+            previous.Shown -= PresentationChanged;
+            previous.VisibleChanged -= PresentationChanged;
+            previous.Activated -= PresentationChanged;
+            previous.Deactivated -= PresentationChanged;
+        }
+        observedWindow = window;
+        hostManaged = window?.window.TryGetFeature(typeof(IWindowHostPolicy)) is IWindowHostPolicy { IsHostManaged: true };
+        if (window is null) return;
+        window.Shown += PresentationChanged;
+        window.VisibleChanged += PresentationChanged;
+        window.Activated += PresentationChanged;
+        window.Deactivated += PresentationChanged;
+    }
+
+    private void PresentationChanged(object? sender, EventArgs e)
+    {
+        if (ReferenceEquals(sender, observedWindow)) Synchronize();
+    }
 
     private void CancelRun()
     {
@@ -308,6 +355,7 @@ public sealed class Marquee : Control
     // an ancestor throws before forwarding visibility, or an HWND closes without disposal.
     internal override void CancelOwnedControlAnimations()
     {
+        Observe(null);
         Disconnect();
         base.CancelOwnedControlAnimations();
     }
@@ -381,6 +429,9 @@ public sealed class Marquee : Control
 
     private void Synchronize(bool measured = false)
     {
+        var window = FindWindow();
+        Observe(!IsDisposed && !Disposing && window is { InputBindingsClosed: false, IsBackendClosed: false }
+            ? window : null);
         if (!Available)
         {
             Disconnect();
@@ -409,8 +460,8 @@ public sealed class Marquee : Control
         double scale = scheduler.Policy.EffectiveDurationScale;
         // A long scheduler window keeps one registration across repeats. Use elapsed ticks,
         // never float progress, to preserve precision and skip missed cycles in constant time.
-        var window = TimeSpan.FromDays(365);
-        if (scale * window.Ticks is < 1 or >= long.MaxValue) return;
+        var interval = TimeSpan.FromDays(365);
+        if (scale * interval.Ticks is < 1 or >= long.MaxValue) return;
         var handle = scheduler.StartFrames(this, AnimationKey, frame =>
         {
             if (token != generation || scheduler is null || scheduler.Policy.ShouldCompleteImmediately) return;
@@ -422,7 +473,7 @@ public sealed class Marquee : Control
                 CancelRun();
                 Synchronize();
             }
-        }, new AnimationOptions { Duration = window });
+        }, new AnimationOptions { Duration = interval });
         if (token == generation) run = handle;
         else handle.Cancel();
     }
@@ -517,6 +568,10 @@ public sealed class Marquee : Control
         e.Handled = true;
     }
 
+    // Decline a second capture before the surface records it. Otherwise the shared
+    // router defers MouseUp while another pointer still owns this target.
+    internal override bool AcceptsPointerDown => pointer is null && Available;
+
     /// <inheritdoc/>
     protected override void OnMouseDown(MouseEventArgs e)
     {
@@ -532,8 +587,9 @@ public sealed class Marquee : Control
         if (pointer == e.PointerId)
         {
             int point = Horizontal ? e.X : e.Y;
-            if (point != lastPoint) Reveal(offset + (Flipped ? 1 : -1) * (point - lastPoint));
+            double delta = (double)point - lastPoint;
             lastPoint = point;
+            if (delta != 0) Reveal(offset + (Flipped ? 1 : -1) * delta);
         }
         base.OnMouseMove(e);
     }
@@ -574,6 +630,7 @@ public sealed class Marquee : Control
     {
         if (disposing)
         {
+            Observe(null);
             Disconnect();
             content = null;
             block = null;

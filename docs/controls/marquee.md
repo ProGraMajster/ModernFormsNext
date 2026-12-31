@@ -67,7 +67,9 @@ var route = form.Controls.Add(new Marquee {
 
 Use the UI thread. Undefined enum values, negative settings and zero speed throw
 `ArgumentOutOfRangeException`. The default viewport is 200 by 32 logical pixels before padding.
-Motion starts when visible and enabled with positive space and overflow on the selected axis.
+Motion requires a shown, visible window or a mounted independent Skia surface, an enabled,
+visible control, positive space and overflow on the selected axis. Designer previews remain still.
+A hidden window and a retired host presentation release the scheduler registration.
 Horizontal starts at the left in LTR and right in RTL. Vertical starts at the top.
 Single reveals the far edge once. Bounce returns after the far-edge pause. Forced fitting
 content in these modes travels across the available slack, or off the edge on an exact fit.
@@ -90,7 +92,7 @@ Manual Stop, pause, resets and reduced motion do not signal completion.
 
 Windows is primary. The native test sends DPI messages at 96 and 216 DPI to an owned HWND.
 The experimental [Android path](../platforms/android.md) uses host density, text scale and
-the accessibility bridge. Managed surface tests cannot certify a physical screen or TalkBack.
+the accessibility bridge. Managed window and surface tests cannot certify a physical screen or TalkBack.
 
 ## Designer support
 
@@ -102,6 +104,7 @@ See the [Visual Studio host guide](../visual-studio-designer-host.md).
 
 Scheduler reduced motion disables automatic travel. Focus the control and use Home, End,
 or the axis arrows, or drag with touch or mouse. Manual reveal pauses persistently.
+The first active contact owns the drag. A second touch cannot replace it.
 Space toggles explicit pause. Move focus and pointer away to let resumed playback run.
 Offer a separate wrapping reading area sized for the full value when it matters.
 Allow enough cross-axis room for scaled glyphs or artwork. The padded viewport clips visual

@@ -2096,6 +2096,9 @@ namespace ModernFormsNext
                 OnKeyPress (e);
         }
 
+        // Single-contact readers can decline another press before focus and capture change.
+        internal virtual bool AcceptsPointerDown => true;
+
         /// <summary>
         /// Finds the correct control and calls its OnMouseDown method.
         /// </summary>
@@ -2116,7 +2119,7 @@ namespace ModernFormsNext
                 if (FindWindow () != Application.ActivePopupWindow)
                     Application.ClosePopups (false, true);
 
-                if (Enabled) {
+                if (Enabled && AcceptsPointerDown) {
                     Control? inputParent = Parent;
                     WindowBase? inputWindow = FindWindow();
                     Select ();
