@@ -6,6 +6,7 @@ using ModernFormsNext.WindowKit.Input;
 using System.Drawing;
 using WSize = ModernFormsNext.WindowKit.Size;
 using ModernFormsNext.Animations;
+using SkiaSharp;
 
 namespace ModernFormsNext.WindowKit.Backend.Android.Tests;
 
@@ -302,6 +303,75 @@ public sealed class AndroidWindowingContractTests
         f.Host.Geometry(window, new(320, 240), 2);
         Assert.Equal(2, form.Scaling);
         Assert.Equal(new System.Drawing.Size(280, 180), form.ClientSize);
+    }
+
+    [Fact]
+    public void FeedbackFollowsAndroidDensityTextAndThemeWithoutChangingTouchOrAccessibleChildren()
+    {
+        using var f = new Fixture();
+        using var form = new Form();
+        var button = form.Controls.Add(new Button { Bounds = new(8, 8, 160, 64), Text = "Complete" });
+        var stage = form.Controls.Add(new Panel { Bounds = new(8, 80, 160, 100) });
+        using var effect = new FeedbackEffect();
+        stage.InteractionEffects.Add(effect);
+        int clicks = 0;
+        button.Click += (_, _) =>
+        {
+            button.Text = $"Completed {++clicks}";
+            effect.Play(new FeedbackOptions { Count = 0, Text = "+1", Offset = default });
+        };
+        form.Show();
+        var window = (AndroidWindowImpl)form.window;
+        f.Host.Geometry(window, new(320, 240), 2);
+        var host = (WindowKit.Platform.Accessibility.IPlatformAccessibilityHost)window.InputRoot!;
+        using var session = new Accessibility.AndroidAccessibilitySession(host);
+        session.Attach();
+        var root = host.AccessibilityRoot!;
+        int before = session.Children(root).Count();
+        var input = (IWindowSurfaceInput)window.InputRoot!;
+        input.Pointer(1, WindowSurfacePointerAction.Down, new(20, 32));
+        input.Pointer(1, WindowSurfacePointerAction.Up, new(20, 32));
+        Assert.True(effect.IsPlaying);
+        Assert.Equal("Completed 1", button.Text);
+        Assert.Equal(before, session.Children(root).Count());
+        Assert.Equal(2, stage.Scaling);
+        var previous = Theme.ForegroundColor;
+        try
+        {
+            Theme.ForegroundColor = SKColors.Red;
+            stage.Style.FontSize = 14;
+            int small = Ink(SKColors.Red);
+            Theme.ForegroundColor = SKColors.Blue;
+            stage.Style.FontSize = 28;
+            Assert.True(Ink(SKColors.Blue) > small * 2);
+        }
+        finally { Theme.ForegroundColor = previous; }
+        AnimationScheduler.Default.Policy.ReducedMotion = true;
+        f.Loop.Drain();
+        Assert.False(effect.IsPlaying);
+        input.Pointer(2, WindowSurfacePointerAction.Down, new(20, 32));
+        input.Pointer(2, WindowSurfacePointerAction.Up, new(20, 32));
+        Assert.Equal("Completed 2", button.Text);
+        Assert.False(effect.IsPlaying);
+
+        int Ink(SKColor color)
+        {
+            using var bitmap = new SKBitmap(320, 200);
+            using var canvas = new SKCanvas(bitmap);
+            canvas.Clear(SKColors.Transparent);
+            stage.RenderInteractionEffects(InteractionEffectLayer.AboveContent, new PaintEventArgs(bitmap.Info, canvas, 2));
+            int count = 0;
+            for (int y = 0; y < bitmap.Height; y++)
+                for (int x = 0; x < bitmap.Width; x++)
+                    if (bitmap.GetPixel(x, y) == color)
+                    {
+                        Assert.InRange(x, 110, 210);
+                        Assert.InRange(y, 55, 145);
+                        count++;
+                    }
+            Assert.True(count > 0);
+            return count;
+        }
     }
 
     [Fact]

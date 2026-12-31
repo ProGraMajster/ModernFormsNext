@@ -184,6 +184,12 @@ public partial class Control
             effects.KeyDown(e);
     }
 
+    private void CancelFeedback()
+    {
+        if (Properties.GetObject(s_interactionEffectsProperty) is InteractionEffectCollection effects)
+            effects.Feedback?.Cancel();
+    }
+
     private void NotifyInteractionEffectsDisabled()
     {
         if (Properties.GetObject(s_interactionEffectsProperty) is InteractionEffectCollection effects)

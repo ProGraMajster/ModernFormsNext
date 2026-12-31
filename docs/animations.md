@@ -540,6 +540,93 @@ button.PressEffect = new PressScaleEffect
 };
 ```
 
+### Confetti and floating feedback
+
+Opt in on a visible control with enough space for the cue. A label outside the stage
+carries the actual result. Update it first so disabling animation, cancellation or an
+unavailable host cannot hide the result from keyboard or assistive technology users.
+
+```csharp
+using ModernFormsNext;
+using ModernFormsNext.Animations;
+using System.Drawing;
+
+static void AttachFeedback(Panel stage, Button complete, Button reset, Label status)
+{
+    var feedback = new FeedbackEffect();
+    stage.InteractionEffects.Add(feedback);
+    int total = 0;
+    var custom = new FeedbackOptions
+    {
+        Count = 48, Seed = 790, Direction = -90, Spread = 80,
+        Palette = [Color.Teal, Color.Gold], Text = "+1", Offset = new PointF(0, -40)
+    };
+    complete.Click += (_, _) =>
+    {
+        status.Text = $"Completed tasks: {++total}";
+        feedback.Play(total == 1 ? null : custom);
+    };
+    reset.Click += (_, _) =>
+    {
+        feedback.Cancel();
+        total = 0;
+        status.Text = "Completed tasks: 0";
+    };
+}
+```
+
+Call on the UI thread. Attaching is inert. A normal button click, keyboard activation
+or touch action runs the application's handler. `Play` validates before replacing the
+previous feedback, starts one shared-scheduler entry and invalidates the host. The first
+frame starts at the origin. Each tick uses elapsed time, including a delayed frame.
+The final tick drops the visual before invalidation. No completion event, focus stop,
+accessibility child, layout transition or input handler is added. Return value `false`
+means the requested visual is no longer active, including synchronous replacement.
+Keep business logic independent of this value.
+
+| Setting | Default and limits |
+| --- | --- |
+| Origin | Current center, recomputed on resize. Explicit X and Y range from −32768 to 32768 logical units. |
+| Direction and spread | −90° points up. Clockwise from right, ±360°. Full spread 100°, from 0 to 360°. |
+| Velocity and gravity | 140 logical units/s, from 0 to 4096. Downward acceleration 320 units/s², ±4096. |
+| Lifetime | 1 second, from 1 ms to 5 seconds before scheduler duration scaling. |
+| Count and seed | 32 particles, maximum 128. Set 0 for cue only. Seed 1, any signed 32-bit integer. |
+| Palette and shape | 1–16 copied colors, cycled in order. Blue, gold, green and pink by default. Mixed alternates circles and strips. |
+| Text and icon | Both absent. At most 64 UTF-16 units without control characters. The optional borrowed bitmap occupies a square one font size high above the text, or centered alone. |
+| Offset, EaseOut and Fade | Cue travels (0, −32), ±4096 per axis. Both switches default to true. False selects linear travel or constant opacity respectively. Particles always fade. |
+
+Numeric values must be finite. Invalid ranges and an empty request throw
+`ArgumentOutOfRangeException`. A null palette throws `ArgumentNullException` during
+initialization. Keep the icon alive and unchanged until playback ends. A disposed
+icon is invalid and can raise `ObjectDisposedException`. The effect never disposes it.
+The short cue uses the current host foreground, typeface and font size. Use a real
+label for wrapping, complex text layout and accessible status.
+
+A host shares one slot across all `FeedbackEffect` instances. Rapid calls replace
+the whole burst and cue without queuing. Other controls and ripple or press effects
+are independent. The same seed repeats the launch angles. Speed and gravity are
+evaluated from normalized scheduler time and the original lifetime. Drawing stays
+inside the host even with `Clip = null`. Default clipping also respects rounded corners.
+Sibling z-order still applies. Windows buffers use device scaling and a
+`SkiaControlSurface` host supplies its own canvas density transform.
+
+Call `Cancel()` to clear only this instance. Hiding or disabling the host, removing
+its subtree, closing the window, detaching, disabling or disposing the effect retires
+the run. Cancel before rebinding a still-mounted recycled item. Re-enabling never
+replays past results. Detached and design-time hosts stay inert. Reduced motion,
+disabled animations and zero duration scale skip decoration. Switching policy during
+playback completes through the scheduler's final update. The caller's label remains.
+Keep playback in ordinary application C# outside Designer-generated code.
+[Designer support](designer-animation-effects.md) describes the editable subset.
+
+In ControlGallery open **Animations and Interaction Effects** and scroll to the stage.
+Activate **Default burst**, repeat **Repeat seed 790** with Space or touch, cancel,
+then reset. Toggle reduced motion and repeat. The count should update without a burst.
+Check the same steps at Windows 100% and 225%. On experimental Android use the C#
+example with a large text size and both themes. Check touch, keyboard and status
+announcements separately. Headless snapshots and scripted DPI messages cannot
+establish physical display, GPU, screen-reader or device behavior.
+
 ### Ripple
 
 Pointer and touch activation starts at the contact location unless `StartFromPointer` is false.

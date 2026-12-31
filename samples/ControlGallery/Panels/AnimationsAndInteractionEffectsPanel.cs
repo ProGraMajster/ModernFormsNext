@@ -27,6 +27,7 @@ public sealed class AnimationsAndInteractionEffectsPanel : BasePanel
     private readonly bool originalAnimationsEnabled;
     private readonly bool originalReducedMotion;
     private readonly double originalDurationScale;
+    private readonly FeedbackEffect feedback = new();
     private bool alternate;
     private bool unloaded;
 
@@ -167,6 +168,7 @@ public sealed class AnimationsAndInteractionEffectsPanel : BasePanel
         recipeButton.InteractionEffects.Add(new AnimationRecipeEffect(
             "Click\nScale 0.9 140 EaseOut\nScale 1 260 BlendEaseInOut 0.6"));
 
+        AddFeedbackExample();
         ripplePolicyCombo.SelectedIndex = 0;
         UpdatePolicyButtons();
         UpdateDiagnostics();
@@ -234,6 +236,42 @@ public sealed class AnimationsAndInteractionEffectsPanel : BasePanel
         });
         button.Click += (_, _) => action();
         return button;
+    }
+
+    private void AddFeedbackExample()
+    {
+        var stage = Controls.Add(new Panel { Bounds = new Rectangle(24, 734, 340, 152) });
+        stage.Style.Border.Color = Theme.BorderMidColor;
+        stage.Style.Border.Width = 1;
+        stage.InteractionEffects.Add(feedback);
+        var status = Controls.Add(new Label
+        {
+            Bounds = new Rectangle(388, 734, 390, 40), Text = "Completed tasks: 0"
+        });
+        int completed = 0;
+        var custom = new FeedbackOptions
+        {
+            Seed = 790, Count = 64, Text = "+1", Shape = ConfettiShape.Strip,
+            Palette = [Color.Teal, Color.Goldenrod], Offset = new PointF(0, -48)
+        };
+
+        void Complete(FeedbackOptions? options)
+        {
+            status.Text = $"Completed tasks: {++completed}";
+            feedback.Play(options);
+            UpdateDiagnostics();
+        }
+
+        AddButton(388, 778, 180, "Default burst", () => Complete(null));
+        AddButton(578, 778, 180, "Repeat seed 790", () => Complete(custom));
+        AddButton(388, 822, 180, "Cancel feedback", feedback.Cancel);
+        AddButton(578, 822, 180, "Reset feedback", () =>
+        {
+            feedback.Cancel();
+            completed = 0;
+            status.Text = "Completed tasks: 0";
+            UpdateDiagnostics();
+        });
     }
 
     private void RunSequence()
@@ -448,6 +486,7 @@ public sealed class AnimationsAndInteractionEffectsPanel : BasePanel
 
     private void CancelAll()
     {
+        feedback.Cancel();
         foreach (AnimationRun run in runs)
             run.Cancel();
         runs.Clear();

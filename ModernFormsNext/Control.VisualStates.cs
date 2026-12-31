@@ -54,6 +54,7 @@ public partial class Control
     internal void CancelOwnedControlAnimationsForSubtree()
     {
         CancelOwnedControlAnimations();
+        CancelFeedback();
         var controls = (ControlCollection?)Properties.GetObject(s_controlsCollectionProperty);
         if (controls is null)
             return;
