@@ -256,6 +256,61 @@ public sealed class KnobTests
         Assert.False(accessible.PerformAction(AccessibleActions.SetValue, Math.BitIncrement((double)decimal.MaxValue)));
     }
 
+    [Fact]
+    public void UnrelatedButtonReleaseDoesNotEndLeftDrag()
+    {
+        using var root = new Root { Size = new(160, 160) };
+        var knob = root.Controls.Add(new Knob { Size = root.Size, Maximum = 360, SweepAngle = 360 });
+        int commits = 0;
+        knob.ValueCommitted += (_, _) => commits++;
+        root.RaiseMouseDown(Mouse(140, 80));
+        root.RaiseMouseUp(new MouseEventArgs(MouseButtons.Right, 1, 140, 80, Point.Empty));
+        Assert.True(knob.Capture);
+        root.RaiseMouseMove(Mouse(80, 140));
+        root.RaiseMouseUp(Mouse(80, 140));
+        Assert.Equal((90m, 1, false), (knob.Value, commits, knob.Capture));
+    }
+
+    [Theory]
+    [InlineData("down")]
+    [InlineData("up")]
+    [InlineData("visual")]
+    public void ReentrantPressOwnsTheNextRotation(string trigger)
+    {
+        using var root = new Panel();
+        var knob = root.Controls.Add(new Knob { Size = new(160, 160), Maximum = 360, SweepAngle = 360 });
+        using var surface = new SkiaControlSurface(root);
+        surface.Resize(320, 200);
+        var commits = new List<decimal>();
+        knob.ValueCommitted += (_, _) => commits.Add(knob.Value);
+        bool replaced = false;
+        void Replace()
+        {
+            if (replaced) return;
+            replaced = true;
+            surface.ProcessPointer(7, Down, 80, 140);
+        }
+        if (trigger == "down") knob.MouseDown += (_, _) => Replace();
+        if (trigger == "up") knob.MouseUp += (_, _) => Replace();
+        surface.ProcessPointer(7, Down, 140, 80);
+        if (trigger != "down")
+        {
+            surface.ProcessPointer(7, Move, 80, 140);
+            if (trigger == "up") surface.ProcessPointer(7, Up, 80, 140);
+            else
+            {
+                knob.Invalidated += (_, _) => Replace();
+                knob.ShowTicks = true;
+            }
+        }
+        Assert.True(replaced);
+        Assert.True(knob.Capture);
+        surface.ProcessPointer(7, Move, 20, 80);
+        surface.ProcessPointer(7, Up, 20, 80);
+        Assert.Equal(trigger == "down" ? 90m : 180m, Assert.Single(commits));
+        Assert.False(knob.Capture);
+    }
+
     private sealed class Source { public decimal Amount { get; set; } }
     private static MouseEventArgs Mouse(int x, int y) => new(MouseButtons.Left, 1, x, y, Point.Empty);
     private sealed class Root : Control { public override bool Visible { get => true; set { } } }

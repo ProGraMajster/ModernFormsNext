@@ -181,9 +181,7 @@ internal static partial class DesignerClipboardSerializer
         return value.Kind.Value switch
         {
             DesignPropertyValueKind.Null => DesignPropertyValue.FromNull(),
-            DesignPropertyValueKind.Decimal when decimal.TryParse(value.StringValue,
-                System.Globalization.NumberStyles.AllowLeadingSign | System.Globalization.NumberStyles.AllowDecimalPoint,
-                System.Globalization.CultureInfo.InvariantCulture, out var amount) => DesignPropertyValue.FromObject(amount),
+            DesignPropertyValueKind.Decimal when DesignPropertyValue.TryReadDecimal(value.StringValue, out var amount) => DesignPropertyValue.FromObject(amount),
             DesignPropertyValueKind.String when value.StringValue is not null => DesignPropertyValue.FromString(value.StringValue),
             DesignPropertyValueKind.Boolean when value.BooleanValue is not null => DesignPropertyValue.FromBoolean(value.BooleanValue.Value),
             DesignPropertyValueKind.Int32 when value.Int32Value is not null => DesignPropertyValue.FromInt32(value.Int32Value.Value),
@@ -358,6 +356,7 @@ internal static partial class DesignerClipboardSerializer
             WriteIndented = false,
             MaxDepth = MaximumTreeDepth + 16,
             PropertyNameCaseInsensitive = false,
+            AllowDuplicateProperties = false,
             UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow
         };
         options.Converters.Add(new JsonStringEnumConverter(JsonNamingPolicy.CamelCase));

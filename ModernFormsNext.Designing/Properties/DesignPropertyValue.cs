@@ -14,6 +14,12 @@ namespace ModernFormsNext.Designing;
 /// </remarks>
 public sealed class DesignPropertyValue
 {
+    // Decimal.TryParse alone silently rounds excess digits and underflows to zero.
+    // Accept only the exact invariant spelling emitted by both wire formats.
+    internal static bool TryReadDecimal(string? text, out decimal amount)
+        => decimal.TryParse(text, NumberStyles.AllowLeadingSign | NumberStyles.AllowDecimalPoint,
+               CultureInfo.InvariantCulture, out amount) && amount.ToString(CultureInfo.InvariantCulture) == text;
+
     /// <summary>
     /// Initializes a new instance of the <see cref="DesignPropertyValue"/> class.
     /// </summary>

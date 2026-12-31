@@ -93,6 +93,7 @@ internal sealed class DesignPropertyValueJsonConverter : JsonConverter<DesignPro
         string? value = null;
         var properties = new SortedDictionary<string, DesignPropertyValue>(StringComparer.Ordinal);
 
+        int memberCount = 0;
         while (reader.Read())
         {
             if (reader.TokenType == JsonTokenType.EndObject)
@@ -101,6 +102,7 @@ internal sealed class DesignPropertyValueJsonConverter : JsonConverter<DesignPro
             if (reader.TokenType != JsonTokenType.PropertyName)
                 throw new JsonException("Expected a property name inside a designer property value object.");
 
+            memberCount++;
             var propertyName = reader.GetString();
 
             if (!reader.Read())
@@ -126,9 +128,7 @@ internal sealed class DesignPropertyValueJsonConverter : JsonConverter<DesignPro
             }
         }
 
-        if (kind == "decimal" && decimal.TryParse(value,
-            System.Globalization.NumberStyles.AllowLeadingSign | System.Globalization.NumberStyles.AllowDecimalPoint,
-            System.Globalization.CultureInfo.InvariantCulture, out var amount))
+        if (kind == "decimal" && memberCount == 2 && DesignPropertyValue.TryReadDecimal(value, out var amount))
             return DesignPropertyValue.FromObject(amount);
 
         if (string.Equals(kind, "enum", StringComparison.OrdinalIgnoreCase))

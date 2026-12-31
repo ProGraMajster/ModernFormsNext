@@ -87,8 +87,7 @@ public class Knob : Control
         {
             decimal next = Normalize(value);
             if (current == next) return;
-            Interrupt();
-            Apply(next);
+            if (Interrupt()) Apply(next);
         }
     }
 
@@ -101,7 +100,7 @@ public class Knob : Control
         set
         {
             ArgumentOutOfRangeException.ThrowIfNegativeOrZero(value);
-            if (small == value) return;
+            if (small == value || !Interrupt()) return;
             small = value;
             RefreshRange();
         }
@@ -116,7 +115,7 @@ public class Knob : Control
         set
         {
             ArgumentOutOfRangeException.ThrowIfNegativeOrZero(value);
-            if (large == value) return;
+            if (large == value || !Interrupt()) return;
             large = value;
             RefreshRange();
         }
@@ -129,7 +128,7 @@ public class Knob : Control
         get => snap;
         set
         {
-            if (snap == value) return;
+            if (snap == value || !Interrupt()) return;
             snap = value;
             RefreshRange();
         }
@@ -171,8 +170,8 @@ public class Knob : Control
         set
         {
             if (readOnly == value) return;
-            SetVisual(ref readOnly, value);
-            NotifyAccessibilityClients(AccessibleEvents.RangeValueChanged);
+            if (SetVisual(ref readOnly, value))
+                NotifyAccessibilityClients(AccessibleEvents.RangeValueChanged);
         }
     }
 
@@ -207,12 +206,16 @@ public class Knob : Control
         {
             ArgumentOutOfRangeException.ThrowIfNegativeOrZero(value);
             if (frequency == value) return;
+            if (!Interrupt()) return;
             ticks = null;
-            SetVisual(ref frequency, value);
+            frequency = value;
+            Invalidate();
         }
     }
 
     /// <summary>Occurs after an effective value change, including binding, range and drag updates.</summary>
+    /// <remarks>Runs before the accessibility value notification and repaint request.
+    /// A replacement or interruption suppresses the superseded edit’s commit.</remarks>
     public event EventHandler? ValueChanged;
 
     /// <summary>Occurs once after the last <see cref="ValueChanged"/> for a completed user edit
@@ -241,17 +244,18 @@ public class Knob : Control
         }
     }
 
-    private void SetVisual<T>(ref T field, T value)
+    private bool SetVisual<T>(ref T field, T value)
     {
-        if (EqualityComparer<T>.Default.Equals(field, value)) return;
-        Interrupt();
+        if (EqualityComparer<T>.Default.Equals(field, value) || !Interrupt()) return false;
+        long generation = version;
         field = value;
         Invalidate();
+        return generation == version;
     }
 
     private void SetRange(decimal low, decimal high)
     {
-        if (minimum == low && maximum == high) return;
+        if ((minimum == low && maximum == high) || !Interrupt()) return;
         minimum = low;
         maximum = high;
         ticks = null;
@@ -263,7 +267,7 @@ public class Knob : Control
 
     private void RefreshRange()
     {
-        Interrupt();
+        long generation = version;
         decimal next = Normalize(current);
         if (next != current) Apply(next);
         else
@@ -271,7 +275,7 @@ public class Knob : Control
             Position = Range.Position(current);
             Invalidate();
         }
-        if (!IsDisposed && !Disposing)
+        if (generation == version && !IsDisposed && !Disposing)
             NotifyAccessibilityClients(AccessibleEvents.RangeValueChanged);
     }
 
@@ -281,32 +285,37 @@ public class Knob : Control
         current = next;
         Position = Range.Position(current);
         label = null;
-        Invalidate();
+        // Invalidation is synchronous. Publish to bindings before a repaint observer
+        // can replace this value, detach the control or start another interaction.
         long generation = version;
-        try { ValueChanged?.Invoke(this, EventArgs.Empty); }
-        finally
+        try
         {
+            ValueChanged?.Invoke(this, EventArgs.Empty);
             if (version == generation && !IsDisposed && !Disposing)
                 NotifyAccessibilityClients(AccessibleEvents.ValueChange);
         }
+        finally
+        {
+            if (!IsDisposed && !Disposing) Invalidate();
+        }
     }
 
-    private void Interrupt()
+    private bool Interrupt()
     {
-        version++;
+        long generation = ++version;
         lifetime = null;
-        if (!Dragging) return;
+        if (!Dragging) return true;
         pointer = null;
         Capture = false;
         ClearPointerVisualPressed();
+        return generation == version;
     }
 
     private bool Active(long generation) => generation == version && CanRotate && lifetime?.IsCurrent == true;
 
     internal bool Edit(decimal next)
     {
-        if (!CanRotate) return false;
-        Interrupt();
+        if (!CanRotate || !Interrupt()) return false;
         next = Normalize(next);
         if (next == current) return true;
         long generation = version;
@@ -361,7 +370,7 @@ public class Knob : Control
     protected override void OnMouseDown(MouseEventArgs e)
     {
         bool secondary = pointer.HasValue && pointer != e.PointerId;
-        Interrupt();
+        if (!Interrupt()) return;
         long generation = version;
         try
         {
@@ -386,7 +395,7 @@ public class Knob : Control
         }
         catch
         {
-            if (generation == version) { Interrupt(); Capture = false; }
+            if (generation == version && Interrupt()) Capture = false;
             throw;
         }
     }
@@ -419,12 +428,19 @@ public class Knob : Control
     protected override void OnMouseUp(MouseEventArgs e)
     {
         long generation = version;
+        // RaiseMouseUp drops capture before dispatch, even for a different button.
+        if (Dragging && (pointer != e.PointerId || e.Button != MouseButtons.Left))
+        {
+            Capture = true;
+            base.OnMouseUp(e);
+            return;
+        }
         try
         {
             base.OnMouseUp(e);
             if (generation != version || !Dragging) return;
-            bool commit = pointer == e.PointerId && e.Button == MouseButtons.Left && Active(generation) && current != initial;
-            Interrupt();
+            bool commit = Active(generation) && current != initial;
+            if (!Interrupt()) return;
             Invalidate();
             if (commit && version == generation + 1 && CanRotate) ValueCommitted?.Invoke(this, EventArgs.Empty);
         }
@@ -434,8 +450,7 @@ public class Knob : Control
     internal override void CancelPointerInteraction(int? pointerId = null)
     {
         if (pointerId.HasValue && Dragging && pointer != pointerId) return;
-        Interrupt();
-        base.CancelPointerInteraction(pointerId);
+        if (Interrupt()) base.CancelPointerInteraction(pointerId);
     }
 
     /// <inheritdoc/>

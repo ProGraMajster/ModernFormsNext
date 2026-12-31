@@ -73,10 +73,23 @@ settings. No animation timer is required.
 ## Events
 
 An effective change raises `ValueChanged`, including updates by binding or code.
-A completed drag with a net change then raises `ValueCommitted` once. Each
+Bindings see the change before the accessibility value notification and
+the repaint request. An invalidation callback can start a new edit without
+replaying the old change. A completed drag with a net change then raises `ValueCommitted` once. Each
 effective key, wheel or accessibility edit commits immediately. Replacing
 the value in a callback or interrupting a drag cancels the pending commit.
-The latest applied value remains. Use the UI thread for all changes.
+The latest applied value remains. A second contact on the same knob cancels
+rotation. Moving focus to a sibling cancels the old drag and allows the sibling
+to rotate. An unrelated button release does not finish a left-button drag.
+Hiding, disabling, reparenting, changing geometry or losing capture cancels
+the edit. A replacement press establishes its own origin. Use the UI thread for all changes.
+
+## Designer compatibility
+
+The Designer writes decimal settings as tagged values with invariant decimal
+strings, preserving fractional zeros. Documents without these settings retain
+their previous format. Older readers cannot open the new decimal kind.
+Use a matching Designer and code generator when sharing these documents.
 
 ## Platform support
 

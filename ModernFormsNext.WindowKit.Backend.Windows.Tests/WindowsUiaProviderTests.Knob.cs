@@ -36,9 +36,14 @@ public sealed partial class WindowsUiaProviderTests
             finally { if (!client.HasExited) client.Kill(entireProcessTree: true); }
             Assert.True(client.ExitCode == 0, $"RangeValue client exit {client.ExitCode}: {await diagnostics}");
         }
+        catch (OperationCanceledException ex) when (timeout.IsCancellationRequested)
+        {
+            if (!host.HasExited) host.Kill(entireProcessTree: true);
+            throw new TimeoutException($"Knob qualification at {dpi} DPI timed out. Host progress: {await errors}", ex);
+        }
         finally
         {
-            if (hwnd != 0) PostMessage(hwnd, 0x10, 0, 0);
+            if (hwnd != 0 && !host.HasExited) PostMessage(hwnd, 0x10, 0, 0);
             using var cleanup = new CancellationTokenSource(TimeSpan.FromSeconds(5));
             try { await host.WaitForExitAsync(cleanup.Token); }
             catch (OperationCanceledException) when (!host.HasExited) { host.Kill(entireProcessTree: true); await host.WaitForExitAsync(); }

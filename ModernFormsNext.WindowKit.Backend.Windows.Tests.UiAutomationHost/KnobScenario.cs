@@ -8,19 +8,28 @@ internal static class KnobScenario
     internal static void Run(int dpi)
     {
         Directory.SetCurrentDirectory(AppContext.BaseDirectory);
-        using var form = new ControlGallery.MainForm { ClientSize = new(720, 420) };
+        // WM_DPICHANGED reuses the current physical rectangle. Reserve room for
+        // both knobs before changing scale, without a second native resize.
+        Console.Error.WriteLine("Creating gallery");
+        using var form = new ControlGallery.MainForm {
+            UseSystemDecorations = true, StartPosition = FormStartPosition.Manual,
+            ClientSize = new(532 * dpi / 96, 288 * dpi / 96)
+        };
+        var tree = form.Controls.OfType<TreeView>().Single();
+        tree.Width = 136;
         form.Shown += (_, _) => Dispatcher.UIThread.Post(() =>
         {
             try
             {
                 var hwnd = form.PlatformHandle.Handle;
-                DpiChangedScenario.ApplyDpi(hwnd, dpi);
-                form.ClientSize = new(720, 420);
-                var tree = form.Controls.OfType<TreeView>().Single();
+                Console.Error.WriteLine("Selecting knobs");
                 tree.SelectedItem = tree.Items.Single(item => item.Text == "Knob");
                 var panel = form.Controls.OfType<ControlGallery.Panels.KnobPanel>().Single();
+                Console.Error.WriteLine("Applying DPI");
+                DpiChangedScenario.ApplyDpi(hwnd, dpi);
                 foreach (var style in new[] { KnobStyle.Arc, KnobStyle.Dial })
                 {
+                    Console.Error.WriteLine($"Testing {style}");
                     var knob = panel.Controls.OfType<Knob>().Single(k => k.KnobStyle == style);
                     if (knob.DeviceDpi != dpi) throw new InvalidOperationException("Unexpected gallery DPI.");
                     int commits = 0;
@@ -42,6 +51,7 @@ internal static class KnobScenario
                     if (knob.Value != 0 || commits != 2) throw new InvalidOperationException("Native Home failed.");
                     knob.ReadOnly = style == KnobStyle.Dial;
                 }
+                Console.Error.WriteLine("Ready for UI Automation");
                 Console.WriteLine($"HWND:{hwnd.ToInt64()}");
             }
             catch (Exception ex)
