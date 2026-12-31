@@ -41,6 +41,55 @@ control.Layout += (_, _) => System.Diagnostics.Debug.WriteLine(control.GetColumn
 
 SetCellPosition takes logical column and row coordinates. SetRowSpan and SetColumnSpan reserve adjacent cells. GetControlFromPosition retrieves the occupant of a logical cell.
 
+### Optional track limits
+
+```csharp
+var caption = new ColumnStyle(SizeType.AutoSize) { MinWidth = 60, MaxWidth = 120 };
+control.ColumnStyles.Add(caption);
+control.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 1) { MinWidth = 90 });
+control.RowStyles.Add(new RowStyle(SizeType.Absolute, 48) { MaxHeight = 40 });
+control.RowStyles.Add(new RowStyle(SizeType.Percent, 1) { MinHeight = 32 });
+control.Width = 130; // The 150-pixel combined minimum overflows by 20 without borders or padding.
+caption.MinWidth = 40;
+caption.MaxWidth = null; // Remove the cap, keeping the minimum.
+```
+
+The default minimum is zero. A nullable maximum defaults to `null` (unbounded).
+Zero is a real cap. Set finite, nonnegative values with minimum at most maximum.
+Invalid edits throw `ArgumentOutOfRangeException` before changing the style.
+To move from 60–120 to 10–30, lower the minimum first. To move back, raise
+the maximum first. Use `SuspendLayout` and `ResumeLayout` to batch edits on
+the owning UI thread. One effective setter requests one owner layout and repaint.
+Detached styles and repeated values make no request.
+
+With all limits at their defaults, the existing allocation and final-cell expansion
+remain in effect. Setting a limit enables bounded measurement for the table.
+
+* Limits use logical pixels rounded to nearest, with ties to even. The host scales
+  the result once. Extreme track lengths and aggregate measurement saturate at
+  1,073,741,823 logical pixels to leave coordinate arithmetic headroom.
+* Padding reduces the viewport. Limits include child margins and exclude cell
+  borders. The arrays from `GetColumnWidths()` and `GetRowHeights()` include one
+  trailing border per strip. An interior border contributes once to a span.
+  A zero strip still follows the framework's one-pixel child placement floor.
+* Absolute sizes are clamped. AutoSize starts from child demand, including
+  margins. Shorter spans are measured first and missing demand is shared
+  across flexible cells with room inside the span. Rows use the final column
+  widths for wrapping. Fixed row spans also constrain width measurement.
+* Positive Percent values are weights. Shares pinned at a bound leave the
+  remaining budget to other weighted tracks. Rounding residue goes to the
+  last eligible logical percentage. Zero weight receives its minimum.
+  Remaining excess grows AutoSize tracks from the logical end to their caps,
+  then stays blank. RTL mirrors positions without reordering tracks.
+* In a shortage, AutoSize shrinks from the logical end to its minima. Hard
+  minima and clamped Absolute sizes can overflow. Use a scrollable container
+  when the content must remain reachable. Recheck at large text sizes.
+* Preferred size uses content demand and the percentage scale needed to
+  accommodate it, limited by finite proposals where possible. A zero proposal
+  is unconstrained. Measurement leaves the declared width, height and weights
+  intact. A recursive preferred-size query returns the current size. A change
+  during placement gets at most one corrective pass.
+
 ## Events
 
 Use inherited Layout after a sizing pass. Defer additional mutations so the layout cannot reenter indefinitely.
@@ -51,6 +100,14 @@ The control logic and managed rendering are shared. Windows is the primary runti
 See the [platform matrix](../platforms/android.md) for Android release evidence.
 
 ## Designer support
+
+Select the table and edit **ColumnStyles** or **RowStyles** in Layout. Enter
+ordered entries such as `AutoSize,0,60,120;Percent,1,90,*`. The four fields are
+mode, declaration, minimum and maximum. Use a decimal point and `*` for an
+unbounded maximum. Clear the field to restore implicit styles. Each collection
+edit is one undo operation. Edit inherited collections in their declaring design.
+The same entries persist in `.mfdesign`, feed the preview and generate typed
+constructor calls. Existing designs without entries keep their original defaults.
 
 Built-in data preview can use supported serializable properties. Wire application event handling and runtime state in code. Toolbox presence and editability follow the type and property metadata.
 See the [Visual Studio host guide](../visual-studio-designer-host.md).

@@ -57,6 +57,7 @@ public abstract class TableLayoutStyleCollection : IList
 
             var style = (TableLayoutStyle)value;
             EnsureNotOwned (style);
+            this[index].Owner = null;
             style.Owner = Owner;
             _innerList[index] = style;
             PerformLayoutIfOwned ();
@@ -73,7 +74,7 @@ public abstract class TableLayoutStyleCollection : IList
 
     void IList.Remove (object? style)
     {
-        if (style is null)
+        if (style is null || !_innerList.Contains (style))
             return;
 
         ((TableLayoutStyle)style).Owner = null;

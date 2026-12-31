@@ -12,6 +12,8 @@ internal partial class TableLayout
 
         public int MaxSize { get; set; }
 
+        internal bool ActivePercent { get; set; }
+
         public bool IsStart { get; set; } //whether there is an element starting in this strip
     }
 }

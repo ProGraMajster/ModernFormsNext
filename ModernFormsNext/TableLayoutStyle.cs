@@ -4,7 +4,6 @@
 
 using System;
 using System.ComponentModel;
-using System.Diagnostics;
 using ModernFormsNext.Layout;
 
 namespace ModernFormsNext;
@@ -17,6 +16,39 @@ public abstract class TableLayoutStyle
 {
     private SizeType _sizeType = SizeType.AutoSize;
     private float _size;
+    private float _minimum;
+    private float? _maximum;
+
+    internal bool HasBounds => _minimum != 0 || _maximum.HasValue;
+    internal float Minimum {
+        get => _minimum;
+        set {
+            if (!float.IsFinite (value) || value < 0 || value > _maximum)
+                throw new ArgumentOutOfRangeException (nameof (value));
+            if (value == _minimum) return;
+            _minimum = value;
+            BoundsChanged ();
+        }
+    }
+
+    internal float? Maximum {
+        get => _maximum;
+        set {
+            if (value is float limit && (!float.IsFinite (limit) || limit < _minimum))
+                throw new ArgumentOutOfRangeException (nameof (value));
+            if (value == _maximum) return;
+            _maximum = value;
+            BoundsChanged ();
+        }
+    }
+
+    private void BoundsChanged ()
+    {
+        if (Owner is not { } owner) return;
+        TableLayout.GetContainerInfo (owner).BoundsVersion++;
+        LayoutTransaction.DoLayout (owner, owner, PropertyNames.Style);
+        (owner as Control)?.Invalidate ();
+    }
 
     /// <summary>
     /// Gets or sets a value indicating the size type of the style.
@@ -63,11 +95,4 @@ public abstract class TableLayoutStyle
     }
 
     internal IArrangedElement? Owner { get; set; }
-
-    //set the size without doing a layout
-    internal void SetSize (float size)
-    {
-        Debug.Assert (size >= 0);
-        _size = size;
-    }
 }

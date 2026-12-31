@@ -37,6 +37,27 @@ public class TableLayoutPanel : Panel, IExtenderProvider
         _tableLayoutSettings = TableLayout.CreateSettings (this);
     }
 
+    private bool measuringTracks;
+
+    /// <summary>Measures bounded tracks with their child spans and padding, or uses the original panel measurement when no limits are set.</summary>
+    /// <param name="proposedSize">Available logical pixels. Zero means unconstrained on that axis.</param>
+    /// <returns>The preferred table size. Fixed sizes and minima may exceed the proposal.</returns>
+    /// <remarks>A recursive query during measurement returns the current size without remeasuring children.</remarks>
+    public override Size GetPreferredSize (Size proposedSize)
+    {
+        if (_tableLayoutSettings is null || !TableLayout.GetContainerInfo (this).Bounded)
+            return base.GetPreferredSize (proposedSize);
+        if (measuringTracks) return Size;
+        measuringTracks = true;
+        try {
+            var proposal = ApplySizeConstraints (LayoutUtils.ConvertZeroToUnbounded (proposedSize));
+            var inner = new Size (Math.Max (1, proposal.Width - Padding.Horizontal), Math.Max (1, proposal.Height - Padding.Vertical));
+            return ApplySizeConstraints (TableLayout.Instance.GetPreferredSize (this, inner) + Padding.Size);
+        } finally {
+            measuringTracks = false;
+        }
+    }
+
     /// <inheritdoc/>
     public override LayoutEngine LayoutEngine => TableLayout.Instance;
 

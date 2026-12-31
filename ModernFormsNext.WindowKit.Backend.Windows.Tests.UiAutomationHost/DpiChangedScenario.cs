@@ -16,6 +16,7 @@ internal static class DpiChangedScenario
             Exception? failure = null;
             owner.Shown += (_, _) => Dispatcher.UIThread.Post(() => {
                 try {
+                    TableTracks();
                     foreach (bool systemChrome in new[] { false, true }) {
                         Transitions(systemChrome);
                         Reentrancy(systemChrome);
@@ -32,6 +33,32 @@ internal static class DpiChangedScenario
             return 0;
         }
         catch (Exception error) { Console.Error.WriteLine(error); return 1; }
+    }
+
+    private static void TableTracks()
+    {
+        using var form = new Form { Size = new Size(820, 600) };
+        var table = form.Controls.Add(new ControlGallery.Panels.TableLayoutPanelPanel { Size = new Size(600, 400) });
+        form.Show();
+        nint hwnd = form.PlatformHandle.Handle;
+        foreach (int dpi in new[] { 96, 216, 96 }) {
+            ApplyDpi(hwnd, dpi);
+            Require(table.DeviceDpi == dpi, "Gallery did not receive native scale.");
+            table.Width = 600;
+            Require(table.GetColumnWidths().SequenceEqual(new[] { 220, 380 }), "Gallery column cap failed.");
+            Require(table.GetRowHeights()[0] == 80, "Gallery row height changed with DPI.");
+            var first = table.GetControlFromPosition(0, 0)!;
+            Require(first.Width == 208, "Gallery margins changed with DPI.");
+            table.RightToLeft = RightToLeft.Yes;
+            Require(first.Left == 600 - 220 + 9, "Gallery RTL position failed.");
+            table.Width = 320;
+            Require(table.GetColumnWidths().SequenceEqual(new[] { 160, 160 }), "Gallery resize failed.");
+            table.RightToLeft = RightToLeft.No;
+            table.Invalidate();
+            _ = UpdateWindow(hwnd);
+            Console.WriteLine($"DPI_CHANGED:TABLE:{dpi}");
+        }
+        form.Close();
     }
 
     private static void Transitions(bool systemChrome)
