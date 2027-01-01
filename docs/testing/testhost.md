@@ -102,6 +102,124 @@ No helper implicitly advances time. Consecutive clicks within the controlled pro
 can count as double clicks; advance `host.Clock` to test the exclusive 500 ms boundary. Native
 windows use monotonic time for the same recognition algorithm.
 
+## Recording a synthetic input scenario
+
+Recording is off by default. Use a dedicated headless control root and only developer-owned,
+synthetic data. `TestInput.Record` immediately runs the actions on the focused control. It accepts
+one synchronous owner-thread callback. Only calls on its borrowed `InputRecorder` enter the trace.
+There is no input listener, clipboard read, raw character API, application instrumentation or OS
+injection. Ordinary `TestInput` calls keep their original behavior outside the callback.
+
+```csharp
+using System;
+using System.Drawing;
+using ModernFormsNext;
+using ModernFormsNext.Testing;
+
+using var host = ModernFormsTestHost.Create(new TestViewport(400, 200));
+var button = new Button();
+var window = host.Show(button);
+int clicks = 0;
+button.Click += (_, _) => clicks++;
+if (!window.Input.Focus(button)) throw new InvalidOperationException();
+
+var trace = window.Input.Record(button, r =>
+{
+    r.Click(new Point(100, 50));
+    r.Advance(TimeSpan.FromTicks(7_000_003));
+    r.Touch(1, ControlSurfacePointerAction.Down, new Point(100, 50));
+    r.Touch(1, ControlSurfacePointerAction.Up, new Point(100, 50));
+});
+if (trace.IsRedacted || clicks != 2) throw new InvalidOperationException();
+byte[] bytes = trace.ToJson();
+window.Resize(800, 400);
+window.SetRenderScale(1.5);
+if (window.Input.ReplayJson(trace, bytes) != InputReplayResult.Completed ||
+    clicks != 4 || host.Clock.CurrentTime.Ticks != 14_000_006)
+    throw new InvalidOperationException();
+
+var editor = new TextBox();
+var editorWindow = host.Show(editor);
+if (!editorWindow.Input.Focus(editor)) throw new InvalidOperationException();
+var text = editorWindow.Input.Record(editor, r =>
+{
+    r.Compose(InputFixture.Latin);
+    r.Commit(InputFixture.Japanese);
+});
+if (text.IsRedacted || editorWindow.Input.Replay(text) != InputReplayResult.FixturesRequired)
+    throw new InvalidOperationException();
+editor.Text = "";
+if (editorWindow.Input.Replay(text, allowFixtures: true) != InputReplayResult.Completed ||
+    editor.Text != "こんにちは") throw new InvalidOperationException();
+editor.PasswordCharacter = '*';
+if (editorWindow.Input.Replay(text, allowFixtures: true) != InputReplayResult.Unavailable)
+    throw new InvalidOperationException();
+```
+
+### Ownership, privacy and recovery
+
+- Show a built-in `Button` or `TextBox` directly or under ordinary `Panel` ancestors. Select it
+  before recording. Keep the same window, focus generation and editor session. Direct Form roots,
+  popups, custom target types, unknown ancestors, hidden, disabled, obscured or protected routes
+  are unsupported. Pointer actions require the focused hit target throughout the gesture.
+  A changed route stops playback. The recorder never selects a substitute.
+- Keep bindings, callbacks and test data under your control. Only F1–F12 and arrows with optional
+  Control or Shift are supported. Each press uses a checked down/up pair. Once preview finishes,
+  a voluntary focus transfer during command resolution invalidates the run and is refused on the
+  owned root. Forced retirement still applies. Run command shortcuts on a button. A matching
+  binding on an editor route is unsupported because its predicate can change password mode before
+  fallback delivery. The editor accepts
+  built-in symbols for a Latin word and a Japanese greeting. Commit replaces the selection or
+  provisional text through the revocable text client. Finish accepts, and cancel restores the
+  composition checkpoint. Replay requires explicit fixture consent for the entire trace.
+- Use `r.Advance` for every frame. It advances the existing host clock, including an explicit zero
+  frame, with no wall-clock wait. Each replay starts at current test time. Applications can mutate
+  their own state on every delivery. Reset your fixture between runs when comparing outcomes.
+  Do not call ordinary input, move focus, pump unrelated work or start asynchronous work inside
+  a scenario. A retained recorder rejects calls after the callback returns.
+- Failed recording discards the entire trace, including earlier actions, and returns only
+  `{"version":1,"redacted":true}`. Check `IsRedacted` and assert expected effects **outside**
+  the callback. Replay reports `Completed`, `Unavailable`, `FixturesRequired`, `InvalidRecording`
+  or `Cancelled`. No error includes input, target names, exception payloads or a failing index.
+  Existing host diagnostics and application logs are separate. Never use private data in a
+  test tree, handler, or scenario.
+- Cancellation is cooperative between actions and after dispatch. Cleanup attempts capture loss,
+  contact cancellation, consumed-key retirement or cancellation of the still-owned composition.
+  Already delivered clicks, accepted edits, application side effects and elapsed time remain.
+  Dispose the dedicated window after a callback failure. Null required arguments, off-thread use
+  and calls on disposed input fail through the normal argument, access and lifetime checks.
+
+### Version 1 format and limits
+
+`ToJson()` returns detached canonical UTF-8. `ReplayJson` first compares every byte with the live
+recording. Different lengths are rejected immediately. A modified field, unknown version, extra
+whitespace, invalid UTF-8, duplicate key, overflow or additional event cannot authorize dispatch.
+No general JSON deserializer runs. Keep the original weakly bound trace for replay. JSON alone,
+external files, and cross-process playback are unsupported.
+
+A successful document contains `version`, logical `width`, `height` and ordered `events`. Each row is
+`[kind,x,y,a,b,ticks]` with unused values zero. The point is the rational pair `x/width, y/height`.
+Source points must be inside the logical viewport. Replay multiplies by the new logical dimensions,
+rounds nearest with ties up, and clamps to the last pixel. Normal window routing applies DPI once.
+Each axis is bounded to 65,535 logical pixels and render scale to 16. One trace holds 1–1,024
+rows, one simultaneous mouse press or touch contact, and up to one day of total elapsed time.
+
+| Kind | Action | Additional fields |
+| --- | --- | --- |
+| 1, 2, 3 | Move, primary down, primary up | Click expands to these three rows |
+| 4 | Wheel | a and b are signed 16-bit horizontal and vertical deltas |
+| 5 | Touch | a is a synthetic slot 0–15, b is down 0, move 1, up 2 or cancel 3 |
+| 6 | Key pair | a is the allowlisted framework Keys value |
+| 7 | Clock frame | ticks is a nonnegative delta in 100 ns units |
+| 8, 9 | Compose, commit | a is Latin 1 or Japanese 2 |
+| 10, 11, 12 | Finish, cancel composition, lose mouse capture | No additional fields |
+
+Run `dotnet test ModernFormsNext.Testing.Tests -c Release --filter FullyQualifiedName~InputRecordingTests`
+for the executable developer example, including the isolated ControlGallery button and its click
+handler. Mouse and keyboard use the WindowKit backend callback. Touch follows the shared Android
+surface route. These tests cover managed behavior. Native Windows activation, external UI Automation,
+physical Android input, keyboard layouts, candidate UI and hardware IMEs need platform-specific tests.
+
 ## Modal forms
 
 `host.ShowDialog(dialogForm, ownerWindow)` runs the existing `Form.ShowDialog` implementation and

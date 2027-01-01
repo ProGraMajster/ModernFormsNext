@@ -32,6 +32,14 @@ Require(!button.Capture && clicks == 0, "Cancellation retired the identified con
 window.Input.Touch(7, ControlSurfacePointerAction.Down, contact);
 window.Input.Touch(7, ControlSurfacePointerAction.Up, contact);
 Require(clicks == 1 && ReferenceEquals(window.FocusedControl, button), "A fresh contact activated the button.");
+var trace = window.Input.Record(button, r =>
+{
+    r.Advance(TimeSpan.FromTicks(17));
+    r.Click(contact);
+});
+Require(!trace.IsRedacted && clicks == 2, "The owned click was recorded.");
+Require(window.Input.ReplayJson(trace, trace.ToJson()) == InputReplayResult.Completed &&
+    clicks == 3 && host.Clock.CurrentTime.Ticks == 34, "The packaged recorder repeated the routed click at the exact tick.");
 window.Input.Tab();
 Require(ReferenceEquals(window.FocusedControl, editor), "Normal Tab navigation focuses the editor.");
 window.Input.TextInput("Zażółć 123");

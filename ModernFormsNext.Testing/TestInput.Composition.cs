@@ -42,8 +42,13 @@ public sealed partial class TestInput
     {
         VerifyAccess();
         if (TextInputClient is not { } client) return false;
-        if (recentEvents.Count == HistoryLimit) recentEvents.Dequeue();
-        recentEvents.Enqueue(kind);
+        return SendComposition(client, kind, action);
+    }
+
+    // Replay uses the same semantic input path with its already checked, revocable client.
+    private bool SendComposition(ITextInputClient client, string kind, Func<ITextInputClient, bool> action)
+    {
+        RecordEvent(kind);
         return action(client);
     }
 }
