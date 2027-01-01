@@ -1,6 +1,17 @@
 using System.Text.Json;
 using System.Windows.Automation;
 
+if (args.Length == 2 && args[0] == "--curve-editor")
+{
+    var window = AutomationElement.FromHandle(new IntPtr(long.Parse(args[1])));
+    var knot = window.FindFirst(TreeScope.Descendants, new PropertyCondition(AutomationElement.AutomationIdProperty, "curve.point.3"));
+    if (knot == null || knot.Current.Name != "Curve point 3" || knot.Current.BoundingRectangle.IsEmpty) return 41;
+    var value = (ValuePattern)knot.GetCurrentPattern(ValuePattern.Pattern);
+    if (value.Current.IsReadOnly || value.Current.Value != "0.5,0.5") return 42;
+    value.SetValue("0.5,0.75");
+    return value.Current.Value == "0.5,0.75" ? 0 : 43;
+}
+
 if (args.Length == 2 && args[0] == "--presentation") return PresentationLifetimeScenario.Run(args[1]);
 
 if (args.Length == 2 && args[0] == "--grid-calendar") return GridCalendarScenario.Run(args[1]);
