@@ -189,7 +189,7 @@ public sealed partial class TimelineScrubber : Control
     public event EventHandler<TimelineEventArgs>? SeekRequested;
     /// <summary>Raised after a trim boundary changes, including domain clamping.</summary>
     public event EventHandler? SelectionChanged;
-    /// <summary>Raised after a pointer commit or cancellation. Inspect <see cref="TimelineEventArgs.Canceled"/>.</summary>
+    /// <summary>Raised after a pointer commit or cancellation while still attached, live and not superseded by another gesture. Inspect <see cref="TimelineEventArgs.Canceled"/>.</summary>
     public event EventHandler<TimelineEventArgs>? DragEnded;
 
     /// <summary>Sets both limits, clamps position and trim, and shows the full domain.</summary>
@@ -244,11 +244,20 @@ public sealed partial class TimelineScrubber : Control
     private bool formatting;
     internal string FormatTick(TimeSpan time)
     {
-        if (formatter == null || formatting || Site?.DesignMode == true) return time.ToString("g", System.Globalization.CultureInfo.CurrentCulture);
+        if (formatter == null || formatting || IsPreview()) return time.ToString("g", System.Globalization.CultureInfo.CurrentCulture);
         formatting = true;
         try { return formatter(time) ?? string.Empty; }
         finally { formatting = false; }
     }
+    // The Designer can own the site on a composite root while its children are unsited.
+    private bool IsPreview()
+    {
+        int depth = 0;
+        for (Control? current = this; current != null; current = current.Parent)
+            if (++depth > 512 || current.Site?.DesignMode == true) return true;
+        return false;
+    }
+
     private bool Ready => !IsDisposed && !Disposing && Visible && Enabled && FindWindow()?.InputBindingsClosed != true;
 
     private void Changed(bool moved = false, bool trimmed = false, bool announce = true)

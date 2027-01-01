@@ -16,7 +16,7 @@ public sealed class TimelineScrubberRenderer : Renderer<TimelineScrubber>
         int D(int units) => Math.Max(1, control.LogicalToDeviceUnits(units));
         int y = h / 2;
         bool contrast = AvaloniaGlobals.GetService<IPlatformSettings>()?.GetColorValues().ContrastPreference == ColorContrastPreference.High;
-        var ink = control.Enabled ? Theme.ForegroundColor : Theme.ForegroundDisabledColor;
+        var ink = control.Enabled ? control.CurrentStyle.GetForegroundColor() : Theme.ForegroundDisabledColor;
         var accent = contrast || !control.Enabled ? ink : Theme.AccentColor;
         e.Canvas.FillRectangle(new Rectangle(axis.Margin, y, axis.Width, D(2)), ink);
 

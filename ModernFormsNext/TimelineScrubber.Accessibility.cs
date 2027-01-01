@@ -1,3 +1,4 @@
+using System.ComponentModel;
 using System.Drawing;
 using System.Globalization;
 using ModernFormsNext.Accessibility;
@@ -6,6 +7,22 @@ namespace ModernFormsNext;
 
 public sealed partial class TimelineScrubber
 {
+    /// <summary>Gets or sets the localized accessible label for the lower trim handle.</summary>
+    [Localizable(true), DefaultValue("Trim start")]
+    public string SelectionStartAccessibleName { get; set; } = "Trim start";
+
+    /// <summary>Gets or sets the localized accessible label for the upper trim handle.</summary>
+    [Localizable(true), DefaultValue("Trim end")]
+    public string SelectionEndAccessibleName { get; set; } = "Trim end";
+
+    /// <summary>Gets or sets the localized name of the previous marker action.</summary>
+    [Localizable(true), DefaultValue("Previous marker")]
+    public string PreviousMarkerAccessibleName { get; set; } = "Previous marker";
+
+    /// <summary>Gets or sets the localized name of the next marker action.</summary>
+    [Localizable(true), DefaultValue("Next marker")]
+    public string NextMarkerAccessibleName { get; set; } = "Next marker";
+
     /// <inheritdoc/>
     protected override AccessibleObject CreateAccessibilityInstance() => new TimelinePeer(this);
 
@@ -43,6 +60,7 @@ public sealed partial class TimelineScrubber
         if (!CanExpose() || !Ready || drag != null || Range(part).IsReadOnly) return false;
         if (action is AccessibleActions.Increment or AccessibleActions.Decrement && parameter == null)
         {
+            if ((TimelinePeer.Actions(this, part) & action) == 0) return false;
             StepPart(part, action == AccessibleActions.Increment ? 1 : -1);
             return true;
         }
@@ -50,7 +68,13 @@ public sealed partial class TimelineScrubber
         long requested;
         if (parameter is string text && TimeSpan.TryParseExact(text, "c", CultureInfo.InvariantCulture, out var absolute))
             requested = absolute.Ticks;
-        else if (parameter is double or float or int or long)
+        else if (parameter is int or long)
+        {
+            Int128 exact = (Int128)minimum + Convert.ToInt64(parameter, CultureInfo.InvariantCulture);
+            if (exact < minimum || exact > maximum) return false;
+            requested = (long)exact;
+        }
+        else if (parameter is double or float)
         {
             double offset = Convert.ToDouble(parameter, CultureInfo.InvariantCulture);
             var range = Range(part);
@@ -67,7 +91,21 @@ public sealed partial class TimelineScrubber
 
     private sealed class TimelinePeer(TimelineScrubber owner) : ControlAccessibleObject(owner)
     {
-        internal TimelineScrubber? Source => Owner is TimelineScrubber c && c.CanExpose() ? c : null;
+        internal TimelineScrubber? Source
+        {
+            get
+            {
+                if (Owner is not TimelineScrubber c) return null;
+                if (c.CanExpose()) return c;
+                // Do not revive a previously held action after a privacy boundary.
+                if (children.Any(child => child != null))
+                {
+                    c.peerVersion++;
+                    Array.Clear(children);
+                }
+                return null;
+            }
+        }
         public override AccessibleControlType ControlType => AccessibleControlType.Slider;
         public override AccessibleRole Role => AccessibleRole.Slider;
         public override bool IsSensitive => Source == null;
@@ -79,12 +117,30 @@ public sealed partial class TimelineScrubber
             get => Source?.Position.ToString("c", CultureInfo.InvariantCulture);
             set => PerformAction(AccessibleActions.SetValue, value);
         }
-        public override string? Description => Source is { } c
-            ? $"{base.Description} {c.SelectedMarker?.Label ?? c.SelectedMarker?.Id} {c.active}. Ctrl+Left/Right: markers." : null;
+        public override string? Description
+        {
+            get
+            {
+                if (Source is not { } c) return null;
+                string? part = c.active switch
+                {
+                    TimelinePart.Start => c.SelectionStartAccessibleName,
+                    TimelinePart.End => c.SelectionEndAccessibleName,
+                    _ => null
+                };
+                return $"{base.Description} {c.SelectedMarker?.Label ?? c.SelectedMarker?.Id} {part}".Trim();
+            }
+        }
         public override AccessibleActions SupportedActions => Source is { Ready: true } c
             ? (c.CanSelect ? AccessibleActions.Focus : 0) | Actions(c, TimelinePart.Position) : AccessibleActions.None;
-        internal static AccessibleActions Actions(TimelineScrubber c, TimelinePart part) => c.Range(part).IsReadOnly
-            ? AccessibleActions.None : AccessibleActions.Increment | AccessibleActions.Decrement | AccessibleActions.SetValue;
+        internal static AccessibleActions Actions(TimelineScrubber c, TimelinePart part)
+        {
+            if (c.Range(part).IsReadOnly) return AccessibleActions.None;
+            long value = c.ValueFor(part);
+            return AccessibleActions.SetValue |
+                (value < (part == TimelinePart.Start ? c.end : c.maximum) ? AccessibleActions.Increment : 0) |
+                (value > (part == TimelinePart.End ? c.start : c.minimum) ? AccessibleActions.Decrement : 0);
+        }
         public override bool PerformAction(AccessibleActions action, object? parameter = null)
             => Source is { } c && (action == AccessibleActions.Focus ? base.PerformAction(action, parameter)
                 : c.Act(TimelinePart.Position, action, parameter));
@@ -125,12 +181,8 @@ public sealed partial class TimelineScrubber
             get
             {
                 if (Current is not { } c) return Rectangle.Empty;
-                if (slot >= 2)
-                {
-                    int half = c.ScaledWidth / 2;
-                    int x = (slot == 2) != c.Geometry.Reverse ? 0 : half;
-                    return CalendarAccessibleGeometry.ToScreen(c, new(x, c.ScaledHeight / 4, half, c.ScaledHeight / 5));
-                }
+                // Prev/next are semantic commands. Neither owns a physical marker region.
+                if (slot >= 2) return Rectangle.Empty;
                 long value = c.Display(Part);
                 if (value < c.left || value > c.right) return Rectangle.Empty;
                 int radius = c.LogicalToDeviceUnits(14);
@@ -145,7 +197,13 @@ public sealed partial class TimelineScrubber
         public override AccessibleRole Role => slot < 2 ? AccessibleRole.Slider : AccessibleRole.PushButton;
         public override string? Name
         {
-            get => Current == null ? null : slot switch { 0 => "Trim start", 1 => "Trim end", 2 => "Previous marker", _ => "Next marker" };
+            get => Current is not { } c ? null : slot switch
+            {
+                0 => c.SelectionStartAccessibleName,
+                1 => c.SelectionEndAccessibleName,
+                2 => c.PreviousMarkerAccessibleName,
+                _ => c.NextMarkerAccessibleName
+            };
             set { }
         }
         public override string? Value
@@ -154,8 +212,15 @@ public sealed partial class TimelineScrubber
             set => PerformAction(AccessibleActions.SetValue, value);
         }
         public override AccessibleRangeValue? RangeValue => slot < 2 ? Current?.Range(Part) : null;
-        public override AccessibleActions SupportedActions => Current is { Ready: true, drag: null } c
-            ? slot < 2 ? TimelinePeer.Actions(c, Part) : AccessibleActions.Invoke : AccessibleActions.None;
+        public override AccessibleActions SupportedActions
+        {
+            get
+            {
+                if (Current is not { Ready: true, drag: null } c) return AccessibleActions.None;
+                if (slot < 2) return TimelinePeer.Actions(c, Part);
+                return c.NavigationTarget(slot == 2 ? -1 : 1) < 0 ? AccessibleActions.None : AccessibleActions.Invoke;
+            }
+        }
         public override bool PerformAction(AccessibleActions action, object? parameter = null)
         {
             if (Current is not { Ready: true, drag: null } c) return false;

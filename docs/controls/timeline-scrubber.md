@@ -68,7 +68,8 @@ and rejects reversed input. SetViewport requires an ordered interval within the 
 at least one tick unless the duration is zero. Offscreen values stay offscreen until a user edit
 reveals them. Set the domain before assigning Position.
 
-- Drag on the track or tap to seek. A marker tap selects the first ID at that time.
+- Drag on the track or tap to seek. A marker tap selects the first ID at that time on release.
+  Moving away, canceling the contact or starting a pinch abandons the pending tap.
   Ctrl+Left/Right visits each ID, including coincident points. Ordinary seeks clear selection.
   IDs must be nonblank and unique. Out-of-domain markers survive for later duration changes.
 - Left/Right move by one grid step or one percent of the viewport, with a one-tick minimum.
@@ -89,7 +90,8 @@ Pause clock assignments during a drag to avoid superseding the preview.
 ## Events
 
 A playhead drag raises DragStarted, PositionChanging for distinct proposals, PositionChanged
-when the committed value changes, SeekRequested once, then DragEnded. Keyboard and accessible
+when the committed value changes, SeekRequested once, then DragEnded.
+Disposal, detachment and a replacement gesture suppress stale terminal callbacks. Keyboard and accessible
 edits omit drag events. A canceled drag reports Canceled and has no seek. Trim edits raise
 SelectionChanged instead of a seek. A programmatic Position assignment only raises PositionChanged
 when the time changes. A handler that replaces state supersedes pending work. For example, if
@@ -115,7 +117,10 @@ See the [Visual Studio host guide](../visual-studio-designer-host.md).
 Give the slider an AccessibleName. RangeValue uses tick offsets relative to Minimum to retain
 precision for small spans near very large timestamps. Double-based clients can round offsets
 above 2^53. The invariant Value string preserves the exact signed time. Semantic controls
-expose both enabled trim handles and previous/next marker actions. Clock updates announce whole-second transitions and endpoints. Pointer previews avoid
+expose both enabled trim handles and previous/next marker actions.
+Localize these with SelectionStartAccessibleName, SelectionEndAccessibleName,
+PreviousMarkerAccessibleName and NextMarkerAccessibleName. Directional actions are available
+only when a target exists. Clock updates announce whole-second transitions and endpoints. Pointer previews avoid
 value announcements. Protected or sensitive ancestors suppress time and marker access.
 
 ## Related guides and API

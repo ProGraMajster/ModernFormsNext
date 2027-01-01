@@ -169,4 +169,115 @@ public sealed class TimelineScrubberHostTests
         Assert.Equal(1, seeks);
         page.UnloadPanel();
     }
+
+    [Theory]
+    [InlineData("resize")]
+    [InlineData("rtl")]
+    [InlineData("dpi")]
+    [InlineData("remove")]
+    public void GeometryReplacementRetiresDragBeforeRelease(string mutation)
+    {
+        using var host = ModernFormsTestHost.Create();
+        var panel = new Panel();
+        using var c = panel.Controls.Add(new TimelineScrubber());
+        var window = host.Show(panel, 500, 160);
+        int seeks = 0, ends = 0;
+        c.SeekRequested += (_, _) => seeks++;
+        c.DragEnded += (_, e) => { Assert.True(e.Canceled); ends++; };
+        host.Input.PointerDown(new(180, 50));
+        Assert.True(c.Capture);
+        switch (mutation)
+        {
+            case "resize": c.Width = 300; break;
+            case "rtl": c.RightToLeft = RightToLeft.Yes; break;
+            case "dpi": window.SetRenderScale(2.25); break;
+            case "remove": panel.Controls.Remove(c); break;
+        }
+        Assert.False(c.Capture);
+        host.Input.PointerUp(new(210, 50));
+        Assert.Equal(0, seeks);
+        Assert.Equal(mutation == "remove" ? 0 : 1, ends);
+    }
+
+    [Theory]
+    [InlineData("cancel")]
+    [InlineData("move")]
+    [InlineData("pinch")]
+    [InlineData("tap")]
+    public void MarkerContactOnlySeeksOnGenuineTap(string ending)
+    {
+        using var host = ModernFormsTestHost.Create();
+        var c = new TimelineScrubber { Markers = [new("middle", TimeSpan.FromSeconds(30))] };
+        host.Show(c, 400, 104);
+        int seeks = 0, ends = 0;
+        c.SeekRequested += (_, _) => seeks++;
+        c.DragEnded += (_, _) => ends++;
+        host.Input.Touch(11, ControlSurfacePointerAction.Down, new(200, 30));
+        Assert.Equal(0, seeks);
+        Assert.Null(c.SelectedMarker);
+        if (ending == "pinch")
+        {
+            host.Input.Touch(12, ControlSurfacePointerAction.Down, new(300, 50));
+            host.Input.Touch(12, ControlSurfacePointerAction.Move, new(350, 50));
+            host.Input.Touch(12, ControlSurfacePointerAction.Up, new(350, 50));
+        }
+        if (ending == "move") host.Input.Touch(11, ControlSurfacePointerAction.Move, new(300, 50));
+        host.Input.Touch(11, ending == "cancel" ? ControlSurfacePointerAction.Cancel : ControlSurfacePointerAction.Up, new(200, 30));
+        Assert.Equal(ending == "tap" ? 1 : 0, seeks);
+        Assert.Equal(ending == "tap" ? "middle" : null, c.SelectedMarker?.Id);
+        Assert.Equal(1, ends);
+        Assert.False(c.Capture);
+    }
+
+    [Fact]
+    public void DisposalDuringCancelInvalidationCannotPublishLateTerminalEvent()
+    {
+        using var host = ModernFormsTestHost.Create();
+        var c = new TimelineScrubber();
+        host.Show(c, 400, 104);
+        int late = 0;
+        c.DragEnded += (_, _) => late++;
+        host.Input.PointerDown(new(200, 50));
+        bool disposed = false;
+        c.Invalidated += (_, _) =>
+        {
+            if (disposed || c.Capture) return;
+            disposed = true;
+            c.Dispose();
+        };
+        c.Position = new(7);
+        Assert.True(disposed);
+        Assert.Equal(0, late);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void MountedReplacementRetainsCaptureAcrossReentrantDispatch(bool cancel)
+    {
+        using var host = ModernFormsTestHost.Create();
+        var c = new TimelineScrubber();
+        host.Show(c, 400, 104);
+        int ends = 0, seeks = 0;
+        c.DragEnded += (_, _) => ends++;
+        c.SeekRequested += (_, _) => seeks++;
+        host.Input.PointerDown(new(80, 50));
+        bool replaced = false;
+        c.Invalidated += (_, _) =>
+        {
+            if (replaced || c.Capture) return;
+            replaced = true;
+            host.Input.PointerDown(new(240, 50));
+        };
+        if (cancel) host.Input.PressKey(Keys.Escape);
+        else host.Input.PointerUp(new(80, 50));
+        Assert.True(replaced && c.Capture);
+        Assert.Equal(0, ends);
+        Assert.Equal(0, seeks);
+        host.Input.PointerUp(new(200, 50));
+        Assert.Equal(TimeSpan.FromSeconds(30), c.Position);
+        Assert.Equal(1, ends);
+        Assert.Equal(1, seeks);
+        Assert.False(c.Capture);
+    }
 }

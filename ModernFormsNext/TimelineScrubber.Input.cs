@@ -31,8 +31,12 @@ public sealed partial class TimelineScrubber
         }
     }
 
-    private sealed class Gesture(MouseEventArgs e, TimelinePart part, long value, int offset)
+    private sealed class Gesture(TimelineScrubber owner, MouseEventArgs e, TimelinePart part, long value, int offset, int markerIndex)
     {
+        internal readonly long Generation = ++owner.gestureGeneration;
+        internal readonly AccessibilityControlLifetime Lifetime = new(owner);
+        internal readonly int MarkerIndex = markerIndex;
+        internal readonly int InitialY = e.Y;
         internal readonly int Id = e.PointerId;
         internal readonly PointerDeviceKind Kind = e.PointerKind;
         internal readonly TimelinePart Part = part;
@@ -41,6 +45,10 @@ public sealed partial class TimelineScrubber
         internal int X = e.X;
         internal int? Second;
         internal int OtherX;
+        // A shared surface may send only the last up or cancellation for a control.
+        // Extra contacts never drive the zoom, but any of them might be that last release.
+        internal HashSet<int>? AdditionalContacts;
+        internal bool Includes(int id) => Id == id || Second == id || AdditionalContacts?.Contains(id) == true;
         internal bool Previewed;
         internal readonly int InitialX = e.X;
         internal readonly long Original = value;
@@ -48,28 +56,83 @@ public sealed partial class TimelineScrubber
         internal TimelineEventArgs Args(bool canceled = false) => new(Part, At(Time), canceled);
     }
 
+    private long gestureGeneration;
     private Gesture? drag;
     internal long Display(TimelinePart part) => drag?.Part == part ? drag.Time : ValueFor(part);
     private long ValueFor(TimelinePart part) => part switch { TimelinePart.Start => start, TimelinePart.End => end, _ => position };
     internal TimelinePart Active => active;
 
+    // A terminal callback must never finish an interaction started by an observer
+    // inside invalidation, a commit notification or a previous cleanup step.
+    private bool Retiring(Gesture g) => drag == null && gestureGeneration == g.Generation && g.Lifetime.IsCurrent;
+
+    private void Finish(Gesture g, bool canceled)
+    {
+        if (Retiring(g)) DragEnded?.Invoke(this, g.Args(canceled));
+    }
+
     private void CancelDrag()
     {
         if (drag is not { } old) return;
         drag = null;
-        Capture = false;
-        if (!IsDisposed && !Disposing)
+        try
         {
+            Capture = false;
+            if (IsDisposed || Disposing) return;
             ClearPointerVisualPressed(old.Id);
-            if (old.Second.HasValue) ClearPointerVisualPressed(old.Second);
-            Invalidate();
-            DragEnded?.Invoke(this, old.Args(true));
+            if (old.Second.HasValue && Retiring(old)) ClearPointerVisualPressed(old.Second);
+            if (old.AdditionalContacts != null)
+                foreach (int id in old.AdditionalContacts)
+                    if (Retiring(old)) ClearPointerVisualPressed(id);
+            if (Retiring(old)) Invalidate();
         }
+        catch
+        {
+            try { Finish(old, true); }
+            catch (Exception) { /* Preserve the original invalidation failure. */ }
+            throw;
+        }
+        Finish(old, true);
+    }
+
+    private void GeometryChanged()
+    {
+        revision++;
+        CancelDrag();
+    }
+
+    /// <inheritdoc/>
+    protected override void OnSizeChanged(EventArgs e)
+    {
+        GeometryChanged();
+        base.OnSizeChanged(e);
+    }
+
+    /// <inheritdoc/>
+    protected override void OnDpiChanged(EventArgs e)
+    {
+        GeometryChanged();
+        base.OnDpiChanged(e);
+    }
+
+    /// <inheritdoc/>
+    protected override void OnRightToLeftChanged(EventArgs e)
+    {
+        GeometryChanged();
+        base.OnRightToLeftChanged(e);
+    }
+
+    /// <inheritdoc/>
+    protected override void OnParentChanged(EventArgs e)
+    {
+        peerVersion++;
+        GeometryChanged();
+        base.OnParentChanged(e);
     }
 
     internal override void CancelPointerInteraction(int? pointerId = null)
     {
-        if (drag is { } old && pointerId != null && pointerId != old.Id && pointerId != old.Second) return;
+        if (drag is { } old && pointerId is int id && !old.Includes(id)) return;
         long stamp = ++revision;
         CancelDrag();
         if (Current(stamp) && drag == null) base.CancelPointerInteraction(pointerId);
@@ -92,7 +155,7 @@ public sealed partial class TimelineScrubber
     /// <inheritdoc/>
     protected override void OnVisibleChanged(EventArgs e)
     {
-        if (!Visible) CancelPointerInteraction();
+        if (!Visible) { peerVersion++; CancelPointerInteraction(); }
         base.OnVisibleChanged(e);
     }
 
@@ -132,8 +195,25 @@ public sealed partial class TimelineScrubber
         _ => value
     };
 
-    private void Preview(Gesture g, int x)
+    private void Preview(Gesture g, MouseEventArgs input)
     {
+        int x = input.X;
+        if (!g.Lifetime.IsCurrent) { CancelDrag(); return; }
+        if (g.MarkerIndex >= 0)
+        {
+            int slop = LogicalToDeviceUnits(10);
+            if (Math.Abs((long)x - g.InitialX) > slop || Math.Abs((long)input.Y - g.InitialY) > slop)
+            {
+                CancelDrag();
+                return;
+            }
+            if (g.Previewed) return;
+            g.Previewed = true;
+            g.Time = markers[g.MarkerIndex].Time.Ticks;
+            Invalidate();
+            if (g == drag) PositionChanging?.Invoke(this, g.Args());
+            return;
+        }
         var axis = Geometry;
         long t = axis.Time((int)Math.Clamp((long)x - g.Offset, int.MinValue, int.MaxValue));
         int i = snap && t != left && t != right ? Nearest(t) : -1;
@@ -153,8 +233,11 @@ public sealed partial class TimelineScrubber
     private void Abort(Gesture? g)
     {
         if (drag != g) return;
-        Capture = false;
-        try { CancelDrag(); }
+        try
+        {
+            if (g == null) Capture = false;
+            else CancelDrag();
+        }
         catch (Exception) { /* Preserve the initiating callback failure. */ }
     }
 
@@ -173,24 +256,25 @@ public sealed partial class TimelineScrubber
             }
             if (g != null)
             {
-                if (e.PointerKind == PointerDeviceKind.Touch && g.Kind == e.PointerKind && g.Id != e.PointerId && g.Second == null)
+                if (e.PointerKind == PointerDeviceKind.Touch && g.Kind == e.PointerKind && !g.Includes(e.PointerId))
                 {
-                    g.Second = e.PointerId;
-                    g.OtherX = e.X;
-                    Invalidate();
+                    if (g.Second == null)
+                    {
+                        g.Second = e.PointerId;
+                        g.OtherX = e.X;
+                        Invalidate();
+                    }
+                    else (g.AdditionalContacts ??= []).Add(e.PointerId);
                 }
                 return;
             }
             var axis = Geometry;
-            if (e.Y < ScaledHeight / 3)
+            int pendingMarker = -1;
+            if (e.Y < ScaledHeight * 9L / 20)
             {
                 int i = Nearest(axis.Time(e.X));
                 if (i >= 0 && Math.Abs((long)axis.Pixel(markers[i].Time.Ticks) - e.X) <= LogicalToDeviceUnits(14))
-                {
-                    Capture = false;
-                    Edit(TimelinePart.Position, markers[i].Time.Ticks, i);
-                    return;
-                }
+                    pendingMarker = i;
             }
             active = TimelinePart.Position;
             int offset = 0;
@@ -208,9 +292,9 @@ public sealed partial class TimelineScrubber
             }
             revision++;
             Capture = true;
-            drag = g = new(e, active, ValueFor(active), offset);
+            drag = g = new(this, e, active, ValueFor(active), offset, pendingMarker);
             DragStarted?.Invoke(this, g.Args());
-            if (drag == g) Preview(g, e.X);
+            if (drag == g) Preview(g, e);
         }
         catch { Abort(g); throw; }
     }
@@ -234,7 +318,7 @@ public sealed partial class TimelineScrubber
                 if (previous > 0 && distance > 0)
                     Zoom(anchor, previous, distance, (int)(((long)g.X + g.OtherX) / 2));
             }
-            else if (g.Owns(e)) { g.X = e.X; Preview(g, e.X); }
+            else if (g.Owns(e)) { g.X = e.X; Preview(g, e); }
         }
         catch { Abort(g); throw; }
     }
@@ -249,24 +333,24 @@ public sealed partial class TimelineScrubber
             if (g != null && (!g.Owns(e) || e.Button != MouseButtons.Left)) Capture = true;
             base.OnMouseUp(e);
             if (g == null || drag != g || !Ready || e.Button != MouseButtons.Left) return;
-            if (g.Second != null && g.Kind == e.PointerKind && (g.Owns(e) || e.PointerId == g.Second))
+            if (g.Second != null && g.Kind == e.PointerKind && g.Includes(e.PointerId))
             {
                 CancelDrag();
                 return;
             }
             if (!g.Owns(e)) return;
-            Preview(g, e.X);
+            Preview(g, e);
             if (g != drag) return;
             drag = null;
             Capture = false;
-            try { Commit(g.Part, g.Time, -1); }
+            try { Commit(g.Part, g.Time, g.MarkerIndex); }
             catch
             {
-                try { if (!IsDisposed) DragEnded?.Invoke(this, g.Args()); }
+                try { Finish(g, false); }
                 catch (Exception) { /* Keep the commit failure. */ }
                 throw;
             }
-            if (!IsDisposed) DragEnded?.Invoke(this, g.Args());
+            Finish(g, false);
         }
         catch { Abort(g); throw; }
     }
@@ -354,10 +438,16 @@ public sealed partial class TimelineScrubber
         Edit(part, Snap(next));
     }
 
-    private bool Navigate(int direction)
+    private int NavigationTarget(int direction)
     {
         int i = marker >= 0 ? marker + direction : direction > 0 ? Bound(position) : Bound(position, true) - 1;
-        if (i < 0 || i >= markers.Count || markers[i].Time < Minimum || markers[i].Time > Maximum) return false;
+        return i < 0 || i >= markers.Count || markers[i].Time < Minimum || markers[i].Time > Maximum ? -1 : i;
+    }
+
+    private bool Navigate(int direction)
+    {
+        int i = NavigationTarget(direction);
+        if (i < 0) return false;
         Edit(TimelinePart.Position, markers[i].Time.Ticks, i);
         return true;
     }

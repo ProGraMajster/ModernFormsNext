@@ -38,13 +38,15 @@ public sealed partial class DesignerRuntimeLayoutParityTests
     }
 
     [Theory]
-    [InlineData(1)]
-    [InlineData(2.25)]
-    public void TimelineScrubberDesignerPaintUsesOnlyLiteralState(double scale)
+    [InlineData(1, false)]
+    [InlineData(2.25, true)]
+    public void TimelineScrubberDesignerPaintUsesOnlyLiteralState(double scale, bool nested)
     {
         int calls = 0;
         using var ruler = new TimelineScrubber { TickFormatter = _ => { calls++; throw new InvalidOperationException(); } };
-        DesignerPreviewControl.Prepare(ruler);
+        using var panel = new Panel();
+        if (nested) panel.Controls.Add(ruler);
+        DesignerPreviewControl.Prepare(nested ? panel : ruler);
         var info = new SkiaSharp.SKImageInfo((int)(400 * scale), (int)(104 * scale));
         using var bitmap = new SkiaSharp.SKBitmap(info);
         using var canvas = new SkiaSharp.SKCanvas(bitmap);
@@ -52,5 +54,32 @@ public sealed partial class DesignerRuntimeLayoutParityTests
             new System.Drawing.Rectangle(0, 0, info.Width, info.Height), out var diagnostics, out var error), error);
         Assert.True(diagnostics.VisibleSampleCount > 0);
         Assert.Equal(0, calls);
+    }
+
+    [Theory]
+    [InlineData(9007199254740993L)]
+    [InlineData(-9007199254740993L)]
+    public void TimelineScrubberAppliesBothBoundsBeforeExactPositionRegardlessOfEditOrder(long ticks)
+    {
+        var document = BasicDocument();
+        var node = Node("offset", nameof(TimelineScrubber), 0, 0, 400, 104);
+        node.Properties["Position"] = TimeSpanDesignValue.FromDuration(new(ticks));
+        node.Properties["Minimum"] = TimeSpanDesignValue.FromDuration(new(ticks - 3));
+        node.Properties["Maximum"] = TimeSpanDesignValue.FromDuration(new(ticks + 7));
+        document.Controls.Add(node);
+        var parsed = RoundTripPageDocument(document);
+        using var root = CompileAndCreateGeneratedRoot(parsed);
+        var runtime = Assert.IsType<TimelineScrubber>(Assert.Single(Assert.IsAssignableFrom<Control>(root.Instance).Controls));
+        using var preview = new TimelineScrubber();
+        DesignerPreviewControl.Prepare(preview);
+        var errors = new List<string>();
+        DesignerSurfaceRenderer.ApplyPreviewProperties(preview, node, errors, includeLayout: true);
+        Assert.Empty(errors);
+        foreach (var item in new[] { runtime, preview })
+        {
+            Assert.Equal(ticks - 3, item.Minimum.Ticks);
+            Assert.Equal(ticks + 7, item.Maximum.Ticks);
+            Assert.Equal(ticks, item.Position.Ticks);
+        }
     }
 }

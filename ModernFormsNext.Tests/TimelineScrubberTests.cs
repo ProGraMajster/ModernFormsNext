@@ -227,4 +227,127 @@ public sealed class TimelineScrubberTests(ITestOutputHelper output)
         Assert.False(next.PerformAction(AccessibleActions.Invoke));
         Assert.Null(next.Name);
     }
+
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    [InlineData(true, true)]
+    public void ReplacementInsideRetirementKeepsItsOwnCaptureAndTerminal(bool cancel, bool fail)
+    {
+        using var c = new TimelineScrubber();
+        using var surface = new SkiaControlSurface(c);
+        MouseEventArgs Contact(int id) => new(MouseButtons.Left, 1, 200, 50, Point.Empty, null, null, Keys.None, id, PointerDeviceKind.Touch);
+        var error = new InvalidOperationException("old callback");
+        int ends = 0;
+        c.DragEnded += (_, _) => ends++;
+        c.RaiseMouseDown(Contact(1));
+        bool replaced = false;
+        c.Invalidated += (_, _) =>
+        {
+            if (replaced || c.Capture) return;
+            replaced = true;
+            c.RaiseMouseDown(Contact(2));
+            if (fail) throw error;
+        };
+        void Retire()
+        {
+            if (cancel) c.CancelPointerInteraction(1);
+            else c.RaiseMouseUp(Contact(1));
+        }
+        if (fail) Assert.Same(error, Assert.Throws<InvalidOperationException>(Retire));
+        else Retire();
+        Assert.True(replaced && c.Capture);
+        Assert.Equal(0, ends);
+        c.RaiseMouseUp(Contact(2));
+        Assert.False(c.Capture);
+        Assert.Equal(1, ends);
+    }
+
+    [Fact]
+    public void MarkerCommandsReflectActualNeighborsAndNeverOwnTheRulerHitRegion()
+    {
+        using var c = new TimelineScrubber { SelectionEnabled = true, Markers = [new("A", new(2)), new("B", new(3))],
+            SelectionStartAccessibleName = "Loop in", SelectionEndAccessibleName = "Loop out",
+            PreviousMarkerAccessibleName = "Earlier", NextMarkerAccessibleName = "Later" };
+        using var surface = new SkiaControlSurface(c);
+        var root = c.AccessibilityObject;
+        var previous = root.GetChild(2)!;
+        var next = root.GetChild(3)!;
+        Assert.Equal("Loop in", root.GetChild(0)!.Name);
+        Assert.Equal("Loop out", root.GetChild(1)!.Name);
+        Assert.Equal("Earlier", previous.Name);
+        Assert.Equal("Later", next.Name);
+        Assert.Equal(Rectangle.Empty, previous.Bounds);
+        Assert.Equal(Rectangle.Empty, next.Bounds);
+        Assert.Same(root, root.HitTest(root.Bounds.Left + 200, root.Bounds.Top + 30));
+        Assert.Equal(AccessibleActions.None, previous.SupportedActions);
+        Assert.False(previous.PerformAction(AccessibleActions.Invoke));
+        Assert.True(next.PerformAction(AccessibleActions.Invoke));
+        Assert.True(next.PerformAction(AccessibleActions.Invoke));
+        Assert.Equal(AccessibleActions.None, next.SupportedActions);
+        Assert.False(next.PerformAction(AccessibleActions.Invoke));
+        Assert.True(previous.PerformAction(AccessibleActions.Invoke));
+        c.Visible = false;
+        Assert.Equal(AccessibilityView.Hidden, previous.View);
+        c.Visible = true;
+        Assert.Null(previous.Name);
+        Assert.False(previous.PerformAction(AccessibleActions.Invoke));
+    }
+
+    [Fact]
+    public void ExtremeViewportKeepsSignedAnchorsAndExactSemanticInteger()
+    {
+        using var c = new TimelineScrubber();
+        using var surface = new SkiaControlSurface(c);
+        c.SetDomain(TimeSpan.MinValue, TimeSpan.MaxValue);
+        c.Position = c.Minimum;
+        c.RaiseKeyDown(new(Keys.Up));
+        Assert.Equal(TimeSpan.MinValue, c.VisibleStart);
+        Assert.Equal(-1, c.VisibleEnd.Ticks);
+        c.RaiseKeyDown(new(Keys.Shift | Keys.Right));
+        Assert.Equal(-7378697629483820647L, c.VisibleStart.Ticks);
+        Assert.Equal(1844674407370955160L, c.VisibleEnd.Ticks);
+        c.RaiseKeyDown(new(Keys.End));
+        Assert.Equal(TimeSpan.MaxValue, c.Position);
+        Assert.Equal(TimeSpan.MaxValue, c.VisibleEnd);
+        Assert.Equal(TimeSpan.Zero, c.VisibleStart);
+        c.RaiseKeyDown(new(Keys.Down));
+        c.RaiseKeyDown(new(Keys.Down));
+        Assert.Equal(TimeSpan.MinValue, c.VisibleStart);
+        Assert.Equal(TimeSpan.MaxValue, c.VisibleEnd);
+        c.SetDomain(TimeSpan.Zero, TimeSpan.MaxValue);
+        Assert.True(c.AccessibilityObject.PerformAction(AccessibleActions.SetValue, 9007199254740993L));
+        Assert.Equal(9007199254740993L, c.Position.Ticks);
+        c.RightToLeft = RightToLeft.Yes;
+        surface.Resize(1, 1);
+        using var bitmap = new SKBitmap(1, 1);
+        using var canvas = new SKCanvas(bitmap);
+        surface.Render(canvas);
+        Assert.Equal(long.MaxValue, c.Geometry.Time(int.MinValue));
+        Assert.Equal(0, c.Geometry.Time(int.MaxValue));
+    }
+
+    [Fact]
+    public void PendingMarkerSurvivesUnrelatedReleaseAndRetiresAfterDetach()
+    {
+        using var panel = new Panel { Size = new(400, 104) };
+        using var c = panel.Controls.Add(new TimelineScrubber { Markers = [new("cue", TimeSpan.FromSeconds(30))] });
+        using var surface = new SkiaControlSurface(panel);
+        MouseEventArgs Contact(int id) => new(MouseButtons.Left, 1, 200, 30, Point.Empty, null, null, Keys.None, id, PointerDeviceKind.Touch);
+        int seeks = 0;
+        c.SeekRequested += (_, _) => seeks++;
+        var next = c.AccessibilityObject.GetChild(1)!;
+        c.RaiseMouseDown(Contact(7));
+        c.RaiseMouseUp(Contact(8));
+        Assert.True(c.Capture);
+        Assert.Equal(0, seeks);
+        c.RaiseMouseUp(Contact(7));
+        Assert.Equal(1, seeks);
+        Assert.Equal("cue", c.SelectedMarker?.Id);
+        panel.Controls.Remove(c);
+        panel.Controls.Add(c);
+        Assert.Null(next.Name);
+        Assert.False(next.PerformAction(AccessibleActions.Invoke));
+    }
 }
