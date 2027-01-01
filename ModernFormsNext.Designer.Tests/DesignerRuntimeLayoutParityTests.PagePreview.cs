@@ -152,13 +152,33 @@ public sealed partial class DesignerRuntimeLayoutParityTests
         Assert.Contains("depth 16", error);
     }
 
-    private static DesignDocument PagePreviewDocument()
+    [Theory]
+    [InlineData(4, 44)]
+    [InlineData(1, 52)]
+    public void WorkspaceSelectorNestedPreviewRoundTripsLiteralMetrics(int count, int height)
+    {
+        var document = PagePreviewDocument(nameof(WorkspaceSelector));
+        var node = document.Controls[0].Children[0];
+        node.Properties["VisibleShortcutCount"] = DesignPropertyValue.FromInt32(count);
+        node.Properties["ShortcutHeight"] = DesignPropertyValue.FromInt32(height);
+        var parsed = RoundTripPageDocument(document);
+        Assert.Empty(new DesignerLayoutEngine().Layout(parsed).PreviewDiagnostics);
+        using var runtime = CompileAndCreateGeneratedRoot(parsed);
+        DesignerRuntimeLayoutParityHarness.AssertPageGeometry("workspace-selector", parsed, runtime.Instance);
+        var host = Assert.IsType<PageHost>(Assert.Single(Assert.IsAssignableFrom<Control>(runtime.Instance).Controls));
+        var selector = Assert.IsType<WorkspaceSelector>(host.Page);
+        Assert.Equal((count, height, 1), (selector.VisibleShortcutCount, selector.ShortcutHeight, selector.SelectedIndex));
+        Assert.IsType<Label>(Assert.IsType<ContentPage>(selector.Pages[0]).Content);
+        Assert.IsType<NavigationPage>(Assert.IsType<FlyoutPage>(selector.SelectedPage).Detail);
+    }
+
+    private static DesignDocument PagePreviewDocument(string type = nameof(TabbedPage))
     {
         var document = BasicDocument();
         document.Size = new DesignSize(600, 450);
         var host = Node("host", nameof(PageHost), 10, 15, 540, 400);
         host.Properties["Padding"] = DesignerPropertyValueEditor.ToDesignPropertyValue(new Padding(3, 5, 7, 11), typeof(Padding));
-        var tabs = Node("tabs", nameof(TabbedPage), 0, 0, 300, 200);
+        var tabs = Node("tabs", type, 0, 0, 300, 200);
         tabs.Properties["SelectedIndex"] = DesignPropertyValue.FromInt32(1);
         var first = Node("inactive", nameof(ContentPage), 0, 0, 300, 200);
         first.Children.Add(Node("inactiveLabel", nameof(Label), 0, 0, 80, 20));

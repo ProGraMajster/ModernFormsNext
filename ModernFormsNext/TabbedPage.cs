@@ -10,7 +10,8 @@ namespace ModernFormsNext;
 /// <remarks>
 /// Use on the UI thread. Inactive pages stay owned, hidden and alive; removal transfers ownership.
 /// The first enabled addition is selected when selection is empty. Disabling a selected page retains
-/// its selection and presents its normal disabled state. Disabled pages cannot become a new selection.
+/// its selection in the default presentation. <see cref="WorkspaceSelector"/> attempts to move
+/// to another enabled page instead. Disabled pages cannot become a new selection.
 /// Callbacks may supersede synchronous operations; at most 32 nested mutation calls are admitted.
 /// Constructors are inert. No TabControl item semantics or second focus/accessibility tree is used.
 /// </remarks>
@@ -22,7 +23,7 @@ namespace ModernFormsNext;
 /// </code></example>
 public class TabbedPage : Page
 {
-    private readonly HeaderRow headers;
+    private readonly HeaderRow? headers;
     private readonly PageHost host;
     private readonly Dictionary<Page, HeaderButton> buttons = [];
     private readonly HashSet<Page> reservations = [];
@@ -35,7 +36,10 @@ public class TabbedPage : Page
     public TabbedPage()
     {
         Pages = new(this);
-        headers = Controls.AddImplicitControl(new HeaderRow { AutoScroll = true, WrapContents = false, AccessibleName = "Page tabs" });
+        // Both presentations use the same admission, validation, selection and release transaction.
+        // Only the standard presentation needs a horizontal scrolling tab row.
+        if (this is not WorkspaceSelector)
+            headers = Controls.AddImplicitControl(new HeaderRow { AutoScroll = true, WrapContents = false, AccessibleName = "Page tabs" });
         host = Controls.AddImplicitControl(new PageHost());
         host.PageLost += PageLost;
         host.HostChanged += HostChanged;
@@ -59,7 +63,7 @@ public class TabbedPage : Page
         get => SelectedPage is { } page ? Pages.IndexOf(page) : -1;
         set { VerifyPageAccess(); if (value < -1 || value >= Pages.Count) throw new ArgumentOutOfRangeException(nameof(value)); TrySelectPage(value < 0 ? null : Pages[value]); }
     }
-    /// <summary>Gets or sets the explicit horizontal direction of tab headers.</summary>
+    /// <summary>Gets or sets the horizontal direction of tab headers or workspace shortcuts.</summary>
     /// <remarks>
     /// LeftToRight by default; only horizontal FlowDirection values are accepted. This local setting
     /// does not change page collection order, child text direction or another nested container.
@@ -137,11 +141,15 @@ public class TabbedPage : Page
             if (!host.PreparePage(page) || retiring || collectionVersion != intent || !host.Owns(page)) return false;
             Pages.Entries.Insert(index, page);
             committed = true;
-            var button = new HeaderButton(this, page);
-            buttons.Add(page, button);
+
             page.TextChanged += PageMetadataChanged;
             page.EnabledChanged += PageMetadataChanged;
-            headers.Controls.Add(button);
+            if (headers is not null)
+            {
+                var button = new HeaderButton(this, page);
+                buttons.Add(page, button);
+                headers.Controls.Add(button);
+            }
             SynchronizeHeaderOrder();
             List<Exception>? failures = null;
             void Attempt(Action action) { try { action(); } catch (Exception error) { (failures ??= []).Add(error); } }
@@ -205,7 +213,7 @@ public class TabbedPage : Page
         PagesChanged?.Invoke(this, EventArgs.Empty);
     }
 
-    private Page? FindReplacement(Page removed, int index)
+    internal Page? FindReplacement(Page removed, int index)
     {
         for (int i = index + 1; i < Pages.Count; i++) if (Pages[i].Enabled && !ReferenceEquals(Pages[i], removed)) return Pages[i];
         for (int i = index - 1; i >= 0; i--) if (Pages[i].Enabled && !ReferenceEquals(Pages[i], removed)) return Pages[i];
@@ -221,7 +229,7 @@ public class TabbedPage : Page
         page.EnabledChanged -= PageMetadataChanged;
         if (buttons.Remove(page, out var button))
         {
-            Attempt(() => headers.Controls.Remove(button));
+            Attempt(() => headers?.Controls.Remove(button));
             Attempt(button.Dispose);
         }
         if (release && host.Owns(page)) Attempt(() => host.ReleasePage(page));
@@ -258,7 +266,14 @@ public class TabbedPage : Page
         ThrowFailures(failures);
     }
 
-    private void PageMetadataChanged(object? sender, EventArgs e) { if (!retiring) UpdateHeaders(); }
+    private void PageMetadataChanged(object? sender, EventArgs e)
+    {
+        if (retiring) return;
+        if (this is WorkspaceSelector workspace && sender is Page page)
+            workspace.MetadataChanged(page);
+        else UpdateHeaders();
+    }
+    internal PageHost PresentationHost => host;
     private void NotifySelectionChanged(Page? previous)
     {
         long notice = ++selectionNotificationVersion;
@@ -280,7 +295,7 @@ public class TabbedPage : Page
                     current.NotifyAccessibilityClients(AccessibleEvents.Selection);
             }
             catch (Exception error) { (failures ??= []).Add(error); }
-            try { if (!retiring && selectionNotificationVersion == notice) headers.NotifyAccessibilityClients(AccessibleEvents.SelectionWithin); }
+            try { if (!retiring && selectionNotificationVersion == notice) ((Control?)headers ?? this).NotifyAccessibilityClients(AccessibleEvents.SelectionWithin); }
             catch (Exception error) { (failures ??= []).Add(error); }
         }
         ThrowFailures(failures);
@@ -288,6 +303,7 @@ public class TabbedPage : Page
     private void HostChanged() => selectionVersion++;
     private void UpdateHeaders()
     {
+        if (this is WorkspaceSelector workspace) { workspace.RefreshShortcuts(); return; }
         var selected = SelectedPage;
         var stop = selected?.Enabled == true ? selected : Pages.FirstOrDefault(page => page.Enabled);
         foreach (var pair in buttons.ToArray())
@@ -301,6 +317,7 @@ public class TabbedPage : Page
     }
     private void SynchronizeHeaderOrder()
     {
+        if (headers is null) { PerformLayout(); return; }
         // Keep canonical scrolling in its positive coordinate space. Header controls are
         // physically reversed for RTL, while page membership and keyboard order stay logical.
         // General inherited RTL/negative-extent FlowLayout behavior belongs to issue #89.
@@ -365,7 +382,12 @@ public class TabbedPage : Page
     protected override void OnLayout(LayoutEventArgs e)
     {
         base.OnLayout(e);
-        if (host is null || headers is null || retiring) return;
+        if (host is null || retiring) return;
+        if (headers is null)
+        {
+            if (this is WorkspaceSelector workspace) workspace.LayoutWorkspace();
+            return;
+        }
         var area = LogicalPaddedClientRectangle;
         int height = Math.Min(56, area.Height);
         headers.Bounds = new(area.X, area.Y, area.Width, height);
@@ -382,7 +404,11 @@ public class TabbedPage : Page
         public override AccessibleControlType ControlType => AccessibleControlType.Pane;
         protected override IEnumerable<AccessibleObject> GetAccessibilityChildren()
         {
-            if (Owner is TabbedPage { retiring: false } current) { yield return current.headers.AccessibilityObject; yield return current.host.AccessibilityObject; }
+            if (Owner is WorkspaceSelector workspace)
+            {
+                foreach (var child in workspace.AccessibleChildren()) yield return child;
+            }
+            else if (Owner is TabbedPage { retiring: false, headers: not null } current) { yield return current.headers.AccessibilityObject; yield return current.host.AccessibilityObject; }
             foreach (var child in base.GetAccessibilityChildren()) yield return child;
         }
     }

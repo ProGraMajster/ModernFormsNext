@@ -1,6 +1,16 @@
 using System.Text.Json;
 using System.Windows.Automation;
 
+if (args.Length == 2 && args[0] == "--workspace")
+{
+    var gallery = AutomationElement.FromHandle(new IntPtr(long.Parse(args[1])));
+    var entry = gallery.FindFirst(TreeScope.Descendants,
+        new PropertyCondition(AutomationElement.NameProperty, "Archive folders"));
+    if (entry is null || !entry.Current.IsEnabled || entry.Current.BoundingRectangle.IsEmpty) return 1;
+    ((InvokePattern)entry.GetCurrentPattern(InvokePattern.Pattern)).Invoke();
+    return 0;
+}
+
 if (args.Length == 2 && args[0] == "--presentation") return PresentationLifetimeScenario.Run(args[1]);
 
 if (args.Length == 2 && args[0] == "--grid-calendar") return GridCalendarScenario.Run(args[1]);

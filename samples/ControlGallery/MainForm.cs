@@ -54,6 +54,7 @@ namespace ControlGallery
             tree.Items.Add ("MaskedTextBox", ImageLoader.Get ("button.png"));
             tree.Items.Add ("MessageBox", ImageLoader.Get ("button.png"));
             tree.Items.Add ("NavigationPane", ImageLoader.Get ("button.png"));
+            tree.Items.Add ("WorkspaceSelector", ImageLoader.Get ("button.png"));
             tree.Items.Add ("Pages and navigation", ImageLoader.Get ("button.png"));
             tree.Items.Add ("Tabbed / Flyout pages", ImageLoader.Get ("button.png"));
             tree.Items.Add ("AppShell routes", ImageLoader.Get ("button.png"));
@@ -125,6 +126,8 @@ namespace ControlGallery
             switch (text) {
                 case "BindingNavigator":
                     return new BindingNavigatorPanel();
+                case "WorkspaceSelector":
+                    return new WorkspaceSelectorPanel();
                 case "Pages and navigation":
                     return new PageNavigationPanel();
                 case "Tabbed / Flyout pages":

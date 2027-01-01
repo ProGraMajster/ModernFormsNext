@@ -93,6 +93,7 @@ type.
 | `ModernFormsNext.TabPage` | `Panel` | Windows / experimental Android | [TabPage](tab-page.md) |
 | `ModernFormsNext.TabStrip` | `Control` | Windows / experimental Android | [TabStrip](tab-strip.md) |
 | `ModernFormsNext.TabbedPage` | `Page` | Windows / experimental Android | [TabbedPage](tabbed-page.md) |
+| `ModernFormsNext.WorkspaceSelector` | `TabbedPage` | Windows / experimental Android | [WorkspaceSelector](workspace-selector.md) |
 
 ## Menus and toolbars
 

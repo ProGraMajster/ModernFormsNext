@@ -137,8 +137,8 @@ internal sealed class DesignerTabPageCollectionDialog : Form
         {
             addType = Controls.Add(new ComboBox { Left = 328, Top = 156, Width = 308, Height = 28 });
             addType.Items.AddRange((DesignPageContainers.IsType(tabControl.TypeName, "ContentPage")
-                ? new[] { "Panel", "Button", "Label", "TextBox", "PageHost", "ContentPage", "NavigationPage", "TabbedPage", "FlyoutPage", "AppShell" }
-                : new[] { "ContentPage", "NavigationPage", "TabbedPage", "FlyoutPage", "AppShell" }).Cast<object>().ToArray());
+                ? new[] { "Panel", "Button", "Label", "TextBox", "PageHost", "ContentPage", "NavigationPage", "TabbedPage", "WorkspaceSelector", "FlyoutPage", "AppShell" }
+                : new[] { "ContentPage", "NavigationPage", "TabbedPage", "WorkspaceSelector", "FlyoutPage", "AppShell" }).Cast<object>().ToArray());
             addType.SelectedIndex = 0;
             Controls.Add(new Label { Left = 328, Top = 128, Width = 308, Height = 24, Text = "Type to add (existing nodes keep their type)" });
             if (DesignPageContainers.IsType(tabControl.TypeName, "FlyoutPage"))
@@ -325,7 +325,7 @@ internal sealed class DesignerTabPageCollectionDialog : Form
 
         session.ReplaceChildren(tabControl, committedPages, "Edit Tab Pages");
 
-        if (!knownPageOwner || DesignPageContainers.IsType(tabControl.TypeName, "TabbedPage")) session.SetPropertyValue(
+        if (!knownPageOwner || DesignPageContainers.HasPageCollection(tabControl.TypeName)) session.SetPropertyValue(
             tabControl,
             DesignerSpecialContainers.SelectedIndexPropertyName,
             DesignPropertyValue.FromInt32(pages.Count == 0 ? -1 : Math.Clamp(pageList.SelectedIndex, 0, pages.Count - 1)));
