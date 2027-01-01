@@ -8,9 +8,12 @@ namespace ModernFormsNext
     /// Displays a short status message at the bottom of its parent by default.
     /// </summary>
     /// <remarks>
-    /// Assign <see cref="Control.Text"/> on the UI thread to update the message and request repaint.
+    /// Assign <see cref="Control.Text"/> on the UI thread for a single line. Adding the first
+    /// entry to <see cref="Items"/> switches to independent sections until the collection is empty.
+    /// The bar keeps its bottom dock, 25 logical pixel height and three-pixel padding in both modes.
+    /// Use <see cref="ShowOverflow"/> to control access to lower priority sections at narrow widths.
     /// </remarks>
-    public class StatusBar : Control
+    public partial class StatusBar : Control
     {
         /// <summary>
         /// Initializes a new instance of the StatusBar class.

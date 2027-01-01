@@ -1,0 +1,158 @@
+using System.ComponentModel;
+using System.Drawing;
+using ModernFormsNext.Accessibility;
+
+namespace ModernFormsNext;
+
+public partial class StatusBar
+{
+    private StatusBarItemCollection? items;
+    private StatusBarItem? more;
+    private bool showOverflow = true;
+    private (StatusBarItem Item, int Order)[]? ranked;
+    private LayoutResult? cached;
+    internal bool Retired { get; private set; }
+    internal bool HasItems => items is { Count: > 0 };
+    internal readonly record struct Slot(StatusBarItem Item, Rectangle Bounds);
+    internal sealed record LayoutResult(Rectangle Area, double Dpi, bool Rtl, Slot[] Slots, int Included);
+
+    /// <summary>Gets the live, ordered sections. Adding the first switches from Text to item rendering.</summary>
+    /// <remarks>
+    /// An empty collection restores the original Text rendering. Hidden entries still count.
+    /// Use the UI thread. The bar disposes entries still attached at disposal. To serialize
+    /// declarative entries use <see cref="ItemDefinitions"/>. Runtime callbacks are never saved.
+    /// </remarks>
+    /// <example><code>bar.Items.Add(new StatusBarItem("encoding") { Text = "UTF-8", Alignment = StatusBarAlignment.End });</code></example>
+    [Browsable(false), DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
+    public StatusBarItemCollection Items => items ??= new(this);
+
+    /// <summary>Gets or sets whether collapsed entries are available from a trailing menu button. Defaults to true.</summary>
+    /// <remarks>When false, collapsed entries are hidden until space is available. Set on the UI thread.</remarks>
+    [DefaultValue(true)]
+    public bool ShowOverflow
+    {
+        get => showOverflow;
+        set {
+            if (value == showOverflow) return;
+            showOverflow = value;
+            if (HasItems) Changed(null, true);
+        }
+    }
+
+    internal void ResetLayoutCache()
+    {
+        ranked = null;
+        cached = null;
+    }
+
+    internal void Changed(StatusBarItem? item, bool layout, AccessibleEvents change = AccessibleEvents.StateChange)
+    {
+        if (Retired) return;
+        if (layout) {
+            ResetLayoutCache();
+            ObservePreferences();
+            if (focusedItem?.Owner != this) focusedItem = null;
+            CloseOverflow();
+            ClearHover();
+        } else if (item != null) {
+            UpdateOverflow(item);
+            if (hovered == item && string.IsNullOrWhiteSpace(item.ToolTipText)) { timer?.Stop(); tip?.Hide(this); }
+        }
+        int child = 0;
+        if (item != null && !layout && cached != null) {
+            child = Array.FindIndex(cached.Slots, s => s.Item == item) + 1;
+            if (child > 0) Invalidate(cached.Slots[child - 1].Bounds);
+        } else Invalidate();
+        if (IsAccessibilityObjectCreated)
+            NotifyAccessibilityClients(layout ? AccessibleEvents.Reorder : change, child);
+    }
+
+    private StatusBarItem More
+    {
+        get {
+            if (more == null) {
+                more = new StatusBarItem("More") { Text = "…", ToolTipText = "More status items" };
+                more.Click += (_, _) => OpenOverflow();
+                more.Attach(this);
+            }
+            return more;
+        }
+    }
+
+    internal bool IsMore(StatusBarItem item) => item == more && more != null;
+
+    // Rank once per structural change. A resize examines only the surviving prefix and
+    // one rejected item, even when thousands of lower priority entries are collapsed.
+    internal LayoutResult Arrange()
+    {
+        var area = PaddedClientRectangle;
+        bool rtl = RightToLeft == RightToLeft.Yes;
+        if (cached != null && cached.Area == area && cached.Dpi == DeviceDpi && cached.Rtl == rtl)
+            return cached;
+        ranked ??= Items.Select((item, index) => (Item: item, Order: index))
+            .Where(x => x.Item.Visible).OrderByDescending(x => x.Item.Priority).ToArray();
+        int room = area.Width;
+        int Pixels(int logical) => Math.Max(1, LogicalToDeviceUnits(logical));
+        var widths = new List<int>();
+        foreach (var entry in ranked) {
+            int minimum = Pixels(entry.Item.MinimumWidth);
+            if (minimum > room) break;
+            widths.Add(minimum);
+            room -= minimum;
+        }
+
+        int button = 0;
+        if (ShowOverflow && widths.Count < ranked.Length) {
+            button = Math.Min(area.Width, Pixels(24));
+            while (room < button) {
+                room += widths[^1];
+                widths.RemoveAt(widths.Count - 1);
+            }
+            room -= button;
+        }
+
+        var stretching = new List<(int Index, int Capacity)>();
+        for (int i = 0; i < widths.Count; i++) {
+            var item = ranked[i].Item;
+            int preferred = Pixels(Math.Clamp(item.Width, item.MinimumWidth, item.MaximumWidth));
+            int add = Math.Min(room, preferred - widths[i]);
+            widths[i] += add;
+            room -= add;
+            if (item.Stretch) stretching.Add((i, Pixels(item.MaximumWidth) - widths[i]));
+        }
+
+        // Saturate small caps first. Integer remainders go to the later entries.
+        int remaining = stretching.Count;
+        foreach (var (index, capacity) in stretching.OrderBy(x => x.Capacity)) {
+            int add = Math.Min(capacity, room / remaining--);
+            widths[index] += add;
+            room -= add;
+        }
+
+        var groups = new int[3];
+        for (int i = 0; i < widths.Count; i++) groups[(int)ranked[i].Item.Alignment] += widths[i];
+        int strip = area.Width - button;
+        int end = strip - groups[2];
+        int center = Math.Clamp((strip - groups[1]) / 2, groups[0], end - groups[1]);
+        int[] offset = [0, center, end];
+        var slots = new List<Slot>();
+        void Place(StatusBarItem item, int x, int width)
+        {
+            if (width > 0 && area.Height > 0)
+                slots.Add(new(item, new Rectangle(rtl ? area.Right - x - width : area.Left + x, area.Top, width, area.Height)));
+        }
+        foreach (int i in Enumerable.Range(0, widths.Count).OrderBy(i => ranked[i].Item.Alignment).ThenBy(i => ranked[i].Order)) {
+            var item = ranked[i].Item;
+            int group = (int)item.Alignment;
+            Place(item, offset[group], widths[i]);
+            offset[group] += widths[i];
+        }
+        if (button != 0) Place(More, strip, button);
+        else if (more != null) {
+            more.Attach(null);
+            more.Dispose();
+            more = null;
+        }
+        return cached = new(area, DeviceDpi, rtl, slots.ToArray(), widths.Count);
+    }
+}

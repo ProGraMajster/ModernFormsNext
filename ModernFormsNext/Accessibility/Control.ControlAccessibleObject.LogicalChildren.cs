@@ -51,6 +51,7 @@ public partial class Control
             {
                 CollectionView collection when GetType() == typeof(ControlAccessibleObject) => GetCollectionLogicalChildren(collection),
                 LinkLabel label => GetLinkObjects(label),
+                StatusBar { HasItems: true } bar => GetStatusItems(bar),
                 NumericUpDown numeric => GetNumericChildren(numeric),
                 ListBox listBox => GetListBoxItemObjects(listBox),
                 ComboBox comboBox => GetComboBoxItemObjects(comboBox),
