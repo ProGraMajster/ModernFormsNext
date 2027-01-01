@@ -69,6 +69,7 @@ namespace ModernFormsNext.Renderers
         {
             EnsureLayoutCache(control);
 
+            var decorations = TextDecorations.Resolve(control);
             using var paint = CreatePaint();
             using var font = CreateFont(control);
             var metrics = font.Metrics;
@@ -85,6 +86,7 @@ namespace ModernFormsNext.Renderers
 
                 var x = line_rect.Left;
                 var baseline = line_rect.Top + baseline_offset;
+                int contentEnd = line.Text.AsSpan().TrimEnd().Length;
 
                 for (var i = 0; i < line.Text.Length;)
                 {
@@ -108,7 +110,18 @@ namespace ModernFormsNext.Renderers
                         {
                             var underline_offset = Math.Max(1, control.LogicalToDeviceUnits(1));
                             var underline_y = bounds.Bottom - underline_offset;
-                            e.Canvas.DrawLine((int)x, underline_y, (int)(x + width), underline_y, paint.Color);
+                            // This renderer owns its character hit boxes. Preserve their exact
+                            // advances and the default link-state path, including hover policy.
+                            if (!link.Enabled || (decorations.UnderlineColor is null && decorations.UnderlineThickness is null))
+                                e.Canvas.DrawLine((int)x, underline_y, (int)(x + width), underline_y, paint.Color);
+                            else if (i < contentEnd)
+                            {
+                                paint.Color = decorations.UnderlineColor ?? color;
+                                paint.StrokeWidth = (float)(decorations.UnderlineThickness ?? 1);
+                                float y = Math.Min(underline_y, bounds.Bottom - paint.StrokeWidth / 2);
+                                e.Canvas.DrawLine(x, y, x + width, y, paint);
+                                paint.StrokeWidth = 0;
+                            }
                         }
                     }
                     else

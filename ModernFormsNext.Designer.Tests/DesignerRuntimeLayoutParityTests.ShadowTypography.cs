@@ -1,6 +1,8 @@
 using ModernFormsNext.CodeGeneration.Utilities;
 using ModernFormsNext.Designer.Properties;
 using ModernFormsNext.Designer.Services;
+using ModernFormsNext.Designer.Surface;
+using SkiaSharp;
 using ModernFormsNext.Designing;
 using ModernFormsNext.Drawing;
 using Xunit;
@@ -24,6 +26,8 @@ public sealed partial class DesignerRuntimeLayoutParityTests
     }
 
     [Theory]
+    [InlineData(nameof(Control.StrikethroughThickness), "-0.25")]
+    [InlineData(nameof(Control.UnderlineThickness), "65")]
     [InlineData(nameof(Control.LineHeight), "0")]
     [InlineData(nameof(Control.LineHeight), "17")]
     [InlineData(nameof(Control.LetterSpacing), "1025")]
@@ -42,6 +46,37 @@ public sealed partial class DesignerRuntimeLayoutParityTests
         Assert.False(grid.CommitSelectedValue(text));
         Assert.False(node.Properties.ContainsKey(name));
         Assert.False(session.Transactions.CanUndo);
+    }
+
+    [Fact]
+    public void DecorationsRoundTripThroughNestedStylePreviewAndGeneratedCode()
+    {
+        var document = BasicDocument();
+        var node = Node("caption", nameof(Label), 20, 20, 180, 80);
+        document.Controls.Add(node);
+        node.Properties["UnderlineColor"] = DesignerPropertyValueEditor.ToDesignPropertyValue(SKColors.Red, typeof(SKColor?));
+        node.Properties["Style.StrikethroughColor"] = DesignerPropertyValueEditor.ToDesignPropertyValue(SKColors.Blue, typeof(SKColor?));
+        node.Properties["Style.UnderlineThickness"] = DesignPropertyValue.FromDouble(2.5);
+        node.Properties["StrikethroughThickness"] = DesignPropertyValue.FromDouble(1.5);
+        var restored = DesignDocumentSerializer.Default.Deserialize(DesignDocumentSerializer.Default.Serialize(document));
+        using var preview = new Label();
+        var errors = new List<string>();
+        DesignerSurfaceRenderer.ApplyPreviewProperties(preview, restored.Controls.Single(), errors, includeLayout: true);
+        Assert.Empty(errors);
+        using var runtime = CompileAndCreateGeneratedRoot(restored);
+        var caption = Assert.IsType<Label>(Assert.Single(Assert.IsAssignableFrom<Control>(runtime.Instance).Controls));
+        foreach (var label in new[] { preview, caption })
+        {
+            Assert.Equal(SKColors.Red, label.UnderlineColor);
+            Assert.Equal(SKColors.Blue, label.StrikethroughColor);
+            Assert.Equal(2.5, label.UnderlineThickness);
+            Assert.Equal(1.5, label.StrikethroughThickness);
+        }
+        node.Properties["Style.UnderlineThickness"] = DesignPropertyValue.FromDouble(-1);
+        Assert.False(DesignerTypographyPropertyValidator.TryValidate(node.Properties, typeof(Label), out _));
+        DesignerSurfaceRenderer.ApplyPreviewProperties(preview, node, errors, includeLayout: true);
+        Assert.NotEmpty(errors);
+        Assert.Equal(2.5, preview.UnderlineThickness);
     }
 
     [Fact]

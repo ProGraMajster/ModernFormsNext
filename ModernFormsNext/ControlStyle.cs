@@ -15,6 +15,56 @@ namespace ModernFormsNext
         private double? letterSpacing;
         private SelectorColors? selectorColors;
 
+        /// <summary>Gets or sets the underline color for already decorated text.</summary>
+        /// <value>Null inherits from the parent style, ultimately using the run foreground.</value>
+        /// <remarks>Configure before use. For a live change use <see cref="Control.UnderlineColor"/>.</remarks>
+        public SKColor? UnderlineColor { get; set; }
+
+        /// <summary>Gets or sets the underline thickness in logical pixels for already decorated text.</summary>
+        /// <value>Null inherits from the parent style, ultimately using the shaped font’s natural thickness. A non-null value must be finite, positive as a Single and at most 64.</value>
+        /// <exception cref="ArgumentOutOfRangeException">The thickness is outside the supported range.</exception>
+        /// <remarks>Configure before use. For a live change use <see cref="Control.UnderlineThickness"/>.</remarks>
+        public double? UnderlineThickness {
+            get;
+            set => field = ValidateDecorationThickness(value);
+        }
+
+        /// <summary>Gets or sets the strikethrough color for already decorated text.</summary>
+        /// <value>Null inherits from the parent style, ultimately using the run foreground.</value>
+        /// <remarks>Configure before use. For a live change use <see cref="Control.StrikethroughColor"/>.</remarks>
+        public SKColor? StrikethroughColor { get; set; }
+
+        /// <summary>Gets or sets the strikethrough thickness in logical pixels for already decorated text.</summary>
+        /// <value>Null inherits from the parent style, ultimately using the shaped font’s natural thickness. A non-null value must be finite, positive as a Single and at most 64.</value>
+        /// <exception cref="ArgumentOutOfRangeException">The thickness is outside the supported range.</exception>
+        /// <remarks>Configure before use. For a live change use <see cref="Control.StrikethroughThickness"/>.</remarks>
+        public double? StrikethroughThickness {
+            get;
+            set => field = ValidateDecorationThickness(value);
+        }
+
+        private static double? ValidateDecorationThickness(double? value)
+        {
+            if (value is { } width && (!double.IsFinite(width) || (float)width <= 0 || width > 64))
+                throw new ArgumentOutOfRangeException(nameof(value), "Decoration thickness must be positive and at most 64 logical pixels.");
+            return value;
+        }
+
+        internal TextDecorations ResolveDecorations()
+        {
+            // One cycle-bounded walk, without allocating a collection or boxing nullable scalars.
+            TextDecorations result = default;
+            int remaining = GetInheritanceTraversalLimit();
+            for (ControlStyle? node = this; node is not null && remaining-- > 0; node = node.ParentStyle)
+            {
+                result.UnderlineColor ??= node.UnderlineColor;
+                result.UnderlineThickness ??= node.UnderlineThickness;
+                result.StrikethroughColor ??= node.StrikethroughColor;
+                result.StrikethroughThickness ??= node.StrikethroughThickness;
+            }
+            return result;
+        }
+
         private sealed record SelectorColors(SKColor? BackgroundColor, SKColor? ForegroundColor);
 
         internal bool SetSelectorColors(SKColor? background, SKColor? foreground)

@@ -256,12 +256,19 @@ public class DocumentLinkInteractionTests
         Assert.Null(viewer.PressedLink);
     }
 
-    [Fact]
-    public void WrappedLinkActivatesFromFirstAndSecondVisualLines()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void WrappedLinkActivatesFromFirstAndSecondVisualLines(bool styled)
     {
         using var viewer = CreateViewer(
             "[This link has enough words to wrap across several visual lines in a narrow viewer](https://example.com/wrapped)",
             width: 150);
+        if (styled)
+        {
+            viewer.UnderlineColor = SkiaSharp.SKColors.Red;
+            viewer.UnderlineThickness = 2.5;
+        }
         var layoutLink = Assert.Single(viewer.GetDocumentLayout().Links);
         var first = GetPointInsideCodePoint(layoutLink.Element, layoutLink.Start);
         var secondLineIndex = FindCodePointOnLaterLine(layoutLink);

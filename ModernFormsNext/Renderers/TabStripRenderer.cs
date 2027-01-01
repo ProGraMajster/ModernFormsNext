@@ -89,7 +89,8 @@ namespace ModernFormsNext.Renderers
                 e.Canvas.DrawTextCore(item.Text, style.GetFont(), e.LogicalToDeviceUnits(style.GetFontSize()),
                     item.TextBounds, fontColor, ContentAlignment.MiddleCenter, maxLines: 1, ellipsis: true,
                     fontStyle: control.GetHeaderFontStyle(item.Enabled && item.Selected),
-                    lineHeight: style.GetLineHeight(), letterSpacing: style.GetLetterSpacing() * control.Scaling);
+                    lineHeight: style.GetLineHeight(), letterSpacing: style.GetLetterSpacing() * control.Scaling,
+                    owner: item.Enabled ? control : null, style: style);
             }
         }
 

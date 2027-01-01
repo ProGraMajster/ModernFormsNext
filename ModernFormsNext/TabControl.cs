@@ -18,7 +18,7 @@ namespace ModernFormsNext
     /// Internally, it uses a <see cref="TabStrip"/> control to render and manage tab headers.
     /// </para>
     /// <para>
-    /// Headers use this control's effective font, line height and letter spacing, including
+    /// Headers use this control's effective font, text decorations, line height and letter spacing, including
     /// inherited styles. Changing <see cref="Control.Font"/> or live typography metrics on the
     /// UI thread remeasures header height and page layout, then repaints. Direct style edits
     /// require the normal explicit PerformLayout and Invalidate calls. Selected captions add
@@ -79,6 +79,13 @@ namespace ModernFormsNext
             // Refresh before docking pages so their content starts below the new header height.
             tab_strip?.RefreshHeaderTypography();
             base.OnLayout(e);
+        }
+
+        internal override void InvalidateTextDecorations()
+        {
+            // The implicit header borrows our style but owns its cached pixels.
+            tab_strip?.Invalidate();
+            if (!IsDisposed && !Disposing) base.InvalidateTextDecorations();
         }
 
         internal override void OnPresentationContentMetricsChanged()

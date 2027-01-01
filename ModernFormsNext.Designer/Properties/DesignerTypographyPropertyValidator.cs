@@ -17,7 +17,8 @@ internal static class DesignerTypographyPropertyValidator
             {
                 string[] parts = path.Split('.');
                 string member = parts[^1];
-                if (member is not (nameof(Control.LineHeight) or nameof(Control.LetterSpacing))) continue;
+                if (member is not (nameof(Control.LineHeight) or nameof(Control.LetterSpacing)
+                    or nameof(Control.UnderlineThickness) or nameof(Control.StrikethroughThickness))) continue;
                 bool controlMetric = parts.Length == 1 && type.GetProperty(member)?.DeclaringType == typeof(Control);
                 bool styleMetric = parts.Length == 2 && type.GetProperty(parts[0])?.PropertyType == typeof(ControlStyle);
                 if (!controlMetric && !styleMetric) continue;
@@ -53,6 +54,8 @@ internal static class DesignerTypographyPropertyValidator
             var style = new ControlStyle(null);
             if (member == nameof(Control.LineHeight)) style.LineHeight = number;
             else if (member == nameof(Control.LetterSpacing)) style.LetterSpacing = number;
+            else if (member == nameof(Control.UnderlineThickness)) style.UnderlineThickness = number;
+            else if (member == nameof(Control.StrikethroughThickness)) style.StrikethroughThickness = number;
             else throw new FormatException("Unknown typography metric.");
             return true;
         }

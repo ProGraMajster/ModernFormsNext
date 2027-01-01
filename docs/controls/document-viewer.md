@@ -28,6 +28,21 @@ control.MaxImageDownloadBytes = 2 * 1024 * 1024;
 control.LinkClicked += (_, _) => form.Text = "Document link activated";
 ```
 
+## Link and strike paint
+
+```csharp
+control.Document = new ModernFormsNext.Documents.MarkdownParser()
+    .Parse("See [the long installation instructions](https://example.com) or ~~old steps~~.");
+control.UnderlineColor = SKColors.Red;
+control.UnderlineThickness = 2;
+control.StrikethroughColor = SKColors.Gray;
+```
+
+Each line follows its existing shaped link or strike runs. The control-wide
+paint does not create link destinations or change hit testing. Leave a color
+null to follow the run foreground, including link hover and pressed colors.
+There is no per-link thickness property. See [text decorations](label.md#text-decorations).
+
 ## Properties
 
 | Property | C# type | Initial value | Description |

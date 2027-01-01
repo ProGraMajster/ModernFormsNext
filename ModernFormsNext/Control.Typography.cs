@@ -1,5 +1,6 @@
 using System.ComponentModel;
 using ModernFormsNext.Layout;
+using SkiaSharp;
 
 namespace ModernFormsNext;
 
@@ -58,6 +59,83 @@ public partial class Control
             NotifyTypographyMetricsChanged();
         }
     }
+
+    /// <summary>Gets or sets the underline color for already decorated text.</summary>
+    /// <value>Null inherits from the parent style, ultimately using the run foreground.</value>
+    /// <remarks>Set on the UI thread. Repaints without changing layout, font flags or selection.
+    /// Disabled and high-contrast controls use native decoration paint. Applies to matching
+    /// runs in shared text, rich editors and document text.</remarks>
+    /// <example><code>
+    /// label.Font = new Font("Segoe UI", 18, FontStyle.Underline);
+    /// label.UnderlineColor = SKColors.Red;
+    /// label.UnderlineThickness = 2;
+    /// </code></example>
+    [DefaultValue(null), Category("Appearance")]
+    public SKColor? UnderlineColor
+    {
+        get => Style.UnderlineColor;
+        set
+        {
+            if (Style.UnderlineColor == value) return;
+            Style.UnderlineColor = value;
+            InvalidateTextDecorations();
+        }
+    }
+
+    /// <summary>Gets or sets the underline thickness in logical pixels for already decorated text.</summary>
+    /// <value>Null inherits from the parent style, ultimately using the shaped font’s natural thickness. A non-null value must be finite, positive as a Single and at most 64.</value>
+    /// <exception cref="ArgumentOutOfRangeException">The thickness is outside the supported range.</exception>
+    /// <remarks>Set on the UI thread. Repaints without changing layout, font flags or selection.
+    /// Disabled and high-contrast controls use native decoration paint. Applies to matching
+    /// runs in shared text, rich editors and document text.</remarks>
+    [DefaultValue(null), Category("Appearance")]
+    public double? UnderlineThickness
+    {
+        get => Style.UnderlineThickness;
+        set
+        {
+            if (Style.UnderlineThickness == value) return;
+            Style.UnderlineThickness = value;
+            InvalidateTextDecorations();
+        }
+    }
+
+    /// <summary>Gets or sets the strikethrough color for already decorated text.</summary>
+    /// <value>Null inherits from the parent style, ultimately using the run foreground.</value>
+    /// <remarks>Set on the UI thread. Repaints without changing layout, font flags or selection.
+    /// Disabled and high-contrast controls use native decoration paint. Applies to matching
+    /// runs in shared text, rich editors and document text.</remarks>
+    [DefaultValue(null), Category("Appearance")]
+    public SKColor? StrikethroughColor
+    {
+        get => Style.StrikethroughColor;
+        set
+        {
+            if (Style.StrikethroughColor == value) return;
+            Style.StrikethroughColor = value;
+            InvalidateTextDecorations();
+        }
+    }
+
+    /// <summary>Gets or sets the strikethrough thickness in logical pixels for already decorated text.</summary>
+    /// <value>Null inherits from the parent style, ultimately using the shaped font’s natural thickness. A non-null value must be finite, positive as a Single and at most 64.</value>
+    /// <exception cref="ArgumentOutOfRangeException">The thickness is outside the supported range.</exception>
+    /// <remarks>Set on the UI thread. Repaints without changing layout, font flags or selection.
+    /// Disabled and high-contrast controls use native decoration paint. Applies to matching
+    /// runs in shared text, rich editors and document text.</remarks>
+    [DefaultValue(null), Category("Appearance")]
+    public double? StrikethroughThickness
+    {
+        get => Style.StrikethroughThickness;
+        set
+        {
+            if (Style.StrikethroughThickness == value) return;
+            Style.StrikethroughThickness = value;
+            InvalidateTextDecorations();
+        }
+    }
+
+    internal virtual void InvalidateTextDecorations() => Invalidate();
 
     private void NotifyTypographyMetricsChanged()
     {

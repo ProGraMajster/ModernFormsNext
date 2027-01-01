@@ -27,7 +27,7 @@ namespace ModernFormsNext.Renderers
             e.Canvas.Clip (control.PaddedClientRectangle);
 
             if (text.Length > 0)
-                e.Canvas.DrawTextBlock (block, text_origin, GetTextSelection (control));
+                e.Canvas.DrawTextBlock (block, text_origin, GetTextSelection (control), control);
 
             TextCompositionRenderer.Render(control, e, block, text_origin);
 

@@ -15,6 +15,9 @@ internal static class TextScenario
             Text = "alpha 😀 beta\n" + string.Join("\n", Enumerable.Range(0, 40).Select(i => "line " + i)) + "\nomega" });
         editor.Select(0, 5);
         editor.SelectionColor = SKColors.Blue;
+        editor.SelectionFont = new Font(editor.Font.FamilyName, editor.Font.SizeInPoints, FontStyle.Underline);
+        editor.UnderlineColor = SKColors.Red;
+        editor.UnderlineThickness = 2;
         editor.Select(0, 0);
         var readOnly = form.Controls.Add(new TextBox {
             AccessibleAutomationId = "uia.text.readonly", AccessibleName = "Read-only document",

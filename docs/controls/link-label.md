@@ -28,6 +28,18 @@ control.LinkClicked += (_, _) => { control.LinkVisited = true;
 form.Text = "Help opened"; };
 ```
 
+## Link underline
+
+```csharp
+control.LinkBehavior = LinkBehavior.AlwaysUnderline;
+control.UnderlineColor = SKColors.Red;
+control.UnderlineThickness = 2;
+```
+
+The existing link renderer still decides when to show the line. Disabled links
+retain their disabled paint. This surface has no strike or per-link paint API.
+See [text decorations](label.md#text-decorations) for units and inheritance.
+
 ## Properties
 
 | Property | C# type | Initial value | Description |

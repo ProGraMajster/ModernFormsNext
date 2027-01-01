@@ -516,6 +516,14 @@ internal static class DesignerPropertyDescriptorFactory
         root.Children.Add(CreateStoredColorDescriptor(node, $"{path}.BackgroundColor", "BackgroundColor", category, "The explicit style background color.", typeof(SKColor?), fallbackStyle?.BackgroundColor, canEdit: true, depth: 1, isAdvanced));
         root.Children.Add(CreateStoredColorDescriptor(node, $"{path}.ForegroundColor", "ForegroundColor", category, "The explicit style foreground color.", typeof(SKColor?), fallbackStyle?.ForegroundColor, canEdit: true, depth: 1, isAdvanced));
         root.Children.Add(CreateStoredNullableIntDescriptor(node, $"{path}.FontSize", "FontSize", category, "The explicit integer style font size, using the runtime's existing font-size units.", fallbackStyle?.FontSize, canEdit: true, depth: 1, isAdvanced, requirePositive: true));
+        root.Children.Add(CreateStoredColorDescriptor(node, $"{path}.UnderlineColor", "UnderlineColor", category,
+            "The underline color, or null to inherit.", typeof(SKColor?), fallbackStyle?.UnderlineColor, canEdit: true, depth: 1, isAdvanced));
+        root.Children.Add(CreateStoredTypographyDescriptor(node, $"{path}.UnderlineThickness", nameof(Control.UnderlineThickness), category,
+            "The underline thickness in logical pixels, or null to inherit.", fallbackStyle?.UnderlineThickness, isAdvanced));
+        root.Children.Add(CreateStoredColorDescriptor(node, $"{path}.StrikethroughColor", "StrikethroughColor", category,
+            "The strikethrough color, or null to inherit.", typeof(SKColor?), fallbackStyle?.StrikethroughColor, canEdit: true, depth: 1, isAdvanced));
+        root.Children.Add(CreateStoredTypographyDescriptor(node, $"{path}.StrikethroughThickness", nameof(Control.StrikethroughThickness), category,
+            "The strikethrough thickness in logical pixels, or null to inherit.", fallbackStyle?.StrikethroughThickness, isAdvanced));
         root.Children.Add(CreateStoredTypographyDescriptor(node, $"{path}.LineHeight", nameof(Control.LineHeight), category,
             "The shared line-height multiplier, or null to inherit. Compatible state transitions can reflow text.", fallbackStyle?.LineHeight, isAdvanced));
         root.Children.Add(CreateStoredTypographyDescriptor(node, $"{path}.LetterSpacing", nameof(Control.LetterSpacing), category,
