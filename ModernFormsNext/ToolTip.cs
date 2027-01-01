@@ -113,6 +113,8 @@ namespace ModernFormsNext
         private PopupWindow? popup;
         private Form? popupParentForm;
         private ToolTipPopupControl? popupControl;
+        internal bool IsDisplaying => displayedControl != null;
+        internal Func<bool>? ContentAvailable { get; init; }
 
         private PopupEventHandler? onPopup;
         private DrawToolTipEventHandler? onDraw;

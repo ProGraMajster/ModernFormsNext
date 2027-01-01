@@ -705,6 +705,69 @@ public sealed class AndroidWindowingContractTests
         public bool SetKeyboardVisible(bool visible) { KeyboardRequests++; return true; }
     }
 
+    [Theory]
+    [InlineData(1, 96)]
+    [InlineData(2.25, 216)]
+    public void StatusBarGalleryUsesConfirmedGeometryTextScaleAndContrast(double density, int dpi)
+    {
+        using var fixture = new Fixture();
+        var settings = new StatusPreferences();
+        using var scope = AvaloniaGlobals.PushServiceForTesting<IPlatformSettings>(settings);
+        using var form = new Form();
+        var panel = form.Controls.Add(new ControlGallery.Panels.StatusBarPanel { Dock = DockStyle.Fill });
+        var bar = Assert.Single(panel.Controls.OfType<StatusBar>());
+        form.Show();
+        var window = Assert.IsType<AndroidWindowImpl>(form.window);
+        fixture.Host.Geometry(window, new WSize(640, 220), density);
+        Assert.True(window.Attached);
+        Assert.Equal(dpi, bar.DeviceDpi);
+        Assert.Equal(5, bar.AccessibilityObject.GetChildCount());
+        Assert.Equal("Ready", bar.AccessibilityObject.GetChild(0)!.Name);
+        Assert.True(bar.AccessibilityObject.GetChild(4)!.PerformAction(ModernFormsNext.Accessibility.AccessibleActions.Invoke));
+        Assert.Equal("125%", bar.Items[4].Text);
+        Assert.Equal(45, bar.Items[1].Progress);
+        settings.Publish();
+        Assert.Equal((int)Math.Round(13 * density * 1.5), bar.ItemFontSize);
+        Assert.Equal(ColorContrastPreference.High, bar.Contrast!.ContrastPreference);
+        using var bitmap = new SkiaSharp.SKBitmap(bar.ScaledWidth, bar.ScaledHeight);
+        using var canvas = new SkiaSharp.SKCanvas(bitmap);
+        bar.RaisePaint(new PaintEventArgs(bitmap.Info, canvas, density), includeBackground: true);
+        canvas.Flush();
+        var activity = bar.Arrange().Slots.Single(s => s.Item.Id == "activity").Bounds;
+        Assert.Equal(SkiaSharp.SKColors.White, bitmap.GetPixel(activity.Left + activity.Width / 4, activity.Bottom - 1));
+        Assert.NotEqual(SkiaSharp.SKColors.White, bitmap.GetPixel(activity.Right - activity.Width / 4, activity.Bottom - 1));
+        Assert.Equal(25, bar.Height);
+        var state = bar.Arrange().Slots.Single(s => s.Item.Id == "state").Bounds;
+        // Text remains visible at the fixed legacy height and is clipped inside its slot.
+        int InkRows(System.Drawing.Rectangle area) => Enumerable.Range(area.Top, area.Height)
+            .Count(y => Enumerable.Range(area.Left, area.Width).Any(x => bitmap.GetPixel(x, y).Red > 128));
+        Assert.InRange(InkRows(state), (int)(8 * density), state.Height);
+        bar.RightToLeft = ModernFormsNext.RightToLeft.Yes;
+        bar.RaisePaint(new PaintEventArgs(bitmap.Info, canvas, density), includeBackground: true);
+        canvas.Flush();
+        var mirrored = bar.Arrange().Slots.Single(s => s.Item.Id == "activity").Bounds;
+        Assert.Equal(SkiaSharp.SKColors.White, bitmap.GetPixel(mirrored.Right - mirrored.Width / 4, mirrored.Bottom - 1));
+        Assert.NotEqual(SkiaSharp.SKColors.White, bitmap.GetPixel(mirrored.Left + mirrored.Width / 4, mirrored.Bottom - 1));
+        Assert.InRange(InkRows(bar.Arrange().Slots.Single(s => s.Item.Id == "state").Bounds), (int)(8 * density), state.Height);
+        fixture.Host.Geometry(window, new WSize(160, 220), density);
+        Assert.Equal(new[] { "state", "zoom", "More" }, bar.Arrange().Slots.Select(s => s.Item.Id));
+        form.Close();
+    }
+
+    private sealed class StatusPreferences : DefaultPlatformSettings, IPlatformAccessibilitySettings
+    {
+        private PlatformAccessibilityPreferences current = new();
+        public PlatformAccessibilityPreferences GetAccessibilityPreferences() => current;
+        public event EventHandler<PlatformAccessibilityPreferences>? AccessibilityPreferencesChanged;
+        internal void Publish()
+        {
+            current = new(new PlatformColorValues {
+                ContrastPreference = ColorContrastPreference.High, BackgroundColor = Color.Black, ForegroundColor = Color.White
+            }, 1.5);
+            AccessibilityPreferencesChanged?.Invoke(this, current);
+        }
+    }
+
     private sealed class Fixture : IDisposable
     {
         private readonly Stack<IDisposable> scopes = [];

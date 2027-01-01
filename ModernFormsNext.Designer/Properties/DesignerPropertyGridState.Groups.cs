@@ -72,6 +72,27 @@ internal sealed partial class DesignerPropertyGridState
         if (type is null) return true;
         if (!DesignerTypographyPropertyValidator.TryValidate(node?.Properties ?? playgroundState.Document.Properties, type, out error)) return false;
         if (node is null) return true;
+        if (type == typeof(StatusBar) && identity == nameof(StatusBar.ItemDefinitions)
+            && node.Properties.TryGetValue(identity, out var definitions))
+        {
+            // Exercise the same closed declarative schema as generated code before the
+            // grid commits its transaction. Never instantiate an authored subclass.
+            try
+            {
+                if (definitions.Value is string text && text.Length > Surface.DesignerPagePreview.MaximumPropertyTextLength)
+                {
+                    error = "Status definitions exceed the preview property length limit.";
+                    return false;
+                }
+                using var bar = new StatusBar();
+                bar.ItemDefinitions = (string?)definitions.Value ?? string.Empty;
+            }
+            catch (Exception exception) when (exception is ArgumentException or System.Text.Json.JsonException)
+            {
+                error = "Enter a JSON array with unique nonblank IDs, valid widths and progress from 0 through 100.";
+                return false;
+            }
+        }
         if ((type == typeof(ListView) || type == typeof(CollectionView) || type == typeof(CarouselView) || type == typeof(RefreshView))
             && !DesignerVirtualizationPropertyValidator.TryValidate(node, identity, type, out error)) return false;
         if ((type == typeof(SearchBar) || type == typeof(TimePicker))

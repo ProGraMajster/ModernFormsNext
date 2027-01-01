@@ -24,6 +24,9 @@ namespace ModernFormsNext
         private CommandSource? commandSource;
         private bool commandEnabled = true;
         private bool disposed;
+        // A transient proxy may borrow content from a different accessibility tree.
+        // Ordinary menu items have no additional presentation policy.
+        internal virtual bool CanPresent => true;
         private bool IsDisposedItem => disposed || Parent?.IsDisposedItem == true;
 
         /// <summary>Gets or sets the command executed after Click through the shared action-source path.</summary>
@@ -165,7 +168,7 @@ namespace ModernFormsNext
         /// Gets or sets a value indicating whether the menu item is enabled.
         /// </summary>
         public bool Enabled {
-            get => !IsDisposedItem && enabled && commandEnabled && OwnerControl?.Enabled == true;
+            get => CanPresent && !IsDisposedItem && enabled && commandEnabled && OwnerControl?.Enabled == true;
             set {
                 if (enabled != value) {
                     enabled = value;
@@ -240,7 +243,7 @@ namespace ModernFormsNext
         /// <summary>
         /// Gets or sets an image to be displayed on the menu item.
         /// </summary>
-        public SKBitmap? Image { get; set; }
+        public SKBitmap? Image { get => CanPresent ? field : null; set; }
 
         /// <summary>
         /// Gets a value indicating this menu item's drop down is currently open.
@@ -357,7 +360,7 @@ namespace ModernFormsNext
         /// </summary>
         public string Text
         {
-            get => text;
+            get => CanPresent ? text : string.Empty;
             set
             {
                 value ??= string.Empty;
@@ -374,6 +377,6 @@ namespace ModernFormsNext
         /// Gets or sets the explanatory text displayed when the pointer rests over this item in a
         /// <see cref="ToolBar"/>.
         /// </summary>
-        public string ToolTipText { get; set; } = string.Empty;
+        public string ToolTipText { get => CanPresent ? field : string.Empty; set; } = string.Empty;
     }
 }

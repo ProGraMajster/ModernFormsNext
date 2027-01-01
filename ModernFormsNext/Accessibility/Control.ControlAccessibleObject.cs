@@ -594,6 +594,9 @@ public partial class Control
             if (owner is ControlAdapter { ParentForm: Form form })
                 return form.Text;
 
+            // Item mode retains Text only as a fallback when the collection is cleared.
+            if (owner is StatusBar { HasItems: true }) return owner.Name;
+
             // Editable text is a value, not a label. Falling back to Text here would leak user
             // content into the accessible name and would conflate two distinct semantic fields.
             if (owner is TextBox or NumericUpDown)
