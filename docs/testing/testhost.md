@@ -161,7 +161,9 @@ if (editorWindow.Input.Replay(text, allowFixtures: true) != InputReplayResult.Un
 - Show a built-in `Button` or `TextBox` directly or under ordinary `Panel` ancestors. Select it
   before recording. Keep the same window, focus generation and editor session. Direct Form roots,
   popups, custom target types, unknown ancestors, hidden, disabled, obscured or protected routes
-  are unsupported. A changed route stops playback. The recorder never selects a substitute.
+  are unsupported. This includes a target or ancestor with `AccessibilityView.Hidden` even
+  when the control remains visible and focused. A changed route stops playback. The recorder
+  never selects a substitute.
 - For pointer, wheel and touch actions use one opaque, unclipped button without a Command, child
   controls or application siblings. Only non-scrolling panels along a single path are supported.
   Keep the point over the button and at least four device pixels inside the window edges. These

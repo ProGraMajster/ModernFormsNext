@@ -1,5 +1,6 @@
 using System.Drawing;
 using System.Text;
+using ModernFormsNext.Accessibility;
 using ModernFormsNext.WindowKit.Input;
 using Xunit;
 
@@ -7,6 +8,95 @@ namespace ModernFormsNext.Testing.Tests;
 
 public sealed partial class InputRecordingTests
 {
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void SemanticHidingBlocksRecordingAndLiveReplayEvenWhileVisible(bool ancestor)
+    {
+        using var host = ModernFormsTestHost.Create();
+        var panel = new Panel();
+        var editor = panel.Controls.Add(new TextBox());
+        host.Show(panel);
+        Assert.True(host.Input.Focus(editor));
+        var trace = host.Input.Record(editor, r => r.Commit(InputFixture.Latin));
+        Assert.False(trace.IsRedacted);
+        editor.Text = "";
+        Control hidden = ancestor ? panel : editor;
+        hidden.AccessibilityView = AccessibilityView.Hidden;
+        Assert.True(editor.Visible);
+        Assert.True(editor.Selected);
+        bool entered = false;
+        var rejected = host.Input.Record(editor, _ => entered = true);
+        var result = host.Input.ReplayJson(trace, trace.ToJson(), allowFixtures: true);
+        Assert.False(entered);
+        AssertRedacted(rejected);
+        Assert.Equal(InputReplayResult.Unavailable, result);
+        Assert.Empty(editor.Text);
+        Assert.Equal("Commit", Assert.Single(host.Input.RecentEvents));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void HiddenSemanticRouteRejectsPinnedFixtureBeforeTimeOrInput(bool ancestor)
+    {
+        using var host = ModernFormsTestHost.Create();
+        var button = new Button();
+        host.Show(button);
+        Assert.True(host.Input.Focus(button));
+        Control hidden = ancestor ? button.Parent! : button;
+        hidden.AccessibilityView = AccessibilityView.Hidden;
+        Assert.True(button.Visible);
+        Assert.True(button.Selected);
+        Assert.Equal(InputReplayResult.Unavailable,
+            host.Input.ReplayFixture(button, Encoding.UTF8.GetBytes(ClickDocument), ClickPin));
+        Assert.Equal(TimeSpan.Zero, host.Clock.CurrentTime);
+        Assert.Empty(host.Input.RecentEvents);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void SemanticHidingDuringZeroFramePreventsSubsequentCommit(bool ancestor)
+    {
+        using var host = ModernFormsTestHost.Create();
+        var panel = new Panel();
+        var editor = panel.Controls.Add(new TextBox());
+        host.Show(panel);
+        Assert.True(host.Input.Focus(editor));
+        var trace = host.Input.Record(editor, r =>
+        {
+            r.Advance(TimeSpan.Zero);
+            r.Commit(InputFixture.Latin);
+        });
+        Assert.False(trace.IsRedacted);
+        editor.Text = "";
+        Control hidden = ancestor ? panel : editor;
+        host.Dispatcher.Post(() => hidden.AccessibilityView = AccessibilityView.Hidden);
+        Assert.Equal(InputReplayResult.Unavailable, host.Input.Replay(trace, allowFixtures: true));
+        Assert.Empty(editor.Text);
+        Assert.Equal("Commit", Assert.Single(host.Input.RecentEvents));
+    }
+
+    [Fact]
+    public void HidingDuringFocusBlocksScenarioButLeavesOrdinaryInputAlone()
+    {
+        using var host = ModernFormsTestHost.Create();
+        var panel = new Panel();
+        var other = panel.Controls.Add(new Button());
+        var editor = panel.Controls.Add(new TextBox());
+        host.Show(panel);
+        Assert.True(host.Input.Focus(other));
+        editor.GotFocus += (_, _) => panel.AccessibilityView = AccessibilityView.Hidden;
+        Assert.True(host.Input.Focus(editor));
+        Assert.Equal(AccessibilityView.Hidden, panel.AccessibilityView);
+        AssertRedacted(host.Input.Record(editor, r => r.Commit(InputFixture.Latin)));
+        Assert.Empty(editor.Text);
+        Assert.Empty(host.Input.RecentEvents);
+        Assert.True(host.Input.CommitComposition("sample"));
+        Assert.Equal("sample", editor.Text);
+    }
+
     [Fact]
     public void CanonicalJsonRejectsCorruptionBeforeDispatchOrTimeAdvance()
     {

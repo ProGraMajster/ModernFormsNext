@@ -19,7 +19,8 @@ public sealed partial class TestInput
     /// are allowed. Previously delivered effects and elapsed time are not rolled back on failure.
     /// Pointer input requires one unobscured, opaque button without a Command, clip or siblings.
     /// Text uses explicit fixture symbols only. No production input, raw text, target names or
-    /// application exception messages are collected.
+    /// application exception messages are collected. A target or ancestor hidden from
+    /// accessibility is unavailable even when visible and focused.
     /// </remarks>
     /// <exception cref="ArgumentNullException">The scenario or target is null.</exception>
     /// <exception cref="InvalidOperationException">Called off the owner thread or recursively.</exception>
@@ -245,6 +246,14 @@ public sealed partial class TestInput
                     node.GetType() == typeof(Panel) || ReferenceEquals(node, form.Controls.Owner) || ReferenceEquals(node, form.adapter)));
                 Require(!node!.IsDisposed && !node.Disposing && node.Visible && node.Enabled &&
                     node.FocusRetirementDepth == 0 && node is not TextBox { IsAccessibilitySensitive: true });
+                if (ReferenceEquals(node, form.adapter)) break;
+            }
+            // Semantic hiding does not change Visible or focus. Check the physical chain
+            // too, since a hidden panel may be absent from the projected peer tree.
+            for (Control node = target; ; node = node.Parent!)
+            {
+                Require(node.AccessibilityView != AccessibilityView.Hidden &&
+                    node.AccessibilityObject.View != AccessibilityView.Hidden);
                 if (ReferenceEquals(node, form.adapter)) break;
             }
             Require(!TextBoxAccessibleTextProvider.HasSensitiveAncestor(target.AccessibilityObject));
