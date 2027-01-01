@@ -41,12 +41,16 @@ public sealed class StatusBarItem : IDisposable, ICommandBindingTargetProvider
     internal bool EffectiveEnabled => enabled && available && Owner is { Enabled: true, Visible: true } && Visible && !Disposed;
     internal ProgressBar? Indicator => progress;
 
+    // Only the bar can create the synthetic overflow button.
+    internal StatusBarItem() => Id = "More";
+
     /// <summary>Creates a detached, visible, enabled start section.</summary>
     /// <param name="id">Nonblank, case-sensitive key unique within one bar.</param>
-    /// <exception cref="ArgumentException">The key is null, empty or whitespace.</exception>
+    /// <exception cref="ArgumentException">The key is null, empty, whitespace or the reserved automation ID "More".</exception>
     public StatusBarItem(string id)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(id);
+        if (id == "More") throw new ArgumentException("More is reserved for the overflow button.", nameof(id));
         Id = id;
     }
 
@@ -57,7 +61,7 @@ public sealed class StatusBarItem : IDisposable, ICommandBindingTargetProvider
     public string Text { get => text; set => Set(ref text, value ?? "", change: Accessibility.AccessibleEvents.NameChange); }
 
     /// <summary>Gets or sets optional hover help. Empty or null suppresses it.</summary>
-    public string ToolTipText { get => toolTipText; set => Set(ref toolTipText, value ?? ""); }
+    public string ToolTipText { get => toolTipText; set => Set(ref toolTipText, value ?? "", change: Accessibility.AccessibleEvents.HelpChange); }
 
     /// <summary>Gets or sets a borrowed leading bitmap. Null omits it. Assign in code.</summary>
     [Browsable(false), DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
@@ -212,12 +216,14 @@ public sealed class StatusBarItem : IDisposable, ICommandBindingTargetProvider
     {
         if (Disposed) return;
         Disposed = true;
-        try { Owner?.Items.Remove(this); }
-        finally {
-            source?.Dispose();
-            progress?.Dispose();
-            click = null;
-            image = null;
-        }
+        StatusBarFailures failures = default;
+        if (Owner != null) failures.Run(() => Owner?.Items.Remove(this));
+        if (source != null) failures.Run(source.Dispose);
+        if (progress != null) failures.Run(progress.Dispose);
+        source = null;
+        progress = null;
+        click = null;
+        image = null;
+        failures.ThrowIfAny();
     }
 }

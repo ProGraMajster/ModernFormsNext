@@ -60,7 +60,7 @@ control.Text = "Connected"; // Displayed again after control.Items.Clear().
 
 Reading `Items` leaves the legacy text, default bottom docking, 25-pixel logical height and padding of three intact. Adding any entry starts item mode. Hiding all entries leaves a blank strip. Clearing the collection restores the latest `Text`.
 
-Give each item a unique nonblank, case-sensitive ID. Mutate on the UI thread. One bar owns each attached item. Removing or replacing an entry detaches its command subscription and permits reuse. Disposing the bar disposes attached items. The caller retains ownership of images, commands, parameters and targets. Keep borrowed bitmaps alive while assigned. Use `Separator = true` with a narrow minimum and width for a divider.
+Give each item a unique nonblank, case-sensitive ID. The synthetic overflow button reserves `More`. Mutate on the UI thread. One bar owns each attached item. Removing or replacing an entry detaches its command subscription and permits reuse. Disposing the bar disposes attached items. The caller retains ownership of images, commands, parameters and targets. Keep borrowed bitmaps alive while assigned. Use `Separator = true` with a narrow minimum and width for a divider.
 
 Widths are logical pixels in the range 1–65535. Minimum, preferred and maximum default to 32, 80 and 4096. Setting a limit past the other moves the other limit with it. Captions use one clipped line with ellipsis and do not change the width. A nullable percentage from 0 through 100 draws a progress strip with the framework progress renderer. Null removes it.
 
@@ -68,7 +68,7 @@ Widths are logical pixels in the range 1–65535. Minimum, preferred and maximum
 2. Grant preferred widths in priority order, then share remaining space among stretching entries up to their maximums. Integer remainders go to later entries after smaller capacities have been satisfied.
 3. Place each group in collection order. Start and end attach to the strip edges. Center uses the strip midpoint and shifts just enough to avoid overlap. RTL mirrors the result. At 160 logical pixels the example retains Ready and zoom and moves the other three entries to More.
 
-More opens a framework context menu on a form. Previous and Next move through pages of eight entries. Set `ShowOverflow = false` to hide collapsed entries until the window grows. Keep essential actions reachable elsewhere in hosts without popup support.
+More opens a framework context menu on a form. Previous and Next move through pages of eight entries. Set `OverflowText`, `PreviousPageText` and `NextPageText` to localize the button tooltip, accessible name and navigation captions. A change dismisses the open menu. Protected, hidden or inaccessible ancestry suppresses popup content and logical peers. Set `ShowOverflow = false` to hide collapsed entries until the window grows. Keep essential actions reachable elsewhere in hosts without popup support.
 
 ## Events
 

@@ -6,7 +6,37 @@ namespace ModernFormsNext;
 public partial class StatusBar
 {
     private StatusBarItem? hovered, focusedItem;
-    private object? press;
+    private sealed record Press(int Id, PointerDeviceKind Kind, object Attachment, LayoutResult Layout);
+    private Press? press;
+    private long inputVersion;
+
+    private void CancelPress()
+    {
+        press = null;
+        inputVersion++;
+    }
+
+    internal override void CancelPointerInteraction(int? pointerId = null)
+    {
+        if (pointerId != null && press != null && press.Id != pointerId) return;
+        CancelPress();
+        base.CancelPointerInteraction(pointerId);
+    }
+
+    /// <inheritdoc/>
+    protected override void OnLostFocus(EventArgs e)
+    {
+        CancelPress();
+        base.OnLostFocus(e);
+    }
+
+    /// <inheritdoc/>
+    protected override void OnLocationChanged(EventArgs e)
+    {
+        CancelPress();
+        base.OnLocationChanged(e);
+    }
+
     private ToolTip? tip;
     private Timer? timer;
     private ContextMenu? overflow;
@@ -58,25 +88,47 @@ public partial class StatusBar
     /// <inheritdoc/>
     protected override void OnMouseDown(MouseEventArgs e)
     {
-        if (e.Button == MouseButtons.Left)
-            press = Hit(e.Location) is { } hit && CanFocusItem(hit) ? hit.Attachment : null;
+        if (!HasItems || e.Button != MouseButtons.Left) { base.OnMouseDown(e); return; }
+        CancelPress();
+        long version = inputVersion;
+        var layout = Arrange();
+        var hit = Hit(e.Location);
+        var token = hit?.Attachment;
+        bool eligible = hit != null && CanFocusItem(hit);
         base.OnMouseDown(e);
-        if (e.Handled) press = null;
+        if (eligible && !e.Handled && inputVersion == version && !Retired && hit!.Attachment == token
+            && CanFocusItem(hit) && ReferenceEquals(layout, Arrange()))
+            press = new(e.PointerId, e.PointerKind, token!, layout);
     }
 
     /// <inheritdoc/>
     protected override void OnClick(MouseEventArgs e)
     {
-        var token = press;
-        press = null;
-        var item = token != null && e.Button == MouseButtons.Left ? Hit(e.Location) : null;
-        var lifetime = item == null ? null : new AccessibilityControlLifetime(this);
-        base.OnClick(e);
-        if (!e.Handled && item != null && lifetime!.IsCurrent && token == item.Attachment && Hit(e.Location) == item && CanFocusItem(item)) {
-            focusedItem = item;
-            Invalidate();
-            if (token == item.Attachment && lifetime.IsCurrent) InvokeItem(item);
+        // The shared pointer route delivers Click before MouseUp. Consume this specific
+        // contact before calling application code so nested presses keep their own state.
+        if (press is not { } down || e.Button != MouseButtons.Left || down.Id != e.PointerId || down.Kind != e.PointerKind) {
+            base.OnClick(e);
+            return;
         }
+        CancelPress();
+        long version = inputVersion;
+        var lifetime = new AccessibilityControlLifetime(this);
+        var item = Hit(e.Location);
+        bool Current() => version == inputVersion && lifetime.IsCurrent && !Retired && item != null
+            && item.Attachment == down.Attachment && CanFocusItem(item) && ReferenceEquals(Arrange(), down.Layout);
+        base.OnClick(e);
+        if (e.Handled || !Current()) return;
+        focusedItem = item;
+        Invalidate();
+        if (Current()) InvokeItem(item!);
+    }
+
+    /// <inheritdoc/>
+    protected override void OnMouseUp(MouseEventArgs e)
+    {
+        if (press is { } down && e.Button == MouseButtons.Left && e.PointerKind == down.Kind && e.PointerId == down.Id)
+            CancelPress();
+        base.OnMouseUp(e);
     }
 
     /// <inheritdoc/>
@@ -87,6 +139,7 @@ public partial class StatusBar
         var item = Hit(e.Location);
         if (item == hovered) return;
         ClearHover();
+        if (Retired || hovered != null || item != Hit(e.Location)) return;
         hovered = item;
         if (!string.IsNullOrWhiteSpace(item?.ToolTipText)) {
             if (timer == null) {
@@ -104,8 +157,12 @@ public partial class StatusBar
         if (hovered == null || FindForm() == null || Retired) return;
         var slot = Arrange().Slots.FirstOrDefault(s => s.Item == hovered);
         if (slot.Bounds.IsEmpty) return;
-        tip ??= new ToolTip();
-        tip.Show(hovered.ToolTipText, this, new Point(slot.Bounds.Left, slot.Bounds.Bottom), tip.AutoPopDelay);
+        if (!CanExposeStatus() || hovered != slot.Item || tip != null) return;
+        var lease = tipPresentation = new Presentation(this);
+        var presenter = tip = new ToolTip { ContentAvailable = lease.Available };
+        lease.Observe();
+        if (tip == presenter && hovered == slot.Item && lease.Available())
+            presenter.Show(hovered.ToolTipText, this, new Point(slot.Bounds.Left, slot.Bounds.Bottom), presenter.AutoPopDelay);
     }
 
     private void ClearHover()
@@ -113,14 +170,20 @@ public partial class StatusBar
         if (hovered == null) return;
         hovered = null;
         timer?.Stop();
-        tip?.Hide(this);
-        if (!Retired) Invalidate();
+        var old = tip;
+        tip = null;
+        var lease = tipPresentation;
+        tipPresentation = null;
+        StatusBarFailures failures = default;
+        if (lease != null) failures.Run(lease.Dispose);
+        if (old != null) failures.Run(old.Dispose);
+        if (!Retired) failures.Run(Invalidate);
+        failures.ThrowIfAny();
     }
 
     /// <inheritdoc/>
     protected override void OnMouseLeave(EventArgs e)
     {
-        press = null;
         ClearHover();
         base.OnMouseLeave(e);
     }
@@ -183,44 +246,50 @@ public partial class StatusBar
         if (Retired || FindForm() == null || Application.ActiveMenu != null || !HasItems || !Enabled || !Visible) return;
         var layout = Arrange();
         if (layout.Slots.Length == 0 || !IsMore(layout.Slots[^1].Item)) return;
-        if (TextBoxAccessibleTextProvider.HasSensitiveAncestor(AccessibilityObject)) return;
+        if (!CanExposeStatus()) return;
         var anchor = layout.Slots[^1].Bounds;
         const int pageSize = 8;
         pageSource ??= ranked!.Skip(layout.Included).OrderBy(x => x.Order).Select(x => x.Item).ToArray();
         proxies = new();
+        var lease = menuPresentation = new Presentation(this);
         var menu = overflow = new ContextMenu();
         menu.KeyDown += MenuKeyDown;
         try {
+            lease.Observe();
             // Bound popup measurements and subscriptions to one page. The full sequence
             // is materialized only on demand and reused across page navigation.
             void AddPage(string text, int offset)
             {
-                var link = new MenuItem(text);
+                var link = new OverflowEntry(lease) { Text = text };
                 menu.Items.Add(link);
-                link.Click += (_, _) => {
+                link.Activate = () => {
                     if (overflow == menu && cached == layout) OpenOverflow(offset, pageSource);
                 };
             }
-            if (start > 0) AddPage("Previous", start - pageSize);
+            if (start > 0) AddPage(PreviousPageText, start - pageSize);
             foreach (var item in pageSource.Skip(start).Take(pageSize)) {
                 if (item.Separator) { menu.Items.Add(new MenuSeparatorItem()); continue; }
-                var proxy = new MenuItem();
+                var proxy = new OverflowEntry(lease);
                 menu.Items.Add(proxy);
                 proxies.Add(item, proxy);
                 UpdateOverflow(item);
                 // The proxy owns no command subscription. The original source always routes
                 // from this bar, including after MenuDropDown hides before raising Click.
-                proxy.Click += (_, _) => {
+                proxy.Activate = () => {
                     if (overflow != menu || cached != layout || item.Owner != this) return;
                     if (Application.ActiveMenu == menu) menu.Deactivate();
                     InvokeItem(item, collapsed: true, permitted: () => overflow == menu && cached == layout
-                        && !TextBoxAccessibleTextProvider.HasSensitiveAncestor(AccessibilityObject));
+                        && lease.Available());
                 };
             }
-            if (start + pageSize < pageSource.Length) AddPage("Next", start + pageSize);
+            if (start + pageSize < pageSource.Length) AddPage(NextPageText, start + pageSize);
+            if (overflow != menu || !lease.Available()) { if (overflow == menu) CloseOverflow(); return; }
             menu.Show(this, PointToScreen(new Point(anchor.Left, anchor.Bottom)));
-        } catch {
-            if (overflow == menu) CloseOverflow();
+        } catch (Exception initial) {
+            if (overflow == menu) {
+                try { CloseOverflow(); }
+                catch (Exception cleanup) { throw new AggregateException(initial, cleanup); }
+            }
             throw;
         }
     }
@@ -243,24 +312,34 @@ public partial class StatusBar
     {
         if (overflow is not { } menu) return;
         overflow = null;
+        var lease = menuPresentation;
+        menuPresentation = null;
+        StatusBarFailures failures = default;
+        if (lease != null) failures.Run(lease.Dispose);
         highlighted = null;
         proxies = null;
+        foreach (var entry in menu.Items.OfType<OverflowEntry>()) entry.Activate = null;
         menu.KeyDown -= MenuKeyDown;
         // Only the private context menu and its own popup are ours. Never close another
         // menu opened by a callback or dispose the form's borrowed context menu.
         var popup = menu.FindWindow() as PopupWindow;
-        try {
-            if (Application.ActiveMenu == menu) menu.Deactivate();
-            else if (menu.Visible) menu.Hide();
-        } finally {
-            try { menu.Dispose(); }
-            finally { popup?.Dispose(); }
-        }
+        if (Application.ActiveMenu == menu) failures.Run(menu.Deactivate);
+        else if (menu.Visible) failures.Run(menu.Hide);
+        failures.Run(menu.Dispose);
+        if (popup != null) failures.Run(popup.Dispose);
+        failures.ThrowIfAny();
     }
 
     internal override void RefreshRoutedCommandSource()
     {
         if (!HasItems) return;
+        if (path != null && !path.IsCurrent) {
+            path = null;
+            pathIdentity = null;
+            CancelPress();
+            CloseOverflow();
+            ClearHover();
+        }
         ObservePreferences();
         foreach (var item in Items.ToArray())
             if (item.Owner == this) item.Refresh();
@@ -269,7 +348,7 @@ public partial class StatusBar
     /// <inheritdoc/>
     protected override void OnParentChanged(EventArgs e)
     {
-        press = null;
+        CancelPress();
         CloseOverflow();
         ClearHover();
         base.OnParentChanged(e);
@@ -278,6 +357,7 @@ public partial class StatusBar
     /// <inheritdoc/>
     protected override void OnPaddingChanged(EventArgs e)
     {
+        CancelPress();
         CloseOverflow();
         ClearHover();
         base.OnPaddingChanged(e);
@@ -286,6 +366,7 @@ public partial class StatusBar
     /// <inheritdoc/>
     protected override void OnSizeChanged(EventArgs e)
     {
+        CancelPress();
         CloseOverflow();
         ClearHover();
         base.OnSizeChanged(e);
@@ -294,32 +375,39 @@ public partial class StatusBar
     /// <inheritdoc/>
     protected override void OnVisibleChanged(EventArgs e)
     {
-        if (!Visible) { CloseOverflow(); ClearHover(); }
+        if (!Visible) { CancelPress(); CloseOverflow(); ClearHover(); }
         base.OnVisibleChanged(e);
     }
 
     /// <inheritdoc/>
     protected override void OnEnabledChanged(EventArgs e)
     {
-        if (!Enabled) { CloseOverflow(); ClearHover(); }
+        if (!Enabled) { CancelPress(); CloseOverflow(); ClearHover(); }
         base.OnEnabledChanged(e);
     }
 
     /// <inheritdoc/>
     protected override void Dispose(bool disposing)
     {
-        try {
-            if (disposing && !Retired) {
-                Retired = true;
-                ObservePreferences();
-                CloseOverflow();
-                timer?.Dispose();
-                tip?.Dispose();
-                more?.Attach(null);
-                more?.Dispose();
-                focusedItem = hovered = null;
-                items?.Clear();
-            }
-        } finally { base.Dispose(disposing); }
+        if (!disposing) { base.Dispose(false); return; }
+        if (Retired) return;
+        Retired = true;
+        StatusBarFailures failures = default;
+        CancelPress();
+        failures.Run(ObservePreferences);
+        failures.Run(CloseOverflow);
+        failures.Run(ClearHover);
+        if (timer != null) {
+            timer.Tick -= ShowTip;
+            failures.Run(timer.Dispose);
+        }
+        path = null;
+        pathIdentity = null;
+        more?.Attach(null);
+        if (more != null) failures.Run(more.Dispose);
+        focusedItem = hovered = null;
+        if (items != null) failures.Run(items.Clear);
+        failures.Run(() => base.Dispose(true));
+        failures.ThrowIfAny();
     }
 }

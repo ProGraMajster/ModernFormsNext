@@ -28,7 +28,9 @@ namespace ModernFormsNext
 
         public WindowBase? AssociatedWindow { get; private set; }
 
-        public string TextToDisplay { get; private set; } = string.Empty;
+        private Func<bool>? contentAvailable;
+        private bool CanPresent => contentAvailable?.Invoke() != false;
+        public string TextToDisplay { get => CanPresent ? field : string.Empty; private set; } = string.Empty;
 
         public string TitleToDisplay { get; private set; } = string.Empty;
 
@@ -57,6 +59,7 @@ namespace ModernFormsNext
             ToolTipIcon icon,
             Size size)
         {
+            contentAvailable = owner.ContentAvailable;
             OwnerToolTip = owner;
             AssociatedWindow = associatedWindow;
             AssociatedControl = associatedControl;
@@ -99,6 +102,9 @@ namespace ModernFormsNext
 
         private sealed class ToolTipAccessibleObject(ToolTipPopupControl owner) : ControlAccessibleObject(owner)
         {
+            private bool Available => Owner is ToolTipPopupControl { CanPresent: true };
+            public override string? Name { get => Available ? base.Name : null; set => base.Name = value; }
+            public override AccessibilityView View => Available ? base.View : AccessibilityView.Hidden;
             public override AccessibleControlType ControlType => AccessibleControlType.ToolTip;
             public override AccessibleStates State => Owner is ToolTipPopupControl { PresentationVisible: true }
                 ? base.State : base.State | AccessibleStates.Invisible;

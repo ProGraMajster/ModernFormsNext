@@ -79,6 +79,11 @@ internal sealed partial class DesignerPropertyGridState
             // grid commits its transaction. Never instantiate an authored subclass.
             try
             {
+                if (definitions.Value is string text && text.Length > Surface.DesignerPagePreview.MaximumPropertyTextLength)
+                {
+                    error = "Status definitions exceed the preview property length limit.";
+                    return false;
+                }
                 using var bar = new StatusBar();
                 bar.ItemDefinitions = (string?)definitions.Value ?? string.Empty;
             }

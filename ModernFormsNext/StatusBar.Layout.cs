@@ -39,8 +39,52 @@ public partial class StatusBar
         }
     }
 
+    /// <summary>Gets or sets the tooltip and accessible name of the overflow button. Blank values restore "More status items".</summary>
+    /// <remarks>Set on the UI thread. Changing this caption dismisses the current overflow menu.</remarks>
+    [Localizable(true), DefaultValue("More status items")]
+    public string OverflowText
+    {
+        get;
+        set {
+            value = string.IsNullOrWhiteSpace(value) ? "More status items" : value;
+            if (field == value) return;
+            field = value;
+            if (more != null) more.ToolTipText = value;
+            CloseOverflow();
+        }
+    } = "More status items";
+
+    /// <summary>Gets or sets the previous overflow page caption. Blank values restore "Previous".</summary>
+    /// <remarks>Set on the UI thread. Changing this caption dismisses the current overflow menu.</remarks>
+    [Localizable(true), DefaultValue("Previous")]
+    public string PreviousPageText
+    {
+        get;
+        set {
+            value = string.IsNullOrWhiteSpace(value) ? "Previous" : value;
+            if (field == value) return;
+            field = value;
+            CloseOverflow();
+        }
+    } = "Previous";
+
+    /// <summary>Gets or sets the next overflow page caption. Blank values restore "Next".</summary>
+    /// <remarks>Set on the UI thread. Changing this caption dismisses the current overflow menu.</remarks>
+    [Localizable(true), DefaultValue("Next")]
+    public string NextPageText
+    {
+        get;
+        set {
+            value = string.IsNullOrWhiteSpace(value) ? "Next" : value;
+            if (field == value) return;
+            field = value;
+            CloseOverflow();
+        }
+    } = "Next";
+
     internal void ResetLayoutCache()
     {
+        CancelPress();
         ranked = null;
         cached = null;
     }
@@ -48,30 +92,39 @@ public partial class StatusBar
     internal void Changed(StatusBarItem? item, bool layout, AccessibleEvents change = AccessibleEvents.StateChange)
     {
         if (Retired) return;
+        StatusBarFailures failures = default;
         if (layout) {
             ResetLayoutCache();
-            ObservePreferences();
+            try { ObservePreferences(); } catch (Exception error) { failures.Add(error); }
             if (focusedItem?.Owner != this) focusedItem = null;
-            CloseOverflow();
-            ClearHover();
+            try { CloseOverflow(); } catch (Exception error) { failures.Add(error); }
+            try { ClearHover(); } catch (Exception error) { failures.Add(error); }
         } else if (item != null) {
-            UpdateOverflow(item);
-            if (hovered == item && string.IsNullOrWhiteSpace(item.ToolTipText)) { timer?.Stop(); tip?.Hide(this); }
+            try { UpdateOverflow(item); } catch (Exception error) { failures.Add(error); }
+            if (hovered == item && change == AccessibleEvents.HelpChange) failures.Run(ClearHover);
         }
         int child = 0;
-        if (item != null && !layout && cached != null) {
-            child = Array.FindIndex(cached.Slots, s => s.Item == item) + 1;
-            if (child > 0) Invalidate(cached.Slots[child - 1].Bounds);
-        } else Invalidate();
-        if (IsAccessibilityObjectCreated)
-            NotifyAccessibilityClients(layout ? AccessibleEvents.Reorder : change, child);
+        var snapshot = cached;
+        try {
+            if (item != null && !layout && snapshot != null) {
+                child = Array.FindIndex(snapshot.Slots, s => s.Item == item) + 1;
+                if (child > 0) Invalidate(snapshot.Slots[child - 1].Bounds);
+            } else Invalidate();
+        } catch (Exception error) { failures.Add(error); }
+        // Invalidation can reorder or detach this entry. Never announce its old index
+        // as a change to a different child.
+        if (!Retired && IsAccessibilityObjectCreated && (layout || (item?.Owner == this && ReferenceEquals(snapshot, cached)))) {
+            try { NotifyAccessibilityClients(layout ? AccessibleEvents.Reorder : change, child); }
+            catch (Exception error) { failures.Add(error); }
+        }
+        failures.ThrowIfAny();
     }
 
     private StatusBarItem More
     {
         get {
             if (more == null) {
-                more = new StatusBarItem("More") { Text = "…", ToolTipText = "More status items" };
+                more = new StatusBarItem() { Text = "…", ToolTipText = OverflowText };
                 more.Click += (_, _) => OpenOverflow();
                 more.Attach(this);
             }

@@ -736,6 +736,19 @@ public sealed class AndroidWindowingContractTests
         var activity = bar.Arrange().Slots.Single(s => s.Item.Id == "activity").Bounds;
         Assert.Equal(SkiaSharp.SKColors.White, bitmap.GetPixel(activity.Left + activity.Width / 4, activity.Bottom - 1));
         Assert.NotEqual(SkiaSharp.SKColors.White, bitmap.GetPixel(activity.Right - activity.Width / 4, activity.Bottom - 1));
+        Assert.Equal(25, bar.Height);
+        var state = bar.Arrange().Slots.Single(s => s.Item.Id == "state").Bounds;
+        // Text remains visible at the fixed legacy height and is clipped inside its slot.
+        int InkRows(System.Drawing.Rectangle area) => Enumerable.Range(area.Top, area.Height)
+            .Count(y => Enumerable.Range(area.Left, area.Width).Any(x => bitmap.GetPixel(x, y).Red > 128));
+        Assert.InRange(InkRows(state), (int)(8 * density), state.Height);
+        bar.RightToLeft = ModernFormsNext.RightToLeft.Yes;
+        bar.RaisePaint(new PaintEventArgs(bitmap.Info, canvas, density), includeBackground: true);
+        canvas.Flush();
+        var mirrored = bar.Arrange().Slots.Single(s => s.Item.Id == "activity").Bounds;
+        Assert.Equal(SkiaSharp.SKColors.White, bitmap.GetPixel(mirrored.Right - mirrored.Width / 4, mirrored.Bottom - 1));
+        Assert.NotEqual(SkiaSharp.SKColors.White, bitmap.GetPixel(mirrored.Left + mirrored.Width / 4, mirrored.Bottom - 1));
+        Assert.InRange(InkRows(bar.Arrange().Slots.Single(s => s.Item.Id == "state").Bounds), (int)(8 * density), state.Height);
         fixture.Host.Geometry(window, new WSize(160, 220), density);
         Assert.Equal(new[] { "state", "zoom", "More" }, bar.Arrange().Slots.Select(s => s.Item.Id));
         form.Close();

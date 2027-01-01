@@ -55,10 +55,14 @@ public sealed class StatusBarItemCollection : Collection<StatusBarItem>
         if (previous != null) { keys.Remove(previous.Id); previous.Attach(null); }
         if (next != null) { keys.Add(next.Id); next.Attach(owner); }
         owner.ResetLayoutCache();
-        try {
-            try { previous?.Refresh(); }
-            finally { if (next?.Owner == owner) next.Refresh(); }
-        } finally { owner.Changed(null, true); }
+        StatusBarFailures failures = default;
+        try { previous?.Refresh(); }
+        catch (Exception error) { failures.Add(error); }
+        try { if (next?.Owner == owner) next.Refresh(); }
+        catch (Exception error) { failures.Add(error); }
+        try { owner.Changed(null, true); }
+        catch (Exception error) { failures.Add(error); }
+        failures.ThrowIfAny();
     }
 
     /// <inheritdoc/>
@@ -77,14 +81,32 @@ public sealed class StatusBarItemCollection : Collection<StatusBarItem>
             item.Attach(owner);
         }
         owner.ResetLayoutCache();
-        List<Exception>? errors = null;
+        StatusBarFailures failures = default;
         foreach (var item in previous) {
             try {
                 if (owner.Retired) item.Dispose();
                 else if (item.Owner == null) item.Refresh();
-            } catch (Exception ex) { (errors ??= []).Add(ex); }
+            } catch (Exception ex) { failures.Add(ex); }
         }
-        owner.Changed(null, true);
+        failures.Run(() => owner.Changed(null, true));
+        failures.ThrowIfAny();
+    }
+}
+
+// A mutation can invoke several independent observers. Finish ownership and retirement
+// before propagating failures, preserving the original stack for a single exception.
+internal struct StatusBarFailures
+{
+    private List<Exception>? errors;
+    internal void Add(Exception error) => (errors ??= []).Add(error);
+    internal void Run(Action action)
+    {
+        try { action(); }
+        catch (Exception error) { Add(error); }
+    }
+    internal readonly void ThrowIfAny()
+    {
+        if (errors is { Count: 1 }) System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(errors[0]).Throw();
         if (errors != null) throw new AggregateException(errors);
     }
 }

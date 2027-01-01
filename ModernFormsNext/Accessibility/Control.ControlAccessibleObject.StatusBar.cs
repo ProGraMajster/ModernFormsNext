@@ -12,9 +12,16 @@ public partial class Control
 
         private IEnumerable<AccessibleObject> GetStatusItems(StatusBar bar)
         {
+            if (!bar.CanExposeStatus()) yield break;
             statusPeers ??= new();
-            foreach (var slot in bar.Arrange().Slots)
-                yield return statusPeers.GetValue(slot.Item.Attachment, key => new StatusPeer(this, bar, slot.Item, key));
+            foreach (var slot in bar.Arrange().Slots) {
+                var key = slot.Item.Attachment;
+                if (!statusPeers.TryGetValue(key, out var peer) || peer.Path != bar.PathIdentity) {
+                    peer = new StatusPeer(this, bar, slot.Item, key);
+                    statusPeers.AddOrUpdate(key, peer);
+                }
+                yield return peer;
+            }
         }
 
         // Key by attachment, not ID or item reference. Removing and re-adding the same
@@ -22,11 +29,12 @@ public partial class Control
         private sealed class StatusPeer(ControlAccessibleObject root, StatusBar owner, StatusBarItem item, object token)
             : LogicalItemAccessibleObject(root, owner)
         {
+            internal object Path { get; } = owner.PathIdentity;
             private readonly WeakReference<StatusBarItem> reference = new(item);
             private StatusBar? Bar => OwnerControl as StatusBar;
             private StatusBarItem? Current => Bar is { Retired: false, Visible: true } bar
                 && reference.TryGetTarget(out var value) && value.Owner == bar && value.Attachment == token
-                && !TextBoxAccessibleTextProvider.HasSensitiveAncestor(Root)
+                && bar.CanExposeStatus() && Path == bar.PathIdentity
                 && bar.Arrange().Slots.Any(s => s.Item == value) ? value : null;
 
             public override AccessibleObject? Parent => Current == null ? null : Root;

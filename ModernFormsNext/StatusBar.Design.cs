@@ -34,12 +34,20 @@ public partial class StatusBar
                 foreach (var d in definitions) {
                     if (d == null || !keys.Add(d.Id) || d.MinimumWidth > d.MaximumWidth)
                         throw new JsonException("Expected unique IDs and ordered width limits.");
-                    entries.Add(new StatusBarItem(d.Id) {
-                        Text = d.Text, ToolTipText = d.ToolTipText, Alignment = d.Alignment,
-                        Enabled = d.Enabled, Visible = d.Visible, Priority = d.Priority, Separator = d.Separator,
-                        MinimumWidth = d.MinimumWidth, MaximumWidth = d.MaximumWidth, Width = d.Width,
-                        Stretch = d.Stretch, Progress = d.Progress
-                    });
+                    var item = new StatusBarItem(d.Id);
+                    entries.Add(item);
+                    item.Text = d.Text;
+                    item.ToolTipText = d.ToolTipText;
+                    item.Alignment = d.Alignment;
+                    item.Enabled = d.Enabled;
+                    item.Visible = d.Visible;
+                    item.Priority = d.Priority;
+                    item.Separator = d.Separator;
+                    item.MinimumWidth = d.MinimumWidth;
+                    item.MaximumWidth = d.MaximumWidth;
+                    item.Width = d.Width;
+                    item.Stretch = d.Stretch;
+                    item.Progress = d.Progress;
                 }
             } catch {
                 foreach (var item in entries) item.Dispose();

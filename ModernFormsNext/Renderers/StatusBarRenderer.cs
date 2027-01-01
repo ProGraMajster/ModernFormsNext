@@ -58,6 +58,12 @@ namespace ModernFormsNext.Renderers
                         : (item.Alignment == StatusBarAlignment.End) != layout.Rtl
                             ? ContentAlignment.MiddleRight : ContentAlignment.MiddleLeft;
                     var style = control.CurrentStyle;
+                    // RichTextKit can omit the first line entirely when its metrics exceed
+                    // MaxHeight. Lay out a full line around the same midpoint, then clip
+                    // to the actual caption area so the icon and progress remain intact.
+                    using var caption = new SKAutoCanvasRestore(e.Canvas);
+                    e.Canvas.ClipRect(new SKRect(text.Left, text.Top, text.Right, text.Bottom));
+                    text.Inflate(0, fontSize);
                     e.Canvas.DrawTextCore(item.Text, style.GetFont(), fontSize, text,
                         item.EffectiveEnabled || contrast != null ? ink : Theme.ForegroundDisabledColor,
                         alignment, maxLines: 1, ellipsis: true, fontStyle: style.GetFontStyle(),

@@ -58,6 +58,7 @@ public sealed class StatusBarTests
         Assert.Throws<ArgumentException>(() => other.Items.Add(item));
         Assert.Throws<ArgumentException>(() => bar.Items.Add(new("stable")));
         Assert.Throws<JsonException>(() => bar.ItemDefinitions = """[{"Id":"a"},{"Id":"a"}]""");
+        Assert.Throws<ArgumentException>(() => bar.ItemDefinitions = """[{"Id":"x","Progress":15},{"Id":"More"}]""");
         Assert.Throws<ArgumentOutOfRangeException>(() => bar.ItemDefinitions = """[{"Id":"a","Progress":101}]""");
         Assert.Throws<JsonException>(() => bar.ItemDefinitions = """[{"Id":"a","Command":"unsafe"}]""");
         Assert.Same(item, Assert.Single(bar.Items));
@@ -159,10 +160,17 @@ public sealed class StatusBarTests
         Assert.Equal(253, slots[1].Bounds.Left);
         Assert.Equal(603, slots[2].Bounds.Right);
         for (int i = 0; i < 10000; ++i) bar.Items.Add(new($"detail{i}"));
+        var window = host.Show(bar, 606, 25);
+        using var before = window.CaptureRenderedSnapshot();
         var layout = bar.Arrange();
         Assert.InRange(layout.Slots.Length, 1, 20);
         for (int i = 0; i < 100; i++) {
             bar.Items[^1].Text = i.ToString();
+            if (i % 10 == 0) {
+                bar.Invalidate();
+                using var after = window.CaptureRenderedSnapshot();
+                Assert.Equal(before.CopyPixels(), after.CopyPixels());
+            }
             Assert.Same(layout, bar.Arrange());
         }
         bar.Items[^1].Priority = int.MaxValue;
@@ -332,11 +340,16 @@ public sealed class StatusBarTests
         for (int i = 0; i < 1000; ++i)
             bar.Items.Add(new($"section{i}") { Text = $"Section {i}", MinimumWidth = 100,
                 Command = new DelegateCommand(() => executions++) });
+        bar.OverflowText = "Więcej";
+        bar.PreviousPageText = "Wstecz";
+        bar.NextPageText = "Dalej";
         host.Show(bar, 90, 60);
         var more = bar.AccessibilityObject.GetChild(0)!;
         Assert.True(more.PerformAction(AccessibleActions.Focus));
         Assert.True(more.PerformAction(AccessibleActions.Invoke));
         var first = bar.OverflowMenu!;
+        Assert.Equal("Więcej", more.Name);
+        Assert.Equal("Dalej", first.Items[^1].Text);
         Assert.Equal(9, first.Items.Count);
         var stale = first.Items[0];
         host.Input.PressKey(Keys.Up);
@@ -344,6 +357,7 @@ public sealed class StatusBarTests
         var second = bar.OverflowMenu!;
         Assert.NotSame(first, second);
         Assert.Equal(10, second.Items.Count);
+        Assert.Equal("Wstecz", second.Items[0].Text);
         Assert.Equal("Section 8", second.Items[1].Text);
         stale.OnClick(new MouseEventArgs(MouseButtons.Left, 1, 0, 0, Point.Empty));
         Assert.Equal(0, executions);

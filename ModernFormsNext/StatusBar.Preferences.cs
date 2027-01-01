@@ -25,13 +25,18 @@ public partial class StatusBar
         var next = HasItems && !Retired && FindWindow() != null
             ? AvaloniaGlobals.GetService<IPlatformSettings>() as IPlatformAccessibilitySettings : null;
         if (next == preferences) return;
-        if (preferences != null) preferences.AccessibilityPreferencesChanged -= PreferencesChanged;
+        var previous = preferences;
         preferences = next;
         detectedScale = null;
         Contrast = null;
-        if (next == null) return;
-        next.AccessibilityPreferencesChanged += PreferencesChanged;
-        PreferencesChanged(next, next.GetAccessibilityPreferences());
+        StatusBarFailures failures = default;
+        if (previous != null) failures.Run(() => previous.AccessibilityPreferencesChanged -= PreferencesChanged);
+        if (next != null && preferences == next && !Retired) {
+            failures.Run(() => next.AccessibilityPreferencesChanged += PreferencesChanged);
+            if (preferences == next && !Retired)
+                failures.Run(() => PreferencesChanged(next, next.GetAccessibilityPreferences()));
+        }
+        failures.ThrowIfAny();
     }
 
     private void PreferencesChanged(object? sender, PlatformAccessibilityPreferences value)
@@ -45,6 +50,7 @@ public partial class StatusBar
     /// <inheritdoc/>
     protected override void OnDpiChanged(EventArgs e)
     {
+        CancelPress();
         CloseOverflow();
         ClearHover();
         base.OnDpiChanged(e);
@@ -53,6 +59,7 @@ public partial class StatusBar
     /// <inheritdoc/>
     protected override void OnRightToLeftChanged(EventArgs e)
     {
+        CancelPress();
         CloseOverflow();
         ClearHover();
         base.OnRightToLeftChanged(e);

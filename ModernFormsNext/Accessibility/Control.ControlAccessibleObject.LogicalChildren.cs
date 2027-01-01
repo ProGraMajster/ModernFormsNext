@@ -949,7 +949,7 @@ public partial class Control
             private MenuItem? Item
                 => item_reference.TryGetTarget(out MenuItem? item) ? item : null;
 
-            private bool IsAttached => Owner is { } owner && Item?.GetTopMenu() == owner;
+            private bool IsAttached => Owner is { } owner && Item is { CanPresent: true } item && item.GetTopMenu() == owner;
 
             public override AccessibilityView View
                 => IsAttached ? base.View : AccessibilityView.Hidden;
