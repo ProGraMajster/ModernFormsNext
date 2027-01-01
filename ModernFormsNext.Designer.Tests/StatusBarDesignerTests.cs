@@ -25,8 +25,11 @@ public sealed class StatusBarDesignerTests
         Assert.DoesNotContain(grid.Properties, p => p.Name == "Items");
         grid.SelectRow(grid.Rows.Single(r => r.Property?.Name == "ItemDefinitions"));
         Assert.True(grid.CommitSelectedValue(json));
+        Assert.False(grid.CommitSelectedValue("""[{"Id":"x"},{"Id":"x"}]"""));
+        Assert.False(grid.CommitSelectedValue("""[{"Id":"x","Progress":101}]"""));
         var serializer = DesignDocumentSerializer.Default;
         var reopened = serializer.Deserialize(serializer.Serialize(session.Document));
+        Assert.Equal(json, Assert.Single(reopened.Controls).Properties[nameof(StatusBar.ItemDefinitions)].Value);
         var generator = new CSharpDesignerGenerator();
         var result = generator.Generate(reopened);
         Assert.True(result.Succeeded);
