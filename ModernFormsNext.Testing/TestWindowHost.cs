@@ -217,6 +217,8 @@ public sealed partial class TestWindowHost : IDisposable
 
     internal TestWindowHost? ModalOwner { get; }
 
+    internal TestClock Clock => owner.Clock;
+
     internal ulong InputTimestamp => (ulong)owner.Clock.CurrentTime.TotalMilliseconds;
 
     internal void VerifyInputAccess()

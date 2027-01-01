@@ -54,7 +54,10 @@ public sealed partial class TestInput
     /// <param name="location">The logical client point; outside-window values can test capture and leave behavior.</param>
     /// <param name="modifiers">The explicit modifier flags accompanying this event.</param>
     public void Move(Point location, Keys modifiers = Keys.None)
-        => SendPointer(RawPointerEventType.Move, location, modifiers);
+    {
+        VerifyAccess();
+        SendPointer(RawPointerEventType.Move, location, modifiers);
+    }
 
     /// <summary>Moves to a hosted control's current rendered center through the normal pointer path.</summary>
     /// <param name="control">The hosted control whose presentation center supplies the point.</param>
@@ -183,7 +186,11 @@ public sealed partial class TestInput
     }
 
     /// <summary>Reports that the pointer left this window.</summary>
-    public void Leave() => SendPointer(RawPointerEventType.LeaveWindow, position, Keys.None);
+    public void Leave()
+    {
+        VerifyAccess();
+        SendPointer(RawPointerEventType.LeaveWindow, position, Keys.None);
+    }
 
     /// <summary>Delivers one physical key-down without synthesizing text.</summary>
     /// <param name="keyData">A supported framework key code combined with explicit modifier flags.</param>
@@ -289,7 +296,6 @@ public sealed partial class TestInput
 
     private void SendPointer(RawPointerEventType type, Point location, Keys modifiers)
     {
-        VerifyAccess();
         RawInputModifiers flags = GetModifiers(modifiers) | GetButtons();
         position = location;
         Send(new RawPointerEventArgs(mouse, window.InputTimestamp, window.HostedWindow.adapter,
@@ -321,6 +327,7 @@ public sealed partial class TestInput
     {
         ObjectDisposedException.ThrowIf(disposed, this);
         window.VerifyInputAccess();
+        activeSession?.ConsumePermission();
     }
 
     private bool IsWindowClosed() => disposed || window.IsClosed || window.Backend.IsDisposed;

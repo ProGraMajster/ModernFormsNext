@@ -37,6 +37,9 @@ public sealed class TestClock
     private readonly IDisposable defaultScope;
     private long currentTicks;
     private bool advancing;
+    // A zero-duration frame still drains work and must not disappear from a recording.
+    internal long FrameVersion { get; private set; }
+    internal bool IsAdvancing => advancing;
     private volatile bool disposed;
 
     internal TestClock(UiTestDispatcher dispatcher)
@@ -112,6 +115,7 @@ public sealed class TestClock
         long targetTicks = checked(Interlocked.Read(ref currentTicks) + elapsed.Ticks);
 
         advancing = true;
+        FrameVersion++;
         try
         {
             dispatcher.Drain();

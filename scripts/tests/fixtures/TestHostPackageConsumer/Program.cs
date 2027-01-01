@@ -48,6 +48,29 @@ Require(window.CaptureTree().Bounds.Size == new Size(240, 120), "Layout stayed i
 Require(host.GetDiagnostics().DispatcherExceptions.Count == 0, "The dispatcher reported no unhandled work.");
 window.Close();
 Require(host.Windows.Count == 0 && window.IsClosed, "Closing retired the hosted tree.");
+var fixtureButton = new Button();
+var fixtureWindow = host.Show(fixtureButton, new TestViewport(400, 200));
+int activations = 0;
+fixtureButton.Click += (_, _) => activations++;
+Require(fixtureWindow.Input.Focus(fixtureButton), "The dedicated button has focus.");
+var trace = fixtureWindow.Input.Record(fixtureButton, r =>
+{
+    r.Advance(TimeSpan.FromTicks(11));
+    r.Click(new Point(100, 50));
+});
+Require(!trace.IsRedacted && activations == 1, "The owned click was recorded.");
+Require(fixtureWindow.Input.ReplayJson(trace, trace.ToJson()) == InputReplayResult.Completed &&
+    activations == 2, "The packaged recorder repeated the routed click.");
+fixtureWindow.Close();
+var replacement = new Button();
+replacement.Click += (_, _) => activations++;
+var fresh = host.Show(replacement, new TestViewport(800, 400, 1.5));
+Require(fresh.Input.Focus(replacement), "The replacement fixture has focus.");
+byte[] pin = Convert.FromHexString("EFC2DBDBDE9572A94D3169ED4549B1CB11D5674F8B6A4DFCB86FC18C3243C418");
+Require(fresh.Input.ReplayFixture(replacement, trace.ToJson(), pin) == InputReplayResult.Completed &&
+    activations == 3 && host.Clock.CurrentTime.Ticks == TimeSpan.TicksPerSecond / 2 + 33,
+    "The independent fixture reproduced the approved click at the exact tick.");
+fresh.Close();
 Console.WriteLine("TestHost package smoke passed. Input, focus, clock, layout, raster and cleanup.");
 
 static void Require(bool condition, string message)

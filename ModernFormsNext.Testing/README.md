@@ -30,5 +30,12 @@ Production Page/AppShell and CollectionView behavior can be exercised inside the
 input and snapshots for real control popups. Native foreground rules are separate from these
 shared framework checks.
 
+Recording is off by default. Use `window.Input.Record` only in a dedicated synthetic test with
+a focused built-in Button or TextBox. Ordinary replay needs the live recording and original window.
+For a reviewed synthetic fixture in a new host, `ReplayFixture` requires an independently pinned
+SHA-256 and explicit approval for each built-in text symbol. Never load external recordings or
+accept an accompanying digest. Password routes and unknown ancestry are rejected.
+The guide includes a runnable scenario, privacy limits and recovery after cancellation.
+
 See [the TestHost guide](https://github.com/ProGraMajster/ModernFormsNext/blob/master/docs/testing/testhost.md)
 for supported input keys, timer/frame semantics, diagnostics, ownership, and examples.
