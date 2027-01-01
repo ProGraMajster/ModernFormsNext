@@ -15,7 +15,10 @@ public sealed partial class CurveEditor
     // lifetime so a process-wide provider cannot retain a detached editor.
     private void ObservePalette(bool visible)
     {
-        var next = visible && !DesignMode && !IsDisposed && !Disposing
+        Control root = this;
+        while (root.Parent is { } parent) root = parent;
+        var next = visible && root is (ControlAdapter or IControlSurfaceAccessibilitySink)
+            && !DesignMode && !IsDisposed && !Disposing
             ? AvaloniaGlobals.GetService<IPlatformSettings>() as IPlatformAccessibilitySettings : null;
         if (ReferenceEquals(settings, next)) return;
         if (settings != null) settings.AccessibilityPreferencesChanged -= PreferencesChanged;
@@ -36,7 +39,7 @@ public sealed partial class CurveEditor
     internal int PathBuilds => drawing.Builds;
 
     internal void DrawCurve(PaintEventArgs e) =>
-        drawing.Draw(this, e.Canvas, drag?.Preview ?? curve, drag?.Id ?? selected, View);
+        drawing.Draw(this, e.Canvas, drag?.Start ?? curve, drag?.Preview, drag?.Id ?? selected, View);
 
     private sealed class CurveDrawing : IDisposable
     {
@@ -44,22 +47,32 @@ public sealed partial class CurveEditor
         private SKPath? path;
         private CurveModel? source;
         private Plot plot;
+        private CurvePoint? lastPreview;
         private readonly SKTextBlob?[] labels = new SKTextBlob?[4];
         private SKTypeface? face;
         private int fontSize;
         private CultureInfo? culture;
         internal int Builds { get; private set; }
 
-        private void Build(CurveModel model, Plot view)
+        private static CurvePoint PointAt(CurveModel model, int i, CurvePoint? preview)
         {
-            if (model == source && view == plot) return;
+            var original = model.Points[i];
+            return preview is { } p && p.Id == original.Id ? p : original;
+        }
+
+        private void Build(CurveModel model, Plot view, CurvePoint? preview)
+        {
+            if (model == source && view == plot && lastPreview == preview) return;
             using var builder = new SKPathBuilder();
-            var p = view.Map(model, model.Points[0]);
+            var p = view.Map(model, PointAt(model, 0, preview));
             builder.MoveTo(view.X(0), p.Y);
             builder.LineTo(p.X, p.Y);
             for (int i = 1; i < model.Points.Count; i++)
             {
-                var q = view.Map(model, model.Points[i]);
+                var q = view.Map(model, PointAt(model, i, preview));
+                // Both interpolation modes are constant between equal outputs.
+                if (p.Y == q.Y && i + 1 < model.Points.Count &&
+                    view.Map(model, PointAt(model, i + 1, preview)).Y == q.Y) continue;
                 if (model.Interpolation == CurveInterpolation.Linear) builder.LineTo(q.X, q.Y);
                 else
                 {
@@ -74,17 +87,18 @@ public sealed partial class CurveEditor
             var replacement = builder.Detach();
             path?.Dispose();
             path = replacement;
+            if (source != model || view != plot) ClearLabels();
             source = model;
             plot = view;
-            ClearLabels();
+            lastPreview = preview;
             Builds++;
         }
 
-        internal void Draw(CurveEditor owner, SKCanvas canvas, CurveModel model, long? active, Plot view)
+        internal void Draw(CurveEditor owner, SKCanvas canvas, CurveModel model, CurvePoint? preview, long? active, Plot view)
         {
             var b = view.Box;
             if (b.Width <= 0 || b.Height <= 0) return;
-            Build(model, view);
+            Build(model, view, preview);
             paint ??= new SKPaint { IsAntialias = true };
             float unit = Math.Max(1, owner.LogicalToDeviceUnits(2) / 2f);
             var ink = owner.Enabled ? owner.CurrentStyle.GetForegroundColor() : Theme.ForegroundDisabledColor;
@@ -107,7 +121,9 @@ public sealed partial class CurveEditor
             {
                 canvas.ClipRect(rect);
                 paint.Style = SKPaintStyle.Fill;
-                paint.Color = accent.WithAlpha(52);
+                // Strengthen the bars on forced palettes, retaining foreground
+                // contrast for the overlaid curve and selected-point outline.
+                paint.Color = accent.WithAlpha(owner.contrast == null ? (byte)52 : (byte)112);
                 if (owner.Histogram is { Count: > 0 } bins)
                 {
                     for (int i = 0; i < bins.Count; i++)
@@ -139,19 +155,22 @@ public sealed partial class CurveEditor
                 rect.Inflate(11 * unit, 11 * unit);
                 canvas.DrawRect(rect, paint);
             }
+            System.Drawing.PointF? selectedPosition = null;
+            System.Drawing.Point? previousPixel = null;
             for (int i = 0; i < model.Points.Count; i++)
             {
-                var point = model.Points[i];
+                var point = PointAt(model, i, preview);
                 var position = view.Map(model, point);
                 if (!view.Contains(position)) continue;
-                paint.Color = accent;
-                paint.Style = SKPaintStyle.Fill;
-                canvas.DrawCircle(position.X, position.Y, 5 * unit, paint);
-                paint.Style = SKPaintStyle.Stroke;
-                paint.Color = ink;
-                canvas.DrawCircle(position.X, position.Y, 5 * unit, paint);
-                if (point.Id == active) canvas.DrawCircle(position.X, position.Y, 9 * unit, paint);
+                if (point.Id == active) { selectedPosition = position; continue; }
+                // Several adjacent knots can occupy one device pixel. All remain
+                // editable, but painting that marker repeatedly hides selection.
+                var pixel = System.Drawing.Point.Round(position);
+                if (pixel == previousPixel) continue;
+                previousPixel = pixel;
+                Marker(canvas, position, unit, accent, ink, false);
             }
+            if (selectedPosition is { } chosen) Marker(canvas, chosen, unit, accent, ink, true);
             if (!owner.ShowLabels) return;
             var typeface = owner.CurrentStyle.GetFont();
             int size = Math.Max(1, owner.LogicalToDeviceUnits(owner.CurrentStyle.GetFontSize()));
@@ -194,6 +213,17 @@ public sealed partial class CurveEditor
                     float x = b.Left - gap - label.Bounds.Right;
                     if (x >= 0) canvas.DrawText(label, x, i == 2 ? b.Bottom : b.Top + size, paint);
                 }
+        }
+
+        private void Marker(SKCanvas canvas, System.Drawing.PointF position, float unit, SKColor accent, SKColor ink, bool selected)
+        {
+            paint!.Color = accent;
+            paint.Style = SKPaintStyle.Fill;
+            canvas.DrawCircle(position.X, position.Y, 5 * unit, paint);
+            paint.Style = SKPaintStyle.Stroke;
+            paint.Color = ink;
+            canvas.DrawCircle(position.X, position.Y, 5 * unit, paint);
+            if (selected) canvas.DrawCircle(position.X, position.Y, 9 * unit, paint);
         }
 
         private void ClearLabels()

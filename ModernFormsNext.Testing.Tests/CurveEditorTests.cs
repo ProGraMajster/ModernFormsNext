@@ -214,6 +214,11 @@ public sealed class CurveEditorTests
         Assert.Equal(SKColors.Black, contrast.GetPixel(90, 80));
         Assert.Equal(SKColors.White, contrast.GetPixel(200, 119));
         Assert.Equal(SKColors.Navy, editor.Style.ForegroundColor);
+        editor.Histogram = [1, 0];
+        using var overlay = window.CaptureRenderedSnapshot();
+        Assert.InRange(overlay.GetPixel(90, 80).Red, (byte)90, (byte)130);
+        Assert.Equal(SKColors.White, overlay.GetPixel(200, 119));
+        editor.Histogram = null;
         host.Services.Settings.SetPreferences();
         using var restored = window.CaptureRenderedSnapshot();
         Assert.Equal(SKColors.Coral, restored.GetPixel(90, 80));
@@ -233,5 +238,26 @@ public sealed class CurveEditorTests
         Assert.Equal(3, editor.Points.Count);
         Assert.Equal(0, selections);
         Assert.False(editor.Capture);
+    }
+
+    [Fact]
+    public void GridAnchorsAndEndpointsRemainExactAtBothFloatingPointExtremes()
+    {
+        using var host = ModernFormsTestHost.Create();
+        const double max = double.MaxValue;
+        var editor = new CurveEditor {
+            Curve = new([new(1, -max, 0), new(2, max, 2 * double.Epsilon)], -max, max, 0, 2 * double.Epsilon),
+            SnapX = max / 2, SnapY = double.Epsilon
+        };
+        host.Show(editor, 400, 240);
+        host.Input.Click(new Point(291, 120));
+        Assert.Equal(max / 2, editor.Points[1].X);
+        Assert.Equal(double.Epsilon, editor.Points[1].Y);
+        host.Input.PressKey(Keys.Up);
+        Assert.Equal(2 * double.Epsilon, editor.Points[1].Y);
+        host.Input.PressKey(Keys.Left);
+        Assert.Equal(0, editor.Points[1].X);
+        host.Input.PressKey(Keys.Left);
+        Assert.Equal(-max / 2, editor.Points[1].X);
     }
 }

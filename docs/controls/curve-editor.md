@@ -84,7 +84,13 @@ leave saved data untouched.
 
 ## Events
 
-A drag previews privately. Release commits the new selection and model together.
+A drag previews a single knot without copying the full model on each move.
+Release commits the new selection and model together. Other pointer buttons
+do not end that drag. Changing plot geometry (including DPI, labels, direction
+or size), assigning a model or changing selection cancels the pending gesture.
+A replacement edit started from an invalidation handler takes precedence over
+the interrupted operation. If an input handler and its cleanup both throw,
+the input failure is first in the aggregate exception.
 Escape, capture cancellation, hiding, disabling or detaching discard the preview.
 A distinct snapshot assignment or completed data edit raises one synchronous
 `CurveChanged` with immutable before/after values. Keep these for undo and guard
@@ -120,7 +126,12 @@ current foreground and moves immediately, including with reduced motion.
 On hosts exposing a high-contrast palette, its foreground and background
 replace the plot colors while active. Applied theme text scaling controls the
 size of axis labels.
-At high zoom, adjust pan to reveal offscreen points.
+At high zoom, adjust pan to reveal offscreen points. A retained point peer
+stops exposing data and actions if the editor or an ancestor becomes hidden
+from accessibility or protected. Removing its ID permanently retires that peer.
+Reordering IDs preserves the live peers and announces a structure change.
+Histogram inputs must report a stable count. A new assignment made while
+reading the source wins over an older copy.
 
 ## Related guides and API
 

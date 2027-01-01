@@ -152,12 +152,17 @@ public sealed class CurveModel
     {
         int i = Index(id);
         if (i < 0 || !double.IsFinite(x) || !double.IsFinite(y)) throw new ArgumentException("Invalid point move.");
+        var next = Constrain(i, x, y);
+        if (next == Points[i]) return this;
+        return new CurveModel(this, i, next);
+    }
+
+    internal CurvePoint Constrain(int i, double x, double y)
+    {
         double left = i == 0 ? MinX : Math.BitIncrement(Points[i - 1].X);
         double right = i == Points.Count - 1 ? MaxX : Math.BitDecrement(Points[i + 1].X);
         x = LockEndpoints && (i == 0 || i == Points.Count - 1) ? Points[i].X : Math.Clamp(x, left, right);
-        var next = new CurvePoint(id, x, Math.Clamp(y, MinY, MaxY));
-        if (next == Points[i]) return this;
-        return new CurveModel(this, i, next);
+        return new CurvePoint(Points[i].Id, x, Math.Clamp(y, MinY, MaxY));
     }
 
     /// <summary>Deletes an unlocked point if at least two points would remain.</summary>

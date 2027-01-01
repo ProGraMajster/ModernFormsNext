@@ -24,7 +24,7 @@ public sealed partial class CurveEditor : Control
     private CurveModel curve = new([new(1, 0, 0), new(2, 1, 1)]);
     private long? selected = 1;
     private long nextId = 3;
-    private long version;
+    private long version, histogramVersion;
     private bool showGrid = true, showAxes = true, showLabels;
     private double snapX, snapY, zoom = 1, panX, panY;
     private IReadOnlyList<double>? histogram;
@@ -85,17 +85,36 @@ public sealed partial class CurveEditor : Control
     }
 
     /// <summary>Gets or sets optional normalized bin heights, copied on assignment. Null clears the overlay.</summary>
-    /// <exception cref="ArgumentException">More than 4096 bins or any value outside [0,1], including NaN.</exception>
+    /// <remarks>A newer assignment or disposal during enumeration supersedes the outer copy.</remarks>
+    /// <exception cref="ArgumentException">Inconsistent count, more than 4096 bins or a value outside [0,1], including NaN.</exception>
     [Browsable(false), DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
     public IReadOnlyList<double>? Histogram
     {
         get => histogram;
         set
         {
-            if (value is { Count: > 4096 }) throw new ArgumentException("Too many bins.", nameof(value));
-            var bins = value?.Take(4097).ToArray();
-            if (bins != null && (bins.Length > 4096 || bins.Any(v => !(v >= 0 && v <= 1))))
-                throw new ArgumentException("Expected normalized bins.", nameof(value));
+            // Count, MoveNext, Current and Dispose can all call back into this setter.
+            long stamp = ++histogramVersion;
+            bool Current() => stamp == histogramVersion && !Disposing && !IsDisposed;
+            if (!Current()) return;
+            double[]? bins = null;
+            if (value != null)
+            {
+                int count = value.Count;
+                if (!Current()) return;
+                if (count is < 0 or > 4096) throw new ArgumentException("Invalid bin count.", nameof(value));
+                bins = new double[count];
+                int i = 0;
+                foreach (double bin in value)
+                {
+                    if (!Current()) return;
+                    if (i == count || !(bin >= 0 && bin <= 1))
+                        throw new ArgumentException("Expected normalized bins.", nameof(value));
+                    bins[i++] = bin;
+                }
+                if (!Current()) return;
+                if (i != count) throw new ArgumentException("Bin count changed during enumeration.", nameof(value));
+            }
             histogram = bins == null ? null : Array.AsReadOnly(bins);
             Invalidate();
         }
@@ -109,7 +128,17 @@ public sealed partial class CurveEditor : Control
     public bool ShowAxes { get => showAxes; set { showAxes = value; Invalidate(); } }
     /// <summary>Gets or sets whether to label visible axis limits, initially false.</summary>
     [DefaultValue(false)]
-    public bool ShowLabels { get => showLabels; set { showLabels = value; Invalidate(); } }
+    public bool ShowLabels
+    {
+        get => showLabels;
+        set
+        {
+            if (value == showLabels || !CancelEdit()) return;
+            version++;
+            showLabels = value;
+            Invalidate();
+        }
+    }
 
     /// <summary>Gets or sets the finite nonnegative X grid step in data units. Zero disables snapping.</summary>
     /// <exception cref="ArgumentOutOfRangeException">Invalid step.</exception>
@@ -148,32 +177,36 @@ public sealed partial class CurveEditor : Control
     private void SetView(ref double field, double value, double min, double max)
     {
         if (!(value >= min && value <= max)) throw new ArgumentOutOfRangeException(nameof(value));
-        if (field == value) return;
-        CancelEdit();
+        if (field == value || !CancelEdit()) return;
+        version++;
         field = value;
         Invalidate();
     }
 
     private bool Active => !IsDisposed && !Disposing && Enabled && Visible && FindWindow()?.InputBindingsClosed != true;
 
-    private void Commit(CurveModel next, long? selection)
+    private bool Commit(CurveModel next, long? selection)
     {
-        CancelEdit();
+        if (!CancelEdit()) return false;
         var before = curve;
         bool selectionChanged = selected != selection;
-        if (before == next && !selectionChanged) return;
+        if (before == next && !selectionChanged) return true;
         var lifetime = new AccessibilityControlLifetime(this);
         long stamp = ++version;
         curve = next;
         selected = selection;
-        peer?.Reconcile(next);
+        bool reorder = before.Points.Count != next.Points.Count;
+        for (int i = 0; before != next && !reorder && i < next.Points.Count; i++)
+            reorder = before.Points[i].Id != next.Points[i].Id;
+        if (reorder) peer?.Reconcile(next);
         Invalidate();
         bool Current() => version == stamp && lifetime.IsCurrent;
         if (before != next && Current()) CurveChanged?.Invoke(this, new(before, next));
         if (selectionChanged && Current()) SelectedPointChanged?.Invoke(this, EventArgs.Empty);
-        if (before.Points.Count != next.Points.Count && Current()) NotifyAccessibilityClients(AccessibleEvents.Reorder);
+        if (reorder && Current()) NotifyAccessibilityClients(AccessibleEvents.Reorder);
         if (selectionChanged && Current()) NotifyAccessibilityClients(AccessibleEvents.Selection);
         if (before != next && Current()) NotifyAccessibilityClients(AccessibleEvents.ValueChange);
+        return Current();
     }
 
     /// <inheritdoc/>
@@ -188,6 +221,7 @@ public sealed partial class CurveEditor : Control
     {
         if (disposing)
         {
+            if (drag != null) Capture = false;
             drag = null;
             ObservePalette(false);
             drawing.Dispose();

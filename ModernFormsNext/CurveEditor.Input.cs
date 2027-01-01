@@ -8,7 +8,11 @@ public sealed partial class CurveEditor
 {
     private sealed record Drag(int Pointer, long Id, CurveModel Start, Point Origin, Plot View, AccessibilityControlLifetime Lifetime)
     {
-        public CurveModel Preview { get; set; } = Start;
+        // Keep a single override during a drag. A full 4096-point copy would
+        // allocate on the large object heap for every pointer movement.
+        public int Index { get; } = Start.Index(Id);
+        public CurvePoint? Preview { get; set; }
+        public CurveModel Result => Preview is { } p ? Start.Move(Id, p.X, p.Y) : Start;
     }
 
     private Drag? drag;
@@ -74,17 +78,51 @@ public sealed partial class CurveEditor
         return nextId++;
     }
 
-    private void CancelEdit()
+    // Invalidated is synchronous. Release only the retiring gesture and do not resume
+    // the caller if an observer started another gesture, changed state or moved the tree.
+    private bool CancelEdit()
     {
-        if (drag == null) return;
+        if (IsDisposed || Disposing) return false;
+        if (drag is not { } previous) return true;
+        long stamp = ++version;
         drag = null;
         Capture = false;
         Invalidate();
+        return stamp == version && previous.Lifetime.IsCurrent;
+    }
+
+    private void Abort(Drag? pending, Exception failure)
+    {
+        if (pending == null || !ReferenceEquals(pending, drag)) return;
+        try { CancelEdit(); }
+        catch (Exception cleanup) { throw new AggregateException(failure, cleanup); }
+    }
+
+    /// <inheritdoc/>
+    protected override void OnSizeChanged(EventArgs e)
+    {
+        CancelEdit();
+        base.OnSizeChanged(e);
+    }
+
+    /// <inheritdoc/>
+    protected override void OnRightToLeftChanged(EventArgs e)
+    {
+        CancelEdit();
+        base.OnRightToLeftChanged(e);
+    }
+
+    /// <inheritdoc/>
+    protected override void OnDpiChanged(EventArgs e)
+    {
+        CancelEdit();
+        base.OnDpiChanged(e);
     }
 
     internal override void CancelPointerInteraction(int? pointerId = null)
     {
         if (drag != null && pointerId != null && pointerId != drag.Pointer) return;
+        if (drag != null) version++;
         drag = null;
         base.CancelPointerInteraction(pointerId);
     }
@@ -92,8 +130,8 @@ public sealed partial class CurveEditor
     /// <inheritdoc/>
     protected override void OnParentChanged(EventArgs e)
     {
+        ObservePalette(Parent != null && Visible);
         CancelEdit();
-        ObservePalette(Visible);
         base.OnParentChanged(e);
     }
 
@@ -107,14 +145,15 @@ public sealed partial class CurveEditor
     /// <inheritdoc/>
     protected override void OnVisibleChanged(EventArgs e)
     {
+        ObservePalette(Parent != null && Visible);
         if (!Visible) { version++; CancelEdit(); }
-        ObservePalette(Visible);
         base.OnVisibleChanged(e);
     }
 
     /// <inheritdoc/>
     protected override void OnMouseDown(MouseEventArgs e)
     {
+        Drag? started = null;
         var lifetime = new AccessibilityControlLifetime(this);
         long stamp = version;
         try
@@ -143,55 +182,70 @@ public sealed partial class CurveEditor
                 hit = AllocateId();
                 start = curve.Add(new(hit.Value, x, y));
             }
-            drag = new(e.PointerId, hit.Value, start, e.Location, view, lifetime);
+            version++;
+            drag = started = new(e.PointerId, hit.Value, start, e.Location, view, lifetime);
             Capture = true;
             Invalidate();
         }
-        catch { drag = null; Capture = false; throw; }
+        catch (Exception failure)
+        {
+            if (drag == null && lifetime.IsCurrent) Capture = false;
+            Abort(started, failure);
+            throw;
+        }
     }
 
     private void Preview(MouseEventArgs e)
     {
         if (drag is not { } d || d.Pointer != e.PointerId) return;
         if (!d.Lifetime.IsCurrent || !Active || d.View != View) { CancelEdit(); return; }
-        var point = d.Start.Points[d.Start.Index(d.Id)];
+        var point = d.Start.Points[d.Index];
         var box = d.View.Box;
         double dx = ((double)e.X - d.Origin.X) / (Zoom * box.Width) * (d.View.Mirror ? -1 : 1);
         double dy = ((double)d.Origin.Y - e.Y) / (Zoom * box.Height);
         double x = Blend(curve.MinX, curve.MaxX, Fraction(point.X, curve.MinX, curve.MaxX) + dx);
         double y = Blend(curve.MinY, curve.MaxY, Fraction(point.Y, curve.MinY, curve.MaxY) + dy);
-        d.Preview = d.Start.Move(d.Id, dx == 0 ? point.X : Snap(x, curve.MinX, curve.MaxX, SnapX),
+        var next = d.Start.Constrain(d.Index, dx == 0 ? point.X : Snap(x, curve.MinX, curve.MaxX, SnapX),
             dy == 0 ? point.Y : Snap(y, curve.MinY, curve.MaxY, SnapY));
+        if (next == (d.Preview ?? point)) return;
+        d.Preview = next == point ? null : next;
         Invalidate();
     }
 
     /// <inheritdoc/>
     protected override void OnMouseMove(MouseEventArgs e)
     {
+        var pending = drag;
         try
         {
             base.OnMouseMove(e);
-            if (drag != null && (!Capture || e.Handled)) CancelEdit();
+            if (pending == null || pending.Pointer != e.PointerId || !ReferenceEquals(pending, drag)) return;
+            if (!Capture || e.Handled) CancelEdit();
             else Preview(e);
         }
-        catch { CancelEdit(); throw; }
+        catch (Exception failure) { Abort(pending, failure); throw; }
     }
 
     /// <inheritdoc/>
     protected override void OnMouseUp(MouseEventArgs e)
     {
-        // The router releases capture before dispatching MouseUp.
+        // The router releases capture even for a different button or pointer.
         var pending = drag;
+        if (pending != null && (pending.Pointer != e.PointerId || e.Button != MouseButtons.Left))
+        {
+            Capture = true;
+            base.OnMouseUp(e);
+            return;
+        }
         try
         {
             base.OnMouseUp(e);
             if (pending == null || !ReferenceEquals(pending, drag)) return;
-            if (pending.Pointer != e.PointerId) { Capture = true; return; }
-            if (e.Handled || e.Button != MouseButtons.Left) { CancelEdit(); return; }
+            if (e.Handled) { CancelEdit(); return; }
             Preview(e);
-            if (ReferenceEquals(drag, pending)) Commit(pending.Preview, pending.Id);
+            if (ReferenceEquals(drag, pending)) Commit(pending.Result, pending.Id);
         }
-        catch { CancelEdit(); throw; }
+        catch (Exception failure) { Abort(pending, failure); throw; }
     }
 
     private void Delete(long id)
@@ -211,12 +265,13 @@ public sealed partial class CurveEditor
         return target;
     }
 
-    private void Nudge(CurvePoint point, int dx, int dy) => Commit(curve.Move(point.Id,
+    private bool Nudge(CurvePoint point, int dx, int dy) => Commit(curve.Move(point.Id,
         Step(point.X, dx, curve.MinX, curve.MaxX, SnapX), Step(point.Y, dy, curve.MinY, curve.MaxY, SnapY)), point.Id);
 
     /// <inheritdoc/>
     protected override void OnKeyDown(KeyEventArgs e)
     {
+        var pending = drag;
         try
         {
             var lifetime = new AccessibilityControlLifetime(this);
@@ -255,6 +310,6 @@ public sealed partial class CurveEditor
             }
             e.Handled = true;
         }
-        catch { CancelEdit(); throw; }
+        catch (Exception failure) { Abort(pending, failure); throw; }
     }
 }

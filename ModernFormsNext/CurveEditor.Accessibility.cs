@@ -1,6 +1,7 @@
 using System.Drawing;
 using System.Globalization;
 using ModernFormsNext.Accessibility;
+using ModernFormsNext.WindowKit.Platform.Accessibility;
 
 namespace ModernFormsNext;
 
@@ -12,7 +13,48 @@ public sealed partial class CurveEditor
     private sealed class EditorPeer(CurveEditor editor) : ControlAccessibleObject(editor)
     {
         private readonly Dictionary<long, PointPeer> children = [];
-        internal CurveEditor? Editor => Owner as CurveEditor;
+        private bool classifying;
+
+        // Retained logical peers must recheck the live ancestor chain. A custom
+        // accessibility getter can throw, detach the owner or reenter this query.
+        internal CurveEditor? Editor
+        {
+            get
+            {
+                if (classifying || Owner is not CurveEditor { Visible: true, IsDisposed: false, Disposing: false } c ||
+                    base.View == AccessibilityView.Hidden) return null;
+                classifying = true;
+                try
+                {
+                    var lifetime = new AccessibilityControlLifetime(c);
+                    long stamp = c.version;
+                    if (base.Parent is { } ancestor &&
+                        PlatformAccessibilityPrivacy.HasSensitiveAncestor(PlatformAccessibleObjectAdapter.From(ancestor)!))
+                        return null;
+                    for (Control? current = c; current != null; current = current.Parent)
+                        if (current.AccessibilityView == AccessibilityView.Hidden ||
+                            current != c && current.AccessibilityObject.View == AccessibilityView.Hidden) return null;
+                    return stamp == c.version && lifetime.IsCurrent && c.Visible ? c : null;
+                }
+                catch { return null; }
+                finally { classifying = false; }
+            }
+        }
+
+        public override bool IsSensitive => Editor == null;
+        public override AccessibilityView View => Editor == null ? AccessibilityView.Hidden : base.View;
+        public override Rectangle Bounds => Editor == null ? Rectangle.Empty : base.Bounds;
+        public override AccessibleActions SupportedActions => Editor is { Active: true } ? base.SupportedActions : AccessibleActions.None;
+        public override bool PerformAction(AccessibleActions action, object? parameter = null)
+        {
+            if (Editor is not { Active: true } c) return false;
+            var lifetime = new AccessibilityControlLifetime(c);
+            long stamp = c.version;
+            return base.PerformAction(action, parameter) && Editor == c && c.Active && lifetime.IsCurrent && stamp == c.version;
+        }
+        public override string? Value { get => Editor == null ? null : base.Value; set { if (Editor != null) base.Value = value; } }
+        public override string? AutomationId { get => Editor == null ? null : base.AutomationId; set => base.AutomationId = value; }
+
         internal bool Current(long id, PointPeer child) => children.GetValueOrDefault(id) == child;
         internal void Reconcile(CurveModel model)
         {
@@ -29,10 +71,10 @@ public sealed partial class CurveEditor
         }
 
         public override AccessibleControlType ControlType => AccessibleControlType.Group;
-        public override string? Name { get => base.Name is { Length: > 0 } name ? name : "Curve editor"; set => base.Name = value; }
+        public override string? Name { get => Editor == null ? null : base.Name is { Length: > 0 } name ? name : "Curve editor"; set => base.Name = value; }
         public override int GetChildCount() => Editor is { Visible: true, IsDisposed: false } c ? c.Points.Count : 0;
         public override AccessibleObject? GetChild(int index) =>
-            index >= 0 && index < GetChildCount() ? Child(Editor!.Points[index].Id) : null;
+            Editor is { } c && index >= 0 && index < c.Points.Count ? Child(c.Points[index].Id) : null;
         public override AccessibleObject? GetSelected() => Editor is { IsDisposed: false, selected: long id } ? Child(id) : null;
         public override AccessibleObject? GetFocused() => Editor is { Selected: true } ? GetSelected() ?? this : null;
 
@@ -45,13 +87,15 @@ public sealed partial class CurveEditor
 
     private sealed class PointPeer(EditorPeer parent, long id) : AccessibleObject
     {
-        private CurveEditor? Editor => parent.Current(id, this) && parent.Editor is { IsDisposed: false } owner ? owner : null;
+        private CurveEditor? Editor => parent.Editor is { } owner && parent.Current(id, this) ? owner : null;
+        public override bool IsSensitive => Editor == null;
+        public override AccessibilityView View => Editor == null ? AccessibilityView.Hidden : AccessibilityView.Control;
         public override AccessibleObject? Parent => Editor == null ? null : parent;
         public override AccessibleControlType ControlType => AccessibleControlType.Edit;
         public override AccessibleRole Role => AccessibleRole.Text;
-        public override string? AutomationId { get => $"curve.point.{id}"; set { } }
-        public override string? Name { get => $"Curve point {id}"; set { } }
-        public override string? Help => "Set X,Y using decimal points. Increment and decrement change Y.";
+        public override string? AutomationId { get => Editor == null ? null : $"curve.point.{id}"; set { } }
+        public override string? Name { get => Editor == null ? null : $"Curve point {id}"; set { } }
+        public override string? Help => Editor == null ? null : "Set X,Y using decimal points. Increment and decrement change Y.";
         public override Rectangle Bounds
         {
             get
@@ -102,28 +146,26 @@ public sealed partial class CurveEditor
         public override bool PerformAction(AccessibleActions action, object? parameter = null)
         {
             if (Editor is not { Active: true } c || action != AccessibleActions.SetValue && parameter != null) return false;
+            var lifetime = new AccessibilityControlLifetime(c);
+            bool Current() => Editor == c && lifetime.IsCurrent && c.Active && c.selected == id;
             var point = c.Points[c.curve.Index(id)];
             switch (action)
             {
                 case AccessibleActions.Focus:
                 case AccessibleActions.Select:
-                    var lifetime = new AccessibilityControlLifetime(c);
                     long stamp = c.version;
                     c.Select();
-                    if (!lifetime.IsCurrent || stamp != c.version || !c.Active || Editor != c) return false;
-                    c.SelectedPoint = point;
-                    return action != AccessibleActions.Focus || c.Selected;
+                    if (!lifetime.IsCurrent || stamp != c.version || !c.Active || !c.Selected || Editor != c) return false;
+                    return c.Commit(c.curve, id) && Current() && c.Selected;
                 case AccessibleActions.SetValue:
                     if (parameter is not string text || text.Split(',') is not [var a, var b] ||
                         !double.TryParse(a, NumberStyles.Float, CultureInfo.InvariantCulture, out double x) ||
                         !double.TryParse(b, NumberStyles.Float, CultureInfo.InvariantCulture, out double y) ||
                         !double.IsFinite(x) || !double.IsFinite(y)) return false;
-                    c.Commit(c.curve.Move(id, x, y), id);
-                    return true;
+                    return c.Commit(c.curve.Move(id, x, y), id) && Current();
                 case AccessibleActions.Increment:
                 case AccessibleActions.Decrement:
-                    c.Nudge(point, 0, action == AccessibleActions.Increment ? 1 : -1);
-                    return true;
+                    return c.Nudge(point, 0, action == AccessibleActions.Increment ? 1 : -1) && Current();
                 default: return false;
             }
         }
