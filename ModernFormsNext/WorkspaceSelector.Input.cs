@@ -11,7 +11,7 @@ public sealed partial class WorkspaceSelector
     private readonly record struct Options(SKBitmap? Icon, string? Header, bool Separator, bool Filtered,
         Action<Page, PaintEventArgs, bool>? Painter);
 
-    private sealed class Grip : Button
+    private sealed class Grip : Button, ISingleContactTarget
     {
         private readonly WorkspaceSelector owner;
         private int pointer, start, initial, dpi;
@@ -47,16 +47,20 @@ public sealed partial class WorkspaceSelector
             if (!Capture || dpi != DeviceDpi || dpi <= 0) { Stop(); return; }
             double delta = ((double)start - e.ScreenLocation.Y) * 96 / dpi / owner.height;
             int next = (int)Math.Clamp(initial + Math.Round(delta, MidpointRounding.AwayFromZero), 0, owner.Pages.Count);
-            if (next != owner.DisplayedShortcutCount) owner.VisibleShortcutCount = next;
+            if (next == owner.DisplayedShortcutCount) return;
+            try { owner.VisibleShortcutCount = next; }
+            catch (Exception change)
+            {
+                try { if (pointer == e.PointerId && kind == e.PointerKind) Stop(); }
+                catch (Exception cleanup) { throw new AggregateException(change, cleanup); }
+                throw;
+            }
         }
 
         protected override void OnMouseUp(MouseEventArgs e)
         {
-            if (Dragging && (pointer != e.PointerId || kind != e.PointerKind))
-            {
-                Capture = true;
-                return;
-            }
+            // Never synthesize capture on release. A cancellation or newer focus route wins.
+            if (Dragging && (pointer != e.PointerId || kind != e.PointerKind)) { Stop(); return; }
             Dragging = false;
             base.OnMouseUp(e);
         }
@@ -90,19 +94,24 @@ public sealed partial class WorkspaceSelector
             Command = new DelegateCommand(() => { if (Current) owner.ActivateWorkspace(page); });
         }
 
-        private bool Current => !IsDisposed && !owner.retiring && Visible && owner.open == popup &&
-            owner.Pages.Contains(Area) && owner.PresentationHost.Owns(Area) &&
+        internal bool Retained => !IsDisposed && !Disposing && !owner.retiring &&
             (popup ? Parent == owner.menu && owner.entries.Contains(this) :
                 Parent == owner.strip && owner.shortcuts.TryGetValue(Area, out var current) && ReferenceEquals(current, this));
+
+        private bool Current => Retained && !Options.Filtered && Visible && owner.open == popup &&
+            owner.Pages.Contains(Area) && owner.PresentationHost.Owns(Area);
 
         internal void UpdateLabel(bool compact, int index, bool rtl)
         {
             string label = Options.Header ?? Area.Title;
             if (string.IsNullOrWhiteSpace(label)) label = $"Workspace {index + 1}";
             AccessibleName = label;
+            if (!Retained || owner.dirty) return;
             this.compact = compact;
             Image = Options.Painter is null ? Options.Icon : null;
+            if (!Retained || owner.dirty) return;
             Text = Options.Painter is not null ? string.Empty : !compact ? label : Image is null ? StringInfo.GetNextTextElement(label) : string.Empty;
+            if (!Retained || owner.dirty) return;
             TextAlign = compact ? ContentAlignment.MiddleCenter : rtl ? ContentAlignment.MiddleRight : ContentAlignment.MiddleLeft;
             ImageAlign = TextAlign;
             TextImageRelation = rtl ? TextImageRelation.TextBeforeImage : TextImageRelation.ImageBeforeText;
@@ -133,25 +142,51 @@ public sealed partial class WorkspaceSelector
         private sealed class Peer(Shortcut button) : ControlAccessibleObject(button)
         {
             internal override bool HasViewVisibility => true;
+            private bool reading;
+
             private Shortcut? Live
             {
                 get
                 {
-                    if (Owner is not Shortcut { Current: true } item) return null;
-                    // A page may be sensitive even though its shortcut is a sibling of the host.
-                    // Walk the real ancestry on each read, including ancestors added after opening.
+                    if (reading || Owner is not Shortcut item) return null;
+                    reading = true;
                     try
                     {
-                        for (Control? node = item.Area; node is not null; node = node.Parent)
-                        {
-                            var peer = node.AccessibilityObject;
-                            if (peer.IsSensitive || (peer.State & AccessibleStates.Protected) != 0) return null;
-                        }
-                        return item.Current ? item : null;
+                        // Capture both branches before asking any application-supplied peer.
+                        // The canonical lifetime bounds depth and detects even a remove/reinsert.
+                        var area = new AccessibilityControlLifetime(item.Area);
+                        var row = new AccessibilityControlLifetime(item);
+                        if (!item.Current || !Permitted(item.Area, null) || !Permitted(item.Parent, item.owner))
+                            return null;
+                        return ReferenceEquals(item, Owner) && item.Current && area.IsCurrent && row.IsCurrent &&
+                            !ExplicitlyHidden(item.Area) && !ExplicitlyHidden(item) ? item : null;
                     }
                     catch (Exception) { return null; }
+                    finally { reading = false; }
                 }
             }
+
+            private static bool Permitted(Control? node, Control? stop)
+            {
+                // Inactive pages are physically hidden by their presentation frame. Only
+                // explicit semantic hiding should suppress their navigation affordance.
+                for (int depth = 0; node is not null && node != stop; depth++, node = node.Parent)
+                {
+                    if (depth >= 512 || node.AccessibilityView == AccessibilityView.Hidden) return false;
+                    var peer = node.AccessibilityObject;
+                    if (peer.IsSensitive || (peer.State & AccessibleStates.Protected) != 0 ||
+                        node.Visible && peer.View == AccessibilityView.Hidden) return false;
+                }
+                return node == stop;
+            }
+
+            private static bool ExplicitlyHidden(Control? node)
+            {
+                for (int depth = 0; node is not null; depth++, node = node.Parent)
+                    if (depth >= 512 || node.AccessibilityView == AccessibilityView.Hidden) return true;
+                return false;
+            }
+
             public override bool IsSensitive => Live is null;
             public override string? DefaultAction => Live is null ? null : base.DefaultAction;
             public override string? Description => Live is null ? null : base.Description;

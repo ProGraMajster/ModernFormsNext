@@ -52,7 +52,7 @@ public sealed partial class WorkspaceSelector : TabbedPage
         Bind(Keys.Escape, KeyModifiers.None, CloseOverflow);
         Bind(Keys.Up, KeyModifiers.Control | KeyModifiers.Shift, () => Adjust(1));
         Bind(Keys.Down, KeyModifiers.Control | KeyModifiers.Shift, () => Adjust(-1));
-        PagesChanged += (_, _) => { if (open) CloseOverflow(); PerformLayout(); };
+        PagesChanged += (_, _) => { if (open) CloseOverflow(); RequestLayout(); };
         SelectedPageChanged += (_, _) =>
         {
             if (open) CloseOverflow();
@@ -78,7 +78,7 @@ public sealed partial class WorkspaceSelector : TabbedPage
             try
             {
                 count = value;
-                PerformLayout();
+                RequestLayout();
                 VisibleShortcutCountChanged?.Invoke(this, EventArgs.Empty);
             }
             finally { depth--; }
@@ -98,7 +98,7 @@ public sealed partial class WorkspaceSelector : TabbedPage
             if (height == value) return;
             boundary.Stop();
             height = value;
-            PerformLayout();
+            RequestLayout();
         }
     }
 
@@ -139,7 +139,7 @@ public sealed partial class WorkspaceSelector : TabbedPage
         if (!shortcuts.TryGetValue(page, out var shortcut)) throw new ArgumentException("Unknown workspace.", nameof(page));
         shortcut.Options = new(icon, header, separator, filtered, paintHeader);
         if (open) CloseOverflow();
-        PerformLayout();
+        RequestLayout();
     }
 
     /// <summary>Invokes a retained, enabled page through the shortcut selection transaction.</summary>
@@ -194,25 +194,34 @@ public sealed partial class WorkspaceSelector : TabbedPage
     internal void RefreshShortcuts()
     {
         if (retiring || strip is null) return;
-        if (open && entries.Any(entry => !Pages.Contains(entry.Area))) CloseOverflow();
+        List<Exception> errors = [];
+        if (open && entries.Any(entry => !Pages.Contains(entry.Area)))
+        {
+            try { CloseOverflow(); }
+            catch (Exception error) { errors.Add(error); }
+        }
         foreach (var (page, button) in shortcuts.ToArray())
         {
             if (Pages.Contains(page)) continue;
             shortcuts.Remove(page);
-            Retire(strip, [button]);
+            Retire(strip, [button], errors);
         }
         foreach (var page in Pages.ToArray())
         {
             if (retiring || !Pages.Contains(page) || shortcuts.ContainsKey(page)) continue;
             var button = new Shortcut(this, page, false);
             shortcuts.Add(page, button);
-            strip.Controls.Add(button);
+            try { strip.Controls.Add(button); }
+            catch (Exception error) { errors.Add(error); }
         }
-        PerformLayout();
+        try { RequestLayout(); }
+        catch (Exception error) { errors.Add(error); }
+        ThrowErrors(errors);
     }
 
     /// <summary>Opens a scrollable in-tree flyout listing every unfiltered page and non-drag sizing actions.</summary>
-    /// <remarks>Has no effect when disabled, already open or without positive layout space.</remarks>
+    /// <remarks>Has no effect when hidden, disabled, already open or without positive layout space.</remarks>
+    /// <exception cref="AggregateException">Both opening and cleanup failed. The opening failure is first.</exception>
     public void ShowOverflow()
     {
         VerifyPageAccess();
@@ -233,7 +242,7 @@ public sealed partial class WorkspaceSelector : TabbedPage
             }
             AddAction("Show more shortcuts", () => Adjust(1));
             AddAction("Show fewer shortcuts", () => Adjust(-1));
-            PerformLayout();
+            RequestLayout();
             if (!open || version != menuVersion) return;
             var target = entries.FirstOrDefault(x => x.Enabled && ReferenceEquals(x.Area, SelectedPage)) ??
                 entries.FirstOrDefault(x => x.Enabled) ?? (Control)menu.Controls[0];
@@ -243,7 +252,12 @@ public sealed partial class WorkspaceSelector : TabbedPage
             if (!target.Selected) CloseOverflow();
             else ControlAccessibleObject.RevealControlIntoView(target);
         }
-        catch { if (open && version == menuVersion) CloseOverflow(); throw; }
+        catch (Exception opening)
+        {
+            try { if (open && version == menuVersion) CloseOverflow(); }
+            catch (Exception cleanup) { throw new AggregateException(opening, cleanup); }
+            throw;
+        }
 
         void AddAction(string text, Action action)
         {
@@ -254,47 +268,65 @@ public sealed partial class WorkspaceSelector : TabbedPage
     }
 
     /// <summary>Dismisses overflow or ends an active drag. Retains committed shortcut counts.</summary>
+    /// <remarks>A newer menu or explicit focus decision made by an observer takes precedence.</remarks>
+    /// <exception cref="AggregateException">Multiple observers failed. The initiating failure is first.</exception>
     public void CloseOverflow()
     {
         VerifyPageAccess();
         boundary.Stop();
         if (!open) return;
         open = false;
-        menuVersion++;
+        long closed = ++menuVersion;
         bool restore = GetFocusScope().Owner is not { } focused || menu.Contains(focused);
         var previous = returnFocus;
         returnFocus = null;
         entries.Clear();
         var retired = menu.Controls.ToArray();
-        try
+        List<Exception> errors = [];
+        Attempt(() => menu.Visible = false);
+        Attempt(RequestLayout);
+        // Detach only the old generation. Hide, focus and removal callbacks can all
+        // open a fresh menu or transfer one of the controls to another parent.
+        Retire(menu, retired, errors);
+        if (!retiring && !open && menuVersion == closed && restore && GetFocusScope().Owner is null)
         {
-            menu.Visible = false;
-            PerformLayout();
-            if (!retiring && !open && restore && GetFocusScope().Owner is null)
-            {
-                if (previous?.TryGetTarget(out var target) == true && Contains(target) && target.CanSelect) target.Select();
-                else if (more.CanSelect) more.Select();
-            }
+            if (previous?.TryGetTarget(out var target) == true && Contains(target) && target.CanSelect) Attempt(target.Select);
+            else if (more.CanSelect) Attempt(more.Select);
         }
-        finally
+        ThrowErrors(errors);
+
+        void Attempt(Action action)
         {
-            Retire(menu, retired);
+            try { action(); }
+            catch (Exception error) { errors.Add(error); }
         }
     }
 
-    private static void Retire(Control parent, Control[] children)
+    private static void Retire(Control parent, Control[] children, List<Exception> errors)
     {
-        List<Exception>? failures = null;
         foreach (var child in children)
         {
-            if (child.Parent != parent) continue;
+            // Drop the old presentation's borrowed resources even if a previous removal
+            // callback transferred this row. Never dispose an image or its new parent.
+            if (child is Shortcut row)
+            {
+                var borrowed = row.Options.Icon;
+                row.Options = default;
+                try { if (borrowed is not null && ReferenceEquals(row.Image, borrowed)) row.Image = null; }
+                catch (Exception ex) { errors.Add(ex); }
+            }
             // Dispose alone does not remove a control from the layout or input collection.
-            try { parent.Controls.Remove(child); }
-            catch (Exception ex) { (failures ??= []).Add(ex); }
-            try { if (child.Parent is null) child.Dispose(); }
-            catch (Exception ex) { (failures ??= []).Add(ex); }
+            try { if (child.Parent == parent) parent.Controls.Remove(child); }
+            catch (Exception ex) { errors.Add(ex); }
+            try { if (child.Parent is null && !child.IsDisposed) child.Dispose(); }
+            catch (Exception ex) { errors.Add(ex); }
         }
-        if (failures is not null) throw new AggregateException(failures);
+    }
+
+    private static void ThrowErrors(List<Exception> errors)
+    {
+        if (errors.Count == 1) System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(errors[0]).Throw();
+        if (errors.Count > 1) throw new AggregateException(errors);
     }
 
     internal IEnumerable<AccessibleObject> AccessibleChildren()
@@ -306,6 +338,14 @@ public sealed partial class WorkspaceSelector : TabbedPage
             yield return PresentationHost.AccessibilityObject;
             yield return strip.AccessibilityObject;
         }
+    }
+
+    private void RequestLayout()
+    {
+        // PerformLayout can coalesce a nested request before OnLayout is called. Mark
+        // this pass obsolete here so a callback cannot leave a stale prefix on screen.
+        if (arranging) dirty = true;
+        else if (!retiring) PerformLayout();
     }
 
     internal void LayoutWorkspace()
@@ -338,7 +378,9 @@ public sealed partial class WorkspaceSelector : TabbedPage
         int stack = DisplayedShortcutCount * height, total = stack + grip + footer;
         bool rtl = FlowDirection == FlowDirection.RightToLeft;
         PresentationHost.Bounds = new(area.X, area.Y, w, h - total);
+        if (retiring || dirty) return;
         PresentationHost.RefreshPagePresentation();
+        if (retiring || dirty) return;
         strip.Bounds = new(area.X, area.Y + h - total, w, total);
         strip.Visible = !open;
         boundary.Bounds = new(0, 0, w, grip);
@@ -350,12 +392,15 @@ public sealed partial class WorkspaceSelector : TabbedPage
         int index = 0;
         foreach (var page in Pages.ToArray())
         {
-            if (retiring || !shortcuts.TryGetValue(page, out var item)) continue;
+            if (retiring || dirty) return;
+            if (!shortcuts.TryGetValue(page, out var item) || !item.Retained) continue;
             if (item.Options.Filtered) { item.Visible = false; continue; }
             int compact = index - DisplayedShortcutCount;
             item.Visible = w > 0 && (compact < 0 || compact < w / 44 - 1);
+            if (dirty || !item.Retained) return;
             item.Bounds = compact < 0 ? new(0, grip + index * height, w, height)
                 : item.Visible ? new(rtl ? w - (compact + 1) * 44 : compact * 44, grip + stack, 44, footer) : Rectangle.Empty;
+            if (dirty || !item.Retained) return;
             item.UpdateLabel(compact >= 0, index++, rtl);
         }
         if (!open)
@@ -380,7 +425,8 @@ public sealed partial class WorkspaceSelector : TabbedPage
         int order = 0;
         foreach (var child in menu.Controls.ToArray())
         {
-            if (!open || child.IsDisposed) break;
+            if (!open || dirty || retiring) return;
+            if (child.IsDisposed || child.Parent != menu || child is Shortcut { Retained: false }) continue;
             child.Margin = Padding.Empty;
             child.Size = new(Math.Max(1, w - 20), Math.Max(44, height));
             if (child is Shortcut entry) entry.UpdateLabel(false, order++, rtl);

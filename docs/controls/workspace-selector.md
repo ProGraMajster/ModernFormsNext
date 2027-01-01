@@ -65,7 +65,7 @@ with that control. Switching pages keeps each body alive, including the scroll
 position subject to the body's normal range limits. A page without a list has
 no item selection.
 
-Drag the boundary up to expand or down to shrink. A resize, DPI change,
+Drag the boundary up to expand or down to shrink. Only the initiating contact controls the drag. A resize, DPI change,
 cancellation or Escape ends the gesture at its last committed count. Space
 permits a 44-pixel footer, a 20-pixel grip and a 44-pixel body before the first
 large row. Extra shortcuts use 44-pixel compact cells where they fit. The
@@ -122,12 +122,17 @@ nested ownership and preview rules.
 ## Accessibility and practical considerations
 
 Use Up or Down on the grip, or Ctrl+Shift+Up or Down inside the selector.
-Alt+Down opens the menu. Arrow keys traverse it, Enter activates a button and
-Escape dismisses it. The menu also offers Show more and Show fewer actions.
+Alt+Down opens the menu. Arrow keys traverse it. Enter activates a button.
+Tab and Shift+Tab stay within the open menu. Escape dismisses it and returns
+focus unless an observer has explicitly moved focus elsewhere. Multiple errors
+during opening or closing are reported together with the initiating error first.
+The menu also offers Show more and Show fewer actions.
 It stays in the selector tree and lists all unfiltered pages, including
 disabled entries. Use distinct titles for icon-only entries. A retired menu
-entry cannot invoke a page. Protected or sensitive page ancestry suppresses
-shortcut labels and actions.
+entry cannot invoke a page. Protected, sensitive or explicitly hidden semantic
+ancestry suppresses shortcut labels and actions. An inactive page hidden by
+its host still has a reachable shortcut. If a semantic callback reparents the
+control, the interrupted query or action fails closed.
 
 In ControlGallery choose **WorkspaceSelector**, select an Archive item, scroll,
 choose another area, press **Two large**, then **More…** and **Archive folders**.

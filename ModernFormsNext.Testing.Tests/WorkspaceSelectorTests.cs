@@ -350,13 +350,238 @@ public sealed class WorkspaceSelectorTests
         f.Root.ThrowOnRead = false;
     }
 
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    [InlineData(true, true)]
+    public void ExplicitSemanticHidingRevokesHeldPeersWithoutHidingRetainedPages(bool popup, bool ancestor)
+    {
+        using var f = new Fixture();
+        if (popup) f.Selector.ShowOverflow();
+        var inactive = f.Peer("Area 2");
+        var active = f.Peer("Area 1");
+        Assert.False(f.Selector.Pages[1].Visible);
+        Assert.Equal("Area 2", inactive.Name);
+        Control subject = ancestor ? f.Root : f.Selector.Pages[0];
+        subject.AccessibilityView = AccessibilityView.Hidden;
+        Assert.True(subject.Visible);
+        Assert.Null(active.Name);
+        Assert.False(active.PerformAction(AccessibleActions.Invoke));
+        if (!ancestor) f.Selector.Pages[1].AccessibilityView = AccessibilityView.Hidden;
+        Assert.Null(inactive.Name);
+        Assert.False(inactive.PerformAction(AccessibleActions.Select));
+        Assert.Equal(0, f.Selector.SelectedIndex);
+    }
+
+    [Fact]
+    public void SemanticReadRejectsReparentEvenWhenSameOwnerIsRestored()
+    {
+        using var f = new Fixture();
+        var held = f.Peer("Area 2");
+        var host = Assert.Single(f.Root.Controls);
+        f.Root.Reading = () => { f.Root.Controls.Remove(host); f.Root.Controls.Add(host); };
+        Assert.Null(held.Name);
+        f.Selector.ShowOverflow();
+        held = f.Peer("Area 2");
+        f.Root.Reading = () => f.Selector.Pages[1].AccessibilityView = AccessibilityView.Hidden;
+        Assert.False(held.PerformAction(AccessibleActions.Select));
+        Assert.Equal(0, f.Selector.SelectedIndex);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void OwningContactEndsEvenWhenForeignContactReleasesLast(bool cancel)
+    {
+        using var f = new Fixture();
+        int y = f.Peer("Resize workspace shortcuts").Bounds.Top + 8;
+        f.Surface.ProcessPointer(11, ControlSurfacePointerAction.Down, 60, y);
+        f.Surface.ProcessPointer(12, ControlSurfacePointerAction.Down, 60, y);
+        f.Surface.ProcessPointer(11, cancel ? ControlSurfacePointerAction.Cancel : ControlSurfacePointerAction.Up, 60, y);
+        f.Surface.ProcessPointer(12, ControlSurfacePointerAction.Up, 60, y);
+        Assert.False(f.Selector.Capture);
+        Assert.Equal(0, f.Surface.ActivePointerCount);
+    }
+
+    [Fact]
+    public void ThrowingResizeObserverReleasesDragAndFreshContactWorks()
+    {
+        using var f = new Fixture();
+        var s = f.Selector;
+        s.VisibleShortcutCount = 2;
+        int y = f.Peer("Resize workspace shortcuts").Bounds.Top + 8;
+        var failure = new InvalidOperationException("count");
+        void Fail(object? sender, EventArgs e)
+        {
+            s.VisibleShortcutCountChanged -= Fail;
+            f.Surface.Resize(150, 480);
+            throw failure;
+        }
+        s.VisibleShortcutCountChanged += Fail;
+        f.Surface.ProcessPointer(5, ControlSurfacePointerAction.Down, 60, y);
+        Assert.Same(failure, Assert.Throws<InvalidOperationException>(() =>
+            f.Surface.ProcessPointer(5, ControlSurfacePointerAction.Move, 60, y - 44)));
+        Assert.False(s.Capture);
+        y = f.Peer("Resize workspace shortcuts").Bounds.Top + 8;
+        f.Surface.ProcessPointer(7, ControlSurfacePointerAction.Down, 60, y);
+        f.Surface.ProcessPointer(7, ControlSurfacePointerAction.Move, 60, y + 44);
+        f.Surface.ProcessPointer(7, ControlSurfacePointerAction.Up, 60, y + 44);
+        Assert.Equal(2, s.VisibleShortcutCount);
+        Assert.False(s.Capture);
+    }
+
+    [Fact]
+    public void OverflowClosePreservesPrimaryAndCleanupFailuresAndRetiresOldRows()
+    {
+        using var f = new Fixture();
+        f.Selector.ShowOverflow();
+        var menu = f.ControlFor("Close").Parent!;
+        var old = menu.Controls.ToArray();
+        var first = new InvalidOperationException("primary");
+        var cleanup = new InvalidOperationException("cleanup");
+        void Hide(object? sender, EventArgs e) { menu.VisibleChanged -= Hide; throw first; }
+        menu.VisibleChanged += Hide;
+        menu.ControlRemoved += (_, _) => throw cleanup;
+        var errors = Assert.Throws<AggregateException>(f.Selector.CloseOverflow);
+        Assert.Same(first, errors.InnerExceptions[0]);
+        Assert.Contains(cleanup, errors.InnerExceptions);
+        Assert.All(old, item => Assert.True(item.IsDisposed));
+        Assert.Empty(menu.Controls);
+        Assert.False(f.Selector.IsOverflowOpen);
+    }
+
+    [Fact]
+    public void OverflowTabResizeEscapeAndExplicitRedirectPreserveNewerFocus()
+    {
+        using var f = new Fixture();
+        var previous = f.ControlFor("Area 1");
+        previous.Select();
+        f.Selector.ShowOverflow();
+        f.Surface.Resize(100, 170);
+        var menu = f.ControlFor("Close").Parent!;
+        for (int i = 0; i < 12; i++)
+        {
+            f.Key(i < 6 ? Keys.Tab : Keys.Shift | Keys.Tab);
+            Assert.True(menu.Contains(f.Surface.SelectedControl!));
+            Assert.Equal(1, f.Selector.AccessibilityObject.GetChildCount());
+        }
+        f.Surface.Resize(180, 500);
+        f.Key(Keys.Escape);
+        Assert.True(previous.Selected);
+        f.Selector.ShowOverflow();
+        var other = f.Root.Controls.Add(new Button { Bounds = new(0, 0, 40, 30) });
+        f.Surface.SelectedControl!.LostFocus += (_, _) => other.Select();
+        f.Selector.CloseOverflow();
+        Assert.True(other.Selected);
+    }
+
+    [Fact]
+    public void ReentrantLayoutCanTransferPageAndFilterAndReorderRemainingRows()
+    {
+        using var f = new Fixture();
+        using var icon = new SKBitmap(10, 10);
+        var s = f.Selector;
+        var page = s.Pages[2];
+        var other = s.Pages[1];
+        s.ConfigureShortcut(page, icon);
+        var row = f.ControlFor("Area 3");
+        var old = row.AccessibilityObject;
+        using var destination = new PageHost();
+        void Transfer(object? sender, EventArgs e)
+        {
+            row.Resize -= Transfer;
+            Assert.True(s.Pages.Remove(page));
+            destination.Page = page;
+            s.ConfigureShortcut(other, filtered: true);
+            s.Pages.Move(0, 3);
+        }
+        row.Resize += Transfer;
+        f.Surface.Resize(150, 480);
+        Assert.Same(page, destination.Page);
+        Assert.True(row.IsDisposed);
+        Assert.Null(old.Name);
+        Assert.False(old.PerformAction(AccessibleActions.Select));
+        Assert.DoesNotContain(f.Peers(), p => p.Name == "Area 2");
+        Assert.Equal(10, icon.Width);
+    }
+
+    [Fact]
+    public void CleanupCanReopenAndTransferOldButtonsWithoutStealingNewMenuFocus()
+    {
+        using var f = new Fixture();
+        using var borrowed = new SKBitmap(12, 12);
+        using var destination = new Panel();
+        var s = f.Selector;
+        s.ConfigureShortcut(s.Pages[2], borrowed);
+        s.ShowOverflow();
+        var menu = f.ControlFor("Close").Parent!;
+        var moved = (Button)f.ControlFor("Area 3");
+        var detached = f.ControlFor("Area 2");
+        var old = moved.AccessibilityObject;
+        void Replace(object? sender, EventArgs<Control> e)
+        {
+            menu.ControlRemoved -= Replace;
+            menu.Controls.Remove(detached);
+            destination.Controls.Add(moved);
+            s.ShowOverflow();
+        }
+        menu.ControlRemoved += Replace;
+        s.CloseOverflow();
+        Assert.True(s.IsOverflowOpen);
+        Assert.True(detached.IsDisposed);
+        Assert.True(menu.Contains(f.Surface.SelectedControl!));
+        Assert.Same(destination, moved.Parent);
+        Assert.False(moved.IsDisposed);
+        Assert.Null(moved.Image);
+        Assert.Equal(12, borrowed.Width);
+        Assert.Null(old.Name);
+        Assert.False(old.PerformAction(AccessibleActions.Invoke));
+        Assert.True(f.Peer("Area 3").PerformAction(AccessibleActions.Select));
+        Assert.Equal(2, s.SelectedIndex);
+        s.ConfigureShortcut(s.Pages[2]);
+    }
+
+    [Fact]
+    public void FailedReopenPreservesAdmissionAndRetirementErrorsAndCanOpenAgain()
+    {
+        using var f = new Fixture();
+        var s = f.Selector;
+        s.ShowOverflow();
+        var menu = f.ControlFor("Close").Parent!;
+        s.CloseOverflow();
+        var admission = new InvalidOperationException("open");
+        var retirement = new InvalidOperationException("close");
+        void Add(object? sender, EventArgs<Control> e) { menu.ControlAdded -= Add; throw admission; }
+        void Remove(object? sender, EventArgs<Control> e) { menu.ControlRemoved -= Remove; throw retirement; }
+        menu.ControlAdded += Add;
+        menu.ControlRemoved += Remove;
+        var errors = Assert.Throws<AggregateException>(s.ShowOverflow);
+        Assert.Equal([admission, retirement], errors.InnerExceptions);
+        Assert.Empty(menu.Controls);
+        Assert.False(s.IsOverflowOpen);
+        s.ShowOverflow();
+        Assert.True(f.Peer("Area 6").PerformAction(AccessibleActions.Select));
+        Assert.Equal(5, s.SelectedIndex);
+    }
+
     private sealed class ProtectedRoot : Panel
     {
         internal bool Restricted, Sensitive, ThrowOnRead;
+        internal Action? Reading;
         protected override AccessibleObject CreateAccessibilityInstance() => new Peer(this);
         private sealed class Peer(ProtectedRoot root) : ControlAccessibleObject(root)
         {
-            public override bool IsSensitive => root.ThrowOnRead ? throw new InvalidOperationException("No privacy state") : root.Sensitive;
+            public override bool IsSensitive
+            {
+                get
+                {
+                    var callback = root.Reading;
+                    root.Reading = null;
+                    callback?.Invoke();
+                    return root.ThrowOnRead ? throw new InvalidOperationException("No privacy state") : root.Sensitive;
+                }
+            }
             public override AccessibleStates State => base.State | (root.Restricted ? AccessibleStates.Protected : AccessibleStates.None);
         }
     }

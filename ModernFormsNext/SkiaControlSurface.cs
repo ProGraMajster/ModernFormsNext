@@ -8,6 +8,10 @@ using ModernFormsNext.Diagnostics;
 
 namespace ModernFormsNext;
 
+// A single-thumb drag cannot share its lifetime with an unrelated contact. Other controls
+// retain the normal independent pointer model, including simultaneous contacts on one target.
+internal interface ISingleContactTarget { }
+
 /// <summary>
 /// Adapts a real ModernFormsNext <see cref="Control"/> tree to a platform-provided Skia surface.
 /// </summary>
@@ -295,6 +299,8 @@ public sealed partial class SkiaControlSurface : IDisposable, IPlatformAccessibi
                     if (ReferenceEquals(hit?.Control, ownerBeforeFinish)) FinishComposingText();
                     if (disposed || !ReferenceEquals(ownerBeforeFinish, FindSelectedControl())) return;
                     var target = hit?.Control;
+                    if (target is ISingleContactTarget && IsOwnedByAnotherPointer(target, null))
+                        break;
                     var scrollCandidate = FindScrollableAncestor(target);
                     var downState = new PointerState(pointerId, location, target, scrollCandidate);
                     pointers.Add(pointerId, downState);
@@ -817,7 +823,7 @@ public sealed partial class SkiaControlSurface : IDisposable, IPlatformAccessibi
            pointer.GestureLifetime?.IsCurrent == true && owner.Bounds == pointer.GestureBounds &&
            owner.ScaleFactor == pointer.GestureScale;
 
-    private bool IsOwnedByAnotherPointer(Control? control, PointerState retired)
+    private bool IsOwnedByAnotherPointer(Control? control, PointerState? retired)
     {
         if (control is null) return false;
         foreach (var current in pointers.Values)
