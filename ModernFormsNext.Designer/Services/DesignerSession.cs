@@ -2371,7 +2371,7 @@ public sealed partial class DesignerSession : IDisposable
 
     private void UpdatePageSelectionAfterRemoval(DesignControlNode? parent, int removedIndex)
     {
-        if (parent is not null && DesignPageContainers.IsType(parent.TypeName, "TabbedPage")
+        if (parent is not null && DesignPageContainers.HasPageCollection(parent.TypeName)
             && parent.Properties.TryGetValue("SelectedIndex", out var selection) && selection.Value is int selected
             && selected >= removedIndex)
             SetPropertyValue(parent, "SelectedIndex", DesignPropertyValue.FromInt32(
@@ -2380,7 +2380,7 @@ public sealed partial class DesignerSession : IDisposable
 
     private static (DesignControlNode? Page, int Index) CapturePageSelection(DesignControlNode? parent)
     {
-        if (parent is not null && DesignPageContainers.IsType(parent.TypeName, "TabbedPage")
+        if (parent is not null && DesignPageContainers.HasPageCollection(parent.TypeName)
             && parent.Properties.TryGetValue("SelectedIndex", out var value) && value.Value is int index && index >= 0)
             return (index < parent.Children.Count ? parent.Children[index] : null, index);
         return (null, -1);

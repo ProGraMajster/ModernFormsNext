@@ -1129,7 +1129,7 @@ public sealed class CSharpDesignerParser
         => IsType(node.TypeName, "FlowLayoutPanel")
         || IsType(node.TypeName, "TableLayoutPanel")
         || IsType(node.TypeName, "TabControl")
-        || DesignPageContainers.IsType(node.TypeName, "TabbedPage");
+        || DesignPageContainers.HasPageCollection(node.TypeName);
 
     private static bool ContainsDescendant(DesignControlNode root, DesignControlNode candidate)
     {
@@ -1170,13 +1170,13 @@ public sealed class CSharpDesignerParser
 
         if (controlsAccess.Name.Identifier.ValueText == "Pages")
         {
-            if (parentName is null || !nodes.TryGetValue(parentName, out var owner) || !DesignPageContainers.IsType(owner.TypeName, "TabbedPage")) return false;
+            if (parentName is null || !nodes.TryGetValue(parentName, out var owner) || !DesignPageContainers.HasPageCollection(owner.TypeName)) return false;
             member = "Pages";
         }
         else if (parentName is not null && nodes.TryGetValue(parentName, out var owner) &&
             (DesignPageContainers.IsType(owner.TypeName, "PageHost") ||
              DesignPageContainers.IsType(owner.TypeName, "NavigationPage") ||
-             DesignPageContainers.IsType(owner.TypeName, "TabbedPage") ||
+             DesignPageContainers.HasPageCollection(owner.TypeName) ||
              DesignPageContainers.IsType(owner.TypeName, "FlyoutPage") ||
              DesignPageContainers.IsType(owner.TypeName, "AppShell")))
             AddDiagnostic(CSharpDesignerDiagnosticSeverity.Error,

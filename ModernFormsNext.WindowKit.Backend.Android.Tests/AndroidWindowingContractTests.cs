@@ -305,6 +305,53 @@ public sealed class AndroidWindowingContractTests
     }
 
     [Fact]
+    public void WorkspaceSelectorUsesAndroidWindowTouchAcrossDensityContrastAndTextChanges()
+    {
+        using var f = new Fixture();
+        using var form = new Form();
+        var selector = new WorkspaceSelector { VisibleShortcutCount = 2 };
+        for (int i = 1; i <= 6; i++) selector.Pages.Add(new ContentPage { Title = $"Area {i}" });
+        form.Controls.Add(new PageHost { Page = selector, Dock = DockStyle.Fill });
+        form.Show();
+        var window = (AndroidWindowImpl)form.window;
+        f.Host.Activate(window);
+        var input = (IWindowSurfaceInput)window.InputRoot!;
+        var manager = ThemeManager.Current;
+        var original = manager.ActiveTheme ?? BuiltInThemes.Light;
+        double originalScale = manager.ActiveSnapshot?.TextScale ?? 1;
+        try
+        {
+            foreach (int density in new[] { 2, 3 })
+            {
+                f.Host.Geometry(window, new(140, 480), density);
+                var preferences = AndroidAccessibilityPreferences.Create(true, density == 2 ? 1f : 1.5f,
+                    density == 2 ? 0f : 1f, density == 3);
+                var theme = preferences.ColorValues!.ThemeVariant == PlatformThemeVariant.Dark ? BuiltInThemes.Dark : BuiltInThemes.Light;
+                if (preferences.ColorValues.ContrastPreference == ColorContrastPreference.High)
+                {
+                    theme.Colors[ThemeTokens.Colors.Background.Name] = Color.Black;
+                    theme.Colors[ThemeTokens.Colors.TextPrimary.Name] = Color.White;
+                }
+                Assert.True(manager.Apply(theme, new ThemeApplyOptions { TextScale = preferences.TextScale!.Value }).Success);
+                Assert.Equal(density == 2 ? 1d : 1.5d, manager.ActiveSnapshot!.TextScale);
+                Assert.Equal(density * 96, selector.DeviceDpi);
+                Assert.Equal(2, selector.DisplayedShortcutCount);
+                input.Pointer(4, WindowSurfacePointerAction.Down, new(118, 458));
+                input.Pointer(4, WindowSurfacePointerAction.Up, new(118, 458));
+                Assert.True(selector.IsOverflowOpen);
+                var menu = selector.AccessibilityObject.GetChild(0)!;
+                var target = Enumerable.Range(0, menu.GetChildCount()).Select(menu.GetChild)
+                    .Single(peer => peer?.Name == (density == 2 ? "Area 6" : "Area 3"))!;
+                Assert.True(target.PerformAction(ModernFormsNext.Accessibility.AccessibleActions.Select));
+                Assert.Equal(density == 2 ? 5 : 2, selector.SelectedIndex);
+                Assert.False(selector.IsOverflowOpen);
+                Assert.Null(target.Name);
+            }
+        }
+        finally { Assert.True(manager.Apply(original, new ThemeApplyOptions { TextScale = originalScale }).Success); }
+    }
+
+    [Fact]
     public void ControlScreenBoundsIncludeNativeSafeAreaExactlyOnce()
     {
         using var f = new Fixture();

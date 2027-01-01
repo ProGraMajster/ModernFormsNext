@@ -138,6 +138,8 @@
       href: content/docs/controls/tab-strip.md
     - name: TabbedPage
       href: content/docs/controls/tabbed-page.md
+    - name: WorkspaceSelector
+      href: content/docs/controls/workspace-selector.md
   - name: Menus and toolbars
     items:
     - name: ContextMenu

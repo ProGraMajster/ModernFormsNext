@@ -23,13 +23,19 @@ public static class DesignPageContainers
         return normalized == frameworkName || normalized == "ModernFormsNext." + frameworkName;
     }
 
+    /// <summary>Tests whether a framework type owns an ordered Pages collection.</summary>
+    /// <param name="typeName">An exact short or framework-qualified type name.</param>
+    /// <returns>True for tabbed pages and workspace selectors.</returns>
+    public static bool HasPageCollection(string? typeName)
+        => IsType(typeName, "TabbedPage") || IsType(typeName, "WorkspaceSelector");
+
     /// <summary>Tests whether a name denotes one of the concrete, stabilized framework page types.</summary>
     /// <param name="typeName">The short or qualified document type name; null is unknown.</param>
-    /// <returns>True for ContentPage, NavigationPage, TabbedPage, FlyoutPage or AppShell.</returns>
+    /// <returns>True for ContentPage, NavigationPage, TabbedPage, WorkspaceSelector, FlyoutPage or AppShell.</returns>
     /// <remarks>Custom page subclasses require separate detached metadata and are not inferred from a suffix.</remarks>
     public static bool IsPage(string? typeName)
         => IsType(typeName, "ContentPage") || IsType(typeName, "NavigationPage") ||
-            IsType(typeName, "TabbedPage") || IsType(typeName, "FlyoutPage") || IsType(typeName, "AppShell");
+            HasPageCollection(typeName) || IsType(typeName, "FlyoutPage") || IsType(typeName, "AppShell");
 
     /// <summary>Gets the canonical ownership member for an authored child, or null for an ordinary container.</summary>
     /// <param name="parent">The parent node, whose actual Children collection owns the child.</param>
@@ -47,7 +53,7 @@ public static class DesignPageContainers
         if (IsType(parent.TypeName, "ContentPage")) return "Content";
         if (IsType(parent.TypeName, "PageHost")) return "Page";
         if (IsType(parent.TypeName, "NavigationPage")) return "RootPage";
-        if (IsType(parent.TypeName, "TabbedPage")) return "Pages";
+        if (HasPageCollection(parent.TypeName)) return "Pages";
         if (IsType(parent.TypeName, "FlyoutPage") && child.Properties is not null &&
             child.Properties.TryGetValue(DesignNodeRoleNames.RolePropertyName, out var role) &&
             role is not null && role.Kind == DesignPropertyValueKind.String && role.Value is string text)
@@ -116,7 +122,7 @@ public static class DesignPageContainers
         bool content = IsType(node.TypeName, "ContentPage");
         bool host = IsType(node.TypeName, "PageHost");
         bool navigation = IsType(node.TypeName, "NavigationPage");
-        bool tabs = IsType(node.TypeName, "TabbedPage");
+        bool tabs = HasPageCollection(node.TypeName);
         bool flyout = IsType(node.TypeName, "FlyoutPage");
         if (GetNavigationBarError(node) is { } headerError)
             return headerError;

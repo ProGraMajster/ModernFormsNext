@@ -396,7 +396,7 @@ public sealed class CSharpDesignerGenerator
             if (GeneratedControlProperties.Contains(property.Key) || DesignerOnlyProperties.Contains(property.Key))
                 continue;
 
-            if (DesignPageContainers.IsType(control.TypeName, "TabbedPage") && property.Key == "SelectedIndex")
+            if (DesignPageContainers.HasPageCollection(control.TypeName) && property.Key == "SelectedIndex")
                 continue; // Selection is validated and emitted after the authored Pages collection.
 
             if (string.Equals(property.Key, InteractionEffectDesignValue.PropertyName, StringComparison.Ordinal))
@@ -731,7 +731,7 @@ public sealed class CSharpDesignerGenerator
             }
             WriteTableLayoutAssignments(writer, parentNode, parentExpression, control, controlExpression);
             WriteControlAdds(writer, control.Children, controlExpression, control, controlExpressions, validation);
-            if (DesignPageContainers.IsType(control.TypeName, "TabbedPage") &&
+            if (DesignPageContainers.HasPageCollection(control.TypeName) &&
                 control.Properties.TryGetValue("SelectedIndex", out var selection))
                 WritePropertyAssignment(writer, controlExpression, "SelectedIndex", selection, control.Name, validation);
         }
@@ -757,7 +757,7 @@ public sealed class CSharpDesignerGenerator
         => IsType(node, "FlowLayoutPanel")
         || IsType(node, "TableLayoutPanel")
         || IsType(node, "TabControl")
-        || DesignPageContainers.IsType(node.TypeName, "TabbedPage");
+        || DesignPageContainers.HasPageCollection(node.TypeName);
 
     private static void WriteTableLayoutAssignments(
         CodeWriter writer,

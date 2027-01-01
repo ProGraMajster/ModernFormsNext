@@ -8,14 +8,14 @@ namespace ModernFormsNext.Designer.Properties;
 internal static class DesignerPagePropertyValidator
 {
     internal static bool IsKnown(Type type) => type == typeof(ContentPage) || type == typeof(PageHost)
-        || type == typeof(NavigationPage) || type == typeof(TabbedPage)
+        || type == typeof(NavigationPage) || type == typeof(TabbedPage) || type == typeof(WorkspaceSelector)
         || type == typeof(FlyoutPage) || type == typeof(AppShell);
 
     internal static bool HideProperty(Type type, PropertyInfo property)
         => IsKnown(type) && (property.Name == "Text"
             || (property.DeclaringType == typeof(Page) || property.DeclaringType is { } owner && IsKnown(owner))
                 && property.Name is not ("Title" or "SelectedIndex" or "FlowDirection" or "DisplayMode"
-                    or "FlyoutWidth" or "SplitBreakpoint" or "TransitionDuration")
+                    or "ShortcutHeight" or "VisibleShortcutCount" or "FlyoutWidth" or "SplitBreakpoint" or "TransitionDuration")
                 && !DesignPageContainers.IsNavigationBarProperty(property.Name));
 
     internal static bool TryValidate(DesignControlNode node, Type type, out string? error)
@@ -27,6 +27,7 @@ internal static class DesignerPagePropertyValidator
             // Setters on exact framework types enforce the production metric/enum rules.
             // In particular, never validate SelectedIndex against an empty runtime default.
             using Control control = type == typeof(FlyoutPage) ? new FlyoutPage()
+                : type == typeof(WorkspaceSelector) ? new WorkspaceSelector()
                 : type == typeof(TabbedPage) ? new TabbedPage()
                 : type == typeof(NavigationPage) ? new NavigationPage()
                 : type == typeof(AppShell) ? new AppShell()
@@ -39,6 +40,11 @@ internal static class DesignerPagePropertyValidator
                 flyout.FlyoutWidth = Read(node, "FlyoutWidth", flyout.FlyoutWidth);
                 flyout.SplitBreakpoint = Read(node, "SplitBreakpoint", flyout.SplitBreakpoint);
                 flyout.TransitionDuration = Read(node, "TransitionDuration", flyout.TransitionDuration);
+            }
+            if (control is WorkspaceSelector workspace)
+            {
+                workspace.VisibleShortcutCount = Read(node, "VisibleShortcutCount", workspace.VisibleShortcutCount);
+                workspace.ShortcutHeight = Read(node, "ShortcutHeight", workspace.ShortcutHeight);
             }
             if (control is TabbedPage tabs) tabs.FlowDirection = Read(node, "FlowDirection", tabs.FlowDirection);
             if (control is NavigationPage navigation)

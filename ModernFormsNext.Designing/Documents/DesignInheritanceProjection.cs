@@ -22,7 +22,7 @@ internal static class DesignInheritanceProjection
         => DesignPageContainers.IsType(node.TypeName, "FlowLayoutPanel")
             || DesignPageContainers.IsType(node.TypeName, "TableLayoutPanel")
             || DesignPageContainers.IsType(node.TypeName, "TabControl")
-            || DesignPageContainers.IsType(node.TypeName, "TabbedPage");
+            || DesignPageContainers.HasPageCollection(node.TypeName);
 
     internal static DesignDocument CloneHydrated(DesignDocument document)
         => new()

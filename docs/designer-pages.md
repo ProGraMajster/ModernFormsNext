@@ -1,6 +1,6 @@
 # Page and shell authoring in Designer
 
-Designer authors the stabilized `ContentPage`, `PageHost`, `NavigationPage`, `TabbedPage`,
+Designer authors the stabilized `ContentPage`, `PageHost`, `NavigationPage`, `TabbedPage`, `WorkspaceSelector`,
 `FlyoutPage` and empty `AppShell` inside existing Form or UserControl documents. Windows is
 the primary Designer host. Android remains experimental; a Windows preview does not certify
 Android rendering, Back, IME, accessibility or physical-device behavior.
@@ -15,7 +15,7 @@ page graph, navigation stack, selection service or semantic tree in the document
 | ContentPage | Zero or one control | `Content = child` |
 | PageHost | Zero or one known page | `Page = child` |
 | NavigationPage | Zero or one known root page | `new NavigationPage(root)` |
-| TabbedPage | Ordered known pages | `Pages.Add(page)`, then `SelectedIndex` |
+| TabbedPage or WorkspaceSelector | Ordered known pages | `Pages.Add(page)`, then `SelectedIndex` |
 | FlyoutPage | At most one page for each explicit slot | `Flyout = page`, `Detail = page` |
 | AppShell | None | Empty shell; routes remain application code |
 
@@ -33,7 +33,7 @@ Removing or reordering a tab keeps an explicitly selected retained page where po
 
 **Title** is the single editor for a page title. It reads legacy authored Text, and editing it
 replaces that alias atomically. The reverse parser preserves the last literal Text/Title source
-assignment. TabbedPage selection is validated against authored pages, rather than an empty
+assignment. TabbedPage and WorkspaceSelector validate selection against authored pages before using the
 temporary runtime instance. Flyout metrics, enum values and durations use the real framework
 setters for validation; invalid edits roll back without an undo unit.
 
