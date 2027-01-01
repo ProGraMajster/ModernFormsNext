@@ -44,6 +44,8 @@
       href: content/docs/controls/radio-button.md
     - name: Switch
       href: content/docs/controls/switch.md
+    - name: TimelineScrubber
+      href: content/docs/controls/timeline-scrubber.md
     - name: TrackBar
       href: content/docs/controls/track-bar.md
   - name: Text and input

@@ -10,7 +10,7 @@ using ModernFormsNext.Animations;
 namespace ModernFormsNext.WindowKit.Backend.Android.Tests;
 
 [Collection(AndroidTextInputUiCollection.Name)]
-public sealed class AndroidWindowingContractTests
+public sealed partial class AndroidWindowingContractTests
 {
     [Theory]
     [InlineData(ApplicationLifetimeMode.MainWindowClosed)]
