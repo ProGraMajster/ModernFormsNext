@@ -19,7 +19,7 @@ public sealed partial class InputRecordingTests
             r.Advance(TimeSpan.FromTicks(3));
             r.Move(Center);
         });
-        const string Expected = """{"version":1,"width":400,"height":200,"events":[[7,0,0,0,0,3],[1,100,50,0,0,0]]}""";
+        const string Expected = """{"version":1,"target":1,"width":400,"height":200,"events":[[7,0,0,0,0,3],[1,100,50,0,0,0]]}""";
         var bytes = trace.ToJson();
         Assert.Equal(Expected, Encoding.UTF8.GetString(bytes));
         bytes[0] = 0xff;

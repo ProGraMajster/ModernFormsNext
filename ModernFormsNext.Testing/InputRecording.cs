@@ -70,10 +70,16 @@ public sealed class InputRecording
         DurationTicks = durationTicks;
         Viewport = viewport;
         steps = events.ToArray();
+        json = Encode(control is TextBox, viewport, steps);
+    }
+
+    internal static byte[] Encode(bool editor, TestViewport viewport, IReadOnlyList<InputStep> steps)
+    {
         var buffer = new ArrayBufferWriter<byte>();
         using var writer = new Utf8JsonWriter(buffer);
         writer.WriteStartObject();
         writer.WriteNumber("version", 1);
+        writer.WriteNumber("target", editor ? 2 : 1);
         writer.WriteNumber("width", viewport.Width);
         writer.WriteNumber("height", viewport.Height);
         writer.WriteStartArray("events");
@@ -91,7 +97,7 @@ public sealed class InputRecording
         writer.WriteEndArray();
         writer.WriteEndObject();
         writer.Flush();
-        json = buffer.WrittenSpan.ToArray();
+        return buffer.WrittenSpan.ToArray();
     }
 
     /// <summary>Gets whether recording failed closed and no actions or target references remain.</summary>
@@ -105,7 +111,7 @@ public sealed class InputRecording
     internal bool MatchesEditor(ITextInputClient? client)
         => editor is null ? client is null : editor.TryGetTarget(out var saved) && ReferenceEquals(saved, client);
     internal TestViewport Viewport { get; }
-    internal ReadOnlySpan<InputStep> Steps => steps;
+    internal IReadOnlyList<InputStep> Steps => steps;
     internal bool NeedsFixtures => steps.Any(s => s.Kind is InputKind.Compose or InputKind.Commit);
     internal Control? Resolve(TestInput input)
         => owner is not null && owner.TryGetTarget(out var source) && ReferenceEquals(source, input)
@@ -165,7 +171,8 @@ public sealed class InputRecorder
         => Send(new(InputKind.Touch, point, contact, (int)action));
 
     /// <summary>Delivers a checked key-down and key-up pair without generating characters.</summary>
-    /// <param name="key">F1 through F12 or an arrow key, with optional Shift or Control.</param>
+    /// <param name="key">F1 through F12 or arrows with optional Shift or Control. Buttons also
+    /// accept unmodified Enter, Space, Escape, Home, End, PageUp and PageDown.</param>
     public void PressKey(Keys key) => Send(new(InputKind.Key, A: (int)key));
 
     /// <summary>Advances the existing test clock by an exact delta, including explicit zero frames.</summary>

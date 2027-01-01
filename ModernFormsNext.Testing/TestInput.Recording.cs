@@ -1,5 +1,6 @@
 using System.Drawing;
 using ModernFormsNext.Accessibility;
+using ModernFormsNext.Animations;
 using ModernFormsNext.WindowKit.Input;
 
 namespace ModernFormsNext.Testing;
@@ -16,7 +17,9 @@ public sealed partial class TestInput
     /// <remarks>
     /// Use a dedicated test window. Direct input during this scope is rejected. Up to 1024 actions
     /// are allowed. Previously delivered effects and elapsed time are not rolled back on failure.
-    /// No production input, raw text, target names or application exception messages are collected.
+    /// Pointer input requires one unobscured, opaque button without a Command, clip or siblings.
+    /// Text uses explicit fixture symbols only. No production input, raw text, target names or
+    /// application exception messages are collected.
     /// </remarks>
     /// <exception cref="ArgumentNullException">The scenario or target is null.</exception>
     /// <exception cref="InvalidOperationException">Called off the owner thread or recursively.</exception>
@@ -62,14 +65,52 @@ public sealed partial class TestInput
             return InputReplayResult.Unavailable;
         if (!allowFixtures && recording.NeedsFixtures) return InputReplayResult.FixturesRequired;
 
+        return ReplayCore(host, target, recording.Steps, recording.Viewport, recording.DurationTicks, cancellationToken, recording);
+    }
+
+    /// <summary>Reproduces a reviewed synthetic scenario in a fresh, directly hosted test fixture.</summary>
+    /// <param name="target">The explicitly selected, already focused root Button or TextBox.</param>
+    /// <param name="json">Canonical UTF-8 from <see cref="InputRecording.ToJson"/>, at most 65,536 bytes.</param>
+    /// <param name="expectedSha256">Exactly 32 independently pinned bytes from the trusted test source.
+    /// Never derive this value from the document being loaded or accept a pin from its supplier.</param>
+    /// <param name="allowedFixtures">Zero to two explicitly approved built-in text symbols. Defaults to none.</param>
+    /// <param name="cancellationToken">Stops before dispatch or at an action boundary.</param>
+    /// <returns>A fixed status. Invalid data, missing consent and mismatched roots dispatch no actions.</returns>
+    /// <remarks>
+    /// Only for locally authored TestHost fixtures. The digest checks equality to a reviewed document,
+    /// not its provenance. Do not load external input. The target must have no input history.
+    /// The host retains ownership. Reset application state by constructing a fresh fixture on each run.
+    /// </remarks>
+    /// <exception cref="ArgumentNullException">The target is null.</exception>
+    /// <exception cref="InvalidOperationException">Called off the owner thread or recursively.</exception>
+    /// <exception cref="ObjectDisposedException">This input was disposed.</exception>
+    public InputReplayResult ReplayFixture(Control target, ReadOnlySpan<byte> json, ReadOnlySpan<byte> expectedSha256,
+        ReadOnlySpan<InputFixture> allowedFixtures = default, CancellationToken cancellationToken = default)
+    {
+        VerifyAccess();
+        ArgumentNullException.ThrowIfNull(target);
+        if (cancellationToken.IsCancellationRequested) return InputReplayResult.Cancelled;
+        if (window is not TestWindowHost host || !ReferenceEquals(host.ControlRoot, target) || recentEvents.Count != 0)
+            return InputReplayResult.Unavailable;
+
+        var fixture = new InputFixtureReader();
+        var result = fixture.Read(json, expectedSha256, allowedFixtures);
+        if (result != InputReplayResult.Completed) return result;
+        if (target.GetType() != (fixture.IsEditor ? typeof(TextBox) : typeof(Button)))
+            return InputReplayResult.Unavailable;
+        return ReplayCore(host, target, fixture.Steps, fixture.Viewport, fixture.Duration, cancellationToken);
+    }
+
+    private InputReplayResult ReplayCore(TestWindowHost host, Control target, IReadOnlyList<InputStep> steps,
+        TestViewport source, long duration, CancellationToken cancellationToken, InputRecording? recording = null)
+    {
         using var session = new Session(this, host, target, cancellationToken);
         try
         {
             session.Start();
-            if (!recording.MatchesEditor(session.Editor) || recording.DurationTicks > TimeSpan.MaxValue.Ticks - host.Clock.CurrentTime.Ticks)
+            if (recording?.MatchesEditor(session.Editor) == false || duration > TimeSpan.MaxValue.Ticks - host.Clock.CurrentTime.Ticks)
                 return InputReplayResult.Unavailable;
-            foreach (var step in recording.Steps)
-                session.Send(step with { Point = ScalePoint(step.Point, recording.Viewport, host.Viewport) });
+            session.Replay(steps, source);
             session.Complete();
             return InputReplayResult.Completed;
         }
@@ -133,7 +174,7 @@ public sealed partial class TestInput
             Require(form.GetType() == typeof(Form) && host.ControlRoot is not null &&
                 (target.GetType() == typeof(Button) || target.GetType() == typeof(TextBox)) &&
                 viewport.Width <= 65535 && viewport.Height <= 65535 && viewport.RenderScale <= 16 &&
-                input.buttons == MouseButtons.None && !form.adapter.Capture);
+                input.buttons == MouseButtons.None && !form.adapter.Capture && target.VisualState != VisualState.Pressed);
             Require(host.Dispatcher.UnhandledExceptions.Count == 0);
             scope = form.adapter.FindExistingFocusScope();
             version = scope?.Version ?? -1;
@@ -142,6 +183,18 @@ public sealed partial class TestInput
             CheckRoute();
             client = form.TextInputClient;
             Check();
+        }
+
+        internal void Replay(IReadOnlyList<InputStep> steps, TestViewport source)
+        {
+            InputStep Scale(InputStep step) => step with { Point = ScalePoint(step.Point, source, viewport) };
+            // A bad final point must not let an earlier clock delta or click through.
+            foreach (var step in steps)
+            {
+                if (InputFixtureReader.IsPointer(step.Kind)) CheckPoint(Scale(step));
+                if (step.Kind == InputKind.Key) CheckKeyRoute(new KeyEventArgs((Keys)step.A));
+            }
+            foreach (var step in steps) Send(Scale(step));
         }
 
         internal void Complete()
@@ -211,16 +264,14 @@ public sealed partial class TestInput
         internal void Send(InputStep step)
         {
             Require(thread == Environment.CurrentManagedThreadId);
-            Require(!busy && events.Count < 1024);
+            Require(!busy && events.Count < InputFixtureReader.MaxEvents);
             busy = true;
             try
             {
                 Check();
-                bool pointer = step.Kind is InputKind.Move or InputKind.Down or InputKind.Up or InputKind.Wheel or InputKind.Touch;
-                if (pointer) CheckPoint(step);
-                Dispatch(step);
+                if (InputFixtureReader.IsPointer(step.Kind)) DispatchPointer(step);
+                else Dispatch(step);
                 Check();
-                if (pointer) CheckPoint(step);
                 events.Add(step);
             }
             catch (Exception)
@@ -233,29 +284,38 @@ public sealed partial class TestInput
 
         private void CheckPoint(InputStep step)
         {
+            // Only a single, unclipped path is eligible. There is no choice of sibling,
+            // capture owner, scroll delegate, or nested editor for either transport to make.
+            Require(target is Button { Command: null } && !composing && form.UseSystemDecorations);
             var p = step.Point;
-            Require(!composing && p.X >= 0 && p.X < viewport.Width && p.Y >= 0 && p.Y < viewport.Height);
             var root = form.adapter;
-            double scale = viewport.RenderScale;
-            var display = form.DisplayRectangle;
-            bool touch = step.Kind == InputKind.Touch;
-            Point local = touch
-                ? new(checked((int)Math.Round((p.X - display.Left) * scale)), checked((int)Math.Round((p.Y - display.Top) * scale)))
-                : new((int)(p.X * scale - root.LogicalToDeviceUnits(form.CurrentStyle.Border.Left.GetWidth())),
-                    (int)(p.Y * scale - root.LogicalToDeviceUnits(form.CurrentStyle.Border.Top.GetWidth())));
-            // Both transports must agree with the entire approved path. Refuse occlusion and
-            // ambiguous transparent or disabled overlays instead of selecting a substitute.
+            var scale = viewport.RenderScale;
+            int x = checked((int)(p.X * scale));
+            int y = checked((int)(p.Y * scale));
+            Require(p.X >= 0 && p.X < viewport.Width && p.Y >= 0 && p.Y < viewport.Height &&
+                form.DisplayRectangle == new Rectangle(Point.Empty, viewport.Size()) &&
+                x >= 4 && y >= 4 && x < form.ScaledSize.Width - 4 && y < form.ScaledSize.Height - 4);
+            Point local = step.Kind == InputKind.Touch
+                ? new(checked((int)Math.Round(p.X * scale)), checked((int)Math.Round(p.Y * scale)))
+                : new(x, y);
             Control current = root;
             for (int depth = 0; depth < 64; depth++)
             {
+                Require(current.ClipGeometry is null && current.EffectiveOpacity == 1 && current is not Panel { AutoScroll: true });
                 Control? child = null;
-                foreach (var candidate in current.Controls.GetAllControls().Reverse())
+                foreach (var candidate in current.Controls.GetAllControls())
                 {
-                    // Custom visibility and hit-test callbacks cannot validate their own route.
-                    Require(candidate.GetType().Assembly == typeof(Control).Assembly);
-                    if (!candidate.Visible || !candidate.PresentationContains(local)) continue;
+                    // Ignore only the wrapper's hidden chrome and framework-owned
+                    // scrollbar/grip instances. Even a hidden application sibling is ambiguous.
+                    if ((ReferenceEquals(current, root) && !ReferenceEquals(candidate, form.Controls.Owner)) ||
+                        (current is Panel panel && panel.IsInternalScrollControl(candidate)))
+                    {
+                        Require(candidate.GetType().Assembly == typeof(Control).Assembly && !candidate.Visible);
+                        continue;
+                    }
+                    Require(child is null && (ReferenceEquals(candidate, form.Controls.Owner) ||
+                        ReferenceEquals(candidate, target) || candidate.GetType() == typeof(Panel)));
                     child = candidate;
-                    break;
                 }
                 if (child is null)
                 {
@@ -263,12 +323,38 @@ public sealed partial class TestInput
                     CheckRoute();
                     return;
                 }
-                Require((ReferenceEquals(child, target) || ReferenceEquals(child, form.Controls.Owner) || child.GetType() == typeof(Panel)) &&
-                    child.Enabled && child.GetControlBehavior(ControlBehaviors.ReceivesMouseEvents));
+                Require(child.Visible && child.Enabled && child.ClipGeometry is null &&
+                    child.GetControlBehavior(ControlBehaviors.ReceivesMouseEvents) && child.PresentationContains(local));
                 local = child.ParentPresentationPointToClient(local);
                 current = child;
             }
             Require(false);
+        }
+
+        private void DispatchPointer(InputStep step)
+        {
+            CheckPoint(step);
+            // A move can enter before delivering MouseMove. Release can raise DoubleClick
+            // and Click before the separate MouseUp hit test. Revalidate in between so a
+            // callback cannot replace the approved leaf or transfer capture for the tail.
+            void CheckIntermediate(object? sender, MouseEventArgs args)
+            {
+                CheckRoute();
+                CheckPoint(step);
+                Require(target.Capture == (pressed || contact >= 0));
+            }
+
+            target.MouseEnter += CheckIntermediate;
+            target.DoubleClick += CheckIntermediate;
+            target.Click += CheckIntermediate;
+            try { Dispatch(step); }
+            finally
+            {
+                target.MouseEnter -= CheckIntermediate;
+                target.DoubleClick -= CheckIntermediate;
+                target.Click -= CheckIntermediate;
+            }
+            CheckPoint(step);
         }
 
         private void Dispatch(InputStep step)
@@ -323,11 +409,26 @@ public sealed partial class TestInput
             }
         }
 
+        private void CheckKeyRoute(KeyEventArgs args)
+        {
+            Require(InputFixtureReader.SafeKey(args.KeyData, target is TextBox));
+            if (!InputFixtureReader.SafeKey(args.KeyData, editor: true))
+                Require(ReferenceEquals(host.ControlRoot, target) && target is Button { Command: null } && target.Controls.Count == 0);
+
+            // A predicate can switch an editor to password mode and fall through to the
+            // same editor. Keep matching commands on non-editable targets only.
+            if (target is not TextBox) return;
+            bool Matches(InputBindingCollection? bindings) =>
+                bindings?.Any(binding => binding.Gesture.Matches(args)) == true;
+            Require(!Matches(form.InputBindingsInternal) && !Matches(Application.InputBindingsInternal));
+            for (Control? node = target; node is not null; node = node.Parent)
+                Require(!Matches(node.InputBindingsInternal));
+        }
+
         private void Press(Keys key)
         {
-            var code = key & Keys.KeyCode;
-            Require(!composing && !pressed && contact < 0 && (key & ~(Keys.KeyCode | Keys.Control | Keys.Shift)) == 0 &&
-                code is (>= Keys.F1 and <= Keys.F12) or Keys.Left or Keys.Right or Keys.Up or Keys.Down);
+            Require(!composing && !pressed && contact < 0);
+            CheckKeyRoute(new KeyEventArgs(key));
             // This private test wrapper can have preview subscribers. Check after their
             // callbacks, before WindowBase can forward an unhandled key to a new focus owner.
             var focus = scope!;
@@ -335,16 +436,7 @@ public sealed partial class TestInput
             void CheckPreview(object? sender, KeyEventArgs args)
             {
                 Check();
-                // A predicate can also switch an editor to password mode and fall through
-                // to the same editor. Keep matching commands on non-editable targets only.
-                if (target is TextBox)
-                {
-                    bool Matches(InputBindingCollection? bindings) =>
-                        bindings?.Any(binding => binding.Gesture.Matches(args)) == true;
-                    Require(!Matches(form.InputBindingsInternal) && !Matches(Application.InputBindingsInternal));
-                    for (Control? node = target; node is not null; node = node.Parent)
-                        Require(!Matches(node.InputBindingsInternal));
-                }
+                CheckKeyRoute(args);
                 // A CanExecute predicate may redirect focus and then return false. The
                 // resolver would fall through to the replacement before KeyDown returns.
                 // Reject voluntary transfers on this one test root during resolution.
@@ -362,10 +454,14 @@ public sealed partial class TestInput
                 Invoke(() => input.KeyDown(key));
                 Check();
                 Invoke(() => input.KeyUp(key));
+                Require(target.VisualState != VisualState.Pressed);
             }
             catch
             {
+                // A cancelled Space/Enter must unwind pressed visuals without performing
+                // the activation that a synthetic KeyUp would cause.
                 form.SurfaceInputBindingResolver.ResetKey(key);
+                target.CancelKeyboardInteraction();
                 throw;
             }
             finally

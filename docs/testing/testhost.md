@@ -161,10 +161,16 @@ if (editorWindow.Input.Replay(text, allowFixtures: true) != InputReplayResult.Un
 - Show a built-in `Button` or `TextBox` directly or under ordinary `Panel` ancestors. Select it
   before recording. Keep the same window, focus generation and editor session. Direct Form roots,
   popups, custom target types, unknown ancestors, hidden, disabled, obscured or protected routes
-  are unsupported. Pointer actions require the focused hit target throughout the gesture.
-  A changed route stops playback. The recorder never selects a substitute.
-- Keep bindings, callbacks and test data under your control. Only F1–F12 and arrows with optional
-  Control or Shift are supported. Each press uses a checked down/up pair. Once preview finishes,
+  are unsupported. A changed route stops playback. The recorder never selects a substitute.
+- For pointer, wheel and touch actions use one opaque, unclipped button without a Command, child
+  controls or application siblings. Only non-scrolling panels along a single path are supported.
+  Keep the point over the button and at least four device pixels inside the window edges. These
+  restrictions avoid ambiguous capture, resize chrome, scrolling and incompatible overlay hits.
+  The test checks the route before and after delivery and between enter, click and release callbacks.
+- Keep bindings, callbacks and test data under your control. F1–F12 and arrows support optional
+  Control or Shift. A directly hosted button without a Command or children also supports unmodified
+  Enter, Space, Escape, Home, End, PageUp and PageDown. Each press uses a checked down/up pair.
+  Once preview finishes,
   a voluntary focus transfer during command resolution invalidates the run and is refused on the
   owned root. Forced retirement still applies. Run command shortcuts on a button. A matching
   binding on an editor route is unsupported because its predicate can change password mode before
@@ -189,15 +195,53 @@ if (editorWindow.Input.Replay(text, allowFixtures: true) != InputReplayResult.Un
   Dispose the dedicated window after a callback failure. Null required arguments, off-thread use
   and calls on disposed input fail through the normal argument, access and lifetime checks.
 
+### Reproducing a reviewed failure in a fresh host
+
+Use `ReplayFixture` only with a synthetic scenario your test owns. Review the exact bytes from
+`ToJson()` and pin their SHA-256 separately in test source. Never compute the expected digest
+from the file at playback or accept a digest supplied alongside external input. A hash checks
+equality to a reviewed fixture. It cannot establish where an unknown recording came from.
+
+The following reviewed fixture advances 11 ticks and clicks at one quarter of each axis. It was
+recorded in a 400 by 200 viewport. The independent host below uses 800 by 600 at 225 percent.
+
+```csharp
+using System;
+using System.Text;
+using ModernFormsNext;
+using ModernFormsNext.Testing;
+
+const string saved = """{"version":1,"target":1,"width":400,"height":200,"events":[[7,0,0,0,0,11],[1,100,50,0,0,0],[2,100,50,0,0,0],[3,100,50,0,0,0]]}""";
+byte[] pin = Convert.FromHexString("EFC2DBDBDE9572A94D3169ED4549B1CB11D5674F8B6A4DFCB86FC18C3243C418");
+using var host = ModernFormsTestHost.Create(new TestViewport(800, 600, 2.25));
+var button = new Button();
+host.Show(button);
+int clicks = 0;
+button.Click += (_, _) => clicks++;
+if (!host.Input.Focus(button)) throw new InvalidOperationException();
+var status = host.Input.ReplayFixture(button, Encoding.UTF8.GetBytes(saved), pin);
+if (status != InputReplayResult.Completed || clicks != 1 || host.Clock.CurrentTime.Ticks != 11)
+    throw new InvalidOperationException();
+```
+
+Supply a fresh, directly hosted, focused control of the recorded kind with empty input history.
+A text fixture also needs an explicit list such as `allowedFixtures: [InputFixture.Latin]`.
+Each approved symbol resolves only to its built-in synthetic text. The reader copies at most
+65,536 bytes, verifies the pin and checks every field, gesture, key, symbol and tick before
+advancing time or delivering input. It rejects unbalanced actions, nonzero unused fields and
+noncanonical encodings. The reader cannot select controls or run callbacks. Only after validation
+does the normal input path invoke the fixture's handlers. Recreate the host for another attempt.
+
 ### Version 1 format and limits
 
 `ToJson()` returns detached canonical UTF-8. `ReplayJson` first compares every byte with the live
 recording. Different lengths are rejected immediately. A modified field, unknown version, extra
 whitespace, invalid UTF-8, duplicate key, overflow or additional event cannot authorize dispatch.
-No general JSON deserializer runs. Keep the original weakly bound trace for replay. JSON alone,
-external files, and cross-process playback are unsupported.
+Keep the original weakly bound trace for `Replay` and `ReplayJson`. Only the separate, pinned
+`ReplayFixture` operation can reproduce a reviewed fixture after that host has gone away.
 
-A successful document contains `version`, logical `width`, `height` and ordered `events`. Each row is
+A successful document contains `version`, `target` (1 for button, 2 for editor), logical `width`,
+`height` and ordered `events`. The target kind carries no control name or identity. Each row is
 `[kind,x,y,a,b,ticks]` with unused values zero. The point is the rational pair `x/width, y/height`.
 Source points must be inside the logical viewport. Replay multiplies by the new logical dimensions,
 rounds nearest with ties up, and clamps to the last pixel. Normal window routing applies DPI once.
