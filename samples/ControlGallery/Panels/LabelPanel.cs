@@ -43,6 +43,24 @@ namespace ControlGallery.Panels
             var ellipsisExamples = Controls.Add (new Button { Text = "Open ellipsis examples", Left = 470, Top = 110, Width = 210 });
             ellipsisExamples.Click += (_, _) => ShowEllipsisExamples (image1);
 
+            var decorated = new Font("Segoe UI", 18, FontStyle.Underline | FontStyle.Strikeout);
+            Controls.Add(new Label {
+                Left = 470, Top = 160, Width = 230, Height = 38,
+                Text = "Font defaults", Font = decorated
+            });
+            Controls.Add(new Label {
+                Left = 470, Top = 202, Width = 230, Height = 38,
+                Text = "Independent lines", Font = decorated,
+                UnderlineColor = SKColors.Red, UnderlineThickness = 2,
+                StrikethroughColor = SKColors.DodgerBlue, StrikethroughThickness = 1.5
+            });
+            var rich = Controls.Add(new RichTextBox {
+                Left = 470, Top = 252, Width = 230, Height = 72,
+                Text = "Edit this selection", UnderlineColor = SKColors.Red, UnderlineThickness = 2
+            });
+            rich.Select(10, 9);
+            rich.SelectionFont = new Font("Segoe UI", 16, FontStyle.Underline);
+
             // Other examples
             var lbl10 = new Label {
                 Text = "Border",

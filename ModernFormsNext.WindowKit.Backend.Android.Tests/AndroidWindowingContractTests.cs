@@ -6,6 +6,7 @@ using ModernFormsNext.WindowKit.Input;
 using System.Drawing;
 using WSize = ModernFormsNext.WindowKit.Size;
 using ModernFormsNext.Animations;
+using SkiaSharp;
 
 namespace ModernFormsNext.WindowKit.Backend.Android.Tests;
 
@@ -703,6 +704,41 @@ public sealed class AndroidWindowingContractTests
         internal int KeyboardRequests;
         public void SetClient(ITextInputClient? value) => OnClient?.Invoke();
         public bool SetKeyboardVisible(bool visible) { KeyboardRequests++; return true; }
+    }
+
+    [Theory]
+    [InlineData(1d, 1f, 0f)]
+    [InlineData(2.25d, 1.5f, 0f)]
+    [InlineData(2.25d, 1.5f, 1f)]
+    public void DecorationUsesWindowDensityAndAndroidContrast(double density, float textScale, float contrast)
+    {
+        using var fixture = new Fixture();
+        var preferences = AndroidAccessibilityPreferences.Create(true, textScale, contrast, false);
+        using var settings = AvaloniaGlobals.PushServiceForTesting<IPlatformSettings>(new DecorationSettings(preferences.ColorValues!));
+        using var form = new Form();
+        var label = form.Controls.Add(new Label {
+            Text = "density", Width = 270, Height = 100,
+            Font = new Font("Segoe UI", (float)(20 * preferences.TextScale!.Value), FontStyle.Underline),
+            UnderlineColor = SKColors.Red, UnderlineThickness = 4
+        });
+        form.Show();
+        var implementation = Assert.IsType<AndroidWindowImpl>(form.window);
+        fixture.Host.Geometry(implementation, new WSize(400, 300), density);
+        Assert.Equal(density, label.Scaling);
+        using var image = new SKBitmap(700, 300);
+        image.Erase(SKColors.White);
+        using var canvas = new SKCanvas(image);
+        label.RaisePaint(new PaintEventArgs(image.Info, canvas, density));
+        var redRows = Enumerable.Range(0, image.Height)
+            .Count(y => Enumerable.Range(0, image.Width).Any(x => image.GetPixel(x, y) == SKColors.Red));
+        if (contrast > 0) Assert.Equal(0, redRows);
+        else Assert.InRange(redRows, (int)(4 * density) - 1, (int)(4 * density));
+        Assert.Contains(image.Pixels, color => color != SKColors.White && color != SKColors.Red);
+    }
+
+    private sealed class DecorationSettings(PlatformColorValues colors) : DefaultPlatformSettings
+    {
+        public override PlatformColorValues GetColorValues() => colors;
     }
 
     private sealed class Fixture : IDisposable

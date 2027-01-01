@@ -23,7 +23,7 @@ internal sealed class MarkdownEditorTextBoxRenderer : Renderer<MarkdownEditorTex
         e.Canvas.Clip(control.PaddedClientRectangle);
 
         if (text.Length > 0)
-            e.Canvas.DrawTextBlock(block, textOrigin, control.document.GetTextSelection());
+            e.Canvas.DrawTextBlock(block, textOrigin, control.document.GetTextSelection(), control);
 
         TextCompositionRenderer.Render(control, e, block, textOrigin);
 

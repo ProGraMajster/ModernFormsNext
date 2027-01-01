@@ -28,6 +28,22 @@ control.SelectionColor = SKColors.SteelBlue;
 control.SelectionChanged += (_, _) => form.Text = $"{control.SelectionLength} selected";
 ```
 
+## Decorated selections
+
+```csharp
+control.UnderlineColor = SKColors.Red;
+control.UnderlineThickness = 2;
+control.Select(0, 7);
+control.SelectionFont = new ModernFormsNext.Font("Segoe UI", 16,
+    ModernFormsNext.FontStyle.Underline);
+```
+
+Only the selected word receives the underline flag. Every underlined range
+uses the same control paint. `StrikethroughColor` and `StrikethroughThickness`
+apply independently to ranges with `FontStyle.Strikeout`. These paint settings
+are view properties and do not add per-range color or width fields to RTF,
+selection or clipboard data. See [text decorations](label.md#text-decorations).
+
 ## Properties
 
 | Property | C# type | Initial value | Description |

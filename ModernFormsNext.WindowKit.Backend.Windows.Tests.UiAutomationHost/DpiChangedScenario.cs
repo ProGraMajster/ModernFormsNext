@@ -42,6 +42,9 @@ internal static class DpiChangedScenario
             Size = new Size(400, 300), Image = icon };
         using var parent = form.Controls.Add(new Panel { Dock = DockStyle.Fill });
         using var child = parent.Controls.Add(new TextBox { Dock = DockStyle.Fill, Text = "DPI cache" });
+        child.Font = new ModernFormsNext.Font("Segoe UI", 24, ModernFormsNext.FontStyle.Underline);
+        child.UnderlineColor = SKColors.Red;
+        child.UnderlineThickness = 4;
         form.Show();
         nint hwnd = form.PlatformHandle.Handle;
         Require(GetWindowThreadProcessId(hwnd, out uint process) == GetCurrentThreadId() && process == Environment.ProcessId,
@@ -82,6 +85,19 @@ internal static class DpiChangedScenario
             ApplyDpi(hwnd, dpi, move: true);
             Require(controls == expected && windows == expected, "Same DPI at a different location emitted an event.");
             VerifyManagedIcon(form, hwnd, systemChrome, dpi);
+            if (dpi is 96 or 216)
+            {
+                child.Invalidate();
+                _ = UpdateWindow(hwnd);
+                var buffer = (SKBitmap?)typeof(Control).GetField("back_buffer", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(child);
+                Require(buffer is not null, "Native text editor was not painted.");
+                int rows = 0;
+                for (int y = 0; y < buffer!.Height; y++)
+                    for (int x = 0; x < buffer.Width; x++)
+                        if (buffer.GetPixel(x, y) == SKColors.Red) { rows++; break; }
+                Require(Math.Abs(rows - 4 * dpi / 96) <= 1, $"Unexpected underline coverage at {dpi} DPI: {rows}.");
+                Console.WriteLine($"DPI_CHANGED:UNDERLINE:{dpi}:{rows}");
+            }
         }
         form.Close();
         Console.WriteLine("DPI_CHANGED:NATIVE:" + systemChrome);

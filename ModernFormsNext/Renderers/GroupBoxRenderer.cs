@@ -142,7 +142,7 @@ namespace ModernFormsNext.Renderers
                 maxLines: 1,
                 ellipsis: true,
                 fontStyle: control.CurrentStyle.GetFontStyle(),
-                brush: control.EffectiveCaptionForegroundBrush);
+                brush: control.EffectiveCaptionForegroundBrush, owner: control);
         }
 
         private static void DrawFrame(GroupBox control, SKCanvas canvas, Rectangle bounds, int boxTop, float borderWidth, PaintEventArgs e)

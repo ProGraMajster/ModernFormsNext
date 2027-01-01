@@ -80,7 +80,7 @@ public class DocumentViewerRenderer : Renderer<DocumentViewer>
 
         e.Canvas.Save();
         e.Canvas.Clip(clipBounds);
-        e.Canvas.DrawTextBlock(element.TextBlock, origin, control.GetTextSelection(element));
+        e.Canvas.DrawTextBlock(element.TextBlock, origin, control.GetTextSelection(element), control);
         e.Canvas.Restore();
     }
 
@@ -101,7 +101,7 @@ public class DocumentViewerRenderer : Renderer<DocumentViewer>
 
         e.Canvas.Save();
         e.Canvas.Clip(bounds);
-        e.Canvas.DrawTextBlock(element.TextBlock, origin, TextSelection.Empty);
+        e.Canvas.DrawTextBlock(element.TextBlock, origin, TextSelection.Empty, control);
         e.Canvas.Restore();
     }
 
@@ -121,7 +121,7 @@ public class DocumentViewerRenderer : Renderer<DocumentViewer>
 
         e.Canvas.Save();
         e.Canvas.Clip(clipBounds);
-        e.Canvas.DrawTextBlock(header.TextBlock, origin, TextSelection.Empty);
+        e.Canvas.DrawTextBlock(header.TextBlock, origin, TextSelection.Empty, control);
         e.Canvas.FillRectangle(separator, header.SeparatorColor);
         e.Canvas.Restore();
     }
